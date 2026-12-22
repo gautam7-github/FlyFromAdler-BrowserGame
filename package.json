@@ -1,0 +1,49 @@
+{
+  "name": "twr-ctrl",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "guardrails": "node scripts/quality/guardrails.mjs",
+    "guardrails:realism": "vitest run tests/realism/physical-realism-guardrails.test.ts",
+    "build:egll": "node scripts/airport/build-egll.mjs",
+    "create:airport": "node scripts/airport/create-airport.mjs",
+    "validate:airports": "node --import tsx scripts/airport/validate-airports.ts",
+    "build:surroundings": "node scripts/airport/build-egll-surroundings.mjs",
+    "fetch:egll-geo": "node scripts/airport/fetch-egll-geo.mjs",
+    "stress": "node --import tsx scripts/quality/stress.ts",
+    "monte-carlo": "node scripts/quality/monte-carlo.mjs",
+    "preview": "vite preview",
+    "verify:build": "node scripts/build/verify-build.mjs",
+    "prebuild": "npm run validate:airports"
+  },
+  "dependencies": {
+    "@dimforge/rapier2d-compat": "0.21.0",
+    "@progress/kendo-react-buttons": "18.1.0",
+    "@progress/kendo-react-common": "18.1.0",
+    "@progress/kendo-react-dialogs": "18.1.0",
+    "@progress/kendo-react-dropdowns": "18.1.0",
+    "@progress/kendo-react-grid": "18.1.0",
+    "@progress/kendo-react-inputs": "18.1.0",
+    "@progress/kendo-react-layout": "18.1.0",
+    "@progress/kendo-theme-fluent": "14.12.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

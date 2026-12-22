@@ -1,0 +1,48 @@
+import { describe, it, expect } from 'vitest'
+import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue } from '../../src/controller/audio/vhf-radio'
+
+describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
+  it('speaks Heathrow airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
+    expect(formatCap413Speech('BAW247, cleared to land runway 27L, QNH 1013.')).toBe(
+      'Speedbird two four seven, cleared to land runway two seven left, Q N H one zero one tree.'
+    )
+    expect(formatCap413Speech('SHT2L, monitor Heathrow Tower 118.505.')).toBe(
+      'Shuttle two Lima, monitor Heathrow Tower one one eight decimal fife zero fife.'
+    )
+    expect(formatCap413Speech('UAE4, vacate via A3, contact Ground 121.905.')).toBe(
+      'Emirates four, vacate via Alfa tree, contact Ground one two one decimal niner zero fife.'
+    )
+    // Unknown 3-letter prefix falls back to NATO letters cleanly
+    expect(formatCap413Speech('EZY295, runway 9L, heading 35, taxi via A3.')).toBe(
+      'Echo Zulu Yankee two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.'
+    )
+  })
+
+  it('assigns distinct deterministic vocal personas to Tower vs individual pilot callsigns', () => {
+    const tower = resolveVoiceProfile('TOWER')
+    const baw = resolveVoiceProfile('BAW42')
+    const ual = resolveVoiceProfile('UAL901')
+    const bawRepeat = resolveVoiceProfile('BAW42')
+
+    expect(tower.role).toBe('CONTROLLER')
+    expect(tower.lang).toBe('en-GB')
+    expect(tower.staticGain).toBeLessThan(baw.staticGain)
+
+    expect(baw).toEqual(bawRepeat)
+    expect(baw.lang).toBe('en-GB')
+    expect(ual.lang).toBe('en-US')
+    expect(baw).not.toEqual(ual)
+    // Verify crisp, unmuffled voice settings (gentle high-passed shimmer, natural rate)
+    expect(tower.staticGain).toBeLessThanOrEqual(0.01)
+    expect(baw.staticGain).toBeLessThanOrEqual(0.02)
+    expect(baw.rate).toBeGreaterThanOrEqual(0.95)
+    expect(baw.rate).toBeLessThanOrEqual(1.12)
+  })
+
+  it('enforces half-duplex queue bounds and drops INTPH interphone packets from VHF', () => {
+    const q = createVhfCommsQueue()
+    q.enqueue({ id: '1', from: 'RAMP', text: 'Chocks on', level: 'info', channel: 'INTPH' }, undefined, false)
+    expect(q.pendingCount()).toBe(0)
+    q.clear()
+  })
+})

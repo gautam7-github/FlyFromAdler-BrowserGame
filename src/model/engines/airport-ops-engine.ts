@@ -1,0 +1,264 @@
+import type { Aircraft, Runway } from '../types'
+import { range } from '../flight/physics'
+import { turnaround } from '../ops/operations'
+import { initTrafficConfig } from '../ops/init-traffic'
+import { spanLimit } from '../surface/rails'
+import { fuelEvent, serviceSchedule, standService } from '../surface/ramp'
+import { syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
+import { heavy, type AirportOpsEngine, type EngineContext, type Flight } from './context'
+
+const separation = (a: Flight, b: Flight) => Math.max((a.span + b.span) * 0.5 + 3, (a.length + b.length) * 0.5 + 5)
+
+export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
+  function stage(a: Flight, value: Aircraft['rampStage'], duration = 0) {
+    a.rampStage = value
+    a.rampSince = ctx.s.time
+    a.rampUntil = duration ? ctx.s.time + duration : 0
+  }
+
+  function mechanical(a: Flight, value: Aircraft['mechanical'], duration = 0) {
+    a.mechanical = value
+    a.mechanicalSince = ctx.s.time
+    a.mechanicalUntil = duration ? ctx.s.time + duration : 0
+  }
+
+  function bankReady() {
+    if (!ctx.fixture && !ctx.o.emptyStart && initTrafficConfig.enabled) {
+      return initTrafficConfig.readyForPushback
+    }
+    return ctx.peak ? (ctx.uk ? 6 : 9) : 3
+  }
+
+  function markReleasedStand(id: string) {
+    if (!id) return
+    ;(ctx.s.standBuffers ??= {})[id] = ctx.s.time + 300
+  }
+
+  function standFree(id: string, own: Flight) {
+    const s = ctx.s
+    if ((s.standBuffers?.[id] ?? 0) > s.time) return false
+    const node = ctx.surface.nodes.get(id)!
+    const releases = ctx.surface.outgoing.get(id)?.filter(e => e.kind === 'PUSHBACK_ARC') ?? []
+    return !s.aircraft.some(
+      b =>
+        b !== own &&
+        b.state !== 'HANDED_OFF' &&
+        (b.stand === id ||
+          b.nodeId === id ||
+          b.reservedStand === id ||
+          (b.routeDestination === id && node.kind === 'REMOTE_BAY') ||
+          releases.some(e => e.target === b.nodeId) ||
+          (b.z === 0 && range(b, node) < separation(own, b)))
+    )
+  }
+
+  function nextTurn(a: Flight) {
+    const s = ctx.s
+    const task = a.turnPlan.shift()
+    if (task) {
+      const prev = a.rampStage
+      stage(a, task.stage, task.seconds)
+      if (task.stage === 'FUEL_DELAY') ctx.engines.comms.interphone(a, 'Still refuelling here — holding boarding until the hose is off.')
+      if (task.stage === 'FUEL_SPILL') {
+        a.emergency = 'Ramp fuel spill'
+        ctx.engines.comms.log(a.callsign, 'Tower, we’ve got a fuel spill on stand ' + a.stand + '. Fuel’s shut off, boarding held — requesting fire cover.', 'warning')
+      }
+      if (prev === 'FUEL_SPILL' && a.emergency === 'Ramp fuel spill') {
+        a.emergency = ''
+        ctx.engines.comms.interphone(a, 'Spill’s contained — just waiting for the vehicles to clear.')
+      }
+
+      if (task.stage === 'BRIDGE_EXTENDING') ctx.engines.comms.interphone(a, 'Chocks are in — bringing the jetbridge onto the door.')
+      if (task.stage === 'DEBOARDING') ctx.engines.comms.interphone(a, 'Bridge is docked, doors open for deboarding.')
+      if (task.stage === 'STAIRS_APPROACHING') ctx.engines.comms.interphone(a, 'Chocks are in — positioning front and rear stairs now.')
+      if (task.stage === 'PAX_BUS_ARRIVAL' || task.stage === 'PAX_BUS_DEPARTURE') {
+        ctx.engines.comms.interphone(a, standService(ctx.surface.nodes.get(a.stand), a).buses + ' apron buses shuttling passengers to the terminal.')
+      }
+      if (task.stage === 'BRIDGE_RETRACTING' || task.stage === 'STAIRS_CLEAR') {
+        ctx.engines.comms.interphone(
+          a,
+          task.stage === 'BRIDGE_RETRACTING' ? 'All doors closed — pulling the jetbridge back now.' : 'Everyone’s aboard — pulling the stairs clear.'
+        )
+      }
+      if (task.stage === 'SERVICE_CLEAR') ctx.engines.comms.interphone(a, 'Fuelling complete — disconnecting hoses and clearing vehicles.')
+
+      if (task.stage === 'GROUND_SERVICING') ctx.engines.comms.interphone(a, 'Ramp crew on stand — fuel, bags, and catering underway.')
+      if (task.stage === 'DISPATCH_WAIT') ctx.engines.comms.interphone(a, 'Servicing’s wrapped up — waiting on outbound crew and dispatch.')
+      if (task.stage === 'BOARDING_AND_LOAD') ctx.engines.comms.interphone(a, 'Boarding and final load sheet in progress.')
+      return
+    }
+    const rand = ctx.engines.session.rand
+    let next: string
+    do {
+      next = a.livery + Math.floor(10 + rand() * 2970)
+    } while (s.aircraft.some(b => b.callsign === next || b.id === next))
+    a.callsign = next
+    a.kind = 'departure'
+    a.parkedArrival = false
+    a.returning = false
+    a.seq = s.departures++
+    a.nextDelay = s.time + 360
+    a.ready = false
+    a.assigned = false
+    a.amendment = undefined
+    a.warned = false
+    a.late = false
+    a.priority = false
+    a.emergency = ''
+    a.expedited = false
+    a.attempts = 0
+    a.fuel = (30 + 15 * rand()) * 60
+    a.minFuel = false
+    a.exit = ''
+    a.plannedExit = false
+    a.routeDestination = ''
+    a.approachMargin = 0
+    a.gaveWay = false
+    a.calledTraffic = false
+    a.reported = false
+    a.turnaroundEnd = s.time
+    ctx.engines.departures.assignDeparture(a, ctx.engines.session.selectRunway(a))
+    a.sid = ctx.engines.departures.sid(a)
+    stage(a, 'READY_FOR_PUSHBACK')
+    syncTimetableOutboundReady(s, a)
+    // A subset of actual turned flights gets a seeded flow slot and APPREQ.
+    // Distribution is keyed to identity, not the flight-dynamics RNG.
+    const slotHash = [...(s.seed + a.registration + a.callsign)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0
+    a.flow = s.time > 0 && ctx.o.traffic > 0 && slotHash % 4 === 0 ? { required: true, slot: s.time + 480 + (slotHash % 180) } : undefined
+    const service = standService(ctx.surface.nodes.get(a.stand), a)
+    if (service.powerOut) {
+      const seconds = heavy(a.wake) ? 25 : 15
+      stage(a, 'ENGINE_START', seconds)
+      a.turnaroundEnd = s.time + seconds
+      a.beacon = true
+      ctx.engines.comms.interphone(a, 'Stand’s clear for start — no pushback needed here.')
+    } else {
+      ctx.engines.comms.interphone(
+        a,
+        service.remote ? 'Buses, stairs, and tanker are clear — ready for tow-back.' : 'Doors closed, bridge is back — ready for pushback.'
+      )
+      ctx.engines.comms.log(a.callsign, `${ctx.airport.meta.shortName} Ground, on stand ${a.stand}, ready for pushback, ${a.sid} departure.`)
+    }
+  }
+
+  function startTurn(a: Flight, preflight = false) {
+    const s = ctx.s
+    const rand = ctx.engines.session.rand
+    a.kind = 'arrival'
+    a.parkedArrival = true
+    a.beacon = false
+    a.sid = ''
+    a.serviceAdvisory = false
+    const rate = ctx.o.turnaroundRate ?? 1
+    a.turnPlan = serviceSchedule(
+      a,
+      turnaround(a, rand, rate),
+      standService(ctx.surface.nodes.get(a.stand), a),
+      rate,
+      fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
+    )
+    // Pre-shift turns started before the clock: retain their real stage
+    // durations and distribute their remaining times over the opening bank.
+    const total = a.turnPlan.reduce((n, step) => n + step.seconds, 0)
+    const remaining = preflight
+      ? Math.min(total, ((a.seq - bankReady()) * (ctx.peak ? (ctx.uk ? 105 : 69) : 93) + 30 + rand() * 55) / (ctx.o.turnaroundRate ?? 1))
+      : total
+    let done = total - remaining
+    while (a.turnPlan.length > 1 && done >= a.turnPlan[0].seconds) done -= a.turnPlan.shift()!.seconds
+    a.turnaroundEnd = s.time + remaining
+    if (!preflight) ctx.engines.comms.interphone(a, 'Chocks in, clear to shut down. Beacon off.')
+    nextTurn(a)
+    a.rampSince -= done
+    a.rampUntil -= done
+  }
+
+  function tickRamp(a: Flight) {
+    const s = ctx.s
+    const big = heavy(a.wake),
+      now = s.time
+    if (a.state === 'PARKED_AT_STAND') {
+      if (a.rampStage === 'ENGINE_START' && now >= a.rampUntil) {
+        stage(a, null)
+        ctx.engines.session.setPhase(a, 'READY_TO_TAXI')
+        syncTimetableOffBlock(s, a)
+        ctx.engines.comms.log(a.callsign, 'Ready to taxi from remote stand ' + a.stand + '.')
+        return
+      }
+      const vehicleStage =
+        a.rampStage === 'GROUND_SERVICING' ||
+        a.rampStage === 'FUEL_DELAY' ||
+        a.rampStage === 'FUEL_SPILL' ||
+        a.rampStage === 'SERVICE_CLEAR' ||
+        a.rampStage === 'STAIRS_APPROACHING' ||
+        a.rampStage === 'STAIRS_CLEAR' ||
+        a.rampStage === 'PAX_BUS_ARRIVAL' ||
+        a.rampStage === 'PAX_BUS_DEPARTURE'
+      if (vehicleStage && s.ticks % 15 === 0) {
+        const nearbyTraffic = ctx.engines.surface
+          .neighbours(a)
+          .some(b => a !== b && b.z === 0 && b.gs > 0.15 && range(a, b) < (b.beacon ? 67 : 55) + b.span * 0.5)
+        if (nearbyTraffic) {
+          a.rampSince += 0.25
+          a.rampUntil += 0.25
+          a.turnaroundEnd += 0.25
+        }
+      }
+      if (a.parkedArrival && a.rampUntil && now >= a.rampUntil) nextTurn(a)
+      else if (a.rampStage === 'GROUND_SERVICING' && !a.serviceAdvisory && a.rampUntil - now < 90) {
+        a.serviceAdvisory = true
+        ctx.engines.comms.interphone(a, 'Last bags delayed. Stand by for load sheet before boarding.')
+      }
+      return
+    }
+    if (a.state !== 'PUSHING_BACK') return
+    if (a.rampStage === 'TUG_APPROACH' && now >= a.rampUntil && ctx.engines.gse.tugReady(a.id)) {
+      stage(a, 'TUG_CONNECT', big ? 12 : 8)
+      a.beacon = true
+      ctx.engines.comms.interphone(a, 'Tug’s on the nose gear. Brakes set, beacon on.')
+    } else if (a.rampStage === 'TUG_CONNECT' && now >= a.rampUntil) {
+      const edge = ctx.engines.surface.pushEdge(a)!
+      ctx.engines.surface.beginRail(a, [edge.id], 'PUSHBACK', 'PUSHING_BACK')
+      stage(a, 'PUSHING_BACK', big ? 40 : 25)
+      syncTimetableOffBlock(s, a)
+      ctx.engines.comms.interphone(a, 'Bypass pin’s in — commencing pushback.')
+    } else if (a.rampStage === 'TUG_DISCONNECT' && now >= a.rampUntil) {
+      ctx.engines.gse.releaseTug(a.id)
+      stage(a, 'ENGINE_START', big ? 25 : 15)
+      ctx.engines.comms.interphone(a, 'Tug and pin clear on the left — good to start two and one.')
+    } else if (a.rampStage === 'ENGINE_START' && now >= a.rampUntil) {
+      ctx.engines.comms.interphone(a, 'Engines stable, brakes set.')
+      stage(a, null)
+      a.stand = ''
+      ctx.engines.session.setPhase(a, 'READY_TO_TAXI')
+      ctx.engines.comms.log(a.callsign, a.callsign + ', ready to taxi.')
+    }
+  }
+
+  function setupStand(a: Flight, r: Runway) {
+    const available = ctx.surface.stands.filter(n => spanLimit(n) >= a.span && standFree(n.id, a))
+    if (!available.length) return false
+    // Prefer airport terminal/pier affinity, then tightest span fit.
+    const isBig = heavy(a.wake)
+    const rankStand = ctx.airport.traffic.standAffinityRank
+    const bestAffinity = Math.min(...available.map(n => rankStand(n.id, a.livery, isBig)))
+    const preferred = available.filter(n => rankStand(n.id, a.livery, isBig) === bestAffinity)
+    const tight = Math.min(...preferred.map(spanLimit))
+    const best = preferred.filter(n => spanLimit(n) === tight),
+      n = best[(a.seq * 5) % best.length]
+    a.stand = n.id
+    ctx.engines.surface.atNode(a, n)
+    ctx.engines.session.setPhase(a, 'PARKED_AT_STAND')
+    ctx.engines.departures.assignDeparture(a, r)
+    a.beacon = false
+    a.sid = ctx.engines.departures.sid(a)
+    if (a.seq >= bankReady()) startTurn(a, true)
+    else {
+      stage(a, 'READY_FOR_PUSHBACK')
+      syncTimetableOutboundReady(ctx.s, a)
+      ctx.engines.comms.log(a.callsign, 'At stand ' + a.stand + ', ready for pushback.')
+    }
+    return true
+  }
+
+  return { stage, mechanical, nextTurn, bankReady, startTurn, tickRamp, markReleasedStand, standFree, setupStand }
+}

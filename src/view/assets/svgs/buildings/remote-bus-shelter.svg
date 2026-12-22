@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 56" width="120" height="56"><defs>
+    <linearGradient id="sh-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8ab8d0"/><stop offset="100%" stop-color="#4e748b"/>
+    </linearGradient>
+  </defs>
+    <rect x="6" y="8" width="110" height="44" rx="5" fill="#060c12" opacity="0.4"/>
+    <rect x="3" y="4" width="112" height="46" rx="5" fill="#465867" stroke="#1e2c38" stroke-width="1.8"/>
+    <rect x="7" y="8" width="104" height="38" rx="3" fill="url(#sh-glass)" stroke="#2c4454" stroke-width="1.2"/>
+    <line x1="18" y1="8" x2="18" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="32" y1="8" x2="32" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="46" y1="8" x2="46" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="60" y1="8" x2="60" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="74" y1="8" x2="74" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="88" y1="8" x2="88" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/><line x1="102" y1="8" x2="102" y2="46" stroke="#c8dbe6" stroke-width="1.2" opacity="0.65"/>
+    <rect x="14" y="24" width="22" height="6" rx="1" fill="#2c3a47"/><rect x="48" y="24" width="22" height="6" rx="1" fill="#2c3a47"/><rect x="82" y="24" width="22" height="6" rx="1" fill="#2c3a47"/>
+    <rect x="4" y="46" width="110" height="4" rx="1" fill="#eab308"/>
+  </svg>

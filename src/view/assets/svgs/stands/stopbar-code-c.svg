@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="120" height="40"><line x1="60" y1="0" x2="60" y2="40" stroke="#11181c" stroke-width="7"/>
+      <line x1="60" y1="0" x2="60" y2="40" stroke="#f0c94a" stroke-width="3.4"/>
+      <line x1="67.19999999999999" y1="20" x2="100.80000000000001" y2="20" stroke="#11181c" stroke-width="7"/>
+      <line x1="69.19999999999999" y1="20" x2="98.80000000000001" y2="20" stroke="#f2d364" stroke-width="3.6"/>
+      <text x="16" y="23" font-family="monospace" font-size="9" font-weight="800" fill="#f2d364">C</text></svg>

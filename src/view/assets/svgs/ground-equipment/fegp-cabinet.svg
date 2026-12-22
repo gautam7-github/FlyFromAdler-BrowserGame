@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 24" width="32" height="24"><defs>
+    <linearGradient id="fegp-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dce4ea"/><stop offset="100%" stop-color="#8b9ca8"/>
+    </linearGradient>
+  </defs>
+    <rect x="4" y="5" width="26" height="17" rx="2" fill="#060b10" opacity="0.4"/>
+    <rect x="2" y="2" width="26" height="18" rx="2" fill="url(#fegp-top)" stroke="#1e2d39" stroke-width="1.2"/>
+    <rect x="5" y="5" width="12" height="12" rx="1" fill="#3a4c59"/>
+    <line x1="6.5" y1="7" x2="15.5" y2="7" stroke="#879aa8" stroke-width="1"/><line x1="6.5" y1="9.5" x2="15.5" y2="9.5" stroke="#879aa8" stroke-width="1"/><line x1="6.5" y1="12" x2="15.5" y2="12" stroke="#879aa8" stroke-width="1"/><line x1="6.5" y1="14.5" x2="15.5" y2="14.5" stroke="#879aa8" stroke-width="1"/>
+    <rect x="20" y="5" width="5.5" height="6" rx="0.8" fill="#facc15" stroke="#362b0b" stroke-width="0.7"/>
+    <polygon points="22.8,6.2 21,9.7 24.6,9.7" fill="#1e293b"/>
+    <circle cx="22.7" cy="14.5" r="2.2" fill="#16a34a" stroke="#0d2a16" stroke-width="0.7"/>
+  </svg>

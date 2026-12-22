@@ -1,0 +1,15 @@
+{
+  "$comment": "Developer-controllable initial Heathrow (EGLL) traffic config spawned at session start (t = 0). Edit counts, ready-for-pushback ratio, or curated flights to tune opening airport density.",
+  "enabled": false,
+  "parkedAtGates": 10,
+  "readyForPushback": 4,
+  "initialArrivalsNm": [5.5, 11.2],
+  "featuredParked": [
+    ["BAW", "A320"],
+    ["BAW", "B77W"],
+    ["VIR", "A359"],
+    ["DLH", "A320"],
+    ["QTR", "A388"],
+    ["UAL", "B789"]
+  ]
+}

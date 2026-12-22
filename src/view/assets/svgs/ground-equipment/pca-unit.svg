@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28" width="40" height="28"><defs>
+    <linearGradient id="pca-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cfd9e0"/><stop offset="100%" stop-color="#7c8f9e"/>
+    </linearGradient>
+  </defs>
+    <rect x="4" y="5" width="34" height="21" rx="2.5" fill="#060c12" opacity="0.4"/>
+    <rect x="2" y="2" width="34" height="21" rx="2.5" fill="url(#pca-metal)" stroke="#1d2c38" stroke-width="1.3"/>
+    <circle cx="11.5" cy="12.5" r="7" fill="#1e2a34" stroke="#536878" stroke-width="1.1"/>
+    <circle cx="11.5" cy="12.5" r="4.8" fill="#354654"/>
+    <path d="M11.5 6.5 L11.5 18.5 M5.5 12.5 L17.5 12.5" stroke="#859baa" stroke-width="1.2"/>
+    <rect x="21" y="5" width="12" height="15" rx="1.5" fill="#eab308" stroke="#5c460a" stroke-width="1"/>
+    <path d="M23 9 C26 7, 29 7, 31 9 M23 13 C26 11, 29 11, 31 13 M23 17 C26 15, 29 15, 31 17" fill="none" stroke="#1f2933" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>

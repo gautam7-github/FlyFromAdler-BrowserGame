@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 52" width="90" height="52"><defs>
+    <linearGradient id="jb-vest" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334756"/><stop offset="100%" stop-color="#758f9f"/>
+    </linearGradient>
+  </defs>
+    <rect x="4" y="6" width="84" height="44" rx="4" fill="#070d13" opacity="0.45"/>
+    <rect x="2" y="2" width="86" height="46" rx="3" fill="url(#jb-vest)" stroke="#1b2833" stroke-width="2"/>
+    <rect x="8" y="8" width="74" height="28" rx="2" fill="#9eb5c2" stroke="#455d6e" stroke-width="1.2"/>
+    <rect x="14" y="13" width="62" height="16" rx="1.5" fill="#5b849b" stroke="#243845" stroke-width="1.1"/>
+    <line x1="26" y1="13" x2="26" y2="29" stroke="#293f4f" stroke-width="1.1"/><line x1="38" y1="13" x2="38" y2="29" stroke="#293f4f" stroke-width="1.1"/><line x1="50" y1="13" x2="50" y2="29" stroke="#293f4f" stroke-width="1.1"/><line x1="62" y1="13" x2="62" y2="29" stroke="#293f4f" stroke-width="1.1"/>
+    <rect x="22" y="38" width="46" height="10" rx="1" fill="#4f6473" stroke="#1e2d38" stroke-width="1"/>
+    <circle cx="10" cy="40" r="2.2" fill="#3a4c59"/><circle cx="80" cy="40" r="2.2" fill="#3a4c59"/>
+  </svg>

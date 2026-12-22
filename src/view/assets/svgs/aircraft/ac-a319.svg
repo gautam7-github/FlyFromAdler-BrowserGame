@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><defs>
+    <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#94a3b8"/><stop offset="28%" stop-color="#f1f5f9"/><stop offset="50%" stop-color="#ffffff"/><stop offset="72%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
+    <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8eef3"/><stop offset="100%" stop-color="#9fb0be"/></linearGradient>
+  </defs><g transform="translate(60,60)">
+    <rect x="-14.93" y="-4.51" width="1.47" height="4.52" fill="#475569"/>
+      <polygon points="-15.5,-1.56 -12.88,-1.56 -13.7,1.05 -14.68,1.05" fill="#334155"/>
+      <rect x="-16.24" y="-9.56" width="4.09" height="8.17" rx="1.64" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+      <rect x="-15.91" y="-9.73" width="3.44" height="1.04" fill="#0f172a"/><rect x="13.45" y="-4.51" width="1.47" height="4.52" fill="#475569"/>
+      <polygon points="12.88,-1.56 15.5,-1.56 14.68,1.05 13.7,1.05" fill="#334155"/>
+      <rect x="12.14" y="-9.56" width="4.09" height="8.17" rx="1.64" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+      <rect x="12.47" y="-9.73" width="3.44" height="1.04" fill="#0f172a"/>
+    <rect x="-8.97" y="7.68" width="1.6" height="3.84" rx="0.7" fill="#64748b"/><rect x="7.37" y="7.68" width="1.6" height="3.84" rx="0.7" fill="#64748b"/><rect x="-18.86" y="8.89" width="1.6" height="3.84" rx="0.7" fill="#64748b"/><rect x="17.26" y="8.89" width="1.6" height="3.84" rx="0.7" fill="#64748b"/><rect x="-28.75" y="10.11" width="1.6" height="3.84" rx="0.7" fill="#64748b"/><rect x="27.15" y="10.11" width="1.6" height="3.84" rx="0.7" fill="#64748b"/>
+    <polygon points="0,-9.38 43,8.52 43,12.96 0,7.67" fill="url(#wg)" stroke="#2c3a47" stroke-width="0.9"/>
+    <polygon points="0,-9.38 -43,8.52 -43,12.96 0,7.67" fill="url(#wg)" stroke="#2c3a47" stroke-width="0.9"/>
+    <line x1="4.86" y1="3.24" x2="38.7" y2="11.63" stroke="#334155" stroke-width="0.6" opacity="0.65"/>
+    <line x1="-4.86" y1="3.24" x2="-38.7" y2="11.63" stroke="#334155" stroke-width="0.6" opacity="0.65"/>
+    
+    <polygon points="0,26.85 15.05,33.24 15.05,36.65 0,32.39 -15.05,36.65 -15.05,33.24" fill="#cbd5e1" stroke="#334155" stroke-width="0.8"/>
+    <ellipse cx="0" cy="-1.19" rx="5.44" ry="11.93" fill="#cbd5e1" opacity="0.65"/>
+    <path d="M0,-42.62 Q5.05,-34.07 4.86,-26.3 L4.86,23.87 Q3.5,37.51 0,42.62 Q-3.5,37.51 -4.86,23.87 L-4.86,-26.3 Q-5.05,-34.07 0,-42.62 Z" fill="url(#fg)" stroke="#1e293b" stroke-width="1"/>
+    
+    
+    <path d="M0,-37.57 Q3.69,-35.62 3.21,-32.32 L0,-34.07 L-3.21,-32.32 Q-3.69,-35.62 0,-37.57 Z" fill="#0f172a"/>
+    <rect x="-1.55" y="22.59" width="3.11" height="18.75" rx="1.46" fill="#1b365d" stroke="#0f172a" stroke-width="0.6"/>
+    <circle cx="0" cy="41.34" r="0.9" fill="#1e293b"/>
+  </g></svg>

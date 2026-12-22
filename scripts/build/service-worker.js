@@ -1,0 +1,37 @@
+const prefix = "twr-ctrl-";
+const cacheName = prefix + "__BUILD__";
+const files = "__PRE_CACHE__";
+const allowed = new Set(files.map((file) => new URL(file, self.registration.scope).href));
+
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(files);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    await Promise.all((await caches.keys())
+      .filter((name) => name.startsWith(prefix) && name !== cacheName)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  if (request.mode === "navigate") {
+    const url = new URL(request.url);
+    const scope = new URL(self.registration.scope);
+    if (url.origin !== scope.origin || (url.pathname !== scope.pathname && url.pathname !== scope.pathname + "index.html")) return;
+    event.respondWith(fetch(request).catch(async () => {
+      const response = await (await caches.open(cacheName)).match("./index.html");
+      return response || Response.error();
+    }));
+  } else if (allowed.has(request.url)) {
+    event.respondWith((async () => (await (await caches.open(cacheName)).match(request)) || fetch(request))());
+  }
+});

@@ -1,0 +1,131 @@
+// Schematic gameplay trajectories, not operational procedures. The arc chain
+// is serializable: replays, snapshots and the chart evaluate the same curve.
+import type {Aircraft,Point,Runway,Weather} from '../types'
+import {DEG,FT,G,KT,NM,clamp,delta,glide,locate,perf,range,thresholdHeight,toward,trueSpeed,windTriangle} from '../flight/physics'
+type Pose=Point&{h:number}
+type Segment=Pose&{length:number;k:number}
+export type Course={kind:'SIDESTEP'|'PATTERN'|'INTERCEPT';segments:Segment[];length:number;s:number;final:number;z0:number}
+const circle=2*Math.PI
+const wrap=(x:number)=>((x%circle)+circle)%circle
+const offset=(p:Pose,u:number,v:number)=>({x:p.x+Math.sin(p.h)*u+Math.cos(p.h)*v,y:p.y+Math.cos(p.h)*u-Math.sin(p.h)*v,h:p.h})
+function sample(p:Segment,s:number):Pose{
+ if(!p.k)return offset(p,s,0)
+ const h=p.h+s*p.k
+ return {x:p.x+(Math.cos(p.h)-Math.cos(h))/p.k,y:p.y+(Math.sin(h)-Math.sin(p.h))/p.k,h}
+}
+const length=(segs:Segment[])=>segs.reduce((t,l)=>t+l.length,0)
+function bend(p:Pose,h:number,k:number):Segment{
+ const d=wrap((h-p.h)*Math.sign(k))
+ return {...p,length:(d>circle-1e-8?0:d)/Math.abs(k),k}
+}
+// Tangents between signed circles give all four CSC Dubins families. Do not
+// interpolate a straight chord when the turning circles overlap.
+function dubins(a:Pose,b:Pose,r:number){
+ let best:Segment[]=[],cost=Infinity
+ for(const first of [-1,1])for(const last of [-1,1]){
+  const c=offset(a,0,r*first),d=offset(b,0,r*last)
+  const span=range(c,d),diff=(last-first)*r
+  if(span<Math.abs(diff)||span<1e-6)continue
+  const h=Math.atan2(d.x-c.x,d.y-c.y)-Math.asin(diff/span)
+  const one=bend(a,h,first/r),straight={...sample(one,one.length),h,k:0,length:Math.sqrt(Math.max(0,span*span-diff*diff))}
+  const two=bend(sample(straight,straight.length),b.h,last/r)
+  const path=[one,straight,two].filter(x=>x.length>1e-5),distance=length(path)
+  if(distance<cost){best=path;cost=distance}
+ }
+ return best
+}
+export function planCourse(a:Aircraft,from:Runway,to:Runway,w:Weather):Course{
+ const start={x:a.x,y:a.y,h:a.track}
+ const ahead=(to.threshold.x-a.x)*Math.sin(to.heading)+(to.threshold.y-a.y)*Math.cos(to.heading)
+ const parallel=Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
+ const direct=a.state!=='GO_AROUND'&&Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM
+ const kind=parallel&&direct?'SIDESTEP':direct?'INTERCEPT':'PATTERN'
+ const v=Math.max(a.gs,(190+w.windSpeed+12)*KT)
+ const r=Math.max(1800,v*v/(G*Math.tan(25*DEG)))
+ const faf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):8.15*NM
+ const fix={...locate(to,to.displaced-faf),h:to.heading}
+ let segments:Segment[]=[]
+ if(kind==='PATTERN'){
+  let best=Infinity
+  // Fly a genuine parallel downwind, quarter turns and straight base.
+  for(const side of [-1,1]){
+   const base=1.25*NM,width=2*r+base
+   const entry={...offset(fix,faf-2.8*NM,side*width),h:fix.h+Math.PI}
+   const lead=dubins(start,entry,r)
+   const path=[...lead,{...entry,k:0,length:faf-2.8*NM}]
+   const add=(k:number,length:number)=>{
+    const last=path.at(-1)!
+    path.push({...sample(last,last.length),k,length})
+   }
+   add(side/r,Math.PI*r/2);add(0,base);add(side/r,Math.PI*r/2)
+   if(length(path)<best){segments=path;best=length(path)}
+  }
+ }else segments=dubins(start,fix,r)
+ return {kind,segments,s:0,length:length(segments),final:faf,z0:a.z}
+}
+function pointAt(course:Course,s:number){
+ for(const seg of course.segments){
+  if(s<=seg.length)return {...sample(seg,s),k:seg.k}
+  s-=seg.length
+ }
+ const seg=course.segments.at(-1)!
+ return {...sample(seg,seg.length),k:seg.k}
+}
+export function coursePoints(a:Aircraft,r:Runway,c?:Course){
+ const points:Point[]=[{x:a.x,y:a.y}]
+ if(c){
+  for(let i=c.s+210;i<c.length;i+=210){const p=pointAt(c,i);points.push({x:p.x,y:p.y})}
+  points.push(locate(r,r.displaced-c.final))
+ }
+ points.push(r.threshold)
+ return points
+}
+export function advanceCourse(a:Aircraft,c:Course,r:Runway,w:Weather,variation:number,elev:number,dt:number){
+ const remaining=c.length-c.s
+ const finalZ=c.final*glide(r)+thresholdHeight(r)
+ const speed=c.kind==='PATTERN'&&remaining>2*NM?190:clamp(perf[a.type].vapp/KT+5+Math.max(0,(c.final+remaining)/NM-3)*5,perf[a.type].vapp/KT+5,185)
+ a.ias=toward(a.ias,speed*KT,.98*dt)
+ a.tas=trueSpeed(a.ias,a.z+elev,w.temperature)
+ const pose=pointAt(c,c.s),wind=windTriangle(a.tas,pose.h,(w.windDir+variation)*DEG,w.windSpeed*KT)
+ a.gs=Math.max(25,wind.gs)
+ c.s=Math.min(c.length,c.s+a.gs*dt)
+ const next=pointAt(c,c.s)
+ a.heading=wind.heading;a.track=next.h;a.x=next.x;a.y=next.y
+ a.bank=Math.atan(next.k*a.gs*a.gs/G)
+ a.distance=(c.length-c.s)+c.final
+ // Maintain 3,000 ft on downwind/pattern legs so re-vectoring traffic stays
+ // vertically separated (>= 1,000 ft) above aircraft on lower final approach.
+ const target=c.kind==='PATTERN'&&remaining>2.2*NM?Math.max(3000*FT,finalZ):finalZ
+ const vs=clamp((target-a.z)/Math.max(.01,remaining/a.gs),-1500*FT/60,1400*FT/60)
+ // Descend toward the pattern altitude before turning base, then capture
+ // the localizer from level flight. No step changes to position or altitude.
+ const rate=c.kind==='PATTERN'&&Math.abs(target-a.z)>FT?Math.sign(vs)*Math.max(Math.abs(vs),600*FT/60):vs
+ const old=a.z
+ a.z=toward(a.z,target,Math.abs(rate)*dt)
+ a.pitch=Math.atan2(a.z-old,a.gs*dt)
+ return c.s>=c.length-1e-6
+}
+export function runwayVeto(a:Aircraft,r:Runway,from:Runway,w:Weather){
+ const flight=a.kind==='arrival',name=r.id.replace(/^0/,'').replace('L',' Left').replace('R',' Right')
+ const reason='Unable Runway '+name+', '
+ const required=perf[a.type].required
+ if(r.active==='CLOSED')return reason+'runway closed.'
+ if(flight?r.lda<required*.88:r.tora<required||r.length-r.holds[0].offset-70<required){
+  const alt=!flight&&r.id.startsWith('01')&&required>2200?', require 28L or 28R':''
+  return reason+'insufficient '+(flight?'landing':'takeoff')+' distance'+alt+'.'
+ }
+ const maxTailwind=w.surface==='DRY'?15:10
+ if(r.headwind< -maxTailwind)return reason+'tailwind '+Math.round(-r.headwind)+' knots (limit '+maxTailwind+' kt).'
+ if(Math.abs(r.crosswind)>perf[a.type].limit)return reason+'crosswind exceeds limits.'
+ if(flight&&a.state==='GO_AROUND'){
+  // The distance field during a missed approach still describes the old
+  // final. Only the climb/spool gate applies before accepting new vectors.
+  return a.mechanical==='GA_SPOOL'||a.z<1000*FT?reason+'establish the go-around climb first.':''
+ }
+ if(flight&&from.id!==r.id){
+  const parallel=Math.abs(delta(from.heading-r.heading))<.06
+  if(parallel&&w.vmc?a.distance<2.5*NM:a.distance<3*NM||a.z<1000*FT)
+   return reason+'too late to re-course. Go around first.'
+ }
+ return ''
+}

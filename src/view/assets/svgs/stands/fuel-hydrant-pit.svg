@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46" width="46" height="46"><defs>
+    <radialGradient id="hyd-ring" cx="45%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#fbd34d"/><stop offset="100%" stop-color="#c99318"/>
+    </radialGradient>
+  </defs>
+    <rect x="2" y="2" width="42" height="42" rx="3" fill="#b84220" stroke="#221814" stroke-width="1.6"/>
+    <rect x="5" y="5" width="36" height="36" rx="2" fill="#d95826" stroke="#f6c453" stroke-width="1.1" stroke-dasharray="6 3"/>
+    <circle cx="23" cy="23" r="15" fill="#2a333c" stroke="#12181f" stroke-width="1.4"/>
+    <circle cx="23" cy="23" r="12.5" fill="url(#hyd-ring)" stroke="#5c420b" stroke-width="1.1"/>
+    <circle cx="23" cy="23" r="7.5" fill="#1f2933" stroke="#718294" stroke-width="1"/>
+    <rect x="19.5" y="19.5" width="7" height="7" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="0.8"/>
+    <circle cx="23" cy="23" r="1.8" fill="#cbd5e1"/>
+    <circle cx="33.6" cy="23.0" r="1.05" fill="#3a2c0c"/><circle cx="30.5" cy="30.5" r="1.05" fill="#3a2c0c"/><circle cx="23.0" cy="33.6" r="1.05" fill="#3a2c0c"/><circle cx="15.5" cy="30.5" r="1.05" fill="#3a2c0c"/><circle cx="12.4" cy="23.0" r="1.05" fill="#3a2c0c"/><circle cx="15.5" cy="15.5" r="1.05" fill="#3a2c0c"/><circle cx="23.0" cy="12.4" r="1.05" fill="#3a2c0c"/><circle cx="30.5" cy="15.5" r="1.05" fill="#3a2c0c"/>
+    <rect x="7" y="7" width="4" height="4" rx="0.5" fill="#1e293b"/>
+    <rect x="35" y="7" width="4" height="4" rx="0.5" fill="#1e293b"/>
+    <rect x="7" y="35" width="4" height="4" rx="0.5" fill="#1e293b"/>
+    <rect x="35" y="35" width="4" height="4" rx="0.5" fill="#1e293b"/>
+  </svg>

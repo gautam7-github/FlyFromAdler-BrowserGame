@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 280" width="160" height="280"><defs>
+    <pattern id="red-hatch" width="24" height="24" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="24" stroke="#c84c3e" stroke-width="3.2" stroke-opacity="0.46"/>
+    </pattern>
+  </defs>
+    <rect x="3" y="3" width="154" height="274" fill="url(#red-hatch)" stroke="#c84c3e" stroke-width="4" stroke-opacity="0.82"/>
+    <rect x="10" y="10" width="140" height="260" fill="none" stroke="#c84c3e" stroke-width="1.5" stroke-dasharray="10 6" opacity="0.65"/>
+  </svg>

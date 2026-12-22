@@ -1,0 +1,587 @@
+import type { Runway, Wake } from '../types'
+import {
+  DEG,
+  FT,
+  KT,
+  NM,
+  along,
+  clamp,
+  glide,
+  lateral,
+  perf,
+  thresholdHeight,
+  toward,
+  trueSpeed,
+  wakeDistance,
+} from '../flight/physics'
+import { arrivalBrake, touchdownSpan, unstableReason } from '../flight/arrival'
+import { opsRunwayBlocked } from '../surface/airside'
+import { exitClear } from '../surface/exit-availability'
+import { clearCommand } from '../ops/operations'
+import { advanceCourse } from '../ops/planning'
+import {
+  nextScheduledArrival,
+  syncTimetableAdmitted,
+  syncTimetableGoAround,
+  syncTimetableInBlock,
+  syncTimetableTouchdown,
+} from '../ops/timetable'
+import { isHeliType } from '../airports/alder/fleet'
+import {
+  DT,
+  arrivalGate,
+  asWake,
+  heavy,
+  inbound,
+  occupying,
+  type ArrivalsEngine,
+  type EngineContext,
+  type Flight,
+} from './context'
+
+export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
+  function approachSpeed(a: Flight) {
+    const nm = a.distance / NM,
+      w = ctx.s.weather
+    const v = perf[a.type].vapp + Math.max(0, w.gust - w.windSpeed) * KT * 0.5 + a.approachMargin * KT
+    if (nm > 4 && a.speedOverride === 1) return a.speedTarget * KT
+    if (a.speedOverride === 2) return v
+    if (a.speedOverride === 3 && ctx.s.time < a.waitUntil) return Math.max(v, 135 * KT)
+    return nm >= 12
+      ? 210 * KT
+      : nm >= 8
+        ? (180 + (nm - 8) * 7.5) * KT
+        : nm >= 5
+          ? (160 + ((nm - 5) * 20) / 3) * KT
+          : nm > 3
+            ? v + ((nm - 3) * (160 * KT - v)) / 2
+            : v
+  }
+
+  function heliPadNode() {
+    return (
+      ctx.surface.graph.nodes.find(n => n.id === 'R01' && n.helipad) ??
+      ctx.surface.graph.nodes.find(n => n.helipad) ??
+      ctx.surface.stands.find(n => n.terminalKind === 'CHARTER')
+    )
+  }
+
+  function setupHeliPattern(a: Flight, r: Runway) {
+    const pad = heliPadNode()
+    const padX = pad?.x ?? r.threshold.x
+    const padY = pad?.y ?? r.threshold.y
+    // Distinct north-northwest VFR rotorcraft corridor — completely clear of E/W jet ILS approaches.
+    const slot = ((a.seq || 1) % 3) - 1 // -1, 0, +1 fan spread
+    const bearingFromPad = (-25 + slot * 18) * DEG
+    const distM = (2.6 + (a.seq % 2) * 0.5) * NM
+    a.fms = undefined
+    a.authority = null
+    a.clearanceLimitNodeId = ''
+    a.parkingBrake = false
+    a.groundContactDue = false
+    a.frequency = 'TWR'
+    a.nextHandoffCall = undefined
+    a.runway = r.id
+    a.stand = pad?.id ?? ''
+    a.x = padX + Math.sin(bearingFromPad) * distM
+    a.y = padY + Math.cos(bearingFromPad) * distM
+    a.heading = a.track = Math.atan2(padX - a.x, padY - a.y)
+    a.z = 1100 * FT
+    a.distance = distM
+    a.travel = 0
+    a.cleared = true
+    a.pending = null
+    a.speedOverride = 0
+    a.speedTarget = 0
+    a.assignedAltitude = undefined
+    a.bank = 0
+    a.pitch = -0.08
+    a.ias = Math.min(95 * KT, Math.max(55 * KT, perf[a.type].vapp * 1.45))
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, ctx.s.weather.temperature)
+    a.gs = a.tas
+    ctx.engines.session.setPhase(a, 'APPROACH')
+  }
+
+  function heliApproach(a: Flight, r: Runway) {
+    const s = ctx.s
+    const pad = heliPadNode()
+    const padX = pad?.x ?? r.threshold.x
+    const padY = pad?.y ?? r.threshold.y
+    const dx = padX - a.x
+    const dy = padY - a.y
+    const distM = Math.hypot(dx, dy)
+    const dir = Math.atan2(dx, dy)
+    const padFree = !pad || ctx.engines.airportOps.standFree(pad.id, a)
+
+    // Hold in low hover clear of pad if another aircraft/heli occupies it.
+    if (!padFree && distM < 0.2 * NM) {
+      a.gs = a.ias = a.tas = 0
+      a.z = toward(a.z, 180 * FT, 4 * DT)
+      a.heading = a.track = dir
+      a.distance = distM
+      return
+    }
+
+    const vCruise = Math.min(95 * KT, Math.max(55 * KT, perf[a.type].vapp * 1.45))
+    const targetSpeed =
+      distM > 1.2 * NM ? vCruise : distM > 0.35 * NM ? Math.max(35 * KT, (distM / (1.2 * NM)) * vCruise) : Math.max(12 * KT, distM * 0.45)
+    a.ias = toward(a.ias, a.speedOverride === 1 && a.speedTarget > 0 ? clamp(a.speedTarget, 35, 145) * KT : targetSpeed, DT * 3.5)
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, s.weather.temperature)
+    a.gs = a.tas
+    a.heading = a.track = dir
+    const stepM = Math.min(distM, a.gs * DT)
+    a.x += Math.sin(dir) * stepM
+    a.y += Math.cos(dir) * stepM
+    const remM = Math.max(0, distM - stepM)
+    a.distance = remM
+    const targetZ = remM <= 18 ? 0 : Math.min(1200 * FT, 90 * FT + remM * 0.16)
+    a.z = toward(a.z, targetZ, Math.max(2.5, (a.z - targetZ) * 0.35 + 2.5) * DT)
+    a.pitch = a.z > 1 ? -0.06 : 0
+    if (remM < 1.2 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
+
+    if (remM <= 8 && padFree) {
+      a.x = padX
+      a.y = padY
+      a.z = 0
+      a.gs = a.ias = a.tas = 0
+      a.pitch = 0
+      a.bank = 0
+      a.nodeId = pad?.id ?? ''
+      a.stand = pad?.id ?? ''
+      a.heading = a.track = pad?.heading ?? dir
+      a.parkingBrake = true
+      a.authority = null
+      a.cleared = false
+      a.moveAt = s.time
+      syncTimetableTouchdown(s, a)
+      ctx.engines.session.setPhase(a, 'PARKED_AT_STAND')
+      ctx.engines.airportOps.startTurn(a)
+      syncTimetableInBlock(s, a)
+      ctx.engines.comms.log(a.callsign, `Landed direct helipad ${pad?.id ?? 'H'}, rotors winding down at Charter & Heli Terminal.`, 'success')
+    }
+  }
+
+  function setupFinal(a: Flight, r: Runway, d: number) {
+    if (isHeliType(a.type)) {
+      setupHeliPattern(a, r)
+      return
+    }
+    const s = ctx.s
+    a.fms = undefined
+    a.authority = null
+    a.clearanceLimitNodeId = ''
+    a.parkingBrake = false
+    a.groundContactDue = false
+    a.frequency = 'TWR'
+    a.nextHandoffCall = undefined
+    a.runway = r.id
+    a.heading = a.track = r.heading
+    a.z = d * glide(r) + thresholdHeight(r)
+    a.distance = d
+    a.cleared = false
+    a.pending = null
+    a.speedOverride = 0
+    a.speedTarget = 0
+    a.assignedAltitude = undefined
+    a.clearedAfter = false
+    a.lahsoLimit = undefined
+    a.visualTraffic = undefined
+    a.requestedExit = undefined
+    a.exitIntentReported = undefined
+    a.bank = 0
+    a.pitch = -Math.atan(glide(r))
+    a.ias = approachSpeed(a)
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, s.weather.temperature)
+    a.gs = Math.max(15, a.tas - r.headwind * KT)
+    ctx.engines.session.place(a, r, r.displaced - d)
+    ctx.engines.session.setPhase(a, d <= 6 * NM ? 'FINAL' : 'APPROACH')
+  }
+
+  function openForArrival(distance: number, incoming?: Flight, admittedWake: Wake = 'M') {
+    const s = ctx.s
+    const seq = incoming?.seq ?? s.arrivals + 1
+    const next = s.runways.find(r => r.active === 'ARR' || r.active === 'MIX') ?? s.runways[0]
+    return !s.aircraft.some(a => {
+      if (!inbound(a) || a === incoming) return false
+      const gap =
+        a.runway === next.id
+          ? wakeDistance(asWake(a), incoming?.wake || admittedWake, false, s.weather.lvp)
+          : s.weather.lvp
+            ? 6
+            : s.weather.vmc
+              ? 1.5
+              : 2.15
+      const gate =
+        ctx.peak && s.weather.vmc
+          ? ctx.uk
+            ? 8.8
+            : seq % 2
+              ? 8.4
+              : 2.7
+          : ctx.uk && ctx.o.traffic <= 1 && ctx.o.mode !== 'endless'
+            ? 6.4
+            : 0
+      const buffer = ctx.peak && s.weather.vmc ? gap * 1.09 + 0.26 : gap * 1.33 + 0.6
+      return distance - a.distance < Math.max(gate, buffer) * NM
+    })
+  }
+
+  function goAround(a: Flight, why: string) {
+    const s = ctx.s
+    const rand = ctx.engines.session.rand
+    a.fms = undefined
+    a.visualTraffic = undefined
+    a.lahsoLimit = undefined
+    const r = ctx.engines.weather.run(a.runway)
+    if (a.distance < 0.8 * NM && a.z <= 250 * FT && heavy(asWake(a))) {
+      s.wakes.push({ time: s.time, runway: r.id, wake: asWake(a), heading: a.track, low: true, source: 'low' })
+    }
+    ctx.engines.surface.releaseToAir(a)
+    a.cleared = false
+    clearCommand(a)
+    a.attempts++
+    a.priority = true
+    a.entered = 0
+    a.rejoin = s.time + 240 + rand() * 100
+    a.trackTarget = r.heading
+    a.assignedHeading = s.reverse ? 160 : 180
+    a.z = Math.max(a.z, 0.5)
+    a.speedOverride = 0
+    a.speedTarget = 0
+    a.assignedAltitude = undefined
+    const used = new Set(s.aircraft.filter(b => b !== a && b.state === 'GO_AROUND').map(b => b.missedLevel))
+    let level = Math.max(ctx.uk ? 3000 : 4000, Math.ceil(a.z / (1000 * FT)) * 1000)
+    while (used.has(level)) level += 1000
+    a.missedLevel = level
+    ctx.engines.session.setPhase(a, 'GO_AROUND')
+    syncTimetableGoAround(s, a)
+    s.stats.goArounds++
+    a.spoolDuration = 2.5 + rand() * 0.98
+    a.goAroundDrop = (30 + rand() * 20) * FT
+    ctx.engines.airportOps.mechanical(a, 'GA_SPOOL', a.spoolDuration)
+    if (why !== 'Wind limits' && why !== 'Wind shear') {
+      ctx.engines.safety.penalty(a, 'Go-around: ' + why, 50, why === 'No clearance' ? 2 : 0)
+    }
+    if (why.includes('occupied') || why === 'Runway incursion') {
+      ctx.engines.comms.log(a.callsign, 'Traffic on runway ' + r.id + '! Going around. Hold short.', 'alert', true)
+    } else {
+      ctx.engines.comms.log(a.callsign, 'Going around, ' + why.toLowerCase() + '.', 'warning')
+    }
+    ctx.engines.safety.alert('GO AROUND · ' + a.callsign)
+  }
+
+  function approach(a: Flight, r: Runway) {
+    if (isHeliType(a.type)) {
+      heliApproach(a, r)
+      return
+    }
+    const s = ctx.s
+    if (a.fms) {
+      const completed = advanceCourse(a, a.fms, r, s.weather, s.variation, ctx.elev, DT)
+      a.travel = along(r, a)
+      if (a.distance < 6 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
+      if (completed) {
+        a.distance = a.fms.final
+        a.travel = r.displaced - a.distance
+        a.bank = 0
+        a.track = r.heading
+        a.fms = undefined
+      }
+      return
+    }
+    const w = s.weather,
+      gs = glide(r),
+      th = thresholdHeight(r)
+    if (a.state === 'APPROACH' && a.distance <= 6 * NM) ctx.engines.session.setPhase(a, 'FINAL')
+    if (a.distance < 4 * NM || (a.speedOverride === 3 && s.time > a.waitUntil)) {
+      a.speedOverride = 0
+      a.speedTarget = 0
+    }
+    if (a.distance < 4 * NM && a.assignedAltitude !== undefined) {
+      const gsZ = th + a.distance * gs
+      if (Math.abs(a.z - gsZ) <= 450 * FT) {
+        a.assignedAltitude = undefined
+      } else {
+        goAround(a, 'Unable glideslope intercept')
+        return
+      }
+    }
+    const turbulent = ctx.uk && r.id === '27L' && a.distance < 4 * NM && w.windSpeed > 20 && w.windDir >= 200 && w.windDir <= 265
+    const nominal = approachSpeed(a) + (turbulent ? 5 * KT * Math.sin(s.time * 0.43) : 0)
+    a.ias = toward(a.ias, a.speedOverride || !a.metered ? nominal : Math.min(nominal, a.metered), DT * 1.2)
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, w.temperature)
+    const shear = clamp((a.z / FT - 300) / 1700, 0, 1)
+    const wind = (w.windDir + s.variation + 15 * shear) * DEG,
+      speed = (w.windSpeed + 10 * shear) * KT
+    const xw = speed * Math.sin(wind - r.heading)
+    a.heading = r.heading + Math.asin(clamp(xw / a.tas, -0.99, 0.99))
+    a.gs = Math.max(12, Math.sqrt(Math.max(0, a.tas * a.tas - xw * xw)) - speed * Math.cos(wind - r.heading))
+    const prev = a.distance
+    ctx.engines.session.place(a, r, a.travel + a.gs * DT)
+    if (a.distance >= 0) {
+      const gsZ = th + a.distance * gs
+      const heldAlt = a.assignedAltitude !== undefined && a.distance >= 4 * NM
+      let nextZ = gsZ
+      if (heldAlt) {
+        const targetZ = a.assignedAltitude! * FT
+        const climbRate = perf[a.type].climb * clamp(1 - (w.temperature - 15) * 0.005, 0.78, 1.12)
+        const descendRate = Math.min(climbRate, (1500 * FT) / 60)
+        nextZ = a.z < targetZ ? Math.min(targetZ, a.z + climbRate * DT) : Math.max(targetZ, a.z - descendRate * DT)
+        a.pitch = nextZ > a.z + 1e-4 ? Math.atan(climbRate / Math.max(20, a.tas)) : nextZ < a.z - 1e-4 ? -Math.atan(descendRate / Math.max(20, a.tas)) : 0
+      }
+      const target = perf[a.type].vapp + Math.max(0, w.gust - w.windSpeed) * KT * 0.5 + a.approachMargin * KT
+      const reason = heldAlt ? '' : unstableReason(a, gsZ, target)
+      if (reason) {
+        goAround(a, reason)
+        return
+      }
+      a.z = nextZ
+      const maxTailwind = w.surface === 'DRY' ? 15 : 10
+      if (a.z <= 1000 * FT && (w.shear > 0 || r.headwind < -maxTailwind || Math.abs(r.crosswind) > perf[a.type].limit)) {
+        goAround(a, w.shear > 0 ? 'Wind shear' : 'Wind limits')
+        return
+      }
+      if (a.z <= 1000 * FT && !a.fms) {
+        const reduced = s.stats.avgRot > 0 && s.stats.avgRot < 50 && s.weather.surface === 'DRY'
+        const lead = s.aircraft.find(
+          b =>
+            b !== a &&
+            inbound(b) &&
+            !b.fms &&
+            b.runway === r.id &&
+            b.distance < a.distance &&
+            a.distance - b.distance < wakeDistance(asWake(b), asWake(a), reduced, w.lvp) * NM
+        )
+        if (lead) {
+          goAround(a, 'Compressed final behind ' + lead.callsign)
+          return
+        }
+      }
+      if (a.z <= 200 * FT) {
+        if (a.lahsoLimit !== undefined && (!w.vmc || w.lvp || w.surface !== 'DRY')) {
+          goAround(a, 'Game LAHSO conditions lost')
+          return
+        }
+        if (!a.cleared) {
+          goAround(a, 'No clearance')
+          return
+        }
+        const trespass = s.aircraft.find(
+          b => b !== a && b.z === 0 && !occupying(b) && !b.authority && Math.abs(lateral(r, b)) < r.width / 2 && along(r, b) > 0 && along(r, b) < r.length
+        )
+        if (trespass) {
+          goAround(a, 'Runway incursion')
+          return
+        }
+        if (opsRunwayBlocked(s.airside, r)) {
+          goAround(a, 'Airside services occupying runway')
+          return
+        }
+        const touchdown = r.displaced + touchdownSpan(a, r, w)
+        const exit = ctx.engines.surface.arrivalExit(a, r, touchdown)
+        if (!exit) {
+          goAround(a, 'No clear runway exit')
+          return
+        }
+        if (!a.exitIntentReported) {
+          a.exitIntentReported = exit.id
+          ctx.engines.comms.log(a.callsign, 'Expect to vacate via ' + exit.id + '.')
+        }
+        const busy = ctx.engines.safety.blocking(r, a)
+        if (busy && !(a.clearedAfter && ['ROLLOUT', 'VACATING'].includes(busy.state) && a.z > 70 * FT)) {
+          goAround(a, 'Runway occupied')
+          return
+        }
+        if (
+          !ctx.uk &&
+          s.aircraft.some(b => ctx.engines.safety.intersect(r, b) && b.state === 'TAKEOFF_ROLL' && b.travel + b.gs * (a.distance / a.gs) < 1550)
+        ) {
+          goAround(a, 'Intersection occupied')
+          return
+        }
+      }
+    } else {
+      if (prev >= 0) {
+        a.entered = s.time
+        ctx.engines.session.setPhase(a, 'FLARE')
+      }
+      const d = -a.distance,
+        span = touchdownSpan(a, r, w)
+      a.z = Math.max(0, th - d * gs + (0.5 * (gs - 0.011) * d * d) / span)
+      a.pitch = -Math.atan(gs - ((gs - 0.011) * d) / span)
+      if (d >= span) {
+        if (heavy(asWake(a))) {
+          s.wakes.push({ time: s.time, runway: r.id, wake: asWake(a), heading: r.heading, low: false, source: 'arrival', station: a.travel })
+        }
+        ctx.engines.surface.onRunway(a, r, a.travel)
+        a.z = 0
+        a.pitch = 0
+        a.heading = a.track = r.heading
+        a.rolled = s.time
+        a.plannedExit = false
+        ctx.engines.session.setPhase(a, 'ROLLOUT')
+        syncTimetableTouchdown(s, a)
+      }
+    }
+  }
+
+  function rollout(a: Flight, r: Runway, t: number) {
+    const s = ctx.s
+    const b = arrivalBrake(s.weather, !!ctx.o.night, a.expedited),
+      rto = a.state === 'RTO'
+    const scene = s.airside?.incident
+    const casualty = scene?.flightId === a.id && ctx.engines.safety.physical(r, scene.runway)
+    const tow = casualty && scene.phase === 'TOW' && s.time >= scene.deadline
+    if (casualty && !tow && (scene.phase === 'ATTENDING' || scene.phase === 'TOW' || a.gs <= 35 * KT)) {
+      a.gs = Math.max(0, a.gs - b * DT)
+      a.ias = Math.max(0, a.gs)
+      ctx.engines.surface.onRunway(a, r, Math.min(r.length - 0.25, a.travel + a.gs * DT))
+      a.parkingBrake = a.gs === 0
+      a.plannedExit = false
+      return
+    }
+    if (rto && !tow && !a.plannedExit && a.gs > 0) {
+      a.gs = Math.max(0, a.gs - DT * 4)
+      a.ias = Math.max(0, a.gs + r.headwind * KT)
+      ctx.engines.surface.onRunway(a, r, a.travel + a.gs * DT)
+      if (a.gs === 0) ctx.engines.comms.log(a.callsign, 'Rejected takeoff. Stopped, clearing by next exit.', 'warning')
+      return
+    }
+    if (a.plannedExit && (s.ticks % 15 === 0 || a.exitAlong - a.travel < 12)) {
+      const selected = r.exits.find(e => e.id === a.exit)
+      if (!selected || !exitClear(a, r, selected, s.aircraft, s.runways, ctx.surface)) {
+        a.plannedExit = false
+        a.clearanceLimitNodeId = ''
+        ctx.engines.comms.log(a.callsign, 'Unable ' + a.exit + ', exit now blocked. Remaining on runway.', 'warning')
+      }
+    }
+    if (!a.plannedExit) {
+      const requested = a.requestedExit && ctx.engines.surface.arrivalExit(a, r, a.travel, false, a.requestedExit)
+      if (a.requestedExit && !requested) {
+        ctx.engines.comms.log(a.callsign, 'Unable ' + a.requestedExit + ', proceeding to next safe exit.', 'warning')
+        a.requestedExit = undefined
+      }
+      const rapid = a.expedited && !a.requestedExit && ctx.engines.surface.arrivalExit(a, r, a.travel, true)
+      if (a.expedited && !rapid && !requested) {
+        a.expedited = false
+        ctx.engines.comms.log(a.callsign, 'Unable rapid exit. Rolling to the next safe exit.', 'warning')
+      }
+      const exit = requested || rapid || ctx.engines.surface.arrivalExit(a, r, a.travel)
+      if (!exit) {
+        if (!a.warned) {
+          ctx.engines.comms.log(a.callsign, 'Runway exits blocked. Braking on runway ' + r.id + '.', 'warning')
+          a.warned = true
+        }
+        a.gs = Math.max(0, a.gs - DT * b)
+        a.ias = Math.max(0, a.gs + r.headwind * KT)
+        ctx.engines.surface.onRunway(a, r, Math.min(a.lahsoLimit ?? Infinity, a.travel + a.gs * DT))
+        if (a.lahsoLimit !== undefined && a.travel >= a.lahsoLimit) a.gs = a.ias = 0
+        a.parkingBrake = a.gs === 0
+        return
+      }
+      a.parkingBrake = false
+      a.exit = exit.id
+      const ee = ctx.engines.surface.exitEdge(r, exit.id)!
+      a.exitAlong = along(r, ctx.surface.nodes.get(ee.source)!)
+      a.plannedExit = true
+      a.clearanceLimitNodeId = ee.target
+    }
+    const exit = r.exits.find(x => x.id === a.exit)!,
+      v = (exit.rapid ? 43 : 13) * KT
+    const rem = a.exitAlong - a.travel
+    const req = (a.gs * a.gs - v * v) / Math.max(0.01, 2 * rem)
+    const dec = Math.min(b + (a.gs > 60 * KT && t > 2.8 ? 0.28 : 0), Math.max(0.5, req))
+    a.gs = tow
+      ? Math.min(7.5 * KT, a.gs + DT)
+      : rto
+        ? Math.min(9 * KT, a.gs + DT)
+        : a.gs < v
+          ? Math.min(v, a.gs + DT)
+          : Math.max(v, a.gs - DT * dec)
+    a.ias = Math.max(0, a.gs + r.headwind * KT)
+    const ds = Math.min(Math.max(0, rem), a.gs * DT)
+    ctx.engines.surface.onRunway(a, r, a.travel + ds)
+    if (rem <= ds + 1e-6) {
+      if (exit.rapid && !a.expedited && !rto) s.stats.score += 15
+      const edge = ctx.engines.surface.exitEdge(r, exit.id)!
+      a.nodeId = edge.source
+      ctx.engines.surface.beginRail(a, [edge.id], rto ? 'TAKEOFF' : 'LAND', 'VACATING')
+      ctx.engines.comms.log(a.callsign, (tow ? 'Under tow via ' : 'Vacating via ') + a.exit + '.')
+    }
+  }
+
+  function setArrivalsEnabled(enabled: boolean) {
+    const s = ctx.s
+    if (s.ended) return { ok: false, message: 'Session ended.' }
+    s.arrivalsPaused = !enabled
+    if (enabled) {
+      if (s.nextArrival < s.time) s.nextArrival = s.time + 5
+      if (s.arrivalFeed) s.arrivalFeed.nextAt = s.nextArrival
+      ctx.engines.comms.log('SYSTEM', `${ctx.airport.meta.shortName} Approach: arrival stream resumed.`, 'info')
+      return { ok: true, message: 'Arrivals resumed.' }
+    }
+    if (s.arrivalFeed) {
+      s.arrivalFeed.nextAt = null
+      s.arrivalFeed.pending = 0
+    }
+    ctx.engines.comms.log('SYSTEM', `${ctx.airport.meta.shortName} Approach: arrival stream held — no new inbounds.`, 'warning')
+    return { ok: true, message: 'Arrivals paused.' }
+  }
+
+  function tickFeed() {
+    const s = ctx.s
+    const hasArrivalRunway = s.runways.some(r => r.active === 'ARR' || r.active === 'MIX')
+    const allowArrivals = ctx.o.traffic > 0 && !s.ended && !s.arrivalsPaused && hasArrivalRunway
+    if (ctx.fixture) {
+      if (allowArrivals && s.aircraft.length < 45 && s.time >= s.nextArrival && !s.changeRequired && openForArrival(arrivalGate)) {
+        ctx.engines.session.spawn(true)
+        s.nextArrival = ctx.engines.session.schedule(true)
+      }
+    } else if (s.arrivalFeed) {
+      const feed = s.arrivalFeed
+      if (s.timetable?.length) {
+        const nextRow = nextScheduledArrival(s)
+        if (allowArrivals && nextRow && nextRow.admitAt !== null) {
+          if (s.time >= nextRow.admitAt) {
+            const isHeli = isHeliType(nextRow.type)
+            const wake = s.maintenance && heavy(perf[nextRow.type].wake) ? 'M' : perf[nextRow.type].wake
+            if (s.aircraft.length < 45 && !s.changeRequired && (isHeli || openForArrival(arrivalGate, undefined, wake))) {
+              const spawned = ctx.engines.session.spawn(true, arrivalGate, [nextRow.carrier, nextRow.type])
+              spawned.movementId = nextRow.movementId
+              syncTimetableAdmitted(s, nextRow, spawned)
+              feed.admitted++
+              const following = nextScheduledArrival(s)
+              s.nextArrival = following?.admitAt ?? Infinity
+            }
+          }
+          const upcoming = nextScheduledArrival(s)
+          feed.nextAt = upcoming?.admitAt ?? null
+          feed.pending = upcoming && upcoming.admitAt !== null && s.time >= upcoming.admitAt ? 1 : 0
+        } else {
+          feed.nextAt = null
+          feed.pending = 0
+        }
+        return
+      }
+      if (allowArrivals) {
+        if (s.time >= s.nextArrival) {
+          const demand = s.inboundDemand ?? (s.inboundDemand = ctx.engines.session.fleet())
+          const wake = s.maintenance && heavy(perf[demand[1]].wake) ? 'M' : perf[demand[1]].wake
+          if (s.aircraft.length < 45 && !s.changeRequired && openForArrival(arrivalGate, undefined, wake)) {
+            ctx.engines.session.spawn(true, arrivalGate, demand)
+            feed.admitted++
+            s.nextArrival = ctx.engines.session.schedule(true)
+            s.inboundDemand = undefined
+          }
+        }
+        feed.nextAt = s.nextArrival
+        feed.pending = s.inboundDemand ? 1 : 0
+      } else {
+        feed.nextAt = null
+        feed.pending = 0
+      }
+    }
+  }
+
+  return { setupFinal, openForArrival, goAround, approachSpeed, approach, rollout, tickFeed, setArrivalsEnabled }
+}

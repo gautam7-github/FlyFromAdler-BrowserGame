@@ -1,0 +1,64 @@
+import type { Point } from '../../types'
+
+/**
+ * Alder Estuary International (ALDER) — local grid & world coordinate contract.
+ * Brief grid: 8,400 x 5,600 m; +X towards 26 thresholds from 08 ends (080° mag),
+ * +Y grid north (350° mag). World origin sits at grid centre (4200, 2800) so the
+ * simulator camera centres naturally while preserving exact reversible transforms.
+ */
+export const ALDER_SCHEMA_VERSION = 'alder-v1.0.0' as const
+export const ALDER_GRID_WIDTH_M = 8400
+export const ALDER_GRID_HEIGHT_M = 5600
+export const ALDER_ORIGIN_X = 4200
+export const ALDER_ORIGIN_Y = 2800
+/** Variation +10° E maps horizontal +X (90° true) to 080° magnetic (08L/08R) and -X to 260° magnetic (26R/26L). */
+export const ALDER_VARIATION_DEG = 10
+export const ALDER_ELEVATION_FT = 18
+export const ALDER_ARP = { lat: 51.42, lon: 0.78 } as const
+
+export function alderToWorld(x: number, y: number): Point {
+  return { x: x - ALDER_ORIGIN_X, y: y - ALDER_ORIGIN_Y }
+}
+
+export function worldToAlder(wx: number, wy: number): Point {
+  return { x: wx + ALDER_ORIGIN_X, y: wy + ALDER_ORIGIN_Y }
+}
+
+/** Nominal layout coordinates in Alder local grid metres (before origin shift). */
+export const ALDER_GRID = {
+  northStrip: { startX: 1400, endX: 5200, y: 4100, width: 60, id08: '08L', id26: '26R' },
+  southStrip: { startX: 1860, endX: 5210, y: 1600, width: 45, id08: '08R', id26: '26L' },
+  n1Y: 3830,
+  n2Y: 3590,
+  s1Y: 1860,
+  s2Y: 2100,
+  westLinkX: 1000,
+  eastLinkX: 6670,
+  feedersX: [2740, 4130, 5230] as readonly number[],
+  pierA: { minX: 2160, maxX: 2370, minY: 2300, maxY: 3340 },
+  pierB: { minX: 3390, maxX: 3600, minY: 2290, maxY: 3370 },
+  pierC: { minX: 4640, maxX: 4890, minY: 2280, maxY: 3390 },
+  westRemote: { minX: 1240, maxX: 1800, minY: 2370, maxY: 3220 },
+  eastCargo: { minX: 5535, maxX: 6320, minY: 2370, maxY: 3160 },
+  headhouse: { minX: 3300, maxX: 4510, minY: 740, maxY: 1110 },
+  westDeice: { minX: 1050, maxX: 1650, minY: 3310, maxY: 3510 },
+  eastDeice: { minX: 5480, maxX: 6020, minY: 3310, maxY: 3510 },
+  tower: { x: 5100, y: 2265 },
+  westOps: { x: 1680, y: 2265 },
+  eastRffs: { x: 5940, y: 3380 },
+  fuelFarm: { x: 6360, y: 2340 },
+  logistics: { minX: 6885, maxX: 7260, minY: 2390, maxY: 3140 },
+  estuaryMinY: 4530,
+  estuaryMaxY: 5280,
+  publicRailY: 585,
+} as const
+
+/** Deterministic FNV-1a 32-bit hash exported as 8-hex string for layout/save pinning. */
+export function fnv1aHex(input: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}

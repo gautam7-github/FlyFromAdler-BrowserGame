@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { alderAirport, createSimulation, perf } from '../../src/model'
+import { alderStandAffinityRank, isHeliType, preferredStandSizeFor } from '../../src/model/airports/alder/fleet'
+import { ALDER_AUTHORED_STANDS, ALDER_INVENTORY_COUNTS } from '../../src/model/airports/alder/stands'
+
+describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traffic', () => {
+  it('assigns SMALL, MEDIUM, LARGE, and HELI stand classes across COMMERCIAL, CHARTER, and CARGO terminals', () => {
+    expect(ALDER_INVENTORY_COUNTS.contact).toBe(52)
+    expect(ALDER_INVENTORY_COUNTS.remote).toBe(12)
+    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(8)
+    expect(ALDER_INVENTORY_COUNTS.total).toBe(72)
+
+    const nodes = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
+    expect(nodes.get('A01')?.standSize).toBe('SMALL')
+    expect(nodes.get('A01')?.terminalKind).toBe('COMMERCIAL')
+    expect(nodes.get('A05')?.standSize).toBe('MEDIUM')
+    expect(nodes.get('A05')?.terminalKind).toBe('COMMERCIAL')
+    expect(nodes.get('B01')?.standSize).toBe('LARGE')
+    expect(nodes.get('B01')?.terminalKind).toBe('COMMERCIAL')
+    expect(nodes.get('C01')?.standSize).toBe('LARGE')
+    expect(nodes.get('R01')?.terminalKind).toBe('CHARTER')
+    expect(nodes.get('R01')?.helipad).toBe(true)
+    expect(nodes.get('F01')?.terminalKind).toBe('CARGO')
+
+    expect(ALDER_AUTHORED_STANDS.some(s => s.sizeClass === 'HELI' && s.terminalKind === 'CHARTER' && s.helipad)).toBe(true)
+  })
+
+  it('prefers matching aircraft sizes and routes charters & helicopters to the Charter & Heli terminal', () => {
+    expect(isHeliType('H135')).toBe(true)
+    expect(isHeliType('AW139')).toBe(true)
+    expect(isHeliType('S92')).toBe(true)
+    expect(preferredStandSizeFor('H135', false)).toBe('HELI')
+    expect(preferredStandSizeFor('AT76', false)).toBe('SMALL')
+    expect(preferredStandSizeFor('A320', false)).toBe('MEDIUM')
+    expect(preferredStandSizeFor('B77W', true)).toBe('LARGE')
+
+    // Heli & charter operators strongly prefer R stands over commercial piers
+    expect(alderStandAffinityRank('R01', 'HLI', false, 'H135')).toBe(0)
+    expect(alderStandAffinityRank('A01', 'HLI', false, 'H135')).toBeGreaterThan(0)
+    expect(alderStandAffinityRank('R01', 'CHX', false, 'C510')).toBe(0)
+  })
+
+  it('includes civil helicopter types and scheduled heli traffic in the cold-start timetable', () => {
+    for (const type of ['H135', 'AW139', 'S92']) {
+      expect(perf[type], `Missing perf for ${type}`).toBeDefined()
+    }
+    const sim = createSimulation({ mode: 'shift', seed: 'HELITRAFFIC', traffic: 1 })
+    const helis = (sim.state.timetable ?? []).filter(m => m.kind === 'arrival' && isHeliType(m.type))
+    expect(helis.length).toBeGreaterThanOrEqual(3)
+    expect(helis.every(m => m.plannedStand === 'R01')).toBe(true)
+  })
+})

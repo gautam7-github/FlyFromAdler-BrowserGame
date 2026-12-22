@@ -1,0 +1,269 @@
+import { airportNamesMap, DEFAULT_AIRPORT_ID } from '../model/airports'
+import type { Action, Aircraft, Options, SavedSession, SimState, Simulation, Weather, Mode, Difficulty, Preset } from '../model/types'
+
+export const AUTOSAVE_INTERVAL_MS = 5 * 60 * 1000 // 5 minutes real-world time
+export interface SavedShiftRecord {
+ savedAt: number
+ reason: 'manual' | 'auto'
+ meta: {
+  airport: string
+  seed: string
+  mode: Mode
+  difficulty: Difficulty
+  zulu: number
+  time: number
+  movements: number
+  safety: number
+  score: number
+  grade: string
+  aircraftCount: number
+ }
+ payload: SavedSession
+}
+
+export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:30,preset:'calm',seed:'',traffic:1,turnaroundRate:1}
+export const airports: Record<string, string> = airportNamesMap()
+export const modes:Record<Mode,string> = {shift:'Shift',endless:'Endless',sandbox:'Sandbox'}
+export const difficulties:Record<Difficulty,string> = {practice:'Practice',ranked:'Ranked',hardcore:'Hardcore'}
+export const presets:Record<Preset,string> = {calm:'CAVOK · Calm',crosswind:'Gusty crosswind',front:'Passing front',fog:'Marine fog · LVP'}
+export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
+export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
+export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
+export function save(key:string, val:unknown) {try {localStorage.setItem('tower.1.'+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
+export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
+ const payload = sim.exportSave?.()
+ if (!payload) return null
+ const s = sim.state
+ const record: SavedShiftRecord = {
+  savedAt: Date.now(),
+  reason,
+  meta: {
+   airport: s.airport,
+   seed: s.seed,
+   mode: s.options.mode,
+   difficulty: s.options.difficulty,
+   zulu: s.zulu,
+   time: s.time,
+   movements: s.stats.movements,
+   safety: s.stats.safety,
+   score: s.stats.score,
+   grade: s.stats.grade,
+   aircraftCount: s.aircraft.filter(a => a.state !== 'HANDED_OFF').length,
+  },
+  payload,
+ }
+ save('savedShift', record)
+ return record
+}
+export function loadSavedShift(): SavedShiftRecord | null {
+ const raw = restore<SavedShiftRecord | null>('savedShift', null)
+ if (!raw || !raw.payload || raw.payload.version !== 1 || !raw.meta || !validOptions(raw.payload.options)) return null
+ return raw
+}
+export function clearSavedShift() {
+ try { localStorage.removeItem('tower.1.savedShift') } catch { /* ignore */ }
+}
+function validOptions(o:Options){
+ if(!o||!Object.hasOwn(airports,o.airport)||!Object.hasOwn(modes,o.mode)||!Object.hasOwn(difficulties,o.difficulty)||!Object.hasOwn(presets,o.preset))return false
+ if(![15,30,60].includes(o.duration)||typeof o.seed!=='string'||!Number.isFinite(o.traffic)||o.traffic<0||o.traffic>2)return false
+ if(o.turnaroundRate!==undefined&&![1,2].includes(o.turnaroundRate))return false
+ if(o.weather!==undefined){
+  if(!o.weather||typeof o.weather!=='object'||Array.isArray(o.weather))return false
+  for(const [k,v] of Object.entries(o.weather)){
+   if(k==='surface'){if(typeof v!=='string'||!['DRY','DAMP','WET','CONTAMINATED'].includes(v))return false}
+   else if(!Number.isFinite(v))return false
+  }
+ }
+ return true
+}
+export function restore<T>(key:string, fallback:T):T {
+ try{
+  const data=JSON.parse(localStorage.getItem('tower.1.'+key)??'null')
+  if(!data||typeof data!=='object')return fallback
+  if(key==='history')return (Array.isArray(data)?data.filter((row:HistoryEntry)=>row&&validOptions(row.options)&&
+   typeof row.id==='string'&&typeof row.completed==='boolean'&&typeof row.grade==='string'&&
+   [row.time,row.score,row.safety,row.movements].every(Number.isFinite)).slice(0,50):fallback) as T
+  if(key==='last'&&!validOptions(data))return fallback
+  if(key==='prefs')return Object.fromEntries(Object.entries(prefDefaults).filter(([k,v])=>Object.hasOwn(data,k)&&typeof data[k]===typeof v).map(([k])=>[k,data[k]])) as T
+  return data
+ }catch{return fallback}
+}
+export function seed() {return Array.from(crypto.getRandomValues(new Uint8Array(8)), n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')}
+export const pad=(v:number,l=2)=>String(Math.max(0,Math.floor(v))).padStart(l,'0')
+export function time(s:number,hours=false){return (hours||s>=3600?pad(s/3600)+':':'')+pad((s/60)%60)+':'+pad(s%60)}
+export const deg=(d:number)=>pad(Math.round(d),3)+'°'
+export const kt=(v:number)=>Math.round(v*3600/1852)
+export const ft=(v:number)=>Math.round(v/.3048)
+export const nm=(v:number)=>(Math.max(0,v)/1852).toFixed(1)
+export const wind=(w:Weather)=>deg(w.windDir)+' / '+Math.round(w.windSpeed)+' KT'
+export const irange=(v:number,range:number)=>Math.round(v/range)*range
+export const runwayName=(a:Aircraft)=>a.crossRunway && a.state==='HOLD_SHORT'?a.crossRunway:a.runway
+export function getPhase(a:Aircraft) {
+ if(a.emergency)return a.emergency
+ if(a.radioStage)return {QUEUED:'QUEUED',ATC_TX:'TX',PILOT_PAUSE:'PTT PAUSE',PILOT_READBACK:'READBACK',CREW_PREP:'PREP',READBACK_CHECK:'VERIFY READBACK'}[a.radioStage]
+ if(a.pending)return 'QUEUED'
+ if(a.mechanical)return a.mechanical.replaceAll('_',' ')
+ if(a.rampStage&&a.rampStage!=='READY_FOR_PUSHBACK'){
+  const stage={PARKING_SHUTDOWN:'CHOCKS ON',BRIDGE_EXTENDING:'BRIDGE DOCKING',BRIDGE_RETRACTING:'BRIDGE CLEARING',STAIRS_APPROACHING:'STAIRS ARRIVING',STAIRS_CLEAR:'STAIRS CLEARING',PAX_BUS_ARRIVAL:'BUS DEBOARD',PAX_BUS_DEPARTURE:'BUS BOARDING',SERVICE_CLEAR:'FUEL AND GSE CLEARING',FUEL_DELAY:'BOARDING HELD · FUEL',FUEL_SPILL:'BOARDING HELD · FIRE COVER',DEBOARDING:'DEBOARD',GROUND_SERVICING:'SERVICE',BOARDING_AND_LOAD:'BOARDING',DISPATCH_WAIT:'DISPATCH',TUG_APPROACH:'TUG EN ROUTE',TUG_CONNECT:'TUG CONNECT',PUSHING_BACK:'PUSH',ENGINE_START:'ENG START',TUG_DISCONNECT:'TUG CLEAR'}[a.rampStage]
+  return stage+(a.stand?' · '+a.stand:'')
+ }
+ if(a.nodeId?.startsWith('BAY')&&a.parkingBrake)return 'REMOTE '+a.nodeId
+ if(a.state==='HOLD_SHORT'&&a.conditional?.ready)return 'HOLD FOR '+a.conditional.callsign
+ if(a.state==='HOLD_SHORT')return a.lvpHold?'CAT II/III '+(a.crossRunway?'CROSS '+a.crossRunway:a.hold):a.crossRunway?'CROSS '+a.crossRunway:'HOLD '+a.hold+(a.towerContactDue?' · CONTACT TOWER':'')
+ if(a.state==='FINAL'||a.state==='APPROACH'){
+  const phase=a.fms?.kind??a.state
+  return phase+' · '+nm(a.distance)+' NM'+(a.cleared?' · CLEARED':'')
+ }
+ if(a.state==='PARKED_AT_STAND')return 'STAND '+a.stand
+ if(a.state==='PUSHING_BACK')return 'PUSH · '+a.stand
+ if(a.state==='HOLD_AFTER_VACATE')return 'VACATED '+a.exit+(a.groundContactDue?' · CONTACT GROUND':a.frequency==='GND'?' · GND':'')
+ if(a.state==='TAXI_IN'||a.state==='TAXI_OUT')return 'TAXI → '+(a.clearanceLimitNodeId?.split(':')[1]||a.clearanceLimitNodeId||a.hold||a.stand)
+ if(a.state==='VACATING')return 'EXIT '+a.exit
+ if(a.state==='LINE_UP')return 'LINE UP'
+ return a.state.replaceAll('_',' ')
+}
+export function stripGroup(a:Aircraft) {
+ if(['READY_TO_TAXI','PUSHING_BACK','HOLD_POSITION','HOLD_AFTER_VACATE','TAXI_IN','TAXI_OUT','VACATING','CROSSING_RWY'].includes(a.state))return 1
+ if(a.kind==='arrival')return ['HOLD_SHORT','PARKED_AT_STAND'].includes(a.state)?1:3
+ return ['LINE_UP','TAKEOFF_ROLL','CLIMB_OUT','RTO'].includes(a.state)?2:a.state==='TAXI_OUT'?1:0
+}
+export const commands: Record<Action,[string,string]> = {
+ assign:['RWY','Assign runway'],pushback:['P','Approve Pushback'],taxi:['T','Taxi'],hold:['H','Hold position'],
+ land:['C','Clear to land'],lineup:['L','Line up & wait'],takeoff:['K','Takeoff'],immediate:['I','Immediate'],cross:['X','Cross Runway'],goaround:['G','Go around'],abort:['A','Abort takeoff'],expedite:['E','Expedite vacate'],handoff:['H','Handoff'],speed:['S','Speed'],altitude:['','Altitude'],landafter:['F','Land after'],extend:['D','Extend'],heading:['Y','Heading'],minimum:['M','Min speed'],intersection:['J','Intersection'],sayagain:['','Say again'],correct:['','Correct readback'],conditionalLineup:['','Line up behind'],conditionalCross:['','Cross behind'],lahso:['','Offer game LAHSO'],visual:['','Maintain visual separation'],release:['','Request departure release']
+}
+export const byKey = Object.fromEntries(Object.entries(commands).filter(([, [key]])=>key).map(([a,[k]])=>[k,a])) as Record<string,Action>
+export function keyAction(key:string,actions:Action[]):Action{
+ return key==='Q'||key==='H'&&actions.includes('hold')?'hold':byKey[key]
+}
+const aliases:Record<string,Action>={LAND:'land',CTL:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release'}
+export type Parsed = {id:string;action:Action;arg?:string|number}|{error:string}
+export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):Parsed {
+ const words=src.trim().toUpperCase().split(/\s+/)
+ const flight=aircraft.find(a=>a.callsign===words[0]) ?? selected
+ if(!flight)return {error:'Use a callsign on the board, e.g. '+(aircraft[0]?.callsign??'EZY42A')+' GA.'}
+ if(words[0]===flight.callsign)words.shift()
+ const cmd=words[0]
+ if(cmd==='PUSH'&&words[1]==='FACE'&&words.length>=3&&words.length<=4)return {id:flight.id,action:'pushback',arg:words.slice(2).join('-')}
+ if(cmd==='EXP'&&words.length===2)return {id:flight.id,action:'expedite',arg:words[1]}
+ if(cmd==='PUSH'||cmd==='HOLD'||cmd==='P'||cmd==='Q'){
+  if(words.length!==1)return {error:'Use '+cmd+' without arguments.'}
+  return {id:flight.id,action:cmd==='PUSH'||cmd==='P'?'pushback':'hold'}
+ }
+ if(cmd==='H'&&words.length===1&&['TAXI_IN','TAXI_OUT'].includes(flight.state))return {id:flight.id,action:'hold'}
+ if(cmd==='ORBIT'&&words.length===2&&['LEFT','RIGHT'].includes(words[1]))return {id:flight.id,action:'extend',arg:words[1].toLowerCase()}
+ if(cmd==='RWY'){
+  if(words.length!==2||!/^\d{1,2}[LCR]?$/.test(words[1]))return {error:'Use RWY <runway>, e.g. RWY 28L.'}
+  return {id:flight.id,action:'assign',arg:words[1].padStart(/[LCR]$/.test(words[1])?3:2,'0')}
+ }
+ if(cmd==='TAXI'){
+  if(words[1]==='VIA'){
+   const hold=words.indexOf('HOLD')
+   const via=words.slice(2,hold),road=words.at(-1)??''
+   if(hold<3||words[hold+1]!=='SHORT'||hold+3!==words.length||!via.every(v=>/^[A-Z0-9_-]+$/.test(v))||!/^[A-Z0-9_-]+$/.test(road))
+    return {error:'Use TAXI VIA <taxiways> HOLD SHORT <taxiway>.'}
+   const names=['ALPHA','BRAVO','CHARLIE','DELTA','ECHO','FOXTROT','GOLF','HOTEL','INDIA','JULIETT','KILO','LIMA','MIKE','NOVEMBER']
+   const name=(n:string)=>names.includes(n)?n[0]:n
+   return {id:flight.id,action:'taxi',arg:'IHP:BEFORE-'+name(road)+' VIA '+via.map(name).join(' ')}
+  }
+  if(words[1]==='TO')words.splice(1,1)
+  const target=words[1]??''
+  const rest=words.slice(3).join(' ').replace(/,\s*/g,' ').trim().split(/\s+/)
+  if(!/^[A-Z0-9:_-]+$/.test(target)||target==='VIA'||words.length>2&&
+   (words[2]!=='VIA'||rest.length>12||rest.some(w=>!/^[-A-Z0-9_]+$/.test(w))))
+    return {error:'Use TAXI <stand or hold> [VIA A B].'}
+  return {id:flight.id,action:'taxi',arg:target+(words.length>2?' VIA '+rest.join(' '):'')}
+ }
+ if(cmd==='CROSS'&&words.length!==2)return {error:'Use CROSS <runway>.'}
+ if(cmd==='T'&&words.length===1&&['READY_TO_TAXI','HOLD_AFTER_VACATE','HOLD_POSITION'].includes(flight.state))return {id:flight.id,action:'taxi'}
+ const match=/^([A-Z]+)(\d{1,3}[LCR]?)?$/.exec(words.shift()??'')
+ if(!match)return {error:'Enter a clearance after the callsign.'}
+ const [,verb,runway]=match
+ // "L26L" is a landing clearance; L alone is line up and wait.
+ const act=verb==='L'&&runway&&flight.kind==='arrival'?'land':aliases[verb]??byKey[verb]
+ if(!act)return {error:'Unknown command. Try RWY, PUSH, TAXI, HOLD, CROSS, CTL, LUAW or CTO.'}
+ const arg=runway??words.shift()
+ if(words.length)return {error:'Use one command at a time.'}
+ if(act==='heading'||act==='speed'||act==='altitude'){
+  const isFl=verb==='FL'
+  const rawVal=arg??(act==='speed'?160:act==='altitude'?3000:'')
+  const value=isFl?Number(rawVal)*100:Number(rawVal)
+  if(!Number.isInteger(value)||(act==='speed'?(value<50||value>260):act==='altitude'?(value<500||value>12000):(value<1||value>360)))
+   return {error:act==='speed'?'Use SPD 50–260.':act==='altitude'?'Use ALT 500–12000 or FL030.':'Use HDG 001–360.'}
+  return {id:flight.id,action:act,arg:value}
+ }
+ if(act==='intersection'&&arg)return {id:flight.id,action:act,arg}
+ if(arg&&arg.padStart(/[LCR]$/.test(arg)?3:2,'0')!==runwayName(flight))return {error:flight.callsign+' is assigned runway '+runwayName(flight)+'.'}
+ return {id:flight.id,action:act}
+}
+export function urgent(state:SimState, actions:(id:string)=>Action[]){
+ function rank(a:Aircraft) {
+  if(a.radioStage==='READBACK_CHECK')return -3
+  if(a.pending)return 100
+  if(a.emergency)return -2
+  if(a.kind==='arrival'&&!a.cleared&&a.distance>0&&['APPROACH','FINAL'].includes(a.state))return a.distance/1852
+  if(a.state==='LINE_UP')return 3
+  if(a.state==='HOLD_SHORT')return a.crossRunway?4:5
+  if(['READY_TO_TAXI','HOLD_AFTER_VACATE','HOLD_POSITION'].includes(a.state))return 6
+  if(a.state==='PARKED_AT_STAND')return 7
+  return 20
+ }
+ return state.aircraft.filter(a=>decision(a)&&actions(a.id).length>0).sort((a,b)=>rank(a)-rank(b))
+}
+export function download(filename:string,content:string,type:string){
+ const url=URL.createObjectURL(new Blob([content],{type}))
+ const link=document.createElement('a');link.href=url;link.download=filename;link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+export function csv(rows: Record<string,unknown>[]){
+ const q=(s:unknown)=>'"'+String(s??'').replaceAll('"','""')+'"'
+ if(!rows.length)return ''
+ const keys=Object.keys(rows[0])
+ return [keys.join(','),...rows.map(row=>keys.map(k=>q(row[k])).join(','))].join('\r\n')
+}
+
+
+export function decision(a:Aircraft){
+ if(a.radioStage==='READBACK_CHECK')return true
+ if(a.pending||a.conditional?.ready)return false
+ switch(a.state){
+  case 'PARKED_AT_STAND': return a.rampStage==='READY_FOR_PUSHBACK'
+  case 'HOLD_SHORT': case 'READY_TO_TAXI': case 'HOLD_POSITION': case 'HOLD_AFTER_VACATE':return true
+  case 'FINAL': case 'APPROACH': case 'LINE_UP':return !a.cleared
+  case 'CLIMB_OUT': return ft(a.z)>=1000
+  default:return !!a.emergency&&a.state==='GO_AROUND'
+ }
+}
+export function phaseProgress(a:Aircraft,now:number){
+ const [start,end]=a.radioStage?[a.radioSince,a.radioUntil]:a.mechanical?[a.mechanicalSince,a.mechanicalUntil]:[a.rampSince,a.rampUntil]
+ return end>start&&now<end?Math.max(0,(now-start)/(end-start)):null
+}
+export function dockActions(available:Action[]){
+ const basics=available.filter(a=>a!=='conditionalLineup'&&a!=='conditionalCross'&&a!=='lahso'&&a!=='visual')
+ const emergency=basics.filter(a=>a==='abort'||a==='goaround')
+ return [...basics.filter(a=>a!=='assign'&&a!=='abort'&&a!=='goaround').slice(0,4-emergency.length),...emergency]
+}
+const phrase:Partial<Record<Action,string>>={assign:'RWY',pushback:'PUSH',taxi:'TAXI',takeoff:'CTO',land:'CTL',landafter:'LA',hold:'HOLD',lineup:'LUAW',speed:'SPD',altitude:'ALT',cross:'CROSS',goaround:'GA',abort:'RTO',heading:'HDG',minimum:'MIN',extend:'EXT',expedite:'EXP',intersection:'J',release:'APPREQ'}
+export function completeCommand(raw:string,aircraft:Aircraft[],selected:Aircraft|undefined,actions:(id:string)=>Action[],choices:(id:string)=>string[],taxiways:string[],stands:string[]){
+ if(!raw.trim())return ''
+ const words=raw.trimStart().toUpperCase().split(/\s+/),prefix=words.pop()!
+ const named=aircraft.find(a=>a.callsign===words[0])
+ const a=named??selected
+ if(named)words.shift()
+ const finish=(values:string[])=>{
+  const match=values.find(v=>v.startsWith(prefix))
+  return match?raw+match.slice(prefix.length):''
+ }
+ if(!named&&!words.length){
+  const call=finish(aircraft.map(a=>a.callsign))
+  if(call)return call
+ }
+ if(!a)return ''
+ if(!words.length)return finish([...actions(a.id).map(act=>phrase[act]??act.toUpperCase()),...(choices(a.id).length&&!a.pending?['RWY']:[])])
+ if(words[0]==='RWY')return finish(choices(a.id))
+ if(words[0]==='CROSS')return finish([a.crossRunway])
+ if(words[0]==='TAXI'){
+  if(words.length===1)return finish(a.kind==='arrival'?stands:[a.runway,...choices(a.id)])
+  return finish(words.includes('VIA')?taxiways:['VIA'])
+ }
+ return ''
+}

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
+
+describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
+  it('initializes ALDER GSE depots (DEPOT-W, DEPOT-E) with conserved baggage, fuel, and tug fleet', () => {
+    const sim = createSimulation({ airport: 'ALDER', seed: 'GSECON01', mode: 'sandbox' })
+    const gse = sim.state.gse!
+    expect(gse.hangars.map(h => h.id)).toEqual(['DEPOT-W', 'DEPOT-E'])
+    expect(gse.roads.length).toBeGreaterThanOrEqual(4)
+    expect(gse.vehicles.filter(v => v.kind === 'BAGGAGE').length).toBe(8)
+    expect(gse.vehicles.filter(v => v.kind === 'FUEL').length).toBe(8)
+    expect(gse.vehicles.filter(v => v.kind === 'TUG').length).toBe(6)
+    expect(gse.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
+  })
+
+  it('pre-assigns a terminal-affinity gate to arriving flights and dispatches baggage & fuel trucks from the nearest ALDER depot before arrival', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'GSETIME1', mode: 'sandbox' })
+    const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
+    expect(arr.stand).toBeTruthy()
+
+    arr.state = 'TAXI_IN'
+    arr.z = 0
+    arr.distance = 0
+    arr.x = -1900
+    arr.y = 50
+    arr.gs = 8
+
+    for (let i = 0; i < 45; i++) sim.step(1)
+
+    const gse = sim.state.gse!
+    const bagTruck = gse.vehicles.find(v => v.kind === 'BAGGAGE' && v.flightId === arr.id)
+    const fuelTruck = gse.vehicles.find(v => v.kind === 'FUEL' && v.flightId === arr.id)
+
+    expect(bagTruck).toBeDefined()
+    expect(fuelTruck).toBeDefined()
+    expect(['DISPATCHED', 'STAGED_AT_STAND']).toContain(bagTruck!.state)
+    expect(['DISPATCHED', 'STAGED_AT_STAND']).toContain(fuelTruck!.state)
+
+    // Allow real cornering deceleration along ALDER service roads to complete arrival at stand.
+    for (let i = 0; i < 240; i++) sim.step(1)
+    expect(['STAGED_AT_STAND', 'DEBOARDING_BAGS', 'LOADING_BAGS']).toContain(bagTruck!.state)
+    expect(['STAGED_AT_STAND', 'FUELING']).toContain(fuelTruck!.state)
+
+    arr.state = 'PARKED_AT_STAND'
+    sim.step(2)
+    expect(['DEBOARDING_BAGS', 'LOADING_BAGS']).toContain(bagTruck!.state)
+    expect(fuelTruck!.state).toBe('FUELING')
+
+    for (let i = 0; i < 420; i++) sim.step(1)
+    expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(bagTruck!.state) || bagTruck!.flightId !== arr.id).toBe(true)
+    expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(fuelTruck!.state) || fuelTruck!.flightId !== arr.id).toBe(true)
+
+    expect(gse.vehicles.length).toBe(22)
+  }, 15000)
+
+  it('routes T4 GSE strictly on the T4 south service loop without ever crossing Runway 27L', async () => {
+    const { EGLL_HANGARS, routeGseToStand, routeGseToHangar } = await import('../../src/model/data/egll-airfield-map')
+    const t4Hangar = EGLL_HANGARS.find(h => h.id === 'GSE-T4')!
+    const standStaging = { x: -40, y: -1200 }
+    const toStand = routeGseToStand(t4Hangar, 'T4-10', standStaging)
+    const toHangar = routeGseToHangar(standStaging, 'T4-10', t4Hangar)
+
+    // Runway 27L is at y = -660; every T4 waypoint must remain strictly south of y = -1100
+    expect(toStand.every(p => p.y < -1100)).toBe(true)
+    expect(toHangar.every(p => p.y < -1100)).toBe(true)
+  })
+})

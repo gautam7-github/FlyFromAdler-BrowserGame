@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22"><defs>
+    <radialGradient id="era-lens" cx="45%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#fff4d6"/><stop offset="55%" stop-color="#ea8c49"/><stop offset="100%" stop-color="#853c16"/>
+    </radialGradient>
+  </defs>
+    <circle cx="11" cy="11" r="9.5" fill="#1d262b" stroke="#0d1216" stroke-width="1.2"/>
+    <circle cx="11" cy="11" r="7.2" fill="#3a474f" stroke="#6c7d87" stroke-width="0.8"/>
+    <circle cx="11" cy="11" r="4.8" fill="url(#era-lens)"/>
+    <circle cx="11" cy="11" r="1.6" fill="#fff7e2"/>
+    <circle cx="11" cy="3.5" r="0.9" fill="#9fb0ba"/><circle cx="11" cy="18.5" r="0.9" fill="#9fb0ba"/>
+    <circle cx="3.5" cy="11" r="0.9" fill="#9fb0ba"/><circle cx="18.5" cy="11" r="0.9" fill="#9fb0ba"/>
+  </svg>

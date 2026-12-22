@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 74" width="74" height="74"><defs>
+    <radialGradient id="rot-plinth" cx="42%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#87959e"/><stop offset="70%" stop-color="#53616c"/><stop offset="100%" stop-color="#2c3842"/>
+    </radialGradient>
+  </defs>
+    <circle cx="40" cy="40" r="33" fill="#060c12" opacity="0.44"/>
+    <circle cx="37" cy="37" r="32" fill="url(#rot-plinth)" stroke="#1b2630" stroke-width="2"/>
+    <circle cx="37" cy="37" r="24" fill="#384957" stroke="#6f8391" stroke-width="1"/>
+    <circle cx="64.5" cy="37.0" r="1.8" fill="#1e2a34"/><circle cx="60.8" cy="50.8" r="1.8" fill="#1e2a34"/><circle cx="50.8" cy="60.8" r="1.8" fill="#1e2a34"/><circle cx="37.0" cy="64.5" r="1.8" fill="#1e2a34"/><circle cx="23.3" cy="60.8" r="1.8" fill="#1e2a34"/><circle cx="13.2" cy="50.8" r="1.8" fill="#1e2a34"/><circle cx="9.5" cy="37.0" r="1.8" fill="#1e2a34"/><circle cx="13.2" cy="23.3" r="1.8" fill="#1e2a34"/><circle cx="23.2" cy="13.2" r="1.8" fill="#1e2a34"/><circle cx="37.0" cy="9.5" r="1.8" fill="#1e2a34"/><circle cx="50.8" cy="13.2" r="1.8" fill="#1e2a34"/><circle cx="60.8" cy="23.2" r="1.8" fill="#1e2a34"/>
+  </svg>

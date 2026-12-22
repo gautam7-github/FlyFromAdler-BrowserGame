@@ -1,0 +1,181 @@
+import type { GseHangar, Point } from '../types'
+import type {
+  AirportDataset,
+  AirportModule,
+  AirportModuleInput,
+  CarrierSpec,
+  ExclusionBox,
+  RunwayRole,
+} from './types'
+
+export const DEFAULT_CARRIERS: CarrierSpec[] = [
+  { icao: 'BAW', name: 'British Airways', terminal: 'T1', alliance: 'oneworld', shortHaul: ['A320', 'A321'], longHaul: ['B789', 'B77W'], weight: 8 },
+  { icao: 'DLH', name: 'Lufthansa', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['A320', 'A319'], longHaul: ['A359', 'B748'], weight: 6 },
+  { icao: 'AFR', name: 'Air France', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['A320', 'A321'], longHaul: ['B77W', 'A359'], weight: 5 },
+  { icao: 'UAL', name: 'United Airlines', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['B738'], longHaul: ['B789', 'B772'], weight: 5 },
+  { icao: 'DAL', name: 'Delta Air Lines', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738'], longHaul: ['A339', 'A359'], weight: 5 },
+  { icao: 'KLM', name: 'KLM Royal Dutch Airlines', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738', 'E190'], longHaul: ['B789'], weight: 4 },
+  { icao: 'UAE', name: 'Emirates', terminal: 'T1', alliance: 'Independent', shortHaul: [], longHaul: ['B77W', 'A388'], weight: 3 },
+]
+
+/**
+ * Automatically derives runway surface exclusion boxes from an airport's runway strips
+ * so custom airports get active-runway protection in Rapier2D & BrainRealismEnforcer for free.
+ */
+export function buildDefaultExclusionZones(data: AirportDataset): ExclusionBox[] {
+  const zones: ExclusionBox[] = []
+  for (const pair of data.strips) {
+    const r = pair[0]
+    if (!r) continue
+    const halfW = Math.max(25, r.width * 0.55)
+    const minX = Math.min(r.start.x, r.end.x) - halfW
+    const maxX = Math.max(r.start.x, r.end.x) + halfW
+    const minY = Math.min(r.start.y, r.end.y) - halfW
+    const maxY = Math.max(r.start.y, r.end.y) + halfW
+    zones.push({
+      id: `RUNWAY_${r.id}_${r.reciprocal}`,
+      kind: 'RUNWAY_SURFACE',
+      minX,
+      maxX,
+      minY,
+      maxY,
+    })
+  }
+  return zones
+}
+
+/**
+ * Default runway role resolver supporting 1-runway, 2-runway (segregated or maintenance mixed),
+ * and 3+ runway airports out of the box.
+ */
+export function defaultResolveRunwayRoles(
+  stripCount: number,
+  reversed: boolean,
+  maintenance: boolean
+): RunwayRole[] {
+  if (stripCount <= 1) return ['MIX']
+  if (stripCount === 2) {
+    if (maintenance) return ['CLOSED', 'MIX']
+    return reversed ? ['ARR', 'DEP'] : ['DEP', 'ARR']
+  }
+  return Array.from({ length: stripCount }, (_, i) => {
+    if (maintenance && i === 0) return 'CLOSED'
+    return i % 2 === (reversed ? 0 : 1) ? 'ARR' : 'DEP'
+  })
+}
+
+export function defaultNearestSafeY(p: Point, box: ExclusionBox): number {
+  const midY = (box.minY + box.maxY) * 0.5
+  return p.y >= midY ? box.maxY + 12 : box.minY - 12
+}
+
+export function defaultRouteGse(start: Point, target: Point): Point[] {
+  const mid: Point = { x: target.x, y: start.y }
+  if (Math.hypot(mid.x - start.x, mid.y - start.y) < 5) return [{ x: target.x, y: target.y }]
+  return [mid, { x: target.x, y: target.y }]
+}
+
+export function createCarrierFlightPicker(carriers: CarrierSpec[]) {
+  const active = carriers.length > 0 ? carriers : DEFAULT_CARRIERS
+  return function pickFlight(rand: () => number, zuluSeconds: number, maintenance = false): [string, string] {
+    const hour = Math.floor((((zuluSeconds % 86400) + 86400) % 86400) / 3600)
+    const widebodyShare = maintenance ? 0 : hour >= 5 && hour < 9 ? 0.5 : hour >= 9 && hour < 14 ? 0.35 : 0.42
+    const wantLongHaul = rand() < widebodyShare
+
+    let pool = active.filter(c => (wantLongHaul ? c.longHaul.length > 0 : c.shortHaul.length > 0))
+    if (pool.length === 0) pool = active.filter(c => c.shortHaul.length > 0 || c.longHaul.length > 0)
+    const totalWeight = pool.reduce((sum, c) => sum + Math.max(1, c.weight), 0)
+    let r = rand() * totalWeight
+    let picked = pool[0]
+    for (const c of pool) {
+      r -= Math.max(1, c.weight)
+      if (r <= 0) {
+        picked = c
+        break
+      }
+    }
+    const types = wantLongHaul && picked.longHaul.length > 0
+      ? picked.longHaul
+      : picked.shortHaul.length > 0
+        ? picked.shortHaul
+        : picked.longHaul
+    const type = types[Math.floor(rand() * types.length)] ?? 'A320'
+    return [picked.icao, type]
+  }
+}
+
+export function createStandAffinityRanker(carriers: CarrierSpec[]) {
+  const byIcao = new Map(carriers.map(c => [c.icao.toUpperCase(), c.terminal.toUpperCase()]))
+  return function standAffinityRank(standId: string, carrier: string, _isHeavy: boolean): number {
+    const term = byIcao.get(carrier.toUpperCase())
+    if (!term) return 1
+    return standId.toUpperCase().startsWith(term) ? 0 : 2
+  }
+}
+
+/**
+ * Helper to define a complete `AirportModule` with minimal boilerplate.
+ * Any omitted airside, visual, traffic, or runway-role section is filled with
+ * safe, deterministic defaults derived from the airport's `data`.
+ */
+export function defineAirport(input: AirportModuleInput): AirportModule {
+  const id = input.meta.id.toUpperCase()
+  const firstRunway = input.data.strips[0]?.[0]
+  const carriers = input.traffic?.carriers ?? DEFAULT_CARRIERS
+  const defaultCarrier =
+    input.traffic?.defaultNarrowbodyCarrier ??
+    carriers.find(c => c.shortHaul.length > 0)?.icao ??
+    'BAW'
+
+  const runwayLabels = input.data.strips
+    .map(pair => pair.map(r => r.id).join(' / '))
+    .join(' · ')
+
+  const meta = {
+    id,
+    name: input.meta.name,
+    shortName: input.meta.shortName ?? input.meta.name,
+    country: input.meta.country ?? 'International',
+    phraseology: input.meta.phraseology ?? 'ICAO',
+    towerCallsign: input.meta.towerCallsign ?? `${input.meta.shortName ?? input.meta.name} Tower`,
+    workspaceSubtitle: input.meta.workspaceSubtitle ?? `${id} TOWER · ATC OPERATIONS`,
+    elevationFt: input.meta.elevationFt ?? input.data.elevationFt,
+    description:
+      input.meta.description ??
+      `Modular tower operations at ${input.meta.name} (${id}) with live surface routing, gate management, and ground physics.`,
+    highlights: input.meta.highlights ?? [runwayLabels || id, `${input.data.graph.nodes.filter(n => n.kind === 'STAND').length} Stands`, 'Autosave 5m'],
+    defaultSeed: input.meta.defaultSeed ?? `${id.slice(0, 4)}0001`,
+    primaryFlowHeadingDeg: input.meta.primaryFlowHeadingDeg ?? (firstRunway?.trueDeg ?? 270),
+  }
+
+  return {
+    meta,
+    data: input.data,
+    resolveRunwayRoles:
+      input.resolveRunwayRoles ??
+      ((reversed, maintenance) => defaultResolveRunwayRoles(input.data.strips.length, reversed, maintenance)),
+    airside: {
+      hangars: input.airside?.hangars ?? [],
+      facilities: input.airside?.facilities ?? [],
+      supportBuildings: input.airside?.supportBuildings ?? [],
+      serviceRoads: input.airside?.serviceRoads ?? [],
+      exclusionZones: input.airside?.exclusionZones ?? buildDefaultExclusionZones(input.data),
+      gseFleetPerHangar: input.airside?.gseFleetPerHangar,
+      routeGseToStand: input.airside?.routeGseToStand ?? ((start, _standId, target) => defaultRouteGse(start, target)),
+      routeGseToHangar:
+        input.airside?.routeGseToHangar ?? ((start, _standId, hangar: GseHangar) => defaultRouteGse(start, hangar)),
+      nearestSafeY: input.airside?.nearestSafeY ?? defaultNearestSafeY,
+    },
+    ...(input.landside ? { landside: input.landside } : {}),
+    visuals: {
+      pierStyles: input.visuals?.pierStyles ?? {},
+      surroundings: input.visuals?.surroundings,
+    },
+    traffic: {
+      carriers,
+      pickFlight: input.traffic?.pickFlight ?? createCarrierFlightPicker(carriers),
+      standAffinityRank: input.traffic?.standAffinityRank ?? createStandAffinityRanker(carriers),
+      defaultNarrowbodyCarrier: defaultCarrier,
+    },
+  }
+}

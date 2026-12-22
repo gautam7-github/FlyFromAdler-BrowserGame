@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" width="100" height="60">
+    <rect x="5" y="6" width="92" height="50" rx="3" fill="#060b10" opacity="0.38"/>
+    <rect x="2" y="2" width="92" height="50" rx="3" fill="#647482" stroke="#283540" stroke-width="1.6"/>
+    <rect x="7" y="7" width="40" height="40" rx="2" fill="#899aa6" stroke="#3c4d5b" stroke-width="1"/>
+    <circle cx="27" cy="27" r="14" fill="#1e2a34" stroke="#536878" stroke-width="1.2"/>
+    <circle cx="27" cy="27" r="10" fill="#324452"/>
+    <path d="M16 27 L38 27 M27 16 L27 38 M19 19 L35 35 M35 19 L19 35" stroke="#859baa" stroke-width="1.4"/>
+    <rect x="52" y="7" width="37" height="18" rx="1.5" fill="#465766" stroke="#23303b" stroke-width="1"/>
+    <rect x="52" y="29" width="37" height="18" rx="1.5" fill="#465766" stroke="#23303b" stroke-width="1"/>
+    <line x1="55" y1="10" x2="86" y2="10" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="13" x2="86" y2="13" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="16" x2="86" y2="16" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="19" x2="86" y2="19" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="22" x2="86" y2="22" stroke="#9db0bd" stroke-width="1"/>
+    <line x1="55" y1="32" x2="86" y2="32" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="35" x2="86" y2="35" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="38" x2="86" y2="38" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="41" x2="86" y2="41" stroke="#9db0bd" stroke-width="1"/><line x1="55" y1="44" x2="86" y2="44" stroke="#9db0bd" stroke-width="1"/>
+  </svg>

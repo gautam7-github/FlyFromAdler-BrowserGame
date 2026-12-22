@@ -1,0 +1,32 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, resolve, relative } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { Script } from 'node:vm'
+import assert from 'node:assert/strict'
+
+const build = resolve('dist')
+const files = readdirSync(build, {recursive:true,withFileTypes:true})
+  .filter((x) => x.isFile())
+  .map((x) => join(x.parentPath, x.name))
+const size = files.reduce((total, path) => total + gzipSync(readFileSync(path)).length, 0)
+const entry = readFileSync(join(build,'index.html'),'utf8')
+assert.match(entry, /<div id="root"/)
+assert.match(entry, /<script[^>]+type="module"[^>]+src="\.\/assets\//)
+assert.doesNotMatch(entry, /src="\/src\//)
+for (const [, url] of entry.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
+  assert(existsSync(resolve(build,url)), 'Unresolved asset: ' + url)
+}
+const worker = readFileSync(join(build,'sw.js'),'utf8')
+new Script(worker)
+assert.doesNotMatch(worker, /__PRE_CACHE__|__BUILD__/)
+assert.match(worker,/cache\.addAll\(files\)/)
+const precache = JSON.parse(/const files = (\[[^;]*\]);/.exec(worker)[1])
+for (const path of files) {
+  const url = './' + relative(build,path).replaceAll('\\','/')
+  if (url !== './sw.js') assert(precache.includes(url), 'Asset omitted from offline precache: ' + url)
+}
+const manifest = JSON.parse(readFileSync(join(build,'manifest.webmanifest'),'utf8'))
+assert.equal(manifest.start_url,'./')
+for (const icon of manifest.icons) assert(existsSync(resolve(build,icon.src)))
+assert(size < 2_500_000, 'Compressed build is ' + size + ' bytes')
+console.log(files.length + ' deployable files, ' + size.toLocaleString('en') + ' bytes total gzip, offline precache verified.')

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><defs>
+    <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#94a3b8"/><stop offset="28%" stop-color="#f1f5f9"/><stop offset="50%" stop-color="#ffffff"/><stop offset="72%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
+    <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8eef3"/><stop offset="100%" stop-color="#9fb0be"/></linearGradient>
+  </defs><g transform="translate(60,60)">
+    
+    
+    <polygon points="0,-3.23 43,6.46 43,11.71 0,11.31" fill="url(#wg)" stroke="#2c3a47" stroke-width="0.9"/>
+    <polygon points="0,-3.23 -43,6.46 -43,11.71 0,11.31" fill="url(#wg)" stroke="#2c3a47" stroke-width="0.9"/>
+    <line x1="4.65" y1="7.53" x2="38.7" y2="10.14" stroke="#334155" stroke-width="0.6" opacity="0.65"/>
+    <line x1="-4.65" y1="7.53" x2="-38.7" y2="10.14" stroke="#334155" stroke-width="0.6" opacity="0.65"/>
+    <rect x="-9.3" y="21.02" width="1.4" height="4.28" fill="#475569"/>
+      <polygon points="-9.84,23.82 -7.36,23.82 -8.13,26.29 -9.07,26.29" fill="#334155"/>
+      <rect x="-10.54" y="16.24" width="3.88" height="7.75" rx="1.55" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+      <rect x="-10.23" y="16.08" width="3.26" height="0.99" fill="#0f172a"/><rect x="7.9" y="21.02" width="1.4" height="4.28" fill="#475569"/>
+      <polygon points="7.36,23.82 9.84,23.82 9.07,26.29 8.13,26.29" fill="#334155"/>
+      <rect x="6.66" y="16.24" width="3.88" height="7.75" rx="1.55" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+      <rect x="6.97" y="16.08" width="3.26" height="0.99" fill="#0f172a"/>
+    <polygon points="0,25.45 15.05,31.51 15.05,34.74 0,30.7 -15.05,34.74 -15.05,31.51" fill="#cbd5e1" stroke="#334155" stroke-width="0.8"/>
+    <ellipse cx="0" cy="3.75" rx="5.2" ry="10.18" fill="#cbd5e1" opacity="0.65"/>
+    <path d="M0,-40.39 Q4.83,-32.22 4.65,-24.79 L4.65,22.62 Q3.34,35.55 0,40.39 Q-3.34,35.55 -4.65,22.62 L-4.65,-24.79 Q-4.83,-32.22 0,-40.39 Z" fill="url(#fg)" stroke="#1e293b" stroke-width="1"/>
+    
+    
+    <path d="M0,-35.56 Q3.53,-33.7 3.07,-30.55 L0,-32.22 L-3.07,-30.55 Q-3.53,-33.7 0,-35.56 Z" fill="#0f172a"/>
+    <rect x="-1.49" y="21.41" width="2.97" height="17.77" rx="1.39" fill="#1b365d" stroke="#0f172a" stroke-width="0.6"/>
+    <circle cx="0" cy="39.18" r="0.9" fill="#1e293b"/>
+  </g></svg>

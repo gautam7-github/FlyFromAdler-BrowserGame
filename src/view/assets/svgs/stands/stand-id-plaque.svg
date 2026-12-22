@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 42" width="110" height="42"><defs>
+    <linearGradient id="plaque-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#192a3d"/><stop offset="100%" stop-color="#0d1826"/>
+    </linearGradient>
+  </defs>
+    <rect x="5" y="6" width="102" height="33" rx="4" fill="#060a0e" opacity="0.45"/>
+    <rect x="3" y="4" width="102" height="33" rx="4" fill="url(#plaque-bg)" stroke="#6d869c" stroke-width="1.8"/>
+    <rect x="6" y="7" width="96" height="27" rx="2.5" fill="none" stroke="#eab308" stroke-width="1.1" opacity="0.82"/>
+    <rect x="8" y="3" width="10" height="3" rx="1" fill="#475b6d"/>
+    <rect x="90" y="3" width="10" height="3" rx="1" fill="#475b6d"/>
+    <circle cx="11" cy="12" r="1.5" fill="#8ca3b5"/><circle cx="97" cy="12" r="1.5" fill="#8ca3b5"/>
+    <circle cx="11" cy="29" r="1.5" fill="#8ca3b5"/><circle cx="97" cy="29" r="1.5" fill="#8ca3b5"/>
+  </svg>

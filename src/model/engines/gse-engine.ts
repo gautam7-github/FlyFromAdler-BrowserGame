@@ -1,0 +1,956 @@
+import type { Airport, GseHangar, GseKind, GseState, GseVehicle, Point, TugClass, Wake } from '../types'
+import { delta, range, toward } from '../flight/physics'
+import { getAirport } from '../airports'
+import { spanLimit } from '../surface/rails'
+import { syncTimetableStandAssigned } from '../ops/timetable'
+import {
+  distanceToServiceRoad,
+  EGLL_SERVICE_ROADS,
+  getHangarApron,
+  getHangarBaySlot,
+  GSE_LANE_OFFSET,
+  isPointInHangarApron,
+} from '../data/egll-airfield-map'
+import { syncPhysicsToVehicles } from '../brain/physics-world'
+import {
+  createInitialDollies,
+  getKinematicsProfile,
+  rearAxleFromBodyCenter,
+  stepArticulatedDollies,
+  surfaceGripFactor,
+  type DollyPose,
+} from '../surface/vehicle-kinematics'
+import { DT, heavy, inbound, type EngineContext, type Flight, type GseEngine } from './context'
+
+const APRON_SPEED_MPS = 8.5 // ~16.5 kt apron service road speed
+const PRE_STAGE_BUFFER_S = 20 // Trucks reach stand ~20s before aircraft arrives on blocks
+
+export const HEATHROW_SERVICE_ROADS = EGLL_SERVICE_ROADS
+
+interface ActiveRoute {
+  points: Point[]
+  sArr: number[]
+  kappa: number[]
+  totalLength: number
+  s: number
+  cursor: number
+  rawWaypoints: Point[]
+  wayCumS: number[]
+}
+
+function routeLength(start: Point, waypoints: Point[]): number {
+  let total = 0
+  let prev = start
+  for (const p of waypoints) {
+    total += Math.hypot(p.x - prev.x, p.y - prev.y)
+    prev = p
+  }
+  return total
+}
+
+function parseSlotIndex(vehicleId: string): number {
+  const m = /(\d+)$/.exec(vehicleId)
+  return m ? Math.max(1, Number.parseInt(m[1], 10)) : 1
+}
+
+function buildActiveRoute(start: Point, waypoints: Point[]): ActiveRoute {
+  const rawChain: Point[] = [{ x: start.x, y: start.y }, ...waypoints.map(p => ({ x: p.x, y: p.y }))]
+  const rawCum: number[] = [0]
+  for (let i = 1; i < rawChain.length; i++) {
+    rawCum.push(rawCum[i - 1] + Math.hypot(rawChain[i].x - rawChain[i - 1].x, rawChain[i].y - rawChain[i - 1].y))
+  }
+
+  // Subdivide straight spans to <= 4m so arc-length sampling, curvature & lane ramping stay smooth
+  const dense: Point[] = [rawChain[0]]
+  for (let i = 1; i < rawChain.length; i++) {
+    const a = rawChain[i - 1]
+    const b = rawChain[i]
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y)
+    if (segLen < 0.05) continue
+    const steps = Math.max(1, Math.ceil(segLen / 4))
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps
+      dense.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+    }
+  }
+
+  const n = dense.length
+  // Apply smooth UK left-hand lane offset (+GSE_LANE_OFFSET left of travel) on paved roads outside hangar aprons
+  const rawWeight = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    const p = dense[i]
+    const isEndpoint = i < 2 || i >= n - 2
+    if (!isEndpoint && !isPointInHangarApron(p, 2.5) && distanceToServiceRoad(p) <= 4.5) {
+      rawWeight[i] = 1
+    }
+  }
+  // Smooth ramp weight over ~12m (3 box passes) so entering/leaving driveways & stand aprons never kinks laterally
+  let weights = rawWeight
+  for (let pass = 0; pass < 3; pass++) {
+    const nextW = new Float64Array(n)
+    for (let i = 0; i < n; i++) {
+      let sum = 0
+      let cnt = 0
+      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) {
+        sum += weights[j]
+        cnt++
+      }
+      nextW[i] = i === 0 || i === n - 1 ? 0 : sum / cnt
+    }
+    weights = nextW
+  }
+
+  const points: Point[] = new Array(n)
+  for (let i = 0; i < n; i++) {
+    const prev = dense[Math.max(0, i - 1)]
+    const next = dense[Math.min(n - 1, i + 1)]
+    const tx = next.x - prev.x
+    const ty = next.y - prev.y
+    const tLen = Math.hypot(tx, ty)
+    if (tLen < 1e-4 || weights[i] < 1e-4) {
+      points[i] = dense[i]
+    } else {
+      // UK keep-LEFT normal: (-ty, tx) when heading East (+1,0) -> North (0,+1) = LEFT
+      const lx = -ty / tLen
+      const ly = tx / tLen
+      const off = GSE_LANE_OFFSET * weights[i]
+      points[i] = { x: dense[i].x + lx * off, y: dense[i].y + ly * off }
+    }
+  }
+
+  const sArr: number[] = [0]
+  for (let i = 1; i < n; i++) {
+    sArr.push(sArr[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y))
+  }
+  const totalLength = sArr[n - 1] ?? 0
+
+  // Local curvature kappa[i] = |angle change| / arc span for realistic cornering speed limits
+  const kappa: number[] = new Array(n).fill(0)
+  for (let i = 1; i < n - 1; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    const c = points[i + 1]
+    const d1 = Math.hypot(b.x - a.x, b.y - a.y)
+    const d2 = Math.hypot(c.x - b.x, c.y - b.y)
+    if (d1 < 0.2 || d2 < 0.2) continue
+    const h1 = Math.atan2(b.x - a.x, b.y - a.y)
+    const h2 = Math.atan2(c.x - b.x, c.y - b.y)
+    kappa[i] = Math.abs(delta(h2 - h1)) / ((d1 + d2) * 0.5)
+  }
+
+  const rawCopy = waypoints.map(p => ({ x: p.x, y: p.y }))
+  const wayCumS = rawCum.slice(1)
+  return {
+    points,
+    sArr,
+    kappa,
+    totalLength,
+    s: 0,
+    cursor: 0,
+    rawWaypoints: rawCopy,
+    wayCumS,
+  }
+}
+
+const poseScratch = { x: 0, y: 0, heading: 0, tx: 0, ty: 1 }
+
+function sampleRoute(route: ActiveRoute, sQuery: number) {
+  const pts = route.points
+  const sArr = route.sArr
+  const n = pts.length
+  if (n === 0) {
+    poseScratch.x = 0
+    poseScratch.y = 0
+    poseScratch.heading = 0
+    poseScratch.tx = 0
+    poseScratch.ty = 1
+    return poseScratch
+  }
+  if (n === 1) {
+    poseScratch.x = pts[0].x
+    poseScratch.y = pts[0].y
+    poseScratch.heading = 0
+    poseScratch.tx = 0
+    poseScratch.ty = 1
+    return poseScratch
+  }
+
+  const s = sQuery <= 0 ? 0 : sQuery >= route.totalLength ? route.totalLength : sQuery
+  let lo = route.cursor
+  if (lo > n - 2) lo = n - 2
+  if (sArr[lo] > s) {
+    while (lo > 0 && sArr[lo] > s) lo--
+  } else {
+    while (lo < n - 2 && sArr[lo + 1] <= s) lo++
+  }
+  route.cursor = lo
+  const segStart = sArr[lo]
+  const segLen = sArr[lo + 1] - segStart
+  const frac = segLen > 1e-5 ? (s - segStart) / segLen : 0
+  const a = pts[lo]
+  const b = pts[lo + 1]
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const dLen = Math.hypot(dx, dy)
+  const tx = dLen > 1e-5 ? dx / dLen : 0
+  const ty = dLen > 1e-5 ? dy / dLen : 1
+  poseScratch.x = a.x + dx * frac
+  poseScratch.y = a.y + dy * frac
+  poseScratch.heading = Math.atan2(tx, ty)
+  poseScratch.tx = tx
+  poseScratch.ty = ty
+  return poseScratch
+}
+
+function curvatureSpeedLimit(
+  route: ActiveRoute,
+  sNow: number,
+  maxSpeed: number,
+  latAccelEff: number,
+  brakeEff: number,
+): number {
+  let vLimit = maxSpeed
+  const lookAheadEnd = sNow + 36
+  const sArr = route.sArr
+  const kappa = route.kappa
+  const n = sArr.length
+  for (let i = route.cursor; i < n; i++) {
+    const si = sArr[i]
+    if (si > lookAheadEnd) break
+    const k = kappa[i]
+    if (k < 0.005) continue
+    const vCornerSq = latAccelEff / k
+    const dist = si > sNow ? si - sNow : 0
+    const vAllowed = Math.sqrt(vCornerSq + 2 * brakeEff * dist)
+    if (vAllowed < vLimit) vLimit = vAllowed
+  }
+  return vLimit
+}
+
+function signedCurvatureAt(route: ActiveRoute, sQuery: number): number {
+  const pts = route.points
+  const sArr = route.sArr
+  const n = pts.length
+  if (n < 3) return 0
+  let lo = route.cursor
+  if (lo > n - 2) lo = n - 2
+  while (lo > 0 && sArr[lo] > sQuery) lo--
+  while (lo < n - 2 && sArr[lo + 1] <= sQuery) lo++
+  const i = Math.max(1, Math.min(n - 2, lo))
+  const a = pts[i - 1]
+  const b = pts[i]
+  const c = pts[i + 1]
+  const d1 = Math.hypot(b.x - a.x, b.y - a.y)
+  const d2 = Math.hypot(c.x - b.x, c.y - b.y)
+  if (d1 < 0.2 || d2 < 0.2) return 0
+  const h1 = Math.atan2(b.x - a.x, b.y - a.y)
+  const h2 = Math.atan2(c.x - b.x, c.y - b.y)
+  return delta(h2 - h1) / ((d1 + d2) * 0.5)
+}
+
+export const requiredTugClass = (wake: Wake): TugClass =>
+  wake === 'J' ? 'SUPER' : wake === 'H' ? 'WIDE' : 'NARROW'
+
+export const tugClassRank = (c: TugClass | undefined): number =>
+  c === 'SUPER' ? 3 : c === 'WIDE' ? 2 : 1
+
+export const isTugCompatible = (tugClass: TugClass | undefined, wake: Wake): boolean =>
+  tugClassRank(tugClass) >= tugClassRank(requiredTugClass(wake))
+
+export function createInitialGseState(airportId?: Airport): GseState {
+  const airside = getAirport(airportId).airside
+  const hangars = airside.hangars.map(h => ({ ...h }))
+  const facilities = airside.facilities.map(f => ({ ...f }))
+  const roads = airside.serviceRoads.map(seg => seg.points.map(p => ({ ...p })))
+  const vehicles: GseVehicle[] = []
+  const counts = airside.gseFleetPerHangar ?? {}
+  const tugClasses: TugClass[] = ['NARROW', 'WIDE', 'SUPER']
+
+  for (const h of hangars) {
+    const n = counts[h.id] ?? 4
+    for (let i = 1; i <= n; i++) {
+      const bagSlot = getHangarBaySlot(h, 'BAGGAGE', i)
+      vehicles.push({
+        id: `BAG-${h.terminal}-${i}`,
+        kind: 'BAGGAGE',
+        hangarId: h.id,
+        state: 'PARKED_IN_HANGAR',
+        x: bagSlot.x,
+        y: bagSlot.y,
+        heading: bagSlot.heading,
+        dollyHeadings: [bagSlot.heading, bagSlot.heading],
+        speed: 0,
+        standId: '',
+        flightId: '',
+        targetX: bagSlot.x,
+        targetY: bagSlot.y,
+        waypoints: [],
+        eta: 0,
+        progress: 0,
+        bagsMoved: 0,
+        bagsTotal: 0,
+        fuelDeliveredL: 0,
+        fuelTargetL: 0,
+      })
+      const fuelSlot = getHangarBaySlot(h, 'FUEL', i)
+      vehicles.push({
+        id: `FUEL-${h.terminal}-${i}`,
+        kind: 'FUEL',
+        hangarId: h.id,
+        state: 'PARKED_IN_HANGAR',
+        x: fuelSlot.x,
+        y: fuelSlot.y,
+        heading: fuelSlot.heading,
+        speed: 0,
+        standId: '',
+        flightId: '',
+        targetX: fuelSlot.x,
+        targetY: fuelSlot.y,
+        waypoints: [],
+        eta: 0,
+        progress: 0,
+        bagsMoved: 0,
+        bagsTotal: 0,
+        fuelDeliveredL: 0,
+        fuelTargetL: 0,
+      })
+    }
+    for (let i = 1; i <= tugClasses.length; i++) {
+      const tugClass = tugClasses[i - 1]
+      const tugSlot = getHangarBaySlot(h, 'TUG', i)
+      vehicles.push({
+        id: `TUG-${h.terminal}-${i}`,
+        kind: 'TUG',
+        tugClass,
+        hangarId: h.id,
+        state: 'PARKED_IN_HANGAR',
+        x: tugSlot.x,
+        y: tugSlot.y,
+        heading: tugSlot.heading,
+        speed: 0,
+        standId: '',
+        flightId: '',
+        targetX: tugSlot.x,
+        targetY: tugSlot.y,
+        waypoints: [],
+        eta: 0,
+        progress: 0,
+        bagsMoved: 0,
+        bagsTotal: 0,
+        fuelDeliveredL: 0,
+        fuelTargetL: 0,
+      })
+    }
+  }
+
+  return { hangars, facilities, roads, vehicles }
+}
+
+export function createGseEngine(ctx: EngineContext): GseEngine {
+  const activeRoutes = new Map<string, ActiveRoute>()
+  const activeDollies = new Map<string, DollyPose[]>()
+  const apronById = new Map<string, ReturnType<typeof getHangarApron>>()
+  const activeVehiclesScratch: GseVehicle[] = []
+
+  function cachedApron(hangarId: string) {
+    if (apronById.has(hangarId)) return apronById.get(hangarId)
+    const a = getHangarApron(hangarId)
+    apronById.set(hangarId, a)
+    return a
+  }
+
+  function getVehicleBaySlot(v: GseVehicle, hangar: GseHangar) {
+    return getHangarBaySlot(hangar, v.kind, parseSlotIndex(v.id))
+  }
+
+  function planToStand(from: Point, standId: string, pt: Point, _originHangar?: GseHangar): Point[] {
+    return ctx.airport.airside.routeGseToStand(from, standId, pt)
+  }
+
+  function planToHangar(from: Point, standId: string, hangar: GseHangar, _baySlot?: Point): Point[] {
+    return ctx.airport.airside.routeGseToHangar(from, standId, hangar)
+  }
+
+  function stagingPoint(standId: string, kind: GseKind): { x: number; y: number } | null {
+    const node = ctx.surface.nodes.get(standId)
+    if (!node) return null
+    const h = node.heading ?? 0
+    // Local stand frame: nose forward along (sin h, cos h), right wing along (cos h, -sin h)
+    const fwdX = Math.sin(h),
+      fwdY = Math.cos(h)
+    const rightX = Math.cos(h),
+      rightY = -Math.sin(h)
+    if (kind === 'TUG') {
+      // Pushback tug stages right at the nose gear lead-in point
+      return {
+        x: node.x + fwdX * 16,
+        y: node.y + fwdY * 16,
+      }
+    }
+    // Baggage / debagging truck stages aft-right cargo hold; Fuel truck stages left-wing hydrant point
+    const lat = kind === 'BAGGAGE' ? 20 : -20
+    const aft = kind === 'BAGGAGE' ? -15 : -5
+    return {
+      x: node.x + rightX * lat + fwdX * aft,
+      y: node.y + rightY * lat + fwdY * aft,
+    }
+  }
+
+  function nosePoint(a: Flight): Point {
+    const offset = a.length * 0.42
+    return {
+      x: a.x + Math.sin(a.heading) * offset,
+      y: a.y + Math.cos(a.heading) * offset,
+    }
+  }
+
+  function preAssignStand(a: Flight): string {
+    if (a.stand) return a.stand
+    const available = ctx.surface.stands.filter(
+      n => spanLimit(n) >= a.span && ctx.engines.airportOps.standFree(n.id, a)
+    )
+    if (!available.length) return ''
+    const isBig = heavy(a.wake)
+    const rankStand = ctx.airport.traffic.standAffinityRank
+    const bestAffinity = Math.min(...available.map(n => rankStand(n.id, a.livery, isBig)))
+    const preferred = available.filter(n => rankStand(n.id, a.livery, isBig) === bestAffinity)
+    const tight = Math.min(...preferred.map(spanLimit))
+    const best = preferred.filter(n => spanLimit(n) === tight)
+    const chosen = best[(a.seq * 3) % best.length]
+    a.stand = chosen.id
+    syncTimetableStandAssigned(ctx.s, a, chosen.id)
+    return chosen.id
+  }
+
+  function aircraftEtaToStand(a: Flight): number {
+    if (a.state === 'PARKED_AT_STAND') return 0
+    if (inbound(a)) {
+      const airTime = Math.max(0, a.distance) / Math.max(52, a.gs || 68)
+      return airTime + 75 // Rollout + vacate + taxi-in estimate
+    }
+    if (a.state === 'ROLLOUT' || a.state === 'VACATING' || a.state === 'HOLD_AFTER_VACATE') {
+      return 45
+    }
+    if (a.state === 'TAXI_IN' || a.state === 'HOLD_POSITION') {
+      const node = ctx.surface.nodes.get(a.stand)
+      if (!node) return 40
+      return range(a, node) / Math.max(4.5, a.gs || 7)
+    }
+    return Infinity
+  }
+
+  function findNearestParkedVehicle(
+    gse: GseState,
+    kind: GseKind,
+    target: { x: number; y: number },
+    minTugWake?: Wake,
+  ): GseVehicle | undefined {
+    let best: GseVehicle | undefined
+    let bestHangarDist = Infinity
+    let bestExitDist = Infinity
+    for (const v of gse.vehicles) {
+      if (v.kind !== kind || v.state !== 'PARKED_IN_HANGAR') continue
+      if (kind === 'TUG' && minTugWake && !isTugCompatible(v.tugClass, minTugWake)) continue
+      const h = gse.hangars.find(x => x.id === v.hangarId)
+      const hDist = h ? Math.hypot(target.x - h.x, target.y - h.y) : Math.hypot(target.x - v.x, target.y - v.y)
+      const apron = getHangarApron(v.hangarId)
+      const exitDist = apron ? Math.abs(v.x - apron.drivewayX) : 0
+      const tieBreak =
+        Math.abs(hDist - bestHangarDist) <= 1 &&
+        Math.abs(exitDist - bestExitDist) <= 0.5 &&
+        (!best || v.id < best.id)
+      if (
+        hDist < bestHangarDist - 1 ||
+        (Math.abs(hDist - bestHangarDist) <= 1 && exitDist < bestExitDist - 0.5) ||
+        tieBreak
+      ) {
+        bestHangarDist = hDist
+        bestExitDist = exitDist
+        best = v
+      }
+    }
+    return best
+  }
+
+  function dispatchTug(a: Flight): boolean {
+    const gse = ctx.s.gse
+    if (!gse || !gse.vehicles.some(v => v.kind === 'TUG')) return true
+    const existing = gse.vehicles.find(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'RETURNING')
+    if (existing) return true
+    const standId = a.stand || a.nodeId
+    const pt = nosePoint(a)
+    const candidate = findNearestParkedVehicle(gse, 'TUG', pt, a.wake)
+    if (!candidate) return false
+    const originHangar = gse.hangars.find(h => h.id === candidate.hangarId)
+    const waypoints = planToStand({ x: candidate.x, y: candidate.y }, standId, pt, originHangar)
+    candidate.state = 'DISPATCHED'
+    candidate.flightId = a.id
+    candidate.standId = standId
+    candidate.targetX = pt.x
+    candidate.targetY = pt.y
+    const route = setVehicleRoute(candidate, waypoints)
+    candidate.progress = 0
+    candidate.eta = route.totalLength / APRON_SPEED_MPS
+    ctx.engines.comms.interphone(
+      a,
+      `Pushback tug ${candidate.id} (${candidate.tugClass}) rolling out of ${candidate.hangarId} to stand ${standId}.`,
+    )
+    return true
+  }
+
+  function tugReady(flightId: string): boolean {
+    const gse = ctx.s.gse
+    if (!gse || !gse.vehicles.some(v => v.kind === 'TUG')) return true
+    const tug = gse.vehicles.find(v => v.kind === 'TUG' && v.flightId === flightId && v.state !== 'RETURNING')
+    if (!tug) return false
+    return tug.state === 'STAGED_AT_STAND' || tug.state === 'TUG_CONNECTED' || tug.state === 'TOWING'
+  }
+
+  function releaseTug(flightId: string): void {
+    const gse = ctx.s.gse
+    if (!gse) return
+    for (const v of gse.vehicles) {
+      if (v.kind === 'TUG' && v.flightId === flightId && v.state !== 'RETURNING' && v.state !== 'PARKED_IN_HANGAR') {
+        recallVehicle(v, gse)
+      }
+    }
+  }
+
+  function setVehicleRoute(v: GseVehicle, waypoints: Point[]) {
+    const route = buildActiveRoute({ x: v.x, y: v.y }, waypoints)
+    v.waypoints = route.rawWaypoints
+    activeRoutes.set(v.id, route)
+    return route
+  }
+
+  function dispatchVehicle(v: GseVehicle, a: Flight, standId: string, pt: { x: number; y: number }, gse: GseState) {
+    const originHangar = gse.hangars.find(h => h.id === v.hangarId)
+    const waypoints = planToStand({ x: v.x, y: v.y }, standId, pt, originHangar)
+    v.state = 'DISPATCHED'
+    v.flightId = a.id
+    v.standId = standId
+    v.targetX = pt.x
+    v.targetY = pt.y
+    const route = setVehicleRoute(v, waypoints)
+    v.progress = 0
+    v.bagsMoved = 0
+    v.bagsTotal = a.wake === 'J' ? 420 : a.wake === 'H' ? 260 : 140
+    v.fuelDeliveredL = 0
+    v.fuelTargetL = a.wake === 'J' ? 85000 : a.wake === 'H' ? 48000 : 12000
+    v.eta = route.totalLength / APRON_SPEED_MPS
+  }
+
+  function recallVehicle(v: GseVehicle, gse: GseState) {
+    const h = gse.hangars.find(x => x.id === v.hangarId) ?? gse.hangars[0]
+    const baySlot = h ? getVehicleBaySlot(v, h) : { x: v.x, y: v.y, heading: v.heading }
+    const waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot) : []
+    v.state = 'RETURNING'
+    v.flightId = ''
+    v.standId = ''
+    v.targetX = baySlot.x
+    v.targetY = baySlot.y
+    const route = setVehicleRoute(v, waypoints)
+    v.progress = 0
+    v.eta = route.totalLength / APRON_SPEED_MPS
+  }
+
+  function driveTowardTarget(v: GseVehicle, activeVehicles: GseVehicle[]): boolean {
+    if (!v.waypoints.length) {
+      activeRoutes.delete(v.id)
+      v.speed = 0
+      v.eta = 0
+      return true
+    }
+
+    // O(1) reference check detects external route replacement (e.g. BrainRealismEnforcer)
+    let route = activeRoutes.get(v.id)
+    if (!route || v.waypoints !== route.rawWaypoints) {
+      route = setVehicleRoute(v, v.waypoints)
+    }
+
+    if (route.totalLength < 0.4) {
+      const end = v.waypoints[v.waypoints.length - 1]
+      v.x = end.x
+      v.y = end.y
+      v.waypoints = []
+      v.speed = 0
+      v.eta = 0
+      activeRoutes.delete(v.id)
+      return true
+    }
+
+    const curPose = sampleRoute(route, route.s)
+    const curTx = curPose.tx
+    const curTy = curPose.ty
+    const curH = curPose.heading
+    const remTotal = Math.max(0, route.totalLength - route.s)
+
+    const profile = getKinematicsProfile(v.kind, v.tugClass)
+    const grip = surfaceGripFactor(ctx.s.weather.surface)
+    const latAccelEff = profile.maxLatAccel * grip
+    const brakeEff = profile.maxBrake * grip
+
+    // Longitudinal speed profile: per-class cornering cap, wet grip & backward braking envelope
+    let targetSpeed = curvatureSpeedLimit(route, route.s, profile.maxSpeed, latAccelEff, brakeEff)
+    if (remTotal < 24) {
+      const vStop = Math.sqrt(2 * brakeEff * remTotal)
+      targetSpeed = Math.min(targetSpeed, vStop > 1.2 ? vStop : 1.2)
+    }
+
+    // Bumper-to-bumper convoy spacing + deadlock-free hangar forecourt merge priority
+    const myApron = cachedApron(v.hangarId)
+    const onMyApron = myApron
+      ? v.x >= myApron.minX - 2 && v.x <= myApron.maxX + 2 && v.y >= myApron.minY - 2 && v.y <= myApron.maxY + 2
+      : false
+
+    for (let i = 0; i < activeVehicles.length; i++) {
+      const other = activeVehicles[i]
+      if (other === v) continue
+      const ox = other.x - v.x
+      const oy = other.y - v.y
+      if (ox >= 30 || ox <= -30 || oy >= 30 || oy <= -30) continue
+
+      // 1. Single-file driveway throat priority inside a shared hangar forecourt (zero opposite-wing T-junction deadlocks!)
+      if (onMyApron && myApron && other.hangarId === v.hangarId && v.state === 'DISPATCHED' && other.state === 'DISPATCHED') {
+        const otherOnApron =
+          other.x >= myApron.minX - 2 && other.x <= myApron.maxX + 2 && other.y >= myApron.minY - 2 && other.y <= myApron.maxY + 2
+        if (otherOnApron) {
+          const myDistToExit = Math.abs(v.y - myApron.roadY) + Math.abs(v.x - myApron.drivewayX)
+          const otherDistToExit = Math.abs(other.y - myApron.roadY) + Math.abs(other.x - myApron.drivewayX)
+          const otherCloser = otherDistToExit < myDistToExit - 0.5 || (Math.abs(otherDistToExit - myDistToExit) <= 0.5 && other.id < v.id)
+          const distBetweenSq = ox * ox + oy * oy
+          if (otherCloser && distBetweenSq < 169 && myDistToExit < otherDistToExit + 16) {
+            const otherPastMe = Math.abs(other.x - myApron.drivewayX) < Math.abs(v.x - myApron.drivewayX) + 3
+            if (otherPastMe && Math.abs(v.x - myApron.drivewayX) > 4.5) {
+              targetSpeed = 0
+              continue
+            }
+            if (Math.abs(v.x - myApron.drivewayX) <= 4.5 && distBetweenSq < 121) {
+              targetSpeed = 0
+              continue
+            }
+          }
+        }
+      }
+
+      const forward = ox * curTx + oy * curTy
+      if (forward <= 0 || forward >= 30) continue
+      const lateral = Math.abs(ox * curTy - oy * curTx)
+      if (lateral >= 3.6) continue
+      const headingDiff = Math.abs(delta(other.heading - curH))
+      if (headingDiff < 1.05) {
+        if (onMyApron && other.speed < 0.4 && v.speed < 0.4 && forward < 2 && other.id > v.id) {
+          continue
+        }
+        const minGap = onMyApron ? 12 : (other.kind === 'BAGGAGE' || v.kind === 'BAGGAGE' ? 21 : 14)
+        if (forward <= minGap) {
+          targetSpeed = 0
+        } else {
+          const spacingLimit = Math.min(other.speed + (forward - minGap) * 0.45, (forward - minGap) * 0.9)
+          targetSpeed = Math.min(targetSpeed, spacingLimit > 0 ? spacingLimit : 0)
+        }
+      }
+    }
+
+    const accel = targetSpeed >= v.speed ? profile.maxAccel : brakeEff
+    v.speed = toward(v.speed, targetSpeed, accel * DT)
+    const step = Math.min(remTotal, v.speed * DT)
+    route.s += step
+
+    if (route.totalLength - route.s <= 0.35) {
+      const end = route.points[route.points.length - 1]
+      const endPose = sampleRoute(route, route.totalLength)
+      const endRa = rearAxleFromBodyCenter(end.x, end.y, endPose.heading, profile)
+      v.x = end.x
+      v.y = end.y
+      v.heading = endPose.heading
+      v.rearAxleX = endRa.x
+      v.rearAxleY = endRa.y
+      v.steerAngle = 0
+      if (ctx.physics?.active) {
+        ctx.physics.stepVehicle(v, 0, endPose.heading, end)
+      }
+      v.waypoints = []
+      v.speed = 0
+      v.eta = 0
+      activeRoutes.delete(v.id)
+      activeDollies.delete(v.id)
+      return true
+    }
+
+    // Strict road-locked target pose along the parameterized paved lane centerline
+    // with bicycle steering angle, steering-rate limit & rear-axle tracking (never pivots at speed = 0).
+    const nextPose = sampleRoute(route, route.s)
+    const ra = rearAxleFromBodyCenter(nextPose.x, nextPose.y, v.heading, profile)
+    let nextHeading = nextPose.heading
+    if (v.speed < 0.25 && route.s < 2) {
+      nextHeading = nextPose.heading
+      v.steerAngle = 0
+    } else {
+      const kappaAhead = signedCurvatureAt(route, Math.min(route.totalLength, route.s + 2.5))
+      const steerFF = Math.atan(profile.wheelbase * kappaAhead)
+      const headingErr = delta(nextPose.heading - v.heading)
+      const desiredSteer = Math.max(
+        -profile.maxSteerRad,
+        Math.min(profile.maxSteerRad, steerFF + headingErr * 0.9),
+      )
+      const curSteer = v.steerAngle ?? 0
+      const maxDS = profile.maxSteerRateRadps * DT
+      const nextSteer = Math.max(
+        -profile.maxSteerRad,
+        Math.min(profile.maxSteerRad, curSteer + Math.max(-maxDS, Math.min(maxDS, desiredSteer - curSteer))),
+      )
+      v.steerAngle = nextSteer
+      // Bicycle model steering angle + rate limit (visual front wheels & corner tracking).
+      const bicycleYaw = (v.speed * Math.tan(nextSteer)) / profile.wheelbase
+      const maxYaw = Math.max(Math.abs(bicycleYaw), Math.min(2.6, 0.8 + v.speed * 0.4)) * DT
+      nextHeading = v.heading + Math.max(-maxYaw, Math.min(maxYaw, delta(nextPose.heading - v.heading)))
+    }
+
+    // Trim clearly passed waypoints so BrainRealismEnforcer checks only remaining path
+    while (route.rawWaypoints.length > 1 && route.wayCumS.length > 0 && route.wayCumS[0] < route.s - 3) {
+      route.rawWaypoints.shift()
+      route.wayCumS.shift()
+    }
+
+    // Update authoritative pose & exact drawbar-preserving articulated dollies (shared by Rapier & render!)
+    v.x = nextPose.x
+    v.y = nextPose.y
+    v.heading = nextHeading
+    v.rearAxleX = ra.x
+    v.rearAxleY = ra.y
+
+    if (profile.dollyCount > 0) {
+      let dollies = activeDollies.get(v.id)
+      if (!dollies || dollies.length !== profile.dollyCount) {
+        dollies = createInitialDollies(ra.x, ra.y, nextHeading, profile)
+        activeDollies.set(v.id, dollies)
+      }
+      stepArticulatedDollies(dollies, ra.x, ra.y, nextHeading, profile)
+      v.dollyHeadings = [dollies[0].heading, dollies[1]?.heading ?? dollies[0].heading]
+      v.dollyPoses = dollies.map(d => ({
+        x: d.x,
+        y: d.y,
+        heading: d.heading,
+        rearAxleX: d.rearAxleX,
+        rearAxleY: d.rearAxleY,
+        wheelAngle: d.wheelAngle,
+      }))
+    }
+
+    if (ctx.physics?.active) {
+      ctx.physics.stepVehicle(v, v.speed, nextHeading, nextPose)
+    }
+
+    v.eta = (route.totalLength - route.s) / Math.max(2.0, profile.maxSpeed)
+    return false
+  }
+
+  function tick() {
+    const s = ctx.s
+    const gse = s.gse
+    if (!gse) return
+
+    // 1. Predictive just-in-time dispatch (every 30 ticks = 0.5s)
+    if (s.ticks % 30 === 0) {
+      for (const a of s.aircraft) {
+        if (a.state === 'HANDED_OFF') continue
+        const isIncoming = a.kind === 'arrival' && (inbound(a) || a.state === 'ROLLOUT' || a.state === 'VACATING' || a.state === 'HOLD_AFTER_VACATE' || a.state === 'TAXI_IN')
+        const isActiveTurn =
+          a.state === 'PARKED_AT_STAND' &&
+          a.parkedArrival &&
+          a.rampStage !== 'READY_FOR_PUSHBACK' &&
+          a.rampStage !== 'BRIDGE_RETRACTING' &&
+          a.rampStage !== 'STAIRS_CLEAR' &&
+          a.rampStage !== 'SERVICE_CLEAR'
+
+        if (!isIncoming && !isActiveTurn) continue
+        const standId = a.stand || (isIncoming ? preAssignStand(a) : '')
+        if (!standId) continue
+
+        const etaAircraft = aircraftEtaToStand(a)
+        for (const kind of ['BAGGAGE', 'FUEL'] as const) {
+          const alreadyAssigned = gse.vehicles.some(v => v.kind === kind && v.flightId === a.id && v.state !== 'RETURNING')
+          if (alreadyAssigned) continue
+          const pt = stagingPoint(standId, kind)
+          if (!pt) continue
+          const candidate = findNearestParkedVehicle(gse, kind, pt)
+          if (!candidate) continue
+          const originHangar = gse.hangars.find(h => h.id === candidate.hangarId)
+          const planned = planToStand({ x: candidate.x, y: candidate.y }, standId, pt, originHangar)
+          const driveTime = routeLength({ x: candidate.x, y: candidate.y }, planned) / APRON_SPEED_MPS
+          if (etaAircraft <= driveTime + PRE_STAGE_BUFFER_S) {
+            dispatchVehicle(candidate, a, standId, pt, gse)
+            if (isIncoming) {
+              ctx.engines.comms.interphone(
+                a,
+                kind === 'BAGGAGE'
+                  ? `Debagging truck ${candidate.id} rolling out of ${candidate.hangarId} to pre-stage at stand ${standId}.`
+                  : `Fuel tanker ${candidate.id} dispatched from ${candidate.hangarId} to meet you at stand ${standId}.`
+              )
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Step every active GSE vehicle physically (60 Hz)
+    activeVehiclesScratch.length = 0
+    for (let i = 0; i < gse.vehicles.length; i++) {
+      if (gse.vehicles[i].state !== 'PARKED_IN_HANGAR') activeVehiclesScratch.push(gse.vehicles[i])
+    }
+
+    for (let i = 0; i < activeVehiclesScratch.length; i++) {
+      const v = activeVehiclesScratch[i]
+
+      if (v.state === 'RETURNING') {
+        const arrived = driveTowardTarget(v, activeVehiclesScratch)
+        if (arrived) {
+          const h = gse.hangars.find(x => x.id === v.hangarId)
+          const slot = h ? getVehicleBaySlot(v, h) : undefined
+          if (slot) {
+            v.x = slot.x
+            v.y = slot.y
+            v.heading = slot.heading
+            if (v.kind === 'BAGGAGE') v.dollyHeadings = [slot.heading, slot.heading]
+          }
+          v.state = 'PARKED_IN_HANGAR'
+          v.speed = 0
+          v.steerAngle = 0
+          v.dollyPoses = undefined
+          activeRoutes.delete(v.id)
+          activeDollies.delete(v.id)
+          ctx.physics?.releaseVehicle(v.id)
+        }
+        continue
+      }
+
+      const flight = s.aircraft.find(a => a.id === v.flightId && a.state !== 'HANDED_OFF')
+      if (v.kind === 'TUG') {
+        if (
+          !flight ||
+          flight.state === 'GO_AROUND' ||
+          flight.state === 'READY_TO_TAXI' ||
+          flight.state === 'TAXI_OUT' ||
+          flight.rampStage === 'TUG_DISCONNECT' ||
+          flight.rampStage === 'ENGINE_START' ||
+          (flight.state !== 'PUSHING_BACK' && flight.state !== 'PARKED_AT_STAND')
+        ) {
+          recallVehicle(v, gse)
+          continue
+        }
+        if (v.state === 'DISPATCHED') {
+          const arrived = driveTowardTarget(v, activeVehiclesScratch)
+          if (arrived) {
+            const np = nosePoint(flight)
+            v.x = np.x
+            v.y = np.y
+            v.heading = flight.heading
+            v.state = 'STAGED_AT_STAND'
+            v.speed = 0
+          }
+          continue
+        }
+        const np = nosePoint(flight)
+        v.x = np.x
+        v.y = np.y
+        v.heading = flight.heading
+        v.speed = flight.gs
+        if (flight.rampStage === 'PUSHING_BACK') v.state = 'TOWING'
+        else if (flight.rampStage === 'TUG_CONNECT') v.state = 'TUG_CONNECTED'
+        continue
+      }
+      // Recall routine baggage/fuel trucks if flight went around, left, changed stand, or finished servicing
+      if (
+        !flight ||
+        (v.standId && flight.stand && v.standId !== flight.stand) ||
+        flight.state === 'GO_AROUND' ||
+        flight.state === 'PUSHING_BACK' ||
+        flight.state === 'TAXI_OUT' ||
+        (flight.state === 'PARKED_AT_STAND' && flight.rampStage === 'READY_FOR_PUSHBACK')
+      ) {
+        recallVehicle(v, gse)
+        continue
+      }
+
+      if (v.state === 'DISPATCHED') {
+        const arrived = driveTowardTarget(v, activeVehiclesScratch)
+        if (arrived) {
+          v.state = 'STAGED_AT_STAND'
+          v.speed = 0
+        }
+        continue
+      }
+
+      if (v.state === 'STAGED_AT_STAND') {
+        if (flight.state === 'PARKED_AT_STAND') {
+          if (v.kind === 'BAGGAGE') {
+            v.state = 'DEBOARDING_BAGS'
+            v.progress = 0
+            ctx.engines.comms.interphone(flight, `Baggage truck ${v.id} on the aft hold — offloading inbound bags.`)
+          } else {
+            v.state = 'FUELING'
+            v.progress = 0
+            ctx.engines.comms.interphone(flight, `Fuel truck ${v.id} connected under the wing — pumping Jet A-1.`)
+          }
+        }
+        continue
+      }
+
+      if (v.state === 'DEBOARDING_BAGS') {
+        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 95 : flight.wake === 'H' ? 70 : 45)
+        v.progress = Math.min(1, v.progress + rate * DT)
+        v.bagsMoved = Math.round(v.bagsTotal * v.progress)
+        if (v.progress >= 1) {
+          v.state = 'LOADING_BAGS'
+          v.progress = 0
+          ctx.engines.comms.interphone(flight, `Inbound bags offloaded — loading outbound luggage on stand ${v.standId}.`)
+        }
+        continue
+      }
+
+      if (v.state === 'LOADING_BAGS') {
+        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 105 : flight.wake === 'H' ? 75 : 50)
+        v.progress = Math.min(1, v.progress + rate * DT)
+        v.bagsMoved = Math.round(v.bagsTotal * v.progress)
+        if (v.progress >= 1 || flight.rampStage === 'BRIDGE_RETRACTING' || flight.rampStage === 'SERVICE_CLEAR') {
+          ctx.engines.comms.interphone(flight, `Outbound bags loaded — ${v.id} clearing stand ${v.standId} back to ${v.hangarId}.`)
+          recallVehicle(v, gse)
+        }
+        continue
+      }
+
+      if (v.state === 'FUELING') {
+        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 120 : flight.wake === 'H' ? 85 : 55)
+        v.progress = Math.min(1, v.progress + rate * DT)
+        v.fuelDeliveredL = Math.round(v.fuelTargetL * v.progress)
+        if (v.progress >= 1 || flight.rampStage === 'SERVICE_CLEAR' || flight.rampStage === 'BRIDGE_RETRACTING') {
+          ctx.engines.comms.interphone(flight, `Fuelling complete (${Math.round(v.fuelTargetL / 1000)}k L) — ${v.id} disconnecting and returning to ${v.hangarId}.`)
+          recallVehicle(v, gse)
+        }
+      }
+    }
+
+    // Ensure any PUSHING_BACK flight waiting in TUG_APPROACH without an assigned tug picks one up once free
+    if (s.ticks % 30 === 0) {
+      for (const a of s.aircraft) {
+        if (a.state === 'PUSHING_BACK' && a.rampStage === 'TUG_APPROACH') {
+          dispatchTug(a)
+        }
+      }
+    }
+
+    // Step Rapier2D rigid-body world (when initialized) & sync authoritative poses back to SimState
+    syncPhysicsToVehicles(ctx.physics, gse.vehicles)
+  }
+
+  function standServiceReady(flightId: string): boolean {
+    const gse = ctx.s.gse
+    if (!gse) return true
+    return !gse.vehicles.some(
+      v => v.flightId === flightId && (v.state === 'DEBOARDING_BAGS' || v.state === 'LOADING_BAGS' || v.state === 'FUELING')
+    )
+  }
+
+  return { preAssignStand, dispatchTug, tugReady, releaseTug, tick, standServiceReady }
+}

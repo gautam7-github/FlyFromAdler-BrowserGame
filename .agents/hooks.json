@@ -1,0 +1,29 @@
+{
+  "twr-ctrl-guardrails": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guardrails-check.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guardrails-check.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

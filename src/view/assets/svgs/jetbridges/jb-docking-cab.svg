@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 46" width="44" height="46"><defs>
+    <linearGradient id="cab-roof" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dde7ec"/><stop offset="55%" stop-color="#a8bac6"/><stop offset="100%" stop-color="#697f8f"/>
+    </linearGradient>
+  </defs>
+    <rect x="5" y="6" width="38" height="38" rx="4" fill="#070d12" opacity="0.45"/>
+    <rect x="2" y="3" width="36" height="40" rx="4" fill="url(#cab-roof)" stroke="#1e2d39" stroke-width="1.8"/>
+    <rect x="6" y="7" width="28" height="32" rx="2.5" fill="none" stroke="#536877" stroke-width="1"/>
+    <rect x="9" y="10" width="12" height="10" rx="1.2" fill="#7da0b5" stroke="#2e4554" stroke-width="0.9"/>
+    <rect x="9" y="26" width="12" height="10" rx="1.2" fill="#7da0b5" stroke="#2e4554" stroke-width="0.9"/>
+    <rect x="25" y="13" width="9" height="20" rx="1" fill="#3a4e5c" stroke="#19252e" stroke-width="0.9"/>
+    <rect x="36" y="4" width="6" height="38" rx="1" fill="#eab308" opacity="0.88" stroke="#1c1f24" stroke-width="1"/>
+    <circle cx="29.5" cy="8" r="2" fill="#647987"/><circle cx="29.5" cy="38" r="2" fill="#647987"/>
+  </svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 39" width="160" height="39"><defs>
+    <linearGradient id="tun-in" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#536878"/><stop offset="22%" stop-color="#b4c6d1"/>
+      <stop offset="50%" stop-color="#e5edf1"/><stop offset="80%" stop-color="#9fb3c0"/><stop offset="100%" stop-color="#485d6c"/>
+    </linearGradient>
+  </defs>
+    <rect x="0" y="6" width="160" height="32" rx="1.5" fill="#070d13" opacity="0.34"/>
+    <rect x="0" y="2" width="160" height="35" rx="1.5" fill="url(#tun-in)" stroke="#243644" stroke-width="1.5"/>
+    <rect x="0" y="5.5" width="160" height="4" fill="#7fa8be" opacity="0.68"/>
+    <rect x="0" y="29.5" width="160" height="4" fill="#6b91a6" opacity="0.68"/>
+    <line x1="10" y1="3" x2="10" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="25" y1="3" x2="25" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="40" y1="3" x2="40" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="55" y1="3" x2="55" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="70" y1="3" x2="70" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="85" y1="3" x2="85" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="100" y1="3" x2="100" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="115" y1="3" x2="115" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="130" y1="3" x2="130" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/><line x1="145" y1="3" x2="145" y2="36" stroke="#536978" stroke-width="1" opacity="0.58"/>
+    <rect x="0" y="16" width="160" height="7" fill="#cbd7de" stroke="#8598a5" stroke-width="0.6"/>
+  </svg>

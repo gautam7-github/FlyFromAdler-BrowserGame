@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 40" width="104" height="40"><rect x="4" y="5" width="96" height="30" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+      <rect x="10" y="9" width="84" height="22" rx="2" fill="#2a0b0b" stroke="#334155" stroke-width="1"/>
+      <rect x="15" y="13" width="12" height="14" rx="1.5" fill="#ef4444" opacity="0.22"/>
+      <path d="M18 20 H24" stroke="#ef4444" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <text x="58" y="24" font-family="monospace" font-size="11" font-weight="800" fill="#ef4444" text-anchor="middle">STOP</text></svg>

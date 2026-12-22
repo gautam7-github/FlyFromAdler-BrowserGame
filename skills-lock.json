@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "brand-identity": {
+      "commit": "4639362602153ddeed49b593dd7f286bfa9627c2",
+      "computedHash": "aae1d0851d4e93da132fab945b818082befcb01779b0458b28f649fd4c17c3ce",
+      "skillPath": "skills/brand-identity/SKILL.md",
+      "source": "fatihaydost/brand-identity-skill",
+      "sourceType": "github"
+    },
+    "improve-ui": {
+      "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+      "computedHash": "7f913010ca7e6b5c224d928d4f2500438d7daacebb25f00e2f4df3bed513d51d",
+      "skillPath": "skills/improve-ui/SKILL.md",
+      "source": "ibelick/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

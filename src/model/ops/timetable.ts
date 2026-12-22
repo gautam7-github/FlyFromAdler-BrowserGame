@@ -1,0 +1,736 @@
+import type { Aircraft, Options, Runway, SimState, Wake } from '../types'
+import { perf } from '../flight/physics'
+
+export type TimetableStatus =
+  | 'SCHEDULED'
+  | 'ADMITTED'
+  | 'AIRBORNE'
+  | 'GO_AROUND'
+  | 'LANDED'
+  | 'IN_BLOCK'
+  | 'TURNING'
+  | 'OFF_BLOCK'
+  | 'TAXI_OUT'
+  | 'AIRBORNE_DEP'
+  | 'DELAYED'
+  | 'DIVERTED'
+  | 'CANCELLED'
+
+export type TimetableReason =
+  | 'Awaiting inbound'
+  | 'Late inbound'
+  | 'Go-around'
+  | 'Tug en route'
+  | 'Stand occupied'
+  | 'Runway closed'
+  | 'Fuel delay'
+  | 'Stand changed'
+  | 'Runway changed'
+  | 'Inbound diverted'
+  | 'Diverted'
+  | 'Cancelled'
+  | null
+
+/**
+ * Authoritative timetable movement ledger entry (Alder Estuary brief §3).
+ *
+ * All time fields are day-continuous UTC seconds from `operatingDate 00:00:00Z`
+ * so midnight rollover (`>= 86400`) sorts, compares, and displays (`+1D`) cleanly.
+ * `scheduled*` timestamps are immutable once seeded; `estimated*` move with live
+ * conditions; `actual*` are written ONLY from real simulation state transitions.
+ */
+export interface TimetableMovement {
+  /** Stable unique movement key — never derived from reusable callsigns. */
+  movementId: string
+  /** Stable rotation key linking an inbound arrival to its outbound departure. */
+  rotationId: string
+  /** Scheduled commercial flight number (display & search). */
+  flightNumber: string
+  /** Current operational callsign (label only; rotates when outbound leg readies). */
+  callsign: string
+  carrier: string
+  type: string
+  wake: Wake
+  kind: 'arrival' | 'departure'
+  origin: string
+  destination: string
+  operatingDate: string
+  seed: string
+  /** Shift start UTC clock (seconds since operatingDate 00:00Z) so absNow = epochStartClock + s.time. */
+  epochStartClock: number
+  /** Simulation second when arrival enters local airspace (separate from ETA & scheduled in-block). */
+  admitAt: number | null
+  admitted: boolean
+  /** Linked live/historical aircraft ID — set ONLY after admission (never faked for scheduled-only rows). */
+  aircraftId?: string
+  registration?: string
+
+  // Immutable planned schedule
+  plannedRunway: string
+  plannedStand: string
+  scheduledInBlockAt: number | null
+  scheduledOffBlockAt: number | null
+
+  // Live current/used assignments
+  runway: string
+  stand: string
+
+  // Dynamic forecasts (updated from simulation state; null when cleared e.g. go-around)
+  estimatedLandingAt: number | null
+  estimatedInBlockAt: number | null
+  estimatedOffBlockAt: number | null
+  estimatedTakeoffAt: number | null
+
+  // Authoritative actuals (written ONLY from real transitions)
+  actualLandingAt: number | null
+  actualInBlockAt: number | null
+  actualOffBlockAt: number | null
+  actualTakeoffAt: number | null
+
+  status: TimetableStatus
+  reason: TimetableReason
+  updatedAtTick: number
+  changedStand?: boolean
+  changedRunway?: boolean
+  terminalOutcome?: 'DIVERTED' | 'CANCELLED'
+}
+
+export const DEFAULT_OPERATING_DATE = '2026-12-22'
+export const APPROACH_EST_SEC = 285
+export const TAXI_IN_EST_SEC = 220
+export const TAXI_OUT_EST_SEC = 260
+export const GO_AROUND_PENALTY_SEC = 330
+
+const SHORT_HAUL_PORTS = ['EHAM', 'EBBR', 'LFPG', 'EIDW', 'EDDF', 'EKCH', 'EDDM', 'LEPA', 'LSZH']
+const GA_PORTS = ['EGGW', 'LFOB', 'EHBK', 'EGKB']
+const LONG_HAUL_PORTS = ['KJFK', 'OMDB', 'KLAX', 'WSSS', 'VHHH', 'CYYZ']
+const CARGO_PORTS = ['ELLX', 'PANC', 'RKSI', 'KMEM']
+
+interface SeedLeg {
+  carrier: string
+  type: string
+  origin: string
+  destination: string
+  plannedStand: string
+  admitAt: number
+  plannedTurnSec: number
+  tightTurn?: boolean
+}
+
+function hashSeed(input: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0) || 1
+}
+
+function createRng(seed: string): () => number {
+  let x = hashSeed('TIMETABLE|' + seed)
+  return () => {
+    x ^= x << 13
+    x ^= x >>> 17
+    x ^= x << 5
+    return (x >>> 0) / 4294967296
+  }
+}
+
+function nominalTurnSec(type: string, rate: 1 | 2): number {
+  const wake = perf[type]?.wake ?? 'M'
+  const base = wake === 'L' ? 480 : wake === 'J' ? 1950 : wake === 'H' ? 1500 : 840
+  return Math.round(base / rate)
+}
+
+function pickStandFor(carrier: string, type: string, idx: number): string {
+  if (carrier === 'CLX') return 'F01'
+  if (type === 'A388') return 'C01'
+  if (carrier === 'NJE' || carrier === 'HLI' || carrier === 'CHX' || type === 'H135' || type === 'AW139' || type === 'S92') return 'R01'
+  const wake = perf[type]?.wake ?? 'M'
+  if (wake === 'H' || wake === 'J') {
+    const wide = ['B01', 'B02', 'B03', 'B10', 'B11', 'B12']
+    return wide[idx % wide.length]
+  }
+  // Small regional jets/turboprops prefer small Pier A stands (A01–A04); medium narrowbodies prefer A05–A14.
+  if (['AT76', 'DH8D', 'CRJ9', 'E75L', 'E190'].includes(type)) {
+    const small = ['A01', 'A02', 'A03', 'A04']
+    return small[idx % small.length]
+  }
+  const medium = ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14']
+  return medium[idx % medium.length]
+}
+
+function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
+  const rate = opts.turnaroundRate ?? 1
+  const scale = Math.max(0.25, opts.traffic || 1)
+  const spacing = (base: number) => Math.max(60, Math.round(base / Math.min(1.8, scale)))
+
+  // Core opening mixed bank covering EVERY core fleet row (brief §2):
+  // Narrowbody first at t = 8s so cold start opens briskly on Alder Pier A.
+  const bank: SeedLeg[] = [
+    { carrier: 'KLM', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8, plannedTurnSec: nominalTurnSec('A320', rate) },
+    { carrier: 'EIN', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135), plannedTurnSec: nominalTurnSec('AT76', rate) },
+    { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'R01', admitAt: spacing(205), plannedTurnSec: 360, tightTurn: true },
+    { carrier: 'NJE', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'R01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
+    { carrier: 'BAW', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390), plannedTurnSec: nominalTurnSec('E190', rate) },
+    { carrier: 'AFR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A05', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
+    { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(600), plannedTurnSec: 420 },
+    { carrier: 'SAS', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B01', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
+    { carrier: 'DAL', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B02', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
+    { carrier: 'UAE', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C01', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
+    { carrier: 'CLX', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220), plannedTurnSec: nominalTurnSec('B748', rate) },
+    { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'R01', admitAt: spacing(1410), plannedTurnSec: 480 },
+    { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(1560), plannedTurnSec: 480 },
+  ]
+
+  // Extend deterministically across a ~150 min bank so night shifts cross midnight (+1D).
+  const pool: [string, string][] = [
+    ['KLM', 'E190'],
+    ['KLM', 'B738'],
+    ['BAW', 'A320'],
+    ['BAW', 'B789'],
+    ['DLH', 'A319'],
+    ['DLH', 'A359'],
+    ['EIN', 'AT76'],
+    ['SAS', 'A20N'],
+    ['AFR', 'A320'],
+    ['DAL', 'A339'],
+    ['UAE', 'B77W'],
+    ['CLX', 'B748'],
+    ['NJE', 'C56X'],
+    ['CHX', 'C510'],
+    ['HLI', 'H135'],
+    ['HLI', 'AW139'],
+    ['HLI', 'S92'],
+  ]
+
+  let cursor = bank[bank.length - 1].admitAt
+  for (let i = 0; i < 34; i++) {
+    cursor += spacing(240 + Math.floor(rng() * 140))
+    const pick = pool[Math.floor(rng() * pool.length)]
+    const [rawCarrier, rawType] = pick
+    const type = opts.maintenance && (perf[rawType]?.wake === 'H' || perf[rawType]?.wake === 'J') ? 'A320' : rawType
+    const carrier = type !== rawType ? 'KLM' : rawCarrier
+    const ports =
+      carrier === 'CLX'
+        ? CARGO_PORTS
+        : carrier === 'NJE' || carrier === 'CHX' || carrier === 'HLI'
+          ? GA_PORTS
+          : perf[type].wake === 'H' || perf[type].wake === 'J'
+            ? LONG_HAUL_PORTS
+            : SHORT_HAUL_PORTS
+    const origin = ports[Math.floor(rng() * ports.length)]
+    const destination = ports[Math.floor(rng() * ports.length)]
+    bank.push({
+      carrier,
+      type,
+      origin,
+      destination,
+      plannedStand: pickStandFor(carrier, type, i + 10),
+      admitAt: cursor,
+      plannedTurnSec: nominalTurnSec(type, rate),
+    })
+  }
+  return bank
+}
+
+/**
+ * Generates the deterministic opening future timetable at tick 0.
+ * Zero aircraft are live on stands or in airspace — every row starts `SCHEDULED`.
+ */
+export function createInitialTimetable(
+  opts: Options,
+  runways: Runway[],
+  startClock: number,
+  seed: string,
+): TimetableMovement[] {
+  const rng = createRng(seed)
+  const arrRwy = runways.find(r => r.active === 'ARR' || r.active === 'MIX')?.id ?? runways[0]?.id ?? '08L'
+  const depRwy = runways.find(r => r.active === 'DEP' || r.active === 'MIX')?.id ?? runways[0]?.id ?? '08R'
+  const bank = buildSeedBank(opts, rng)
+  const rows: TimetableMovement[] = []
+  const usedNums = new Set<string>()
+
+  bank.forEach((leg, i) => {
+    const wake = perf[leg.type]?.wake ?? 'M'
+    let inNum = ''
+    let outNum = ''
+    do {
+      inNum = leg.carrier + (100 + Math.floor(rng() * 880))
+    } while (usedNums.has(inNum))
+    usedNums.add(inNum)
+    do {
+      outNum = leg.carrier + (100 + Math.floor(rng() * 880))
+    } while (usedNums.has(outNum))
+    usedNums.add(outNum)
+
+    const rotationId = `ROT-${String(i + 1).padStart(4, '0')}`
+    const arrId = `MV-${String(i * 2 + 1).padStart(4, '0')}`
+    const depId = `MV-${String(i * 2 + 2).padStart(4, '0')}`
+
+    const estLand = startClock + leg.admitAt + APPROACH_EST_SEC
+    const estInBlock = estLand + TAXI_IN_EST_SEC
+    // Tight-turn leg showcases late-inbound cascade automatically when arrival slips.
+    const plannedOffBlock = estInBlock + (leg.tightTurn ? Math.max(180, leg.plannedTurnSec - 180) : leg.plannedTurnSec)
+    const estOffBlock = estInBlock + leg.plannedTurnSec
+    const estTakeoff = estOffBlock + TAXI_OUT_EST_SEC
+
+    rows.push({
+      movementId: arrId,
+      rotationId,
+      flightNumber: inNum,
+      callsign: inNum,
+      carrier: leg.carrier,
+      type: leg.type,
+      wake,
+      kind: 'arrival',
+      origin: leg.origin,
+      destination: opts.airport,
+      operatingDate: DEFAULT_OPERATING_DATE,
+      seed,
+      epochStartClock: startClock,
+      admitAt: leg.admitAt,
+      admitted: false,
+      plannedRunway: arrRwy,
+      plannedStand: leg.plannedStand,
+      scheduledInBlockAt: estInBlock,
+      scheduledOffBlockAt: null,
+      runway: arrRwy,
+      stand: leg.plannedStand,
+      estimatedLandingAt: estLand,
+      estimatedInBlockAt: estInBlock,
+      estimatedOffBlockAt: null,
+      estimatedTakeoffAt: null,
+      actualLandingAt: null,
+      actualInBlockAt: null,
+      actualOffBlockAt: null,
+      actualTakeoffAt: null,
+      status: 'SCHEDULED',
+      reason: null,
+      updatedAtTick: 0,
+    })
+
+    rows.push({
+      movementId: depId,
+      rotationId,
+      flightNumber: outNum,
+      callsign: outNum,
+      carrier: leg.carrier,
+      type: leg.type,
+      wake,
+      kind: 'departure',
+      origin: opts.airport,
+      destination: leg.destination,
+      operatingDate: DEFAULT_OPERATING_DATE,
+      seed,
+      epochStartClock: startClock,
+      admitAt: null,
+      admitted: false,
+      plannedRunway: depRwy,
+      plannedStand: leg.plannedStand,
+      scheduledInBlockAt: null,
+      scheduledOffBlockAt: plannedOffBlock,
+      runway: depRwy,
+      stand: leg.plannedStand,
+      estimatedLandingAt: null,
+      estimatedInBlockAt: null,
+      estimatedOffBlockAt: estOffBlock,
+      estimatedTakeoffAt: estTakeoff,
+      actualLandingAt: null,
+      actualInBlockAt: null,
+      actualOffBlockAt: null,
+      actualTakeoffAt: null,
+      status: estOffBlock > plannedOffBlock ? 'DELAYED' : 'SCHEDULED',
+      reason: estOffBlock > plannedOffBlock ? 'Late inbound' : 'Awaiting inbound',
+      updatedAtTick: 0,
+    })
+  })
+
+  return rows
+}
+
+function nowAbs(s: SimState, row: TimetableMovement): number {
+  return row.epochStartClock + s.time
+}
+
+function tickOf(s: SimState): number {
+  return Math.round(s.time * 60)
+}
+
+function findInbound(s: SimState, a: Aircraft): TimetableMovement | undefined {
+  if (!s.timetable) return undefined
+  if (a.movementId) {
+    const byId = s.timetable.find(r => r.movementId === a.movementId)
+    if (byId) return byId
+  }
+  return s.timetable.find(r => r.aircraftId === a.id && r.kind === 'arrival')
+}
+
+function findOutboundByRotation(s: SimState, rotationId: string): TimetableMovement | undefined {
+  return s.timetable?.find(r => r.rotationId === rotationId && r.kind === 'departure')
+}
+
+function findOutbound(s: SimState, a: Aircraft): TimetableMovement | undefined {
+  if (!s.timetable) return undefined
+  const inbound = findInbound(s, a)
+  if (inbound) {
+    const linked = findOutboundByRotation(s, inbound.rotationId)
+    if (linked) return linked
+  }
+  return s.timetable.find(r => r.aircraftId === a.id && r.kind === 'departure')
+}
+
+export function nextScheduledArrival(s: SimState): TimetableMovement | undefined {
+  return s.timetable
+    ?.filter(r => r.kind === 'arrival' && !r.admitted && r.status !== 'CANCELLED' && r.status !== 'DIVERTED')
+    .sort((a, b) => (a.admitAt ?? Infinity) - (b.admitAt ?? Infinity))[0]
+}
+
+export function syncTimetableAdmitted(s: SimState, row: TimetableMovement, a: Aircraft): void {
+  const tick = tickOf(s)
+  const abs = nowAbs(s, row)
+  row.admitted = true
+  row.aircraftId = a.id
+  row.registration = a.registration
+  row.callsign = a.callsign
+  row.runway = a.runway
+  if (a.stand) {
+    row.stand = a.stand
+    row.changedStand = a.stand !== row.plannedStand
+  }
+  row.status = 'ADMITTED'
+  row.estimatedLandingAt = abs + Math.max(20, Math.round(a.distance / Math.max(35, a.gs || 80)))
+  row.estimatedInBlockAt = row.estimatedLandingAt + TAXI_IN_EST_SEC
+  row.reason = row.changedStand ? 'Stand changed' : null
+  row.updatedAtTick = tick
+  const out = findOutboundByRotation(s, row.rotationId)
+  if (out && out.status !== 'CANCELLED') {
+    out.aircraftId = a.id
+    out.registration = a.registration
+    if (a.stand) {
+      out.stand = a.stand
+      out.changedStand = a.stand !== out.plannedStand
+    }
+    const turn = nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+    out.estimatedOffBlockAt = row.estimatedInBlockAt + turn
+    out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+    if (out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt) {
+      out.status = 'DELAYED'
+      out.reason = 'Late inbound'
+    }
+    out.updatedAtTick = tick
+  }
+}
+
+export function syncTimetableRunwayChanged(s: SimState, a: Aircraft, newRunway: string): void {
+  const row = a.kind === 'arrival' ? findInbound(s, a) : findOutbound(s, a)
+  if (!row) return
+  row.runway = newRunway
+  row.changedRunway = newRunway !== row.plannedRunway
+  if (row.changedRunway) row.reason = 'Runway changed'
+  row.updatedAtTick = tickOf(s)
+}
+
+export function syncTimetableStandAssigned(s: SimState, a: Aircraft, standId: string): void {
+  const row = findInbound(s, a)
+  if (!row || !standId) return
+  row.stand = standId
+  row.changedStand = standId !== row.plannedStand
+  if (row.changedStand) row.reason = 'Stand changed'
+  row.updatedAtTick = tickOf(s)
+  const out = findOutboundByRotation(s, row.rotationId)
+  if (out && out.actualOffBlockAt === null) {
+    out.stand = standId
+    out.changedStand = standId !== out.plannedStand
+    out.updatedAtTick = tickOf(s)
+  }
+}
+
+export function syncTimetableGoAround(s: SimState, a: Aircraft): void {
+  const row = findInbound(s, a)
+  if (!row || row.terminalOutcome) return
+  const tick = tickOf(s)
+  row.status = 'GO_AROUND'
+  // Brief §3: Go-around clears provisional landing forecast until re-established; never writes actualLandingAt.
+  row.estimatedLandingAt = null
+  row.estimatedInBlockAt = null
+  row.reason = 'Go-around'
+  row.updatedAtTick = tick
+  const out = findOutboundByRotation(s, row.rotationId)
+  if (out && out.actualOffBlockAt === null && out.status !== 'CANCELLED') {
+    const base = Math.max(out.estimatedOffBlockAt ?? out.scheduledOffBlockAt ?? nowAbs(s, out), nowAbs(s, out) + GO_AROUND_PENALTY_SEC)
+    out.estimatedOffBlockAt = base + GO_AROUND_PENALTY_SEC
+    out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+    out.status = 'DELAYED'
+    out.reason = 'Go-around'
+    out.updatedAtTick = tick
+  }
+}
+
+export function syncTimetableTouchdown(s: SimState, a: Aircraft): void {
+  const row = findInbound(s, a)
+  if (!row || row.terminalOutcome) return
+  const abs = nowAbs(s, row)
+  row.actualLandingAt = abs
+  row.estimatedLandingAt = abs
+  row.estimatedInBlockAt = abs + TAXI_IN_EST_SEC
+  row.runway = a.runway
+  row.changedRunway = a.runway !== row.plannedRunway
+  row.status = 'LANDED'
+  row.reason = null
+  row.updatedAtTick = tickOf(s)
+}
+
+export function syncTimetableInBlock(s: SimState, a: Aircraft): void {
+  const row = findInbound(s, a)
+  if (!row || row.terminalOutcome) return
+  const abs = nowAbs(s, row)
+  const tick = tickOf(s)
+  row.actualInBlockAt = abs
+  row.estimatedInBlockAt = abs
+  row.stand = a.stand || row.stand
+  row.changedStand = row.stand !== row.plannedStand
+  row.status = 'IN_BLOCK'
+  row.reason = null
+  row.updatedAtTick = tick
+
+  const out = findOutboundByRotation(s, row.rotationId)
+  if (out && out.status !== 'CANCELLED') {
+    out.stand = row.stand
+    out.changedStand = out.stand !== out.plannedStand
+    const turn = a.turnaroundEnd > s.time ? Math.round(a.turnaroundEnd - s.time) : nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+    out.estimatedOffBlockAt = abs + turn
+    out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+    out.status = out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt ? 'DELAYED' : 'TURNING'
+    out.reason = out.status === 'DELAYED' ? 'Late inbound' : null
+    out.updatedAtTick = tick
+  }
+}
+
+export function syncTimetableOutboundReady(s: SimState, a: Aircraft): void {
+  const out = findOutbound(s, a)
+  if (!out || out.terminalOutcome) return
+  const abs = nowAbs(s, out)
+  out.callsign = a.callsign
+  out.aircraftId = a.id
+  out.registration = a.registration
+  out.runway = a.runway
+  out.changedRunway = a.runway !== out.plannedRunway
+  out.stand = a.stand || out.stand
+  out.estimatedOffBlockAt = Math.max(abs, out.estimatedOffBlockAt ?? abs)
+  out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+  out.status = out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt ? 'DELAYED' : 'TURNING'
+  out.reason = null
+  out.updatedAtTick = tickOf(s)
+}
+
+export function syncTimetableOffBlock(s: SimState, a: Aircraft): void {
+  const out = findOutbound(s, a)
+  if (!out || out.terminalOutcome) return
+  const abs = nowAbs(s, out)
+  out.actualOffBlockAt = abs
+  out.estimatedOffBlockAt = abs
+  out.estimatedTakeoffAt = abs + TAXI_OUT_EST_SEC
+  out.callsign = a.callsign
+  out.runway = a.runway
+  out.status = 'OFF_BLOCK'
+  out.reason = null
+  out.updatedAtTick = tickOf(s)
+}
+
+export function syncTimetableTakeoff(s: SimState, a: Aircraft): void {
+  const out = findOutbound(s, a)
+  if (!out || out.terminalOutcome) return
+  const abs = nowAbs(s, out)
+  out.actualTakeoffAt = abs
+  out.estimatedTakeoffAt = abs
+  out.runway = a.runway
+  out.changedRunway = a.runway !== out.plannedRunway
+  out.status = 'AIRBORNE_DEP'
+  out.reason = null
+  out.updatedAtTick = tickOf(s)
+}
+
+export function syncTimetableDiverted(s: SimState, a: Aircraft, reason: TimetableReason = 'Diverted'): void {
+  const row = findInbound(s, a)
+  if (!row) return
+  const tick = tickOf(s)
+  row.status = 'DIVERTED'
+  row.terminalOutcome = 'DIVERTED'
+  row.estimatedLandingAt = null
+  row.estimatedInBlockAt = null
+  row.reason = reason
+  row.updatedAtTick = tick
+
+  const out = findOutboundByRotation(s, row.rotationId)
+  if (out && out.actualOffBlockAt === null && !out.terminalOutcome) {
+    out.status = 'CANCELLED'
+    out.terminalOutcome = 'CANCELLED'
+    out.estimatedOffBlockAt = null
+    out.estimatedTakeoffAt = null
+    out.reason = 'Inbound diverted'
+    out.updatedAtTick = tick
+  }
+}
+
+export function cancelTimetableMovement(s: SimState, movementId: string): { ok: boolean; message: string } {
+  const row = s.timetable?.find(r => r.movementId === movementId)
+  if (!row) return { ok: false, message: 'Movement not found in timetable.' }
+  if (row.terminalOutcome) return { ok: false, message: 'Movement already closed.' }
+  if (row.admitted && row.aircraftId && s.aircraft.some(a => a.id === row.aircraftId && a.state !== 'HANDED_OFF')) {
+    return { ok: false, message: 'Aircraft already active — divert or manage on frequency instead.' }
+  }
+  const tick = tickOf(s)
+  row.status = 'CANCELLED'
+  row.terminalOutcome = 'CANCELLED'
+  row.estimatedLandingAt = null
+  row.estimatedInBlockAt = null
+  row.estimatedOffBlockAt = null
+  row.estimatedTakeoffAt = null
+  row.reason = 'Cancelled'
+  row.updatedAtTick = tick
+  if (row.kind === 'arrival') {
+    const out = findOutboundByRotation(s, row.rotationId)
+    if (out && out.actualOffBlockAt === null && !out.terminalOutcome) {
+      out.status = 'CANCELLED'
+      out.terminalOutcome = 'CANCELLED'
+      out.estimatedOffBlockAt = null
+      out.estimatedTakeoffAt = null
+      out.reason = 'Cancelled'
+      out.updatedAtTick = tick
+    }
+  }
+  return { ok: true, message: `${row.flightNumber} cancelled in timetable.` }
+}
+
+/** Test & scenario helper: delays an inbound leg and cascades to its linked outbound without spawning replacements. */
+export function applyTimetableDelay(s: SimState, movementId: string, delaySeconds: number, reason: TimetableReason = 'Late inbound'): boolean {
+  const row = s.timetable?.find(r => r.movementId === movementId)
+  if (!row || row.terminalOutcome || delaySeconds <= 0) return false
+  const tick = tickOf(s)
+  if (row.kind === 'arrival') {
+    if (!row.admitted && row.admitAt !== null) row.admitAt += delaySeconds
+    if (row.estimatedLandingAt !== null) row.estimatedLandingAt += delaySeconds
+    if (row.estimatedInBlockAt !== null) row.estimatedInBlockAt += delaySeconds
+    row.status = row.admitted ? row.status : 'DELAYED'
+    row.reason = reason
+    row.updatedAtTick = tick
+    const out = findOutboundByRotation(s, row.rotationId)
+    if (out && out.actualOffBlockAt === null && !out.terminalOutcome) {
+      if (out.estimatedOffBlockAt !== null) out.estimatedOffBlockAt += delaySeconds
+      if (out.estimatedTakeoffAt !== null) out.estimatedTakeoffAt += delaySeconds
+      if (out.scheduledOffBlockAt !== null && (out.estimatedOffBlockAt ?? 0) > out.scheduledOffBlockAt) {
+        out.status = 'DELAYED'
+      }
+      out.reason = 'Late inbound'
+      out.updatedAtTick = tick
+    }
+    return true
+  }
+  if (row.actualOffBlockAt === null) {
+    if (row.estimatedOffBlockAt !== null) row.estimatedOffBlockAt += delaySeconds
+    if (row.estimatedTakeoffAt !== null) row.estimatedTakeoffAt += delaySeconds
+    row.status = 'DELAYED'
+    row.reason = reason
+    row.updatedAtTick = tick
+    return true
+  }
+  return false
+}
+
+/** Refreshes dynamic forecasts & blocker reasons every simulated second (never modifies immutable schedules or creates aircraft). */
+export function tickTimetableForecasts(s: SimState): void {
+  if (!s.timetable?.length) return
+  const tick = tickOf(s)
+  const hasArrRwy = s.runways.some(r => r.active === 'ARR' || r.active === 'MIX')
+  const hasDepRwy = s.runways.some(r => r.active === 'DEP' || r.active === 'MIX')
+  const liveById = new Map<string, Aircraft>()
+  for (const a of s.aircraft) {
+    if (a.state !== 'HANDED_OFF') liveById.set(a.id, a)
+  }
+
+  for (const row of s.timetable) {
+    if (row.terminalOutcome) continue
+    const abs = nowAbs(s, row)
+    if (row.kind === 'arrival') {
+      if (!row.admitted) {
+        if (!hasArrRwy && row.admitAt !== null && s.time >= row.admitAt) {
+          row.reason = 'Runway closed'
+          row.status = 'DELAYED'
+          row.updatedAtTick = tick
+        } else if (row.reason === 'Runway closed' && hasArrRwy) {
+          row.reason = null
+          row.status = 'SCHEDULED'
+          row.updatedAtTick = tick
+        }
+        continue
+      }
+      const a = row.aircraftId ? liveById.get(row.aircraftId) : undefined
+      if (!a) continue
+      if (a.state === 'APPROACH' || a.state === 'FINAL' || a.state === 'FLARE') {
+        row.status = a.state === 'FINAL' || a.state === 'FLARE' ? 'AIRBORNE' : 'ADMITTED'
+        row.estimatedLandingAt = abs + Math.max(5, Math.round(a.distance / Math.max(35, a.gs || 80)))
+        row.estimatedInBlockAt = row.estimatedLandingAt + TAXI_IN_EST_SEC
+        row.runway = a.runway
+        row.changedRunway = a.runway !== row.plannedRunway
+        if (a.stand) {
+          row.stand = a.stand
+          row.changedStand = a.stand !== row.plannedStand
+        }
+        row.updatedAtTick = tick
+      }
+      continue
+    }
+
+    // Departure forecasts & late-inbound cascade
+    if (row.actualTakeoffAt !== null) continue
+    const inbound = findInboundByRotation(s, row.rotationId)
+    const a = row.aircraftId ? liveById.get(row.aircraftId) : undefined
+    if (row.actualOffBlockAt !== null && a) {
+      if (a.state === 'TAXI_OUT' || a.state === 'HOLD_SHORT' || a.state === 'LINE_UP' || a.state === 'TAKEOFF_ROLL') {
+        row.status = 'TAXI_OUT'
+      }
+      if (!hasDepRwy) row.reason = 'Runway closed'
+      else row.reason = null
+      row.updatedAtTick = tick
+      continue
+    }
+
+    if (inbound && inbound.actualInBlockAt === null && !inbound.terminalOutcome) {
+      const turn = nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+      const earliestOff = inbound.estimatedInBlockAt !== null ? inbound.estimatedInBlockAt + turn : null
+      if (earliestOff !== null && earliestOff > (row.estimatedOffBlockAt ?? 0)) {
+        row.estimatedOffBlockAt = earliestOff
+        row.estimatedTakeoffAt = earliestOff + TAXI_OUT_EST_SEC
+      }
+      if (row.scheduledOffBlockAt !== null && (abs > row.scheduledOffBlockAt || (row.estimatedOffBlockAt ?? 0) > row.scheduledOffBlockAt)) {
+        row.status = 'DELAYED'
+        row.reason = inbound.status === 'GO_AROUND' ? 'Go-around' : 'Late inbound'
+      } else {
+        row.reason = inbound.status === 'GO_AROUND' ? 'Go-around' : 'Awaiting inbound'
+      }
+      row.updatedAtTick = tick
+      continue
+    }
+
+    if (a && a.state === 'PARKED_AT_STAND') {
+      if (a.rampStage === 'FUEL_DELAY' || a.rampStage === 'FUEL_SPILL') row.reason = 'Fuel delay'
+      else if (a.rampStage === 'TUG_APPROACH') row.reason = 'Tug en route'
+      else if (!hasDepRwy) row.reason = 'Runway closed'
+      else if (row.scheduledOffBlockAt !== null && abs > row.scheduledOffBlockAt) {
+        row.status = 'DELAYED'
+        row.reason = 'Late inbound'
+      } else {
+        row.reason = null
+      }
+      row.updatedAtTick = tick
+    } else if (a && a.state === 'PUSHING_BACK' && a.rampStage === 'TUG_APPROACH') {
+      row.reason = 'Tug en route'
+      row.updatedAtTick = tick
+    }
+  }
+}
+
+function findInboundByRotation(s: SimState, rotationId: string): TimetableMovement | undefined {
+  return s.timetable?.find(r => r.rotationId === rotationId && r.kind === 'arrival')
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48" width="160" height="48"><defs>
+    <linearGradient id="tun-out" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#435766"/><stop offset="16%" stop-color="#9cb1be"/>
+      <stop offset="48%" stop-color="#d5e1e8"/><stop offset="84%" stop-color="#879fad"/><stop offset="100%" stop-color="#3a4e5c"/>
+    </linearGradient>
+  </defs>
+    <rect x="0" y="7" width="160" height="39" rx="2" fill="#070d13" opacity="0.38"/>
+    <rect x="0" y="3" width="160" height="42" rx="2" fill="url(#tun-out)" stroke="#1e2d39" stroke-width="1.8"/>
+    <rect x="0" y="7" width="160" height="5" fill="#6b94ab" opacity="0.72"/>
+    <rect x="0" y="36" width="160" height="5" fill="#587e94" opacity="0.72"/>
+    <line x1="8" y1="4" x2="8" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="22" y1="4" x2="22" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="36" y1="4" x2="36" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="50" y1="4" x2="50" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="64" y1="4" x2="64" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="78" y1="4" x2="78" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="92" y1="4" x2="92" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="106" y1="4" x2="106" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="120" y1="4" x2="120" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="134" y1="4" x2="134" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/><line x1="148" y1="4" x2="148" y2="44" stroke="#3f5564" stroke-width="1.4" opacity="0.68"/>
+    <rect x="0" y="18" width="160" height="12" fill="#e4ecf0" opacity="0.45"/>
+    <rect x="2" y="19.5" width="156" height="9" fill="none" stroke="#859ba8" stroke-width="0.8" stroke-dasharray="6 4"/>
+    <rect x="148" y="2" width="12" height="44" rx="1" fill="#5d7382" stroke="#1e2d39" stroke-width="1.2"/>
+  </svg>
