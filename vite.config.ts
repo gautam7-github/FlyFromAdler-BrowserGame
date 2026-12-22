@@ -25,7 +25,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("@dimforge/rapier2d")) return "rapier-physics";
-          if (id.includes("node_modules/@progress/")) return "kendo-vendor";
           if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) return "react-vendor";
           if (id.includes("/src/model/data/")) return "airport-data";
           if (id.includes("/src/view/assets/")) return "svg-assets";

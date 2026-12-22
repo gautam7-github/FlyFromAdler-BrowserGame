@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button, ButtonGroup } from '@progress/kendo-react-buttons'
+import { Button, ButtonGroup } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { Icon } from '../components/Chrome'
 import type { Preferences } from '../../controller/core'

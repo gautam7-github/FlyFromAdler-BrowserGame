@@ -1,24 +1,24 @@
 /**
- * Alder Estuary v3.0 UI Design System — Semantic Token Constants
+ * Fly from ALDER — v4.1 Swiss/Editorial Aviation Token Constants
  * Mirrors `src/view/styles/alder-v3.css` for inline SVG/chart helpers.
  */
 export const V3_COLORS = {
-  chrome: '#F5F5F6',
-  panel: '#FBFBFC',
-  hairline: '#D9DCE0',
-  ink: '#1C2229',
-  inkSecondary: '#58616C',
-  inkMuted: '#6B7580',
-  action: '#0654AE',
-  selection: '#E8F1FC',
-  attention: '#81500A',
-  attentionBg: '#FDF4E6',
-  restriction: '#A6263B',
-  restrictionBg: '#FBECEF',
-  verified: '#166253',
-  verifiedBg: '#E8F5F1',
-  preview: '#6D28D9',
-  routeActive: '#0891B2',
+  chrome: '#F4F3EF',
+  panel: '#FAF9F6',
+  hairline: '#D6D4CC',
+  ink: '#141413',
+  inkSecondary: '#5C5B57',
+  inkMuted: '#8A8881',
+  action: '#F04E45',
+  selection: '#E6E3DC',
+  attention: '#B45309',
+  attentionBg: '#FEF3C7',
+  restriction: '#F04E45',
+  restrictionBg: '#FDECEB',
+  verified: '#16794B',
+  verifiedBg: '#E8F5EE',
+  preview: '#141413',
+  routeActive: '#141413',
 } as const
 
 export type DockSize = 'hidden' | 'sm' | 'md' | 'lg'
@@ -27,10 +27,10 @@ export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 
 export const DOCK_HEIGHTS: Record<DockSize, number> = {
   hidden: 0,
-  sm: 184,
-  md: 232,
-  lg: 320,
+  sm: 216,
+  md: 288,
+  lg: 380,
 }
 
-export const STRIP_WIDTH_STD = 356
+export const STRIP_WIDTH_STD = 360
 export const STRIP_WIDTH_WIDE = 376

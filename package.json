@@ -23,14 +23,6 @@
   },
   "dependencies": {
     "@dimforge/rapier2d-compat": "0.21.0",
-    "@progress/kendo-react-buttons": "18.1.0",
-    "@progress/kendo-react-common": "18.1.0",
-    "@progress/kendo-react-dialogs": "18.1.0",
-    "@progress/kendo-react-dropdowns": "18.1.0",
-    "@progress/kendo-react-grid": "18.1.0",
-    "@progress/kendo-react-inputs": "18.1.0",
-    "@progress/kendo-react-layout": "18.1.0",
-    "@progress/kendo-theme-fluent": "14.12.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

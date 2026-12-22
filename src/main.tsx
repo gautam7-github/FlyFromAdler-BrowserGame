@@ -6,7 +6,6 @@ import {save,restore,prefDefaults,loadSavedShift,clearSavedShift,type Preference
 import {Game} from './view/components/Game'
 import {Debrief} from './view/components/Debrief'
 import {unlock,silence} from './controller/audio/audio'
-import '@progress/kendo-theme-fluent/dist/fluent-main.css'
 import './view/styles/base.css'
 import './view/styles/play.css'
 import {BudgetPanel} from './view/components/BudgetPanel'

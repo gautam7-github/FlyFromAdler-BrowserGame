@@ -119,6 +119,7 @@ export function Game(props: Props) {
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
+  const [dockTab, setDockTab] = useState<'control' | 'timetable'>('control')
   const [radioOpen, setRadioOpen] = useState(() => isWideInit)
   const [camMenuOpen, setCamMenuOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<MobileWorkspaceTab>('field')
@@ -952,7 +953,43 @@ export function Game(props: Props) {
             onCommand={runInlineCommand}
           />
         }
-        controlPane={
+        feed={feed}
+      />
+
+      <section className="v3-dock v3-dock-host" aria-label="Flight control and timetable dock">
+        <div className="v3-dock-tabs" role="tablist" aria-label="Bottom dock views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={dockTab === 'control'}
+            className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
+            onClick={() => setDockTab('control')}
+          >
+            Flight Control{flight ? ` · ${flight.callsign}` : ''}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={dockTab === 'timetable'}
+            className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
+            onClick={() => setDockTab('timetable')}
+          >
+            Timetable ({s.timetable?.length ?? 0})
+          </button>
+          <div className="v3-toolbar-grow" />
+          <button
+            type="button"
+            className="v3-toolbar-icon-btn"
+            style={{ width: 24, height: 24 }}
+            aria-label="Hide bottom dock"
+            title="Collapse bottom dock"
+            onClick={() => setDockSize('hidden')}
+          >
+            <Icon name="close" size={12} />
+          </button>
+        </div>
+
+        <div className="v3-dock-panel" style={dockTab === 'control' ? undefined : { display: 'none' }}>
           <AlderActionConsole
             docked
             s={s}
@@ -997,30 +1034,31 @@ export function Game(props: Props) {
             onOpenComposer={openComposer}
             onOpenCli={radioFocus}
           />
-        }
-        feed={feed}
-      />
+        </div>
 
-      <AlderTimetableGrid
-        s={s}
-        selectedFlightId={selected}
-        onSelectFlight={choose}
-        onLocateFlight={id => show(0, 'airport', id)}
-        onCancelMovement={
-          sim.cancelTimetableMovement
-            ? mvId => {
-                const res = sim.cancelTimetableMovement!(mvId)
-                notify(res.message)
-                refresh()
-              }
-            : undefined
-        }
-        dockSize={dockSize}
-        setDockSize={sz => {
-          setDockSize(sz)
-          if (sz !== 'hidden') setBottomH(DOCK_HEIGHTS[sz])
-        }}
-      />
+        <div className="v3-dock-panel v3-dock-tt-slot" style={dockTab === 'timetable' ? undefined : { display: 'none' }}>
+          <AlderTimetableGrid
+            s={s}
+            selectedFlightId={selected}
+            onSelectFlight={choose}
+            onLocateFlight={id => show(0, 'airport', id)}
+            onCancelMovement={
+              sim.cancelTimetableMovement
+                ? mvId => {
+                    const res = sim.cancelTimetableMovement!(mvId)
+                    notify(res.message)
+                    refresh()
+                  }
+                : undefined
+            }
+            dockSize={dockSize}
+            setDockSize={sz => {
+              setDockSize(sz)
+              if (sz !== 'hidden') setBottomH(DOCK_HEIGHTS[sz])
+            }}
+          />
+        </div>
+      </section>
 
       <AlderRadioConsole
         s={s}

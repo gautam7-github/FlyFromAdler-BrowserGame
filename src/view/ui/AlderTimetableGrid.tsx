@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from 'react'
-import { Button, ButtonGroup } from '@progress/kendo-react-buttons'
-import { Grid, GridColumn, type GridPageChangeEvent, type GridRowClickEvent, type GridSortChangeEvent } from '@progress/kendo-react-grid'
-import type { SortDescriptor } from '@progress/kendo-data-query'
+import {
+  Grid,
+  GridColumn,
+  type GridCellProps,
+  type GridPageChangeEvent,
+  type GridRowClickEvent,
+  type GridSortChangeEvent,
+  type SortDescriptor,
+} from './primitives'
 import type { SimState } from '../../model/types'
 import type { TimetableMovement } from '../../model/ops/timetable'
+import { getAirlineLivery } from '../../model/data/airlines'
 import { Icon } from '../components/Chrome'
-import { V3_COLORS, type DockSize } from './tokens'
+import { type DockSize } from './tokens'
 
 type KindFilter = 'ALL' | 'arrival' | 'departure'
 type WindowFilter = 'NOW' | '15' | '60' | 'ALL'
@@ -15,6 +22,7 @@ interface TimetableRow {
   movementId: string
   rotationId: string
   flight: string
+  airline: string
   movement: string
   type: string
   route: string
@@ -27,6 +35,9 @@ interface TimetableRow {
   status: string
   reason: string
   scheduledRaw: number
+  barStart: number
+  barEnd: number
+  turnEnd: number
   aircraftId: string
   live: boolean
   selected: boolean
@@ -81,7 +92,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const [milestone, setMilestone] = useState<MilestoneMode>('STAND')
   const [localTz, setLocalTz] = useState(false)
   const [query, setQuery] = useState('')
-  const [showTimeline, setShowTimeline] = useState(false)
+  const [showTimeline, setShowTimeline] = useState(true)
   const [selectedMovementId, setSelectedMovementId] = useState('')
   const [page, setPage] = useState({ skip: 0, take: 12 })
   const [sort, setSort] = useState<SortDescriptor[]>([{ field: 'scheduledRaw', dir: 'asc' }])
@@ -135,10 +146,17 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
           ? r.actualTakeoffAt
           : r.actualOffBlockAt
       const live = !!(r.aircraftId && activeIds.has(r.aircraftId))
+      const rawStart = (isArr ? r.estimatedLandingAt ?? r.scheduledInBlockAt : r.estimatedOffBlockAt ?? r.scheduledOffBlockAt) ?? sortTimeOf(r, milestone)
+      const dur = isArr ? 600 : 480
+      const barStart = rawStart - dur * 0.5
+      const barEnd = rawStart + dur * 0.5
+      const peer = isArr ? rawRows.find(p => p.rotationId === r.rotationId && p.movementId !== r.movementId) : undefined
+      const turnEnd = peer?.estimatedOffBlockAt ?? peer?.scheduledOffBlockAt ?? barEnd
       return {
         movementId: r.movementId,
         rotationId: r.rotationId,
         flight: r.callsign || r.flightNumber,
+        airline: getAirlineLivery(r.callsign || r.flightNumber).name,
         movement: isArr ? 'ARR' : 'DEP',
         type: r.type,
         route: isArr ? `${r.origin} → ALD` : `ALD → ${r.destination}`,
@@ -151,6 +169,9 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         status: r.terminalOutcome ?? r.status,
         reason: r.reason ?? '',
         scheduledRaw: sortTimeOf(r, milestone),
+        barStart,
+        barEnd,
+        turnEnd,
         aircraftId: r.aircraftId ?? '',
         live,
         selected: r.movementId === selectedMovementId || (!!selectedFlightId && r.aircraftId === selectedFlightId),
@@ -207,8 +228,59 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     setPage(p => ({ ...p, skip: 0 }))
   }
 
-  const tlStart = absNow - 600
-  const tlSpan = 3600
+  const tlStart = Math.floor((absNow - 900) / 900) * 900
+  const tlSpan = 5400
+  const tlTicks = [0, 0.2, 0.4, 0.6, 0.8, 1]
+  const pctAt = (t: number) => Math.max(0, Math.min(100, ((t - tlStart) / tlSpan) * 100))
+  const nowPct = pctAt(absNow)
+
+  const statusTone = (status: string, live: boolean) => {
+    if (status === 'CANCELLED' || status === 'DIVERTED' || status === 'GO_AROUND') return 'danger'
+    if (status === 'DELAYED' || status === 'ADMITTED' || status === 'AIRBORNE') return 'warn'
+    if (status === 'LANDED' || status === 'IN_BLOCK' || status === 'AIRBORNE_DEP' || live) return 'ok'
+    return 'idle'
+  }
+
+  const StatusCell = (cp: GridCellProps) => {
+    const item = cp.dataItem as TimetableRow
+    return (
+      <td>
+        <span className={'v3-tt-status ' + statusTone(item.status, item.live)}>{item.status}</span>
+      </td>
+    )
+  }
+
+  const TimelineHeader = () => (
+    <div className="v3-tt-tl-axis">
+      {tlTicks.map(f => (
+        <span key={f} style={{ left: `${f * 100}%` }} className="v3-num">
+          {fmtClock(tlStart + f * tlSpan, tzOffset)}
+        </span>
+      ))}
+      <span className="v3-tt-tl-now-dot" style={{ left: `${nowPct}%` }} aria-hidden="true" />
+    </div>
+  )
+
+  const TimelineCell = (cp: GridCellProps) => {
+    const item = cp.dataItem as TimetableRow
+    const tone = statusTone(item.status, item.live)
+    const x1 = pctAt(item.barStart)
+    const x2 = Math.max(x1 + 2, pctAt(item.barEnd))
+    const x3 = Math.max(x2, pctAt(item.turnEnd))
+    return (
+      <td className="v3-tt-tl-cell">
+        <div className="v3-tt-tl-track">
+          <span className="v3-tt-tl-now" style={{ left: `${nowPct}%` }} aria-hidden="true" />
+          <span className={'v3-tt-tl-bar ' + tone} style={{ left: `${x1}%`, width: `${x2 - x1}%` }} />
+          {x3 > x2 + 1 && (
+            <span className="v3-tt-tl-turn" style={{ left: `${x2}%`, width: `${Math.min(100 - x2, x3 - x2)}%` }} />
+          )}
+          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x1}%` }} />
+          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x2}%` }} />
+        </div>
+      </td>
+    )
+  }
 
   return (
     <section className="v3-dock" aria-label="Live timetable">
@@ -219,54 +291,44 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
 
         <div className="v3-toolbar-divider" aria-hidden="true" />
 
-        <ButtonGroup className="v3-seg" aria-label="Time window">
-          {([['NOW', 'Now'], ['15', '15m'], ['60', '60m'], ['ALL', 'Full']] as const).map(([v, label]) => (
-            <Button
-              key={v}
-              type="button"
-              togglable
-              selected={windowMode === v}
-              onClick={() => {
-                setWindowMode(v)
-                setPage(p => ({ ...p, skip: 0 }))
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </ButtonGroup>
+        <select
+          className="v3-tt-select"
+          aria-label="Time window"
+          value={windowMode}
+          onChange={e => {
+            setWindowMode(e.target.value as WindowFilter)
+            setPage(p => ({ ...p, skip: 0 }))
+          }}
+        >
+          <option value="NOW">Window: Now</option>
+          <option value="15">Window: 15m</option>
+          <option value="60">Window: 60m</option>
+          <option value="ALL">Window: Full</option>
+        </select>
 
-        <ButtonGroup className="v3-seg" aria-label="Movement direction">
-          {([['ALL', 'All'], ['arrival', 'Arr'], ['departure', 'Dep']] as const).map(([v, label]) => (
-            <Button
-              key={v}
-              type="button"
-              togglable
-              selected={kind === v}
-              onClick={() => {
-                setKind(v)
-                setPage(p => ({ ...p, skip: 0 }))
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </ButtonGroup>
+        <select
+          className="v3-tt-select"
+          aria-label="Movement direction"
+          value={kind}
+          onChange={e => {
+            setKind(e.target.value as KindFilter)
+            setPage(p => ({ ...p, skip: 0 }))
+          }}
+        >
+          <option value="ALL">Dir: All</option>
+          <option value="arrival">Dir: Arr</option>
+          <option value="departure">Dir: Dep</option>
+        </select>
 
-        <ButtonGroup className="v3-seg" aria-label="Milestone comparison">
-          {([['STAND', 'Stand'], ['RUNWAY', 'RWY']] as const).map(([v, label]) => (
-            <Button
-              key={v}
-              type="button"
-              togglable
-              selected={milestone === v}
-              title={v === 'STAND' ? 'In-block / off-block times' : 'Landing / takeoff times'}
-              onClick={() => setMilestone(v)}
-            >
-              {label}
-            </Button>
-          ))}
-        </ButtonGroup>
+        <select
+          className="v3-tt-select"
+          aria-label="Milestone comparison"
+          value={milestone}
+          onChange={e => setMilestone(e.target.value as MilestoneMode)}
+        >
+          <option value="STAND">Times: Stand</option>
+          <option value="RUNWAY">Times: RWY</option>
+        </select>
 
         <input
           type="search"
@@ -293,9 +355,10 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
           type="button"
           className="v3-btn v3-tt-compact-btn"
           aria-pressed={showTimeline}
+          title="Toggle inline synchronized Gantt timeline"
           onClick={() => setShowTimeline(v => !v)}
         >
-          {showTimeline ? 'Table' : 'Timeline'}
+          Timeline
         </button>
 
         <div className="v3-toolbar-grow" />
@@ -331,95 +394,49 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         </div>
       )}
 
-      {showTimeline ? (
-        <div className="v3-tt-grid-wrap" style={{ padding: '8px 10px' }} role="region" aria-label="Forecast bank timeline">
-          <svg
-            viewBox={`0 0 720 ${Math.max(96, sortedRows.slice(0, 14).length * 22 + 28)}`}
-            width="100%"
-            role="img"
-            aria-label="Timetable traffic bank timeline (read-only forecast)"
+      <div className="v3-tt-grid-wrap">
+        {rawRows.length === 0 ? (
+          <div className="v3-strip-empty">No upcoming movements in schedule.</div>
+        ) : (
+          <Grid
+            data={pagedRows}
+            dataItemKey="movementId"
+            select={Object.fromEntries(pagedRows.filter(r => r.selected).map(r => [r.movementId, true]))}
+            selectable={{ enabled: true, mode: 'single' }}
+            skip={page.skip}
+            take={page.take}
+            total={sortedRows.length}
+            pageable={{ buttonCount: 5, pageSizes: false }}
+            sortable={{ mode: 'single', allowUnsort: true }}
+            sort={sort}
+            onSortChange={onSortChange}
+            onPageChange={onPageChange}
+            onRowClick={onRowClick}
+            style={{ height: '100%' }}
           >
-            <line x1={80} y1={18} x2={700} y2={18} stroke={V3_COLORS.hairline} strokeWidth={1} />
-            {[0, 0.25, 0.5, 0.75, 1].map(f => {
-              const x = 80 + f * 620
-              return (
-                <g key={f}>
-                  <line x1={x} y1={18} x2={x} y2={Math.max(96, sortedRows.slice(0, 14).length * 22 + 24)} stroke={V3_COLORS.hairline} strokeDasharray="2 3" />
-                  <text x={x} y={13} textAnchor="middle" fontSize={10} fill={V3_COLORS.inkSecondary}>
-                    {fmtClock(tlStart + f * tlSpan, tzOffset)}
-                  </text>
-                </g>
-              )
-            })}
-            <line
-              x1={80 + ((absNow - tlStart) / tlSpan) * 620}
-              y1={16}
-              x2={80 + ((absNow - tlStart) / tlSpan) * 620}
-              y2={Math.max(96, sortedRows.slice(0, 14).length * 22 + 24)}
-              stroke={V3_COLORS.restriction}
-              strokeWidth={1.5}
-            />
-            {sortedRows.slice(0, 14).map((r, idx) => {
-              const y = 32 + idx * 22
-              const x = 80 + Math.max(0, Math.min(1, (r.scheduledRaw - tlStart) / tlSpan)) * 620
-              const color = r.live ? V3_COLORS.verified : r.movement === 'ARR' ? V3_COLORS.action : V3_COLORS.attention
-              return (
-                <g
-                  key={r.movementId}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => {
-                    setSelectedMovementId(r.movementId)
-                    if (r.live && r.aircraftId) onSelectFlight(r.aircraftId)
-                  }}
-                >
-                  <text x={4} y={y + 4} fontSize={11} fontWeight={r.selected ? 700 : 500} fill={V3_COLORS.ink}>
-                    {r.flight}
-                  </text>
-                  <circle cx={x} cy={y} r={r.selected ? 6 : 4.5} fill={r.selected ? V3_COLORS.action : color} />
-                  <text x={x + 8} y={y + 3} fontSize={10} fill={V3_COLORS.inkSecondary}>
-                    {r.movement} {r.stand} · {r.scheduled}
-                  </text>
-                </g>
-              )
-            })}
-          </svg>
-        </div>
-      ) : (
-        <div className="v3-tt-grid-wrap">
-          {rawRows.length === 0 ? (
-            <div className="v3-strip-empty">No upcoming movements in schedule.</div>
-          ) : (
-            <Grid
-              data={pagedRows}
-              dataItemKey="movementId"
-              select={Object.fromEntries(pagedRows.filter(r => r.selected).map(r => [r.movementId, true]))}
-              selectable={{ enabled: true, mode: 'single' }}
-              skip={page.skip}
-              take={page.take}
-              total={sortedRows.length}
-              pageable={{ buttonCount: 5, pageSizes: false }}
-              sortable={{ mode: 'single', allowUnsort: true }}
-              sort={sort}
-              onSortChange={onSortChange}
-              onPageChange={onPageChange}
-              onRowClick={onRowClick}
-              style={{ height: '100%' }}
-            >
-              <GridColumn field="flight" title="Flight" width="90px" />
-              <GridColumn field="movement" title="Dir" width="52px" />
-              <GridColumn field="type" title="Type" width="60px" />
-              <GridColumn field="route" title="Route" width="112px" />
-              <GridColumn field="stand" title="Stand" width="62px" />
-              <GridColumn field="runway" title="RWY" width="58px" />
-              <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="102px" />
-              <GridColumn field="estimated" title="Est" width="64px" />
-              <GridColumn field="actual" title="Actual" width="64px" />
-              <GridColumn field="delta" title="Δ" width="52px" />
-              <GridColumn field="status" title="Status" />
-            </Grid>
-          )}
-        </div>
-      )}
+            <GridColumn field="flight" title="Flight" width="84px" />
+            <GridColumn field="airline" title="Airline" width="124px" />
+            <GridColumn field="type" title="Type" width="56px" />
+            <GridColumn field="route" title="Route" width="98px" />
+            <GridColumn field="stand" title="Stand" width="56px" />
+            <GridColumn field="runway" title="RWY" width="52px" />
+            <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="92px" />
+            <GridColumn field="estimated" title="Est" width="58px" />
+            <GridColumn field="actual" title="Actual" width="58px" />
+            <GridColumn field="delta" title="Δ" width="46px" />
+            <GridColumn field="status" title="Status" width="102px" cells={{ data: StatusCell }} />
+            {showTimeline && (
+              <GridColumn
+                field="scheduledRaw"
+                title="Timeline"
+                sortable={false}
+                minResizableWidth={220}
+                cells={{ headerCell: () => <th className="k-header v3-tt-tl-th"><TimelineHeader /></th>, data: TimelineCell }}
+              />
+            )}
+          </Grid>
+        )}
+      </div>
 
       {chosenMovement && (
         <footer className="v3-tt-detail" aria-label="Selected movement rotation detail">

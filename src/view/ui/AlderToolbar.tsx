@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, ButtonGroup, Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from '@progress/kendo-react-buttons'
+import { Button, ButtonGroup, Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
 import { getAirport } from '../../model/airports'
 import type { SimState } from '../../model/types'
 import type { View } from '../canvas/map'
@@ -202,22 +202,21 @@ export function AlderToolbar(props: AlderToolbarProps) {
         <ToolbarItem>
           <button
             type="button"
-            className={'v3-chip' + (paused ? ' paused' : ' ok')}
+            className={'v3-menu-clock' + (paused ? ' paused' : '')}
             aria-label={paused ? 'Resume' : 'Pause'}
             disabled={hard}
             title={
               hard
-                ? 'Hardcore · pause disabled'
+                ? `Hardcore · pause disabled · Elapsed ${clockText}`
                 : paused
-                  ? 'Resume simulation (Space)'
-                  : 'Pause simulation (Space)'
+                  ? `Paused · Elapsed ${clockText} · Click or press Space to resume`
+                  : `Live · Elapsed ${clockText} · Click or press Space to pause`
             }
             onClick={togglePause}
           >
-            <Icon name={paused ? 'play' : 'pause'} size={12} />
-            <span className="v3-num">{clockText}</span>
-            <span className="v3-hide-narrow">{paused ? 'Paused' : 'Live'}</span>
-            <span className="v3-num v3-hide-narrow">· {time(s.zulu % 86400, true).slice(0, 5)}Z</span>
+            <span className="v3-clock-dot" aria-hidden="true" />
+            <span className="v3-num v3-clock-zulu">{time(s.zulu % 86400, true).slice(0, 5)}Z</span>
+            <span className="v3-num v3-clock-sub v3-hide-narrow">{paused ? 'PAUSED' : clockText}</span>
           </button>
         </ToolbarItem>
 

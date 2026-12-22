@@ -1,5 +1,5 @@
 import React from 'react'
-import { Dialog } from '@progress/kendo-react-dialogs'
+import { Dialog } from './primitives'
 import { getAirport } from '../../model/airports'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Dialog } from '@progress/kendo-react-dialogs'
+import { Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
 import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
 import { getPhase, runwayName } from '../../controller/core'
@@ -115,18 +115,18 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
         value={query}
         onChange={e => setQuery(e.target.value)}
       />
-      <p style={{ margin: '0 0 8px', fontSize: 12, color: '#58616C' }} aria-live="polite">
+      <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--ink-secondary)' }} aria-live="polite">
         {results.length} result{results.length === 1 ? '' : 's'} — selecting never transmits a clearance.
       </p>
       <div className="v3-find-list" role="listbox" aria-label="Search results">
         {results.length === 0 ? (
-          <div style={{ padding: 14, fontSize: 13, color: '#58616C' }}>No matches found.</div>
+          <div style={{ padding: 14, fontSize: 13, color: 'var(--ink-secondary)' }}>No matches found.</div>
         ) : (
           results.map(item => (
             <button key={item.key} type="button" className="v3-find-item" role="option" aria-selected={false} onClick={item.onPick}>
               <div>
                 <strong>{item.title}</strong>
-                <div style={{ fontSize: 11, color: '#58616C' }}>{item.detail}</div>
+                <div style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>{item.detail}</div>
               </div>
               <span className={'v3-find-badge' + (item.kind === 'LIVE' ? ' live' : '')}>{item.kind}</span>
             </button>

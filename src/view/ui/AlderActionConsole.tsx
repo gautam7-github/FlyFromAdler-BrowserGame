@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { createPlaneBrain } from '../../model/brain/plane-brain'
+import { GlideSlopeIndicator, InlineCommandInput, SectorRadarInset } from './FlightControlWidgets'
 import { Icon } from '../components/Chrome'
 import { commands, ft, getPhase, kt, nm, runwayName, time } from '../../controller/core'
 
@@ -231,6 +232,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
 
   const [editing, setEditing] = useState<VectorField | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
+  const [manualOverride, setManualOverride] = useState(false)
   const [drafts, setDrafts] = useState(() => ({
     spd: String(speedReq),
     alt: String(altReq),
@@ -786,7 +788,10 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                   onClick={() => onRun(action)}
                 >
                   {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-                  <span>{actionLabel(action, flight, route?.destination)}</span>
+                  <span>
+                    {actionLabel(action, flight, route?.destination)}
+                    {isPrimary ? ' ↗' : ''}
+                  </span>
                 </button>
               )
             })}
@@ -853,6 +858,107 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
             </div>
           )}
         </div>
+
+        {/* 6b. Glide Slope Indicator + Circular Approach Sector Radar (airborne/active) */}
+        {(() => {
+          const rwyObj = s.runways.find(r => r.id === activeRwy || r.reciprocal === activeRwy)
+          return (
+            <div className="v3-deck-section v3-fc-visuals">
+              <div className="v3-deck-sec-head">
+                <span className="v3-deck-sec-title">GLIDESLOPE &amp; SECTOR RADAR</span>
+                <span className="v3-deck-sec-hint v3-num">{activeRwy || '—'}</span>
+              </div>
+              <div className="v3-fc-viz-row">
+                <GlideSlopeIndicator flight={flight} runway={rwyObj} />
+                <SectorRadarInset s={s} flight={flight} runway={rwyObj} />
+              </div>
+              <div className="v3-fc-override-row">
+                <span className="v3-deck-sec-title">ALT &amp; SPD SLIDERS</span>
+                <label className="v3-fc-toggle">
+                  <span>MANUAL OVERRIDE</span>
+                  <input
+                    type="checkbox"
+                    checked={manualOverride}
+                    onChange={e => setManualOverride(e.target.checked)}
+                  />
+                </label>
+              </div>
+              <div className="v3-fc-sliders">
+                <div className="v3-fc-slider-box">
+                  <div className="v3-fc-slider-top">
+                    <span>ALTITUDE</span>
+                    <strong className="v3-num">{altReq.toLocaleString()} ft</strong>
+                  </div>
+                  <div className="v3-fc-slider-ctrl">
+                    <button
+                      type="button"
+                      disabled={!manualOverride || !showAlt}
+                      aria-label="Decrease altitude"
+                      onClick={() => commitVector('alt', true, Math.max(500, altReq - 500))}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min={500}
+                      max={12000}
+                      step={500}
+                      value={altReq}
+                      disabled={!manualOverride || !showAlt}
+                      aria-label="Altitude slider"
+                      onChange={e => setAltReq(Number(e.target.value))}
+                      onPointerUp={() => manualOverride && showAlt && onIssue('altitude', altReq)}
+                    />
+                    <button
+                      type="button"
+                      disabled={!manualOverride || !showAlt}
+                      aria-label="Increase altitude"
+                      onClick={() => commitVector('alt', true, Math.min(12000, altReq + 500))}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div className="v3-fc-slider-box">
+                  <div className="v3-fc-slider-top">
+                    <span>SPEED</span>
+                    <strong className="v3-num">{speedReq} kt</strong>
+                  </div>
+                  <div className="v3-fc-slider-ctrl">
+                    <button
+                      type="button"
+                      disabled={!manualOverride || !showSpeed}
+                      aria-label="Decrease speed"
+                      onClick={() => commitVector('spd', true, Math.max(50, speedReq - 10))}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min={50}
+                      max={260}
+                      step={5}
+                      value={speedReq}
+                      disabled={!manualOverride || !showSpeed}
+                      aria-label="Speed slider"
+                      onChange={e => setSpeedReq(Number(e.target.value))}
+                      onPointerUp={() => manualOverride && showSpeed && onIssue('speed', speedReq)}
+                    />
+                    <button
+                      type="button"
+                      disabled={!manualOverride || !showSpeed}
+                      aria-label="Increase speed"
+                      onClick={() => commitVector('spd', true, Math.min(260, speedReq + 10))}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <InlineCommandInput s={s} flight={flight} onIssue={onIssue} onOpenCli={onOpenCli} />
+            </div>
+          )
+        })()}
 
         {/* 7. Recent Radio / Readback Activity for This Flight */}
         {recentRadio.length > 0 && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, ButtonGroup } from '@progress/kendo-react-buttons'
+import { Button, ButtonGroup } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { Icon } from '../components/Chrome'
