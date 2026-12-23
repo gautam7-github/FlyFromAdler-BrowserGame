@@ -18,6 +18,7 @@ import { independentFinals, physicalOverlap, runwayIntersection, towerAirborne, 
 import { opsRunwayBlocked } from '../surface/airside'
 import { availableExit } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
+import { isHeliType } from '../airports/alder/fleet'
 import {
   apair,
   asWake,
@@ -241,12 +242,12 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
   function meter() {
     const s = ctx.s
     for (const b of s.aircraft) {
-      if (!inbound(b)) continue
+      if (!inbound(b) || isHeliType(b.type)) continue
       b.metered = 0
       if (b.distance < 2.95 * NM) continue
       let cap = Infinity
       for (const a of s.aircraft) {
-        if (a === b || !inbound(a) || a.distance >= b.distance) continue
+        if (a === b || !inbound(a) || isHeliType(a.type) || a.distance >= b.distance) continue
         const req = (a.runway === b.runway ? wakeDistance(asWake(a), b.wake, false, s.weather.lvp) : s.weather.lvp ? 6 : s.weather.vmc ? 1.5 : 1.8) * NM
         const margin = b.distance - a.distance - req
         if (margin > 2.5 * NM) continue
@@ -324,7 +325,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
         const ra = ctx.engines.weather.run(a.runway),
           rb = ctx.engines.weather.run(b.runway)
         const sameEnd = a.runway === b.runway
-        const arr = inbound(a) && inbound(b)
+        const arr = inbound(a) && inbound(b) && !isHeliType(a.type) && !isHeliType(b.type)
         const parallelDistinct =
           ra.id !== rb.id && ra.id !== rb.reciprocal && Math.cos(ra.heading - rb.heading) > 0.98
         const sidestepping = a.fms?.kind === 'SIDESTEP' || b.fms?.kind === 'SIDESTEP'

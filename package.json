@@ -18,6 +18,7 @@
     "stress": "node --import tsx scripts/quality/stress.ts",
     "monte-carlo": "node scripts/quality/monte-carlo.mjs",
     "preview": "vite preview",
+    "screenshots": "node scripts/qa/annotate-screenshots.mjs",
     "verify:build": "node scripts/build/verify-build.mjs",
     "prebuild": "npm run validate:airports"
   },

@@ -1,5 +1,6 @@
 import { lightIntensity } from './lighting'
 import { getSolarState, hexRgba, mixHex, type SolarState } from './day-night'
+import { paintEstuaryWaterAndCoast, paintIslandNatureAndGround, paintRiprapRocks } from './island-nature'
 import {crossingDrillGraph} from '../../model/ops/exercise'
 import {paintStands,paintStandLabels} from './stands'
 import {paintTerminals,paintTerminalLabels} from './terminals'
@@ -125,20 +126,6 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   // Frames Alder Estuary midfield, Tide Hall, Charter & Heli, East Cargo, and both parallel strips.
   const fx = -3400, fy = -1680, fw = 6800, fh = 3360, fr = 190
   // ── 360° Reclaimed Island Estuary Surroundings ───────────────────────────
-  const oceanDeep = tac
-   ? '#081520'
-   : mixHex(mixHex('#06121d', '#1d5370', d), '#162b40', df * 0.45)
-  const oceanMid = tac
-   ? '#0b2030'
-   : mixHex(mixHex('#091b2b', '#266d8c', d), '#1d374e', df * 0.45)
-  const oceanShallow = tac
-   ? '#113044'
-   : mixHex(mixHex('#0e2738', '#3c94a8', d), '#284a5e', df * 0.42)
-  const foamColor = tac
-   ? 'rgba(148, 210, 232, 0.16)'
-   : d > 0.35
-     ? 'rgba(226, 246, 250, 0.34)'
-     : 'rgba(148, 198, 224, 0.16)'
   const seawallFill = tac
    ? '#2b343d'
    : mixHex(mixHex('#1c2329', '#7d8489', d), '#41474e', df * 0.38)
@@ -148,45 +135,12 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   const pierDeck = tac
    ? '#313c47'
    : mixHex(mixHex('#1f2830', '#8d9498', d), '#4c5259', df * 0.38)
-  // Full 360° ocean expanse surrounding the island in every direction.
-  g.fillStyle = oceanDeep
-  g.fillRect(-32000, -32000, 64000, 64000)
-  // Subtle bathymetric swell/wave contour bands across open estuary.
-  g.save()
-  g.strokeStyle = tac
-   ? 'rgba(120, 178, 210, 0.08)'
+  const foamColor = tac
+   ? 'rgba(148, 210, 232, 0.16)'
    : d > 0.35
-     ? 'rgba(198, 234, 244, 0.16)'
-     : 'rgba(108, 160, 194, 0.08)'
-  g.lineWidth = Math.max(8, 1.0 / z)
-  for (let wy = -12000; wy <= 12000; wy += 520) {
-   g.beginPath()
-   for (let wx = -14000; wx <= 14000; wx += 900) {
-    const wave = Math.sin((wx + wy * 0.7) * 0.0009) * 65
-    if (wx === -14000) g.moveTo(wx, wy + wave)
-    else g.lineTo(wx, wy + wave)
-   }
-   g.stroke()
-  }
-  g.restore()
-  // Graded shallow-water shelf halos hugging the island perimeter.
-  for (const [pad, col] of [
-   [620, oceanMid],
-   [280, oceanShallow],
-  ] as const) {
-   g.fillStyle = col
-   g.beginPath()
-   g.roundRect(fx - pad, fy - pad, fw + pad * 2, fh + pad * 2, fr + pad * 0.65)
-   g.fill()
-  }
-  // White coastal surf / breaker line along the outer seawall.
-  g.strokeStyle = foamColor
-  g.lineWidth = Math.max(26, 2.2 / z)
-  g.setLineDash([120, 80])
-  g.beginPath()
-  g.roundRect(fx - 132, fy - 132, fw + 264, fh + 264, fr + 90)
-  g.stroke()
-  g.setLineDash([])
+     ? 'rgba(226, 246, 250, 0.34)'
+     : 'rgba(148, 198, 224, 0.16)'
+  paintEstuaryWaterAndCoast(g, fx, fy, fw, fh, fr, z, solar)
   // Offshore rock breakwater barrier protecting the northern estuary edge.
   g.strokeStyle = riprapColor
   g.lineWidth = 42
@@ -248,6 +202,7 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   g.beginPath()
   g.roundRect(fx - 90, fy - 90, fw + 180, fh + 180, fr + 64)
   g.fill()
+  paintRiprapRocks(g, fx, fy, fw, fh, solar)
   g.fillStyle = seawallFill
   g.beginPath()
   g.roundRect(fx - 38, fy - 38, fw + 76, fh + 76, fr + 28)
@@ -282,6 +237,8 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
    g.lineTo(1780, dy)
    g.stroke()
   }
+  // Organic clover/soil turf texture, limestone perimeter ring, retention wetlands, and shelterbelt groves.
+  paintIslandNatureAndGround(g, fx, fy, fw, fh, solar)
   // Soft landscaped dark-green border framing the airfield perimeter fence.
   g.strokeStyle = turfVerge
   g.lineWidth = 48

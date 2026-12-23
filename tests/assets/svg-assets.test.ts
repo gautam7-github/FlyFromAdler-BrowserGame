@@ -26,7 +26,7 @@ describe('SVG gameplay asset library', () => {
     const registryKeys = listSvgKeys()
 
     expect(diskKeys.length).toBeGreaterThanOrEqual(300)
-    expect(diskKeys.length).toBeLessThanOrEqual(400)
+    expect(diskKeys.length).toBeLessThanOrEqual(700)
     expect(diskKeys).toEqual(manifestKeys)
     expect(registryKeys).toEqual(manifestKeys)
     expect(listMissingManifestAssets()).toEqual([])

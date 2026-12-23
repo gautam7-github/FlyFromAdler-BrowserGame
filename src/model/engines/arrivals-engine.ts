@@ -202,7 +202,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     const seq = incoming?.seq ?? s.arrivals + 1
     const next = s.runways.find(r => r.active === 'ARR' || r.active === 'MIX') ?? s.runways[0]
     return !s.aircraft.some(a => {
-      if (!inbound(a) || a === incoming) return false
+      if (!inbound(a) || isHeliType(a.type) || a === incoming) return false
       const gap =
         a.runway === next.id
           ? wakeDistance(asWake(a), incoming?.wake || admittedWake, false, s.weather.lvp)
@@ -347,6 +347,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           b =>
             b !== a &&
             inbound(b) &&
+            !isHeliType(b.type) &&
             !b.fms &&
             b.runway === r.id &&
             b.distance < a.distance &&

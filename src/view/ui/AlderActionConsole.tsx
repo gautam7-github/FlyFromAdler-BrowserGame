@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { createPlaneBrain } from '../../model/brain/plane-brain'
+import { getAirlineTailDataUri, type FlightTrace } from '../../model/engines/flight-trace-engine'
+import { getSvgRaw } from '../assets/registry'
 import { GlideSlopeIndicator, InlineCommandInput, SectorRadarInset } from './FlightControlWidgets'
 import { Icon } from '../components/Chrome'
 import { commands, ft, getPhase, kt, nm, runwayName, time } from '../../controller/core'
@@ -9,6 +11,7 @@ import { commands, ft, getPhase, kt, nm, runwayName, time } from '../../controll
 export interface AlderActionConsoleProps {
   s: SimState
   flight?: Aircraft
+  trace?: FlightTrace
   docked?: boolean
   actions: Action[]
   dock: Action[]
@@ -40,6 +43,7 @@ export interface AlderActionConsoleProps {
 }
 
 type VectorField = 'spd' | 'alt' | 'hdg'
+type DetailTab = 'radar' | 'approach' | 'vectors' | 'terminal'
 
 const CAUTION_ACTIONS = new Set<Action>(['abort', 'goaround', 'correct'])
 const FOLLOW_ME_PHASES = new Set<Phase>([
@@ -204,6 +208,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const {
     s,
     flight,
+    trace,
     docked = false,
     actions,
     dock,
@@ -233,6 +238,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   } = props
 
   const [editing, setEditing] = useState<VectorField | null>(null)
+  const [detailTab, setDetailTab] = useState<DetailTab>('radar')
   const [drafts, setDrafts] = useState(() => ({
     spd: String(speedReq),
     alt: String(altReq),
@@ -298,6 +304,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   }
 
   const livery = getAirlineLivery(flight.callsign)
+  const airlineLogo = getAirlineTailDataUri(getSvgRaw, flight.callsign)
   const planeBrain = createPlaneBrain(flight)
   const guidebook = planeBrain.guidebook
   const w = s.weather
@@ -393,6 +400,8 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     unit: string
     aria: string
     enabled: boolean
+    liveText: string
+    subText: string
     min: number
     max: number
     step: number
@@ -402,24 +411,18 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     value: string
   }[] = [
     {
-      field: 'spd',
-      label: 'SPD',
-      unit: 'kt',
-      aria: 'Request airspeed (kt)',
-      enabled: showSpeed,
-      min: 50,
-      max: 260,
-      step: 5,
-      nudge: 10,
-      nudgeLabel: '10',
-      value: drafts.spd,
-    },
-    {
       field: 'alt',
-      label: 'ALT',
+      label: 'ALTITUDE',
       unit: 'ft',
       aria: 'Request altitude (ft)',
       enabled: showAlt,
+      liveText: flight.z > 0 ? `${ft(flight.z)}` : '0',
+      subText:
+        flight.assignedAltitude && flight.assignedAltitude > 0
+          ? `TGT ${flight.assignedAltitude} ft`
+          : flight.z > 0
+            ? 'MSL'
+            : 'GND',
       min: 500,
       max: 12000,
       step: 500,
@@ -428,11 +431,31 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
       value: drafts.alt,
     },
     {
+      field: 'spd',
+      label: 'SPEED',
+      unit: 'kt',
+      aria: 'Request airspeed (kt)',
+      enabled: showSpeed,
+      liveText: String(flight.z > 0 ? currentIasKt : currentGsKt),
+      subText: flight.z > 0 ? `GS ${currentGsKt} · Vapp ${guidebook.vappKt}` : 'GND TAXI',
+      min: 50,
+      max: 260,
+      step: 5,
+      nudge: 10,
+      nudgeLabel: '10',
+      value: drafts.spd,
+    },
+    {
       field: 'hdg',
-      label: 'HDG',
+      label: 'HEADING',
       unit: '°',
       aria: 'Heading',
       enabled: showHdg,
+      liveText: String(currentHdg).padStart(3, '0'),
+      subText:
+        flight.assignedHeading > 0
+          ? `TGT ${String(Math.round(flight.assignedHeading)).padStart(3, '0')}°`
+          : `RWY ${activeRwy || '—'}`,
       min: 1,
       max: 360,
       step: 5,
@@ -474,9 +497,10 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
       aria-label={flight.callsign + ' actions'}
       style={{ ['--v3-livery-stripe' as string]: livery.tail }}
     >
-      {/* 1. Pinned Compact Single-Row Identity Header */}
+      {/* 1. Deduplicated Single-Row Flight Metadata Header (Callsign lives in dock tab) */}
       <header className="v3-deck-hero-head">
         <div className="v3-deck-hero-top">
+          <span className={'v3-deck-live-dot' + (paused ? ' paused' : '')} title={paused ? 'Paused' : 'Real-time synced'} aria-hidden="true" />
           <button
             type="button"
             className="v3-deck-hero-id"
@@ -484,84 +508,67 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
             aria-label="Center on aircraft"
             onClick={onLocate}
           >
-            <span
-              className="v3-livery-swatch lg"
-              style={{ background: livery.tail, border: '1px solid ' + livery.tailAccent }}
-              aria-hidden="true"
-            />
-            <span className="v3-num">{flight.callsign}</span>
+            {airlineLogo ? (
+              <img
+                src={airlineLogo}
+                alt={`${livery.name} logo`}
+                className="v3-airline-logo"
+                draggable={false}
+              />
+            ) : (
+              <span
+                className="v3-livery-swatch lg"
+                style={{ background: livery.tail, border: '1px solid ' + livery.tailAccent }}
+                aria-hidden="true"
+              />
+            )}
+            <span className="v3-deck-airline">{livery.name}</span>
           </button>
+          <span className="v3-deck-pill v3-num">{flight.type}/{flight.wake}</span>
+          <span className="v3-deck-pill v3-num">{flight.registration}</span>
           <span className={'v3-kind-tag ' + (flight.kind === 'arrival' ? 'arr' : 'dep')}>
             {flight.kind === 'arrival' ? 'ARR' : 'DEP'}
           </span>
           <span className={'v3-owner-tag ' + owner.toLowerCase()}>{owner}</span>
+          {linkedMovement && (
+            <span className="v3-deck-pill quiet v3-num">
+              {linkedMovement.origin} → {linkedMovement.destination}
+            </span>
+          )}
+          {flight.stand && <span className="v3-deck-pill quiet v3-num">Stand {flight.stand}</span>}
           {flight.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
           {flight.emergency && <span className="v3-deck-badge danger">EMERG</span>}
-          <span className="v3-deck-hero-inline">
-            <span className="v3-deck-airline">{livery.name}</span>
-            <span className="v3-num">
-              {flight.type}/{flight.wake} · {flight.registration}
-            </span>
-            {linkedMovement && (
-              <span className="v3-num v3-deck-route-tag">
-                {linkedMovement.origin} → {linkedMovement.destination} · {linkedMovement.rotationId}
-              </span>
-            )}
-          </span>
           <div className="v3-toolbar-grow" />
-          <span className={'v3-deck-sync' + (paused ? ' paused' : '')} title={paused ? 'Simulation paused' : 'Real-time synced telemetry'}>
-            <span className="v3-clock-dot" aria-hidden="true" />
-            {paused ? 'PAUSED' : 'LIVE'}
-          </span>
           <span className={'v3-deck-phase' + (isCautionPhase ? ' caution' : flight.cleared ? ' ok' : '')}>
             {phaseLabel}
           </span>
           <span className="v3-deck-timer v3-num" title="Time in current phase">
             {time(phaseElapsed)}
           </span>
-          <button
-            type="button"
-            className="v3-btn v3-deck-head-btn"
-            onClick={onOpenComposer}
-            title="Structured command composer"
-          >
+          <button type="button" className="v3-btn v3-deck-head-btn" onClick={onOpenComposer} title="Structured command composer">
             Composer
           </button>
           {onInspect && (
-            <button
-              type="button"
-              className="v3-btn v3-deck-head-btn"
-              onClick={onInspect}
-              title="Full radio logs, commands passed, and actions taken"
-            >
+            <button type="button" className="v3-btn v3-deck-head-btn" onClick={onInspect} title="Full radio logs and actions">
               Details
             </button>
           )}
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn v3-deck-close"
-            aria-label="Locate aircraft"
-            title="Focus aircraft on map"
-            onClick={onLocate}
-          >
+          <button type="button" className="v3-toolbar-icon-btn v3-deck-close" aria-label="Locate aircraft" title="Focus aircraft on map" onClick={onLocate}>
             <Icon name="focus" size={13} />
           </button>
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn v3-deck-close"
-            aria-label="Deselect"
-            title="Deselect flight"
-            onClick={onClose}
-          >
+          <button type="button" className="v3-toolbar-icon-btn v3-deck-close" aria-label="Deselect" title="Deselect flight" onClick={onClose}>
             <Icon name="close" size={13} />
           </button>
         </div>
       </header>
 
-      {/* Non-Scrolling 3-Column Control Deck (Zero Redundancy) */}
-      <div className="v3-deck-body">
-        {/* COL 1: Clearances, Runway & Lifecycle (zero-scroll priority) */}
-        <div className="v3-fc-col v3-fc-col-actions">
+      {/* Non-Scrolling 2-Pane Split Workspace (Pinned Actions + Tabbed Dedicated Module) */}
+      <div className="v3-deck-body v3-ws-split">
+        {/* LEFT PANE (Pinned): Flight Status & Directive Actions */}
+        <div className="v3-fc-col v3-ws-left">
+          <div className="v3-deck-sec-head">
+            <span className="v3-deck-sec-title">FLIGHT STATUS &amp; DIRECTIVE ACTIONS</span>
+          </div>
           {/* Active Safety / Receipt Banners */}
           {heard && (
             <div className="v3-receipt-line error" role="alert">
@@ -600,14 +607,25 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
             </div>
           )}
 
+          {/* Connected Node Stepper Timeline */}
+          <div className="v3-deck-nodes" role="status" aria-label={`Flight phase ${phaseLabel}`}>
+            {life.steps.map((step, idx) => {
+              const status = idx < life.index ? 'done' : idx === life.index ? (life.caution ? 'caution' : 'active') : ''
+              return (
+                <div key={step} className={'v3-deck-node' + (status ? ' ' + status : '')}>
+                  <div className="v3-deck-node-track">
+                    <span className="v3-deck-node-line l" />
+                    <span className="v3-deck-node-dot" />
+                    <span className="v3-deck-node-line r" />
+                  </div>
+                  <span className="v3-deck-node-lbl">{step}</span>
+                </div>
+              )
+            })}
+          </div>
+
           {/* Clearances & Tactical Commands */}
           <div className="v3-deck-section v3-deck-cmd-sec">
-            <div className="v3-deck-sec-head">
-              <span className="v3-deck-sec-title">CLEARANCES</span>
-              <span className="v3-deck-sec-hint">
-                {paused ? 'Queued while paused' : orderedClearances.length ? `${orderedClearances.length} primary` : 'On track'}
-              </span>
-            </div>
             <div className="v3-deck-cmd-grid">
               {orderedClearances.map((action, idx) => {
                 const isCaution = CAUTION_ACTIONS.has(action)
@@ -696,7 +714,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
             )}
           </div>
 
-          {/* Runway Selector + Route Line */}
+          {/* Runway Selector */}
           <div className="v3-deck-section">
             <div
               className={'v3-deck-rwy' + (!runwayEnabled ? ' disabled' : '')}
@@ -733,218 +751,242 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                 })}
               </div>
             </div>
-            <div className="v3-deck-route-line">
-              <span className="v3-deck-k">RTE</span>
-              <span className="v3-deck-route-txt">{routeText}</span>
-              <span className={'v3-deck-status-chip' + (flight.emergency ? ' danger' : flight.parkingBrake ? ' warn' : flight.cleared ? ' ok' : '')}>
-                {statusDetail}
-              </span>
-            </div>
           </div>
 
-          {/* Structured Flight Strip Metadata (relocated from expanded strip row) */}
-          <div className="v3-deck-meta-grid" aria-label="Flight receipt and limit">
-            <div className="v3-deck-meta-cell">
-              <span className="v3-deck-k">RECEIPT</span>
-              <strong className={flight.readbackError && flight.radioStage === 'READBACK_CHECK' ? 'danger' : ''}>{receipt}</strong>
-            </div>
-            <div className="v3-deck-meta-cell">
-              <span className="v3-deck-k">{flight.recoveryTow?.engaged ? 'BLOCKER' : 'LIMIT'}</span>
-              <strong className="v3-num">
-                {flight.recoveryTow?.engaged
-                  ? 'Recovery tow'
-                  : flight.clearanceLimitNodeId || activeRwy || flight.stand || '—'}
-              </strong>
-            </div>
-          </div>
-
-          {/* Compact Lifecycle Progress Track */}
-          <div className="v3-deck-section v3-deck-life-sec">
-            <div className="v3-deck-life" role="status" aria-label={`Flight phase ${phaseLabel}`}>
-              {life.steps.map((step, idx) => {
-                const status = idx < life.index ? 'done' : idx === life.index ? (life.caution ? 'caution' : 'active') : ''
-                return (
-                  <div key={step} className={'v3-deck-step' + (status ? ' ' + status : '')}>
-                    <span className="v3-deck-step-bar" />
-                    <span className="v3-deck-step-lbl">{step}</span>
-                  </div>
-                )
-              })}
-            </div>
+          {/* Single-Line Enterprise Status Footer (Route · Receipt · Limit) */}
+          <div className="v3-deck-strip-foot" aria-label="Flight route and receipt">
+            <span className="v3-deck-foot-txt">
+              <b>RTE:</b> {standLabel || routeText}
+            </span>
+            <span className="v3-deck-foot-sep">·</span>
+            <span className={'v3-deck-foot-txt' + (flight.readbackError && flight.radioStage === 'READBACK_CHECK' ? ' danger' : '')}>
+              <b>Receipt:</b> {receipt}
+            </span>
+            <span className="v3-deck-foot-sep">·</span>
+            <span className="v3-deck-foot-txt v3-num">
+              <b>{flight.recoveryTow?.engaged ? 'Blocker' : 'Limit'}:</b>{' '}
+              {flight.recoveryTow?.engaged
+                ? 'Recovery tow'
+                : flight.clearanceLimitNodeId || activeRwy || statusDetail}
+            </span>
           </div>
         </div>
 
-        {/* COL 2: Telemetry, Vectors & POH Envelope */}
-        <div className="v3-fc-col v3-fc-col-vectors">
-          <div className="v3-deck-sec-head">
-            <span className="v3-deck-sec-title">TELEMETRY &amp; VECTORS</span>
-            <span className="v3-deck-sec-hint v3-num">{guidebook.category}</span>
-          </div>
-          {/* Live Telemetry Instrument Grid (4×2) */}
-          <div className="v3-deck-telem" role="region" aria-label="Aircraft telemetry">
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">{flight.z > 0 ? 'DIST' : 'STAND'}</span>
-              <span className="v3-deck-v v3-num">
-                {flight.z > 0 && flight.distance > 0 ? `${nm(flight.distance)} NM` : flight.stand || 'GND'}
-              </span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">ALT</span>
-              <span className="v3-deck-v v3-num">
-                {flight.z > 0 ? `${ft(flight.z)} ft` : '0 ft'}
-                {flight.assignedAltitude && Math.abs(flight.assignedAltitude - currentAltFt) > 100 && (
-                  <em className="v3-deck-tgt">→{flight.assignedAltitude}</em>
-                )}
-              </span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">{flight.z > 0 ? 'GS / IAS' : 'GS'}</span>
-              <span className="v3-deck-v v3-num">
-                {currentGsKt} kt
-                {flight.z > 0 && (
-                  <em className="v3-deck-tgt muted">/{currentIasKt}</em>
-                )}
-                {flight.speedTarget > 0 && flight.z > 0 && Math.abs(flight.speedTarget - currentIasKt) > 5 && (
-                  <em className="v3-deck-tgt">→{Math.round(flight.speedTarget)}</em>
-                )}
-              </span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">HDG</span>
-              <span className="v3-deck-v v3-num">
-                {String(currentHdg).padStart(3, '0')}°
-                {flight.assignedHeading > 0 && Math.abs(flight.assignedHeading - currentHdg) > 5 && (
-                  <em className="v3-deck-tgt">→{String(Math.round(flight.assignedHeading)).padStart(3, '0')}°</em>
-                )}
-              </span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">RWY</span>
-              <span className="v3-deck-v v3-num">{activeRwy || '—'}</span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">WIND</span>
-              <span className="v3-deck-v v3-num sm">{activeRwy ? findRunwayWind(s.runways, activeRwy) : '—'}</span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">FUEL</span>
-              <span className={'v3-deck-v v3-num' + (fuelLow ? ' danger' : '')}>{fuelMin} min</span>
-            </div>
-            <div className="v3-deck-kv">
-              <span className="v3-deck-k">FREQ</span>
-              <span className="v3-deck-v v3-num sm">{freqFor(owner)}</span>
-            </div>
-          </div>
-
-          {/* Vectors Grid (SPD | ALT | HDG) with Quick Nudge Chips */}
-          <div className="v3-deck-vec-grid" role="group" aria-label="Airspeed, altitude and heading requests">
-            {vectors.map(v => (
-              <div key={v.field} className={'v3-deck-vec-cell' + (!v.enabled ? ' disabled' : '')}>
-                <div className="v3-deck-vec-top">
-                  <span className="v3-deck-vec-lbl">{v.label}</span>
-                  <span className="v3-deck-vec-unit">{v.unit}</span>
-                </div>
-                <div className="v3-deck-vec-ctrl">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className="v3-deck-vec-input"
-                    aria-label={v.aria}
-                    disabled={!v.enabled}
-                    min={v.min}
-                    max={v.max}
-                    step={v.step}
-                    value={v.enabled ? v.value : ''}
-                    placeholder="—"
-                    title={
-                      v.enabled
-                        ? `${v.label} ${v.min}–${v.max} ${v.unit} (Enter to transmit)`
-                        : `${v.label} unavailable in current phase`
-                    }
-                    onFocus={e => {
-                      setEditing(v.field)
-                      e.currentTarget.select()
-                    }}
-                    onChange={e => handleVectorChange(v.field, e.target.value, v.min, v.max, v.wrap)}
-                    onBlur={() => {
-                      setEditing(null)
-                      if (v.enabled) commitVector(v.field, false)
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' && v.enabled) {
-                        e.preventDefault()
-                        commitVector(v.field, true)
-                        e.currentTarget.blur()
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="v3-deck-vec-go"
-                    disabled={!v.enabled}
-                    aria-label={`Apply ${v.label}`}
-                    title={v.enabled ? `Transmit ${v.label} instruction (Enter)` : `${v.label} unavailable`}
-                    onMouseDown={e => e.preventDefault()}
-                    onClick={() => commitVector(v.field, true)}
-                  >
-                    <ReturnGlyph />
-                  </button>
-                </div>
-                <div className="v3-deck-nudge">
-                  <button
-                    type="button"
-                    disabled={!v.enabled}
-                    title={`Decrease ${v.label} by ${v.nudgeLabel}`}
-                    onClick={() => {
-                      const base = parseClamped(v.value, v.min, v.max, v.wrap) ?? v.min
-                      commitVector(v.field, true, base - v.nudge)
-                    }}
-                  >
-                    −{v.nudgeLabel}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!v.enabled}
-                    title={`Increase ${v.label} by ${v.nudgeLabel}`}
-                    onClick={() => {
-                      const base = parseClamped(v.value, v.min, v.max, v.wrap) ?? v.min
-                      commitVector(v.field, true, base + v.nudge)
-                    }}
-                  >
-                    +{v.nudgeLabel}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Compact single-line POH envelope strip (replaces redundant sliders & guidebook card) */}
-          <div
-            className="v3-deck-poh-strip v3-num"
-            title={`Pilot Guidebook (${guidebook.category}): Vapp ${guidebook.vappKt} kt, Env ${guidebook.minAirborneKt}–${guidebook.maxAirborneKt} kt, Rwy ≥ ${guidebook.requiredRunwayM} m, Max XW ${guidebook.maxCrosswindKt} kt, Taxi ≤ ${guidebook.maxTaxiKt} kt, Turn R ≥ ${guidebook.minTurnRadiusM} m, Stand ${guidebook.preferredStandSize} (${guidebook.preferredTerminal})`}
-          >
-            <span>Vapp {guidebook.vappKt} kt</span>
-            <span>Env {guidebook.minAirborneKt}–{guidebook.maxAirborneKt} kt</span>
-            <span>XW ≤{guidebook.maxCrosswindKt} kt</span>
-            <span>Rwy ≥{guidebook.requiredRunwayM} m</span>
-          </div>
-        </div>
-
-        {/* COL 3: Glide Slope Indicator, Approach Sector Radar & Inline Command Terminal */}
+        {/* RIGHT PANE (Tabbed Dedicated Operational Module + Pinned Command Input) */}
         {(() => {
           const rwyObj = s.runways.find(r => r.id === activeRwy || r.reciprocal === activeRwy)
-          const rangeNm = flight.distance / 1852 > 20 ? 30 : flight.distance / 1852 > 11 ? 20 : 12
+          const flightElapsed = Math.max(0, Math.floor(s.time - flight.spawned))
+          const flightRadio = s.radio
+            .filter(m => m.aircraftId === flight.id || m.from === flight.callsign)
+            .slice(-6)
+            .reverse()
+          const quickCmds: { label: string; cmd: Action; arg?: number; show: boolean }[] = [
+            { label: 'SPD 180', cmd: 'speed', arg: 180, show: showSpeed },
+            { label: 'ALT 2000', cmd: 'altitude', arg: 2000, show: showAlt },
+            { label: 'LAND', cmd: 'land', show: actions.includes('land') },
+            { label: 'GO AROUND', cmd: 'goaround', show: actions.includes('goaround') },
+            { label: 'HOLD', cmd: 'hold', show: actions.includes('hold') },
+            { label: 'CONTACT', cmd: 'handoff', show: actions.includes('handoff') },
+          ]
           return (
-            <div className="v3-fc-col v3-fc-col-viz">
-              <div className="v3-deck-sec-head">
-                <span className="v3-deck-sec-title">APPROACH &amp; COMMAND</span>
-                <span className="v3-deck-sec-hint v3-num">{rangeNm} NM</span>
+            <div className="v3-fc-col v3-ws-right">
+              <div className="v3-ws-tabs" role="tablist" aria-label="Flight operational views">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'radar'}
+                  className={'v3-ws-tab' + (detailTab === 'radar' ? ' active' : '')}
+                  onClick={() => setDetailTab('radar')}
+                >
+                  Radar View
+                  <span className="v3-clock-dot" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'approach'}
+                  className={'v3-ws-tab' + (detailTab === 'approach' ? ' active' : '')}
+                  onClick={() => setDetailTab('approach')}
+                >
+                  Approach Path ({activeRwy || '—'})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'vectors'}
+                  className={'v3-ws-tab' + (detailTab === 'vectors' ? ' active' : '')}
+                  onClick={() => setDetailTab('vectors')}
+                >
+                  Telemetry &amp; Vectors
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={detailTab === 'terminal'}
+                  className={'v3-ws-tab' + (detailTab === 'terminal' ? ' active' : '')}
+                  onClick={() => setDetailTab('terminal')}
+                >
+                  Command Terminal
+                </button>
               </div>
-              <div className="v3-fc-viz-row">
-                <GlideSlopeIndicator flight={flight} runway={rwyObj} />
-                <SectorRadarInset s={s} flight={flight} runway={rwyObj} />
+
+              <div className="v3-ws-body">
+                {detailTab === 'radar' && (
+                  <SectorRadarInset
+                    s={s}
+                    flight={flight}
+                    trace={trace}
+                    runway={rwyObj}
+                    phaseLabel={phaseLabel}
+                    elapsedText={time(flightElapsed)}
+                    freqText={freqFor(owner)}
+                    hdgDeg={currentHdg}
+                    altFt={currentAltFt}
+                    spdKt={currentIasKt}
+                    gsKt={currentGsKt}
+                    activeRwy={activeRwy}
+                  />
+                )}
+
+                {detailTab === 'approach' && (
+                  <div className="v3-ws-approach">
+                    <GlideSlopeIndicator flight={flight} runway={rwyObj} />
+                    <div className="v3-fc-quick-stack" aria-label="Quick command presets">
+                      {quickCmds.map(q => (
+                        <button
+                          key={q.label}
+                          type="button"
+                          className="v3-fc-quick-btn v3-num"
+                          disabled={!q.show}
+                          onClick={() => (q.arg !== undefined ? onIssue(q.cmd, q.arg) : onRun(q.cmd))}
+                        >
+                          {q.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {detailTab === 'vectors' && (
+                  <div className="v3-ws-vectors">
+                    <div className="v3-deck-telem-4" role="region" aria-label="Aircraft telemetry">
+                      <div className="v3-deck-kv">
+                        <span className="v3-deck-k">{flight.z > 0 ? 'DIST' : 'STAND'}</span>
+                        <span className="v3-deck-v v3-num">
+                          {flight.z > 0 && flight.distance > 0 ? `${nm(flight.distance)} NM` : flight.stand || 'GND'}
+                        </span>
+                      </div>
+                      <div className="v3-deck-kv">
+                        <span className="v3-deck-k">RWY</span>
+                        <span className="v3-deck-v v3-num">{activeRwy || '—'}</span>
+                      </div>
+                      <div className="v3-deck-kv">
+                        <span className="v3-deck-k">WIND</span>
+                        <span className="v3-deck-v v3-num sm">{activeRwy ? findRunwayWind(s.runways, activeRwy) : '—'}</span>
+                      </div>
+                      <div className="v3-deck-kv">
+                        <span className="v3-deck-k">FUEL</span>
+                        <span className={'v3-deck-v v3-num' + (fuelLow ? ' danger' : '')}>{fuelMin} MIN</span>
+                      </div>
+                    </div>
+                    <div className="v3-deck-hero-vecs" role="group" aria-label="Airspeed, altitude and heading requests">
+                      {vectors.map(v => (
+                        <div key={v.field} className={'v3-deck-hv-card' + (!v.enabled ? ' disabled' : '')}>
+                          <span className="v3-deck-vec-lbl">{v.label}</span>
+                          <div className="v3-deck-hv-edit">
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              className="v3-deck-hv-input v3-num"
+                              aria-label={v.aria}
+                              disabled={!v.enabled}
+                              min={v.min}
+                              max={v.max}
+                              step={v.step}
+                              value={v.enabled ? v.value : v.liveText}
+                              onFocus={e => {
+                                setEditing(v.field)
+                                e.currentTarget.select()
+                              }}
+                              onChange={e => handleVectorChange(v.field, e.target.value, v.min, v.max, v.wrap)}
+                              onBlur={() => {
+                                setEditing(null)
+                                if (v.enabled) commitVector(v.field, false)
+                              }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' && v.enabled) {
+                                  e.preventDefault()
+                                  commitVector(v.field, true)
+                                  e.currentTarget.blur()
+                                }
+                              }}
+                            />
+                            <span className="v3-deck-hv-unit">{v.unit}</span>
+                          </div>
+                          <span className="v3-deck-hv-sub v3-num">{v.subText}</span>
+                          <div className="v3-deck-nudge">
+                            <button
+                              type="button"
+                              disabled={!v.enabled}
+                              onClick={() => {
+                                const base = parseClamped(v.value, v.min, v.max, v.wrap) ?? v.min
+                                commitVector(v.field, true, base - v.nudge)
+                              }}
+                            >
+                              −{v.nudgeLabel}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!v.enabled}
+                              onClick={() => {
+                                const base = parseClamped(v.value, v.min, v.max, v.wrap) ?? v.min
+                                commitVector(v.field, true, base + v.nudge)
+                              }}
+                            >
+                              +{v.nudgeLabel}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {detailTab === 'terminal' && (
+                  <div className="v3-ws-term">
+                    <div className="v3-ws-term-log">
+                      {flightRadio.length === 0 ? (
+                        <div className="v3-ws-term-empty">No transmissions logged for {flight.callsign} yet.</div>
+                      ) : (
+                        flightRadio.map((m, i) => (
+                          <div key={`${m.time}-${i}`} className={'v3-deck-radio-row ' + m.level}>
+                            <time className="v3-num">{time((s.zulu - s.time + m.time + 86400) % 86400, true)}Z</time>
+                            <b>{m.from}</b>
+                            <span>{m.text}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <div className="v3-fc-quick-stack" aria-label="Quick command presets">
+                      {quickCmds.map(q => (
+                        <button
+                          key={q.label}
+                          type="button"
+                          className="v3-fc-quick-btn v3-num"
+                          disabled={!q.show}
+                          onClick={() => (q.arg !== undefined ? onIssue(q.cmd, q.arg) : onRun(q.cmd))}
+                        >
+                          {q.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              <InlineCommandInput s={s} flight={flight} onIssue={onIssue} onOpenCli={onOpenCli} />
+
+              <div className="v3-ws-cli-bar">
+                <InlineCommandInput s={s} flight={flight} onIssue={onIssue} onOpenCli={onOpenCli} />
+              </div>
             </div>
           )
         })()}

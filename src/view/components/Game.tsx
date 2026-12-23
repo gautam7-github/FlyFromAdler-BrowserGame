@@ -36,6 +36,7 @@ import { AlderActionConsole } from '../ui/AlderActionConsole'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { AirportSummaryDialog, EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
 import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
+import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
 
 type Props = {
   sim: Simulation
@@ -123,6 +124,9 @@ export function Game(props: Props) {
   const [radioOpen, setRadioOpen] = useState(() => isWideInit)
   const [camMenuOpen, setCamMenuOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<MobileWorkspaceTab>('field')
+  const traceRef = useRef<ReturnType<typeof createFlightTraceEngine> | null>(null)
+  if (!traceRef.current) traceRef.current = createFlightTraceEngine()
+  traceRef.current.sync(s.aircraft, s.time)
 
   useEffect(() => {
     save('layout.v3', { rightW, bottomH, railOpen })
@@ -994,6 +998,7 @@ export function Game(props: Props) {
             docked
             s={s}
             flight={flight}
+            trace={flight ? traceRef.current?.get(flight.id) : undefined}
             actions={actions}
             dock={dock}
             choices={choices}
