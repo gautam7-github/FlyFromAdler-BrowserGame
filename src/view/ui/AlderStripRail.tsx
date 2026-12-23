@@ -176,7 +176,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
     const isCross = a.state === 'HOLD_SHORT' && !!a.crossRunway
     const rwyTag = isCross ? `X ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : ''
     const livery = getAirlineLivery(a.callsign)
-    const linkedMovement = a.movementId ? s.timetable?.find(m => m.movementId === a.movementId) : undefined
     const alt = a.z > 0 ? `${Math.round(a.z * 3.28084).toLocaleString()} ft` : '0 ft'
     const dist = a.z > 0 && a.distance > 0 ? `${nm(a.distance)} NM` : a.stand || 'GND'
 
@@ -238,47 +237,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
             </span>
           </div>
         </button>
-
-        {isSel && !controlPane && (
-          <div className="v3-strip-expand">
-            <div className="v3-strip-kv">
-              <span>Owner</span>
-              <strong className={'v3-owner-tag ' + owner.toLowerCase()}>{owner}</strong>
-            </div>
-            <div className="v3-strip-kv">
-              <span>Receipt</span>
-              <strong>{receiptText(a)}</strong>
-            </div>
-            {a.clearanceLimitNodeId && (
-              <div className="v3-strip-kv">
-                <span>Limit</span>
-                <strong className="v3-num">{a.clearanceLimitNodeId}</strong>
-              </div>
-            )}
-            {a.recoveryTow?.engaged && (
-              <div className="v3-strip-kv">
-                <span>Blocker</span>
-                <strong>Recovery tow in progress</strong>
-              </div>
-            )}
-            {linkedMovement && (
-              <div className="v3-strip-kv">
-                <span>Rotation</span>
-                <strong className="v3-num">{linkedMovement.rotationId}</strong>
-              </div>
-            )}
-            <div className="v3-action-btns" style={{ marginTop: 4 }}>
-              <button type="button" className="v3-btn" onClick={() => onLocate(a.id)}>
-                <Icon name="focus" size={12} /> Locate
-              </button>
-              {onInspect && (
-                <button type="button" className="v3-btn" onClick={() => onInspect(a.id)}>
-                  Details
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     )
   }

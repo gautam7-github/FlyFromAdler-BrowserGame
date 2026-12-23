@@ -51,15 +51,15 @@ export function GlideSlopeIndicator({
       })}
       {/* Deviation spectrum bar */}
       <rect x="33" y="12" width="6" height="96" rx="2" fill="url(#fc-gs-grad)" />
-      {/* Active runway chip */}
-      <rect x="2" y={tgtY - 7} width="26" height="14" rx="2" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="1" />
-      <text x="15" y={tgtY + 3} textAnchor="middle" fontSize="7.5" fontWeight="800" fill="var(--ink-primary)" fontFamily="var(--font-mono)">
+      {/* Target glide cone */}
+      <line x1="42" y1={tgtY} x2="106" y2={Math.max(12, tgtY - 18)} stroke="var(--ink-tertiary)" strokeWidth="1" strokeDasharray="3 2" />
+      <line x1="42" y1={tgtY} x2="106" y2={Math.min(108, tgtY + 18)} stroke="var(--ink-tertiary)" strokeWidth="1" strokeDasharray="3 2" />
+      <line x1="42" y1={tgtY} x2="106" y2={tgtY} stroke="var(--accent-emerald)" strokeWidth="1.3" strokeDasharray="4 2" />
+      {/* Active runway chip positioned clear of altitude ticks */}
+      <rect x="78" y={Math.min(101, Math.max(8, tgtY - 19))} width="28" height="13" rx="2" fill="var(--ink-primary)" />
+      <text x="92" y={Math.min(110, Math.max(17, tgtY - 10))} textAnchor="middle" fontSize="7.5" fontWeight="800" fill="var(--bg-surface)" fontFamily="var(--font-mono)">
         {runway?.id || 'RWY'}
       </text>
-      {/* Target glide cone */}
-      <line x1="42" y1={tgtY} x2="104" y2={Math.max(12, tgtY - 18)} stroke="var(--ink-tertiary)" strokeWidth="1" strokeDasharray="3 2" />
-      <line x1="42" y1={tgtY} x2="104" y2={Math.min(108, tgtY + 18)} stroke="var(--ink-tertiary)" strokeWidth="1" strokeDasharray="3 2" />
-      <line x1="42" y1={tgtY} x2="104" y2={tgtY} stroke="var(--accent-emerald)" strokeWidth="1.3" strokeDasharray="4 2" />
       {/* Live aircraft diamond marker */}
       <polygon
         points={`43,${curY - 4.5} 47.5,${curY} 43,${curY + 4.5} 38.5,${curY}`}
@@ -67,7 +67,9 @@ export function GlideSlopeIndicator({
         stroke="var(--ink-primary)"
         strokeWidth="0.9"
       />
-      <text x="52" y={Math.min(112, Math.max(14, curY + 3))} fontSize="7.5" fontWeight="700" fill="var(--ink-primary)" fontFamily="var(--font-mono)">
+      {/* Deviation readout pill so dashed glide line never strikes through text */}
+      <rect x="49" y={Math.min(102, Math.max(6, curY - 15))} width="31" height="11" rx="2" fill="var(--bg-surface)" stroke="var(--border-hairline)" strokeWidth="0.7" />
+      <text x="64.5" y={Math.min(110, Math.max(14, curY - 7))} textAnchor="middle" fontSize="7" fontWeight="700" fill="var(--ink-primary)" fontFamily="var(--font-mono)">
         {devFt >= 0 ? `+${devFt}` : devFt} ft
       </text>
     </svg>
@@ -85,7 +87,8 @@ export function SectorRadarInset({
 }) {
   const cx = 74
   const cy = 60
-  const maxNm = 12
+  const distNm = flight.z > 0 && flight.distance > 0 ? flight.distance / NM : 0
+  const maxNm = distNm > 20 ? 30 : distNm > 11 ? 20 : 12
   const rPx = 50
   const pxPerM = rPx / (maxNm * NM)
   const origin = runway?.threshold ?? { x: 0, y: 0 }
@@ -94,11 +97,11 @@ export function SectorRadarInset({
   const mapPt = (x: number, y: number) => {
     const dx = x - origin.x
     const dy = y - origin.y
-    // Rotate so runway heading points LEFT -> RIGHT into threshold at cx - 18
     const along = dx * Math.sin(hdg) + dy * Math.cos(hdg)
     const cross = dx * Math.cos(hdg) - dy * Math.sin(hdg)
+    // Flip cross so North/right-of-26R stays UP, matching the main airfield map
     const sx = cx - Math.max(-rPx, Math.min(rPx, along * pxPerM))
-    const sy = cy + Math.max(-rPx, Math.min(rPx, cross * pxPerM))
+    const sy = cy - Math.max(-rPx, Math.min(rPx, cross * pxPerM))
     return { x: sx, y: sy }
   }
 

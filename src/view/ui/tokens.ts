@@ -28,8 +28,8 @@ export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 export const DOCK_HEIGHTS: Record<DockSize, number> = {
   hidden: 0,
   sm: 216,
-  md: 288,
-  lg: 380,
+  md: 292,
+  lg: 360,
 }
 
 export const STRIP_WIDTH_STD = 360

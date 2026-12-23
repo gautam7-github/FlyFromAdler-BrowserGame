@@ -242,6 +242,20 @@ export function AlderToolbar(props: AlderToolbarProps) {
               ))}
             </ButtonGroup>
           </div>
+          <label className="v3-show-narrow v3-speed-compact" title={s.slowUntil > s.time ? 'Slowed to 1× during active alert' : 'Simulation speed'}>
+            <select
+              className="v3-speed-select v3-num"
+              aria-label="Simulation speed selector"
+              value={speed}
+              onChange={e => setSpeed(Number(e.target.value))}
+            >
+              {[1, 2, 4, 8, 10].map(n => (
+                <option key={n} value={n} disabled={n > 1 && s.slowUntil > s.time}>
+                  {n}×
+                </option>
+              ))}
+            </select>
+          </label>
         </ToolbarItem>
 
         {canRewind && (
