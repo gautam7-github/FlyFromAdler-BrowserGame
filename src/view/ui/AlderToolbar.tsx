@@ -1,11 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, ButtonGroup, Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
+import { Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
 import { getAirport } from '../../model/airports'
-import type { SimState } from '../../model/types'
+import type { Point, SimState } from '../../model/types'
 import type { View } from '../canvas/map'
+import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { Icon, type Panel } from '../components/Chrome'
 import { time, wind, type Preferences } from '../../controller/core'
 import type { DeskScope } from './tokens'
+
+const ROLE_OPTIONS: readonly AlderSelectOption<DeskScope>[] = [
+  { value: 'BOTH', label: 'ALL · Combined' },
+  { value: 'TWR', label: 'TWR · Tower' },
+  { value: 'GND', label: 'GND · Ground' },
+]
+
+export interface CameraPresetOption {
+  id: string
+  label: string
+  center: Point
+  scale: number
+}
 
 export interface AlderToolbarProps {
   s: SimState
@@ -27,6 +41,9 @@ export interface AlderToolbarProps {
   onRunwayInfo: () => void
   onLegend: () => void
   onResetLayout: () => void
+  onCameraView?: (preset: number, view: View) => void
+  onFocusArea?: (center: Point, scale: number) => void
+  cameraPresets?: readonly CameraPresetOption[]
   prefs: Preferences
   setPrefs: (p: Preferences) => void
   airsideCount: number
@@ -57,6 +74,9 @@ export function AlderToolbar(props: AlderToolbarProps) {
     onRunwayInfo,
     onLegend,
     onResetLayout,
+    onCameraView,
+    onFocusArea,
+    cameraPresets,
     prefs,
     setPrefs,
     airsideCount,
@@ -72,7 +92,6 @@ export function AlderToolbar(props: AlderToolbarProps) {
   const activeRunways = s.runways.filter(r => r.active !== 'CLOSED')
   const rwySummary = activeRunways.map(r => r.id).join(' / ') || 'CLOSED'
   const wxClass = s.weather.lvp ? 'danger' : !s.weather.vmc ? 'warn' : ''
-  const clockText = s.duration ? time(Math.ceil(s.duration - s.time)) : time(s.time)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -93,6 +112,11 @@ export function AlderToolbar(props: AlderToolbarProps) {
   const pendingAirside = onSurfaceClear
     ? (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST')
     : []
+
+  const closeAnd = (fn: () => void) => () => {
+    setMenuOpen(false)
+    fn()
+  }
 
   return (
     <header className="v3-toolbar-host" role="banner">
@@ -126,46 +150,38 @@ export function AlderToolbar(props: AlderToolbarProps) {
         <ToolbarSeparator />
 
         <ToolbarItem>
-          <div className="v3-hide-narrow">
-            <ButtonGroup className="v3-seg" aria-label="Active controller desk">
-              {(['BOTH', 'TWR', 'GND'] as const).map(d => (
-                <Button
-                  key={d}
-                  type="button"
-                  togglable
-                  selected={desk === d}
-                  title={
-                    d === 'BOTH'
-                      ? 'Combined Tower & Ground scope'
-                      : d === 'TWR'
-                        ? 'Tower desk focus (airborne & runways)'
-                        : 'Ground desk focus (stands, tugs & taxiways)'
-                  }
-                  onClick={() => setDesk(d)}
-                >
-                  {d === 'BOTH' ? 'ALL' : d}
-                </Button>
-              ))}
-            </ButtonGroup>
+          <div className="v3-toolbar-field" title="Controller role">
+            <span className="v3-toolbar-field-lbl v3-hide-narrow">Role</span>
+            <AlderSelect<DeskScope>
+              ariaLabel="Role"
+              value={desk}
+              options={ROLE_OPTIONS}
+              onChange={setDesk}
+            />
           </div>
         </ToolbarItem>
 
         <ToolbarItem>
-          <div className="v3-hide-narrow">
-            <ButtonGroup className="v3-seg" aria-label="Display view">
-              {([['airport', 'Field'], ['radar', 'Radar'], ['weather', 'Wx']] as const).map(([v, label]) => (
-                <Button
-                  key={v}
-                  type="button"
-                  togglable
-                  selected={view === v}
-                  title={v === 'airport' ? 'Orthographic surface field' : v === 'radar' ? '15 NM TRACON radar (1)' : 'Precipitation & weather scope'}
-                  onClick={() => showView(v)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </ButtonGroup>
+          <div className="v3-seg-wrap" role="group" aria-label="Display view">
+            {(
+              [
+                ['airport', 'Field', 'Orthographic surface field'],
+                ['radar', 'Radar', '15 NM TRACON radar (1)'],
+                ['weather', 'Wx', 'Precipitation & weather scope'],
+              ] as const
+            ).map(([v, label, title]) => (
+              <button
+                key={v}
+                type="button"
+                className={'v3-seg-btn' + (view === v ? ' active' : '')}
+                aria-label={label}
+                aria-pressed={view === v}
+                title={title}
+                onClick={() => showView(v)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </ToolbarItem>
 
@@ -174,24 +190,18 @@ export function AlderToolbar(props: AlderToolbarProps) {
         <ToolbarItem>
           <button
             type="button"
-            className={'v3-chip v3-hide-narrow' + (s.changeRequired ? ' warn' : activeRunways.length === 0 ? ' danger' : '')}
-            title="Inspect runway status & configuration"
-            onClick={onRunwayInfo}
-          >
-            <span>RWY</span>
-            <strong className="v3-num">{rwySummary}</strong>
-          </button>
-        </ToolbarItem>
-
-        <ToolbarItem>
-          <button
-            type="button"
-            className={'v3-chip' + (wxClass ? ' ' + wxClass : '')}
-            aria-label="Weather and altimeter"
-            title={`${s.weather.lvp ? 'CAT III LVP' : s.weather.vmc ? 'VMC' : 'IMC'} · ${s.weather.surface} · Click for weather & runways`}
+            className={
+              'v3-chip v3-weather-chip' +
+              (wxClass ? ' ' + wxClass : '') +
+              (activeRunways.length === 0 ? ' danger' : '')
+            }
+            aria-label="Weather and runways"
+            title={`${s.weather.lvp ? 'CAT III LVP' : s.weather.vmc ? 'VMC' : 'IMC'} · ${s.weather.surface} · Weather, ATIS & runways`}
             onClick={() => onOpen('weather')}
           >
             <Icon name="wind" size={13} />
+            <span className="v3-hide-narrow">Weather &amp; runways</span>
+            <strong className="v3-num">{rwySummary}</strong>
             <span className="v3-num v3-hide-narrow">{wind(s.weather)}</span>
             <strong className="v3-num v3-hide-narrow">Q{Math.round(s.weather.pressure)}</strong>
           </button>
@@ -207,55 +217,31 @@ export function AlderToolbar(props: AlderToolbarProps) {
             disabled={hard}
             title={
               hard
-                ? `Hardcore · pause disabled · Elapsed ${clockText}`
+                ? `Hardcore · pause disabled · Elapsed ${time(s.time)}`
                 : paused
-                  ? `Paused · Elapsed ${clockText} · Click or press Space to resume`
-                  : `Live · Elapsed ${clockText} · Click or press Space to pause`
+                  ? 'Paused · Click or press Space to resume'
+                  : 'Live · Click or press Space to pause'
             }
             onClick={togglePause}
           >
             <span className="v3-clock-dot" aria-hidden="true" />
             <span className="v3-num v3-clock-zulu">{time(s.zulu % 86400, true).slice(0, 5)}Z</span>
-            <span className="v3-num v3-clock-sub v3-hide-narrow">{paused ? 'PAUSED' : clockText}</span>
           </button>
         </ToolbarItem>
 
         <ToolbarItem>
-          <div className="v3-hide-narrow">
-            <ButtonGroup className="v3-seg" aria-label="Simulation speed">
-              {[1, 2, 4, 8, 10].map(n => (
-                <Button
-                  key={n}
-                  type="button"
-                  togglable
-                  selected={speed === n}
-                  disabled={n > 1 && s.slowUntil > s.time}
-                  title={
-                    n > 1 && s.slowUntil > s.time
-                      ? 'Slowed to 1× during active alert'
-                      : `${n}× simulation speed`
-                  }
-                  onClick={() => setSpeed(n)}
-                >
-                  {n}×
-                </Button>
-              ))}
-            </ButtonGroup>
-          </div>
-          <label className="v3-show-narrow v3-speed-compact" title={s.slowUntil > s.time ? 'Slowed to 1× during active alert' : 'Simulation speed'}>
-            <select
-              className="v3-speed-select v3-num"
-              aria-label="Simulation speed selector"
-              value={speed}
-              onChange={e => setSpeed(Number(e.target.value))}
-            >
-              {[1, 2, 4, 8, 10].map(n => (
-                <option key={n} value={n} disabled={n > 1 && s.slowUntil > s.time}>
-                  {n}×
-                </option>
-              ))}
-            </select>
-          </label>
+          <AlderSelect<number>
+            ariaLabel="Simulation speed"
+            title={s.slowUntil > s.time ? 'Slowed to 1× during active alert' : 'Simulation speed'}
+            value={speed}
+            align="right"
+            options={[1, 2, 4, 8, 10].map(n => ({
+              value: n,
+              label: `${n}×`,
+              disabled: n > 1 && s.slowUntil > s.time,
+            }))}
+            onChange={setSpeed}
+          />
         </ToolbarItem>
 
         {canRewind && (
@@ -273,92 +259,43 @@ export function AlderToolbar(props: AlderToolbarProps) {
           </ToolbarItem>
         )}
 
-        <ToolbarSeparator />
-
-        <ToolbarItem>
-          <button
-            type="button"
-            className="v3-chip"
-            aria-label="Find flight, runway, stand or taxiway"
-            title="Find (Ctrl+K)"
-            onClick={onFind}
-          >
-            <Icon name="focus" size={13} />
-            <span className="v3-hide-narrow">Find</span>
-          </button>
-        </ToolbarItem>
-
-        <ToolbarItem>
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn"
-            aria-label="Settings"
-            title="Settings & runway controls"
-            onClick={() => onOpen('settings')}
-          >
-            <Icon name="settings" size={15} />
-          </button>
-        </ToolbarItem>
-
         <ToolbarItem>
           <div className="v3-menu-wrap" ref={menuRef}>
             <button
               type="button"
               className="v3-toolbar-icon-btn"
-              aria-label="Session menu"
+              aria-label="More"
               aria-expanded={menuOpen}
-              title="Session menu"
+              title="More actions, camera views & settings"
               onClick={() => setMenuOpen(v => !v)}
             >
               <Icon name="strips" size={15} />
             </button>
             {menuOpen && (
-              <div className="v3-popover" role="menu" aria-label="Session menu">
+              <div className="v3-popover" role="menu" aria-label="More">
                 <h4>Session</h4>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onSave()
-                  }}
-                >
+                <div className="v3-menu-fact">
+                  <span>Elapsed <b className="v3-num">{time(s.time)}</b></span>
+                  {s.duration > 0 && (
+                    <span>Remaining <b className="v3-num">{time(Math.max(0, Math.ceil(s.duration - s.time)))}</b></span>
+                  )}
+                </div>
+                <button type="button" role="menuitem" onClick={closeAnd(onSave)}>
                   <Icon name="pin" size={14} />
                   <span>
                     Save shift
                     {lastSavedAt ? ' · saved' : ''}
                   </span>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onAirportInfo()
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
                   <Icon name="tower" size={14} />
                   <span>Shift summary</span>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onResetLayout()
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
                   <Icon name="expand" size={14} />
                   <span>Reset layout</span>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onFull()
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
                   <Icon name="screen" size={14} />
                   <span>Fullscreen</span>
                 </button>
@@ -370,10 +307,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
                         key={v.id}
                         type="button"
                         role="menuitem"
-                        onClick={() => {
-                          setMenuOpen(false)
-                          onSurfaceClear?.(v.id)
-                        }}
+                        onClick={closeAnd(() => onSurfaceClear?.(v.id))}
                       >
                         <Icon name="taxi" size={14} />
                         <span>Clear {v.name} · {v.runway}</span>
@@ -381,22 +315,52 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     ))}
                   </>
                 )}
-                <h4>Desk focus</h4>
-                {(['BOTH', 'TWR', 'GND'] as const).map(d => (
-                  <button
-                    key={d}
-                    type="button"
-                    role="menuitem"
-                    aria-pressed={desk === d}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setDesk(d)
-                    }}
-                  >
-                    <Icon name={d === 'GND' ? 'taxi' : d === 'TWR' ? 'tower' : 'radar'} size={14} />
-                    <span>{d === 'BOTH' ? 'Combined (ALL)' : d === 'TWR' ? 'Tower (TWR)' : 'Ground (GND)'}</span>
-                  </button>
-                ))}
+                <h4>Find &amp; inspect</h4>
+                <button type="button" role="menuitem" onClick={closeAnd(onFind)}>
+                  <Icon name="focus" size={14} />
+                  <span>Find flight, runway or stand</span>
+                  <kbd>⌘K</kbd>
+                </button>
+                <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
+                  <Icon name="airport" size={14} />
+                  <span>Runway status &amp; closures</span>
+                </button>
+                {onCameraView && (
+                  <>
+                    <h4>Camera views</h4>
+                    <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(0, 'airport'))}>
+                      <Icon name="focus" size={14} />
+                      <span>Fit airport</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(1, 'radar'))}>
+                      <Icon name="radar" size={14} />
+                      <span>Full CTR</span>
+                      <kbd>1</kbd>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(2, 'airport'))}>
+                      <Icon name="focus" size={14} />
+                      <span>4 NM final</span>
+                      <kbd>2</kbd>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(3, 'airport'))}>
+                      <Icon name="focus" size={14} />
+                      <span>Active threshold</span>
+                      <kbd>3</kbd>
+                    </button>
+                    {onFocusArea &&
+                      cameraPresets?.map(p => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={closeAnd(() => onFocusArea(p.center, p.scale))}
+                        >
+                          <Icon name="airport" size={14} />
+                          <span>{p.label}</span>
+                        </button>
+                      ))}
+                  </>
+                )}
                 <h4>Display &amp; help</h4>
                 <button
                   type="button"
@@ -407,50 +371,21 @@ export function AlderToolbar(props: AlderToolbarProps) {
                   <Icon name={prefs.muted ? 'muted' : 'sound'} size={14} />
                   <span>Audio</span>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onLegend()
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(onLegend)}>
                   <Icon name="shield" size={14} />
                   <span>Map legend</span>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onOpen('controls')
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('controls'))}>
                   <Icon name="keyboard" size={14} />
                   <span>Controls &amp; help</span>
                   <kbd>?</kbd>
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onOpen('settings')
-                  }}
-                >
+                <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('settings'))}>
                   <Icon name="settings" size={14} />
                   <span>Settings</span>
                 </button>
                 <h4>Exit</h4>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="danger"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onOpen('end')
-                  }}
-                >
+                <button type="button" role="menuitem" className="danger" onClick={closeAnd(() => onOpen('end'))}>
                   <Icon name="stop" size={14} />
                   <span>End shift</span>
                 </button>

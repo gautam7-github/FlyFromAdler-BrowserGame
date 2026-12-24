@@ -1,11 +1,9 @@
 import React from 'react'
-import { Icon } from '../components/Chrome'
+import { Icon, type IconName } from '../components/Chrome'
 import type { Preferences } from '../../controller/core'
 import type { DockSize } from './tokens'
 
 export interface AlderLeftRailProps {
-  mini: boolean
-  toggleMini: () => void
   wx: boolean
   toggleWx: () => void
   prefs: Preferences
@@ -14,21 +12,46 @@ export interface AlderLeftRailProps {
   toggleStrips: () => void
   dockSize: DockSize
   toggleDock: () => void
-  radioOpen: boolean
-  toggleRadio: () => void
+  radarOpen: boolean
+  toggleRadar: () => void
   onOpenLegend: () => void
 }
 
+interface RailButtonProps {
+  icon: IconName
+  label: string
+  title: string
+  description: string
+  pressed?: boolean
+  onClick: () => void
+}
+
+function RailButton({ icon, label, title, description, pressed, onClick }: RailButtonProps) {
+  return (
+    <button
+      type="button"
+      className="v3-rail-btn"
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      <Icon name={icon} size={16} />
+      <span className="v3-tooltip" role="tooltip">
+        <b>{title}</b>
+        <span>{description}</span>
+      </span>
+    </button>
+  )
+}
+
 /**
- * Compact vertical utility rail containing strictly TWO functional groups:
- *   Top    — Map overlays & legend (affects canvas display only)
- *   Bottom — Workspace pane toggles (Strips / Timetable / Radio)
- * Primary view switching, camera navigation, and Settings live in their sole homes.
+ * Left utility rail: icon-first with custom hover/focus tooltips.
+ *   Tools  — Weather card & map legend
+ *   Layers — Taxiway and landside display layers
+ *   Panels — Workspace pane toggles (Strips / Timetable / Radar)
  */
 export function AlderLeftRail(props: AlderLeftRailProps) {
   const {
-    mini,
-    toggleMini,
     wx,
     toggleWx,
     prefs,
@@ -37,96 +60,81 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
     toggleStrips,
     dockSize,
     toggleDock,
-    radioOpen,
-    toggleRadio,
+    radarOpen,
+    toggleRadar,
     onOpenLegend,
   } = props
 
   return (
-    <aside className="v3-rail" aria-label="Map overlays and panels">
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle radar inset"
-        aria-pressed={mini}
-        title="Radar inset"
-        onClick={toggleMini}
-      >
-        <Icon name="radar" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle weather card"
-        aria-pressed={wx}
-        title="Weather & ATIS card"
-        onClick={toggleWx}
-      >
-        <Icon name="wind" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle taxiway labels"
-        aria-pressed={prefs.taxi}
-        title="Taxiway labels"
-        onClick={() => setPrefs({ ...prefs, taxi: !prefs.taxi })}
-      >
-        <Icon name="taxi" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle landside traffic"
-        aria-pressed={prefs.landside !== false}
-        title="Landside vehicles & people"
-        onClick={() => setPrefs({ ...prefs, landside: prefs.landside === false })}
-      >
-        <Icon name="landside" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Map legend"
-        title="Map symbols & route key"
-        onClick={onOpenLegend}
-      >
-        <Icon name="shield" size={17} />
-      </button>
+    <aside className="v3-rail" aria-label="Map tools, layers and panels">
+      <div className="v3-rail-group" role="group" aria-label="Tools">
+        <RailButton
+          icon="wind"
+          label="Toggle weather card"
+          title="Weather & ATIS"
+          description="Show or hide the live weather, wind and ATIS card."
+          pressed={wx}
+          onClick={toggleWx}
+        />
+        <RailButton
+          icon="shield"
+          label="Map legend"
+          title="Map symbols"
+          description="Open the key for routes, labels and airfield markings."
+          onClick={onOpenLegend}
+        />
+      </div>
+
+      <div className="v3-rail-sep" role="separator" />
+
+      <div className="v3-rail-group" role="group" aria-label="Layers">
+        <RailButton
+          icon="taxi"
+          label="Toggle taxiway labels"
+          title="Taxiway labels"
+          description="Show or hide taxiway identifiers on the airfield surface."
+          pressed={prefs.taxi}
+          onClick={() => setPrefs({ ...prefs, taxi: !prefs.taxi })}
+        />
+        <RailButton
+          icon="landside"
+          label="Toggle landside traffic"
+          title="Landside traffic"
+          description="Toggle roads, vehicles and people around the terminal."
+          pressed={prefs.landside !== false}
+          onClick={() => setPrefs({ ...prefs, landside: prefs.landside === false })}
+        />
+      </div>
 
       <div className="v3-rail-spacer" />
       <div className="v3-rail-sep" role="separator" />
 
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle flight strips"
-        aria-pressed={stripsOpen}
-        title="Flight strips"
-        onClick={toggleStrips}
-      >
-        <Icon name="strips" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle timetable"
-        aria-pressed={dockSize !== 'hidden'}
-        title="Timetable board"
-        onClick={toggleDock}
-      >
-        <Icon name="clock" size={17} />
-      </button>
-      <button
-        type="button"
-        className="v3-rail-btn"
-        aria-label="Toggle radio panel"
-        aria-pressed={radioOpen}
-        title="Radio transcript (R)"
-        onClick={toggleRadio}
-      >
-        <Icon name="radio" size={17} />
-      </button>
+      <div className="v3-rail-group" role="group" aria-label="Panels">
+        <RailButton
+          icon="strips"
+          label="Toggle flight strips"
+          title="Flight strips"
+          description="Show or hide the live flight strip rail on the right."
+          pressed={stripsOpen}
+          onClick={toggleStrips}
+        />
+        <RailButton
+          icon="clock"
+          label="Toggle timetable"
+          title="Timetable board"
+          description="Open the live movement board and inline Gantt timeline."
+          pressed={dockSize !== 'hidden'}
+          onClick={toggleDock}
+        />
+        <RailButton
+          icon="radar"
+          label="Toggle radar panel"
+          title="Radar & flight path traces"
+          description="Show or hide the 15 NM radar scope and recorded flight paths."
+          pressed={radarOpen}
+          onClick={toggleRadar}
+        />
+      </div>
     </aside>
   )
 }

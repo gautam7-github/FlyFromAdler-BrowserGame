@@ -22,14 +22,14 @@ export const V3_COLORS = {
 } as const
 
 export type DockSize = 'hidden' | 'sm' | 'md' | 'lg'
-export type MobileWorkspaceTab = 'field' | 'strips' | 'times' | 'radio'
+export type MobileWorkspaceTab = 'field' | 'strips' | 'times' | 'radar'
 export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 
 export const DOCK_HEIGHTS: Record<DockSize, number> = {
   hidden: 0,
-  sm: 230,
-  md: 312,
-  lg: 388,
+  sm: 180,
+  md: 236,
+  lg: 320,
 }
 
 export const STRIP_WIDTH_STD = 360

@@ -6,7 +6,7 @@ import { syncTimetableInBlock, syncTimetableRunwayChanged } from '../ops/timetab
 import { spanLimit } from '../surface/rails'
 import { catHoldSetback, standService } from '../surface/ramp'
 import { blastBehind, taxiDynamics, taxiLimit } from '../surface/surface-control'
-import { planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
+import { aircraftTurnEnvelope, planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
 import { coursePoints, planCourse, runwayVeto } from '../ops/planning'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
 import {
@@ -1295,6 +1295,15 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       return
     }
     target = Math.min(target, Math.sqrt(2 * brake * Math.max(0, stop)))
+    const steered = a.authority === 'TAXI_ROUTE' || a.state === 'VACATING' || a.state === 'CROSSING_RWY'
+    if (steered && !a.taxiTurn && a.state !== 'PUSHING_BACK' && a.state !== 'LINE_UP') {
+      // Nosewheel yaw-lag cap: slow down while the fuselage is still swinging round a corner.
+      const headErr = Math.abs(delta(surface.sample(e, a.edgeProgress).heading - a.heading))
+      if (headErr > 4 * DEG) {
+        const lagCap = 2.0 + 6.0 * clamp(1 - headErr / (60 * DEG), 0, 1)
+        target = Math.min(target, lagCap)
+      }
+    }
     const stepRate = target < a.gs ? (stop < (a.gs * a.gs) / (2 * Math.max(0.1, brake)) ? Math.max(brake, 3.2) : brake) : accel
     a.gs = Math.max(0, toward(a.gs, target, DT * stepRate))
     a.parkingBrake = a.gs === 0
@@ -1323,7 +1332,17 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       }
       return
     }
+    const headBefore = a.heading
     setEdge(a, e, a.edgeProgress + ds, a.state === 'PUSHING_BACK')
+    if (steered && a.state !== 'PUSHING_BACK' && a.state !== 'LINE_UP') {
+      // Bicycle-model yaw limit: yawRate = v * tan(steer) / wheelbase (realistic swept corner, no heading snap).
+      const env = aircraftTurnEnvelope(a)
+      const steer = Math.min(env.maxSteerRad, 45 * DEG)
+      const maxYaw = (Math.max(a.gs, 1.0) * Math.tan(steer)) / env.wheelbase
+      const want = delta(a.heading - headBefore)
+      a.heading = headBefore + clamp(want, -maxYaw * DT, maxYaw * DT)
+      a.track = a.heading
+    }
     if (remaining - ds > 1e-7) return
     if (a.amendment && amend(a)) return
     if (last || e.target === a.clearanceLimitNodeId) {
@@ -1340,7 +1359,9 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     a.route.shift()
     setEdge(a, next, 0)
     // Preserve incoming heading on sharp corners so the turn animates smoothly during turnUntil!
-    if (sharp) a.heading = a.track = prevHeading
+    if (sharp || a.authority === 'TAXI_ROUTE' || a.state === 'VACATING' || a.state === 'CROSSING_RWY') {
+      if (a.state !== 'PUSHING_BACK' && a.state !== 'LINE_UP') a.heading = a.track = prevHeading
+    }
   }
 
   const FOLLOW_ME_STATES = new Set([

@@ -386,7 +386,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
     const bagParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'BAGGAGE' && v.state === 'PARKED_IN_HANGAR').length
     const fuelParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'FUEL' && v.state === 'PARKED_IN_HANGAR').length
     const tugParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'TUG' && v.state === 'PARKED_IN_HANGAR').length
-    if (c.scale >= 0.18) {
+    if (c.scale >= 0.42) {
       const titleY = faceNorth ? p.y + d / 2 + 8 : p.y - d / 2 - 7
       const subY = faceNorth ? p.y + d / 2 + 18 : p.y - d / 2 - 17
       text(g, h.id, p.x, titleY, '#bae6fd', 9, 'center', 800)
@@ -550,7 +550,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
         g.fillRect(p.x - w * 0.2, p.y + d * 0.34, w * 0.4, Math.max(4, d * 0.13))
         g.strokeRect(p.x - w * 0.2, p.y + d * 0.34, w * 0.4, Math.max(4, d * 0.13))
       }
-      if (c.scale >= 0.18) {
+      if (c.scale >= 0.42) {
         text(g, 'JET-A1', p.x, p.y - d / 2 - 7, '#fde68a', 9, 'center', 800)
         if (c.scale >= 0.55) text(g, `${tanks} TANKS · FUEL FARM`, p.x, p.y + d / 2 + 9, '#fb923c', 8, 'center', 600)
       }

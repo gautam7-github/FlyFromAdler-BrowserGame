@@ -2,16 +2,15 @@ import React, { useEffect, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { createPlaneBrain } from '../../model/brain/plane-brain'
-import { getAirlineTailDataUri, type FlightTrace } from '../../model/engines/flight-trace-engine'
+import { getAirlineTailDataUri } from '../../model/engines/flight-trace-engine'
 import { getSvgRaw } from '../assets/registry'
-import { GlideSlopeIndicator, InlineCommandInput, SectorRadarInset } from './FlightControlWidgets'
+import { GlideSlopeIndicator, InlineCommandInput } from './FlightControlWidgets'
 import { Icon } from '../components/Chrome'
 import { commands, ft, getPhase, kt, nm, runwayName, time } from '../../controller/core'
 
 export interface AlderActionConsoleProps {
   s: SimState
   flight?: Aircraft
-  trace?: FlightTrace
   docked?: boolean
   actions: Action[]
   dock: Action[]
@@ -43,7 +42,7 @@ export interface AlderActionConsoleProps {
 }
 
 type VectorField = 'spd' | 'alt' | 'hdg'
-type DetailTab = 'radar' | 'approach' | 'vectors' | 'terminal'
+type DetailTab = 'approach' | 'vectors' | 'terminal'
 
 const CAUTION_ACTIONS = new Set<Action>(['abort', 'goaround', 'correct'])
 const FOLLOW_ME_PHASES = new Set<Phase>([
@@ -97,12 +96,6 @@ function receiptSummary(a: Aircraft): string {
   if (a.radioStage === 'CREW_PREP') return 'Crew preparing'
   if (a.authority) return `Active: ${a.authority.replaceAll('_', ' ')}`
   return 'Monitoring'
-}
-
-function freqFor(owner: 'TWR' | 'GND' | 'DEP'): string {
-  if (owner === 'GND') return '121.850'
-  if (owner === 'DEP') return '128.400'
-  return '118.505'
 }
 
 function lifecycleFor(flight: Aircraft): { steps: readonly string[]; index: number; caution: boolean } {
@@ -191,6 +184,96 @@ function ReturnGlyph() {
 }
 
 /**
+ * Idle dock view while no flight is selected: same structural skeleton as the
+ * live control pane so the dock never changes height on selection.
+ */
+function ControlStandbySkeleton({ docked }: { docked: boolean }) {
+  const blocks = [0, 1, 2, 3]
+  const nodes = [0, 1, 2, 3, 4]
+  const secondary = [0, 1, 2, 3]
+  return (
+    <section
+      className={'v3-action-console v3-deck v3-deck-standby' + (docked ? ' docked' : '')}
+      aria-label="Flight control standby"
+    >
+      <header className="v3-deck-hero-head v3-deck-standby-head">
+        <div className="v3-deck-hero-top">
+          <span className="v3-deck-live-dot paused" aria-hidden="true" />
+          <strong className="v3-deck-standby-title">Flight Control</strong>
+          <span className="v3-deck-pill quiet">Standby</span>
+          <div className="v3-toolbar-grow" />
+          <span className="v3-deck-standby-hint">Select an aircraft on the field or a flight strip</span>
+        </div>
+      </header>
+
+      <div className="v3-deck-body v3-ws-split v3-deck-skeleton">
+        <div className="v3-fc-col v3-ws-left" aria-hidden="true">
+          <div className="v3-deck-sec-head">
+            <span className="v3-deck-sec-title">CONTROLS</span>
+            <span className="v3-deck-sec-hint">Awaiting selection</span>
+          </div>
+          <div className="v3-skel-nodes">
+            {nodes.map(i => (
+              <div className="v3-skel-node" key={i}>
+                <span className="v3-skel-node-dot" />
+                <span className="v3-skel-bar v3-skel-node-label" />
+              </div>
+            ))}
+          </div>
+          <div className="v3-deck-section v3-deck-cmd-sec">
+            <div className="v3-skel-cmd-grid">
+              {blocks.map(i => (
+                <span key={i} className={'v3-skel-block v3-skel-cmd' + (i === 0 ? ' primary' : '')} />
+              ))}
+            </div>
+            <div className="v3-skel-secondary">
+              {secondary.map(i => (
+                <span key={i} className="v3-skel-block v3-skel-secondary-btn" />
+              ))}
+            </div>
+          </div>
+          <div className="v3-deck-section">
+            <div className="v3-skel-rwy">
+              <span className="v3-skel-bar v3-skel-rwy-lbl" />
+              <div className="v3-skel-rwy-seg">
+                {secondary.map(i => (
+                  <span key={i} className="v3-skel-block v3-skel-rwy-btn" />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="v3-deck-strip-foot">
+            <span className="v3-deck-foot-txt">
+              <b>STANDBY:</b> Pick a flight to load clearances, vectors and telemetry.
+            </span>
+          </div>
+        </div>
+
+        <div className="v3-fc-col v3-ws-right">
+          <div className="v3-ws-tabs" aria-hidden="true">
+            <span className="v3-skel-tab active" />
+            <span className="v3-skel-tab" />
+            <span className="v3-skel-tab" />
+          </div>
+          <div className="v3-ws-body v3-skel-workspace" aria-hidden="true">
+            <div className="v3-skel-ws-grid">
+              {secondary.map(i => (
+                <span key={i} className="v3-skel-block v3-skel-kv" />
+              ))}
+            </div>
+            <div className="v3-skel-ws-area">
+              {[0, 1, 2].map(i => (
+                <span key={i} className="v3-skel-block v3-skel-vec" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
  * Hero Selected-Flight Control Pane — inspired by Tower! Simulator 3,
  * Eurocontrol EFPS / vStrips, openScope, and SimAirport / Airport CEO:
  *   • Compact stub when nothing is selected (preserves strip room)
@@ -208,7 +291,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const {
     s,
     flight,
-    trace,
     docked = false,
     actions,
     dock,
@@ -238,7 +320,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   } = props
 
   const [editing, setEditing] = useState<VectorField | null>(null)
-  const [detailTab, setDetailTab] = useState<DetailTab>('radar')
+  const [detailTab, setDetailTab] = useState<DetailTab>('vectors')
   const [drafts, setDrafts] = useState(() => ({
     spd: String(speedReq),
     alt: String(altReq),
@@ -269,39 +351,8 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     }))
   }, [flight?.id, liveSpdVal, liveAltVal, liveHdgVal, editing])
 
+  if (!flight) return <ControlStandbySkeleton docked={docked} />
   const defaultRunways = allRunwayEnds(s.runways)
-
-  if (!flight) {
-    return (
-      <section className={'v3-action-console v3-deck v3-deck-empty' + (docked ? ' docked' : '')} aria-label="Flight control pane">
-        <div className="v3-deck-head">
-          <span className="v3-deck-empty-title">Control Pane</span>
-          <span className="v3-deck-meta">Select a flight strip or aircraft</span>
-          <div className="v3-toolbar-grow" />
-          <button
-            type="button"
-            className="v3-btn v3-deck-btn v3-deck-cli-btn"
-            onClick={onOpenCli}
-            title="Open command bar (/)"
-            aria-label="Open command bar"
-          >
-            <kbd>/</kbd>
-          </button>
-        </div>
-
-        <div className="v3-deck-rwy disabled" role="group" aria-label="Runway selector">
-          <span className="v3-deck-rail-lbl">RWY</span>
-          <div className="v3-deck-rwy-seg">
-            {(defaultRunways.length ? defaultRunways : ['—']).map(r => (
-              <button key={r} type="button" className="v3-deck-rwy-btn" disabled>
-                {r}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-    )
-  }
 
   const livery = getAirlineLivery(flight.callsign)
   const airlineLogo = getAirlineTailDataUri(getSvgRaw, flight.callsign)
@@ -338,7 +389,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const runwayButtons = defaultRunways.length > 0 ? defaultRunways : choices
   const runwayEnabled = !flight.pending && choices.length > 0
 
-  const currentAltFt = Math.round(flight.z * 3.28084)
   const currentIasKt = kt(flight.ias)
   const currentGsKt = kt(flight.gs)
   const currentHdg = headingMagDeg(flight.heading, s.variation)
@@ -567,7 +617,8 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         {/* LEFT PANE (Pinned): Flight Status & Directive Actions */}
         <div className="v3-fc-col v3-ws-left">
           <div className="v3-deck-sec-head">
-            <span className="v3-deck-sec-title">FLIGHT STATUS &amp; DIRECTIVE ACTIONS</span>
+            <span className="v3-deck-sec-title">CONTROLS</span>
+            <span className="v3-deck-sec-hint">Flight status &amp; directive actions</span>
           </div>
           {/* Active Safety / Receipt Banners */}
           {heard && (
@@ -775,7 +826,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         {/* RIGHT PANE (Tabbed Dedicated Operational Module + Pinned Command Input) */}
         {(() => {
           const rwyObj = s.runways.find(r => r.id === activeRwy || r.reciprocal === activeRwy)
-          const flightElapsed = Math.max(0, Math.floor(s.time - flight.spawned))
           const flightRadio = s.radio
             .filter(m => m.aircraftId === flight.id || m.from === flight.callsign)
             .slice(-6)
@@ -790,16 +840,15 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
           ]
           return (
             <div className="v3-fc-col v3-ws-right">
-              <div className="v3-ws-tabs" role="tablist" aria-label="Flight operational views">
+              <div className="v3-ws-tabs" role="tablist" aria-label="Telemetry views">
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={detailTab === 'radar'}
-                  className={'v3-ws-tab' + (detailTab === 'radar' ? ' active' : '')}
-                  onClick={() => setDetailTab('radar')}
+                  aria-selected={detailTab === 'vectors'}
+                  className={'v3-ws-tab' + (detailTab === 'vectors' ? ' active' : '')}
+                  onClick={() => setDetailTab('vectors')}
                 >
-                  Radar View
-                  <span className="v3-clock-dot" aria-hidden="true" />
+                  Telemetry
                 </button>
                 <button
                   type="button"
@@ -813,15 +862,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={detailTab === 'vectors'}
-                  className={'v3-ws-tab' + (detailTab === 'vectors' ? ' active' : '')}
-                  onClick={() => setDetailTab('vectors')}
-                >
-                  Telemetry &amp; Vectors
-                </button>
-                <button
-                  type="button"
-                  role="tab"
                   aria-selected={detailTab === 'terminal'}
                   className={'v3-ws-tab' + (detailTab === 'terminal' ? ' active' : '')}
                   onClick={() => setDetailTab('terminal')}
@@ -831,23 +871,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               </div>
 
               <div className="v3-ws-body">
-                {detailTab === 'radar' && (
-                  <SectorRadarInset
-                    s={s}
-                    flight={flight}
-                    trace={trace}
-                    runway={rwyObj}
-                    phaseLabel={phaseLabel}
-                    elapsedText={time(flightElapsed)}
-                    freqText={freqFor(owner)}
-                    hdgDeg={currentHdg}
-                    altFt={currentAltFt}
-                    spdKt={currentIasKt}
-                    gsKt={currentGsKt}
-                    activeRwy={activeRwy}
-                  />
-                )}
-
                 {detailTab === 'approach' && (
                   <div className="v3-ws-approach">
                     <GlideSlopeIndicator flight={flight} runway={rwyObj} />

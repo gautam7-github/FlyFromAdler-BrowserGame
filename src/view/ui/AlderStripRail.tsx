@@ -1,12 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, ButtonGroup } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirlineLivery } from '../../model/data/airlines'
+import { getAirport } from '../../model/airports'
 import { Icon } from '../components/Chrome'
 import { commands, getPhase, kt, nm, runwayName, time } from '../../controller/core'
+import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import type { DeskScope } from './tokens'
 
 type StripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
+
+const FILTER_OPTIONS: readonly AlderSelectOption<StripFilter>[] = [
+  { value: 'NEEDS', label: 'Needs action' },
+  { value: 'ALL', label: 'All flights' },
+  { value: 'ARR', label: 'Arrivals' },
+  { value: 'DEP', label: 'Departures' },
+  { value: 'GND', label: 'Ground' },
+]
 
 export interface AlderStripRailProps {
   s: SimState
@@ -28,6 +37,9 @@ export interface AlderStripRailProps {
   extraStrips?: React.ReactNode
   controlPane?: React.ReactNode
   feed?: { nextAt: number | null; pending: number; admitted: number }
+  paused?: boolean
+  hard?: boolean
+  onTogglePause?: () => void
 }
 
 function ownerOf(a: Aircraft): 'TWR' | 'GND' | 'DEP' {
@@ -73,10 +85,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
     extraStrips,
     controlPane,
     feed,
+    paused = false,
+    hard = false,
+    onTogglePause,
   } = props
 
-  const [filter, setFilter] = useState<StripFilter>('ALL')
+  const [filter, setFilter] = useState<StripFilter>('NEEDS')
   const [searching, setSearching] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [showCompleted, setShowCompleted] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -91,6 +107,23 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const railRef = useRef<HTMLElement>(null)
   const stableOrderRef = useRef<string[]>([])
   const listRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (e: Event) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
 
   const startDeckResize = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault()
@@ -147,7 +180,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
 
   const q = query.trim().toUpperCase()
   const filtered = sortedLive.filter(a => {
-    if (filter === 'NEEDS' && !ready.has(a.id)) return false
+    if (
+      filter === 'NEEDS' &&
+      !ready.has(a.id) &&
+      !a.pending &&
+      a.radioStage !== 'READBACK_CHECK' &&
+      !a.emergency
+    )
+      return false
     if (filter === 'ARR' && a.kind !== 'arrival') return false
     if (filter === 'DEP' && a.kind !== 'departure') return false
     if (filter === 'GND' && a.z >= 5) return false
@@ -252,93 +292,109 @@ export function AlderStripRail(props: AlderStripRailProps) {
           </span>
         )}
         <div className="v3-toolbar-grow" />
-        {rampCount > 0 && (
-          <button
-            type="button"
-            className="v3-btn"
-            style={{ height: 24, padding: '0 6px', fontSize: 11 }}
-            aria-label={(parked ? 'Hide' : 'Show') + ' ramp traffic'}
-            aria-pressed={parked}
-            onClick={toggleRamp}
-          >
-            Ramp {rampCount}
-          </button>
-        )}
-        <button
-          type="button"
-          className="v3-toolbar-icon-btn"
-          style={{ width: 26, height: 26 }}
-          aria-label="Search flight strips"
-          aria-pressed={searching}
-          title="Search callsign, type or stand"
-          onClick={() => {
-            setSearching(v => !v)
-            if (searching) setQuery('')
-          }}
-        >
-          <Icon name="focus" size={13} />
-        </button>
-        {onAddStrip && (
+        <AlderSelect<StripFilter>
+          className="v3-strip-filter"
+          size="sm"
+          align="right"
+          ariaLabel="Filter flight strips"
+          value={filter}
+          options={FILTER_OPTIONS}
+          onChange={setFilter}
+        />
+        <div className="v3-menu-wrap" ref={menuRef}>
           <button
             type="button"
             className="v3-toolbar-icon-btn"
             style={{ width: 26, height: 26 }}
-            aria-label="Add strip"
-            aria-expanded={addingStrip}
-            title="Add operational note or checklist strip"
-            onClick={onAddStrip}
+            aria-label="Flight strip actions"
+            aria-expanded={menuOpen}
+            title="Strip actions"
+            onClick={() => setMenuOpen(v => !v)}
           >
-            <Icon name="plus" size={13} />
+            <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>⋯</span>
           </button>
-        )}
-        <button
-          type="button"
-          className="v3-toolbar-icon-btn"
-          style={{ width: 26, height: 26 }}
-          aria-label={pin ? 'Unpin strip order' : 'Pin strip order'}
-          aria-pressed={pin}
-          title="Pin strip order so rows do not jump while acting"
-          onClick={togglePin}
-        >
-          <Icon name="pin" size={13} />
-        </button>
-        {onCollapse && (
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn"
-            style={{ width: 26, height: 26 }}
-            aria-label="Hide flight strips"
-            title="Collapse strips panel"
-            onClick={onCollapse}
-          >
-            <Icon name="close" size={12} />
-          </button>
-        )}
+          {menuOpen && (
+            <div className="v3-popover" role="menu" aria-label="Flight strip actions">
+              {rampCount > 0 && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label={(parked ? 'Hide' : 'Show') + ' ramp traffic'}
+                  aria-pressed={parked}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    toggleRamp()
+                  }}
+                >
+                  <Icon name="radar" size={14} />
+                  <span>
+                    {(parked ? 'Hide' : 'Show')} ramp traffic ({rampCount})
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                aria-pressed={searching}
+                onClick={() => {
+                  setSearching(v => {
+                    if (v) setQuery('')
+                    return !v
+                  })
+                  setMenuOpen(false)
+                }}
+              >
+                <Icon name="focus" size={14} />
+                <span>Search flight strips</span>
+              </button>
+              {onAddStrip && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-expanded={addingStrip}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onAddStrip()
+                  }}
+                >
+                  <Icon name="plus" size={14} />
+                  <span>Add strip</span>
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                aria-pressed={pin}
+                onClick={() => {
+                  setMenuOpen(false)
+                  togglePin()
+                }}
+              >
+                <Icon name="pin" size={14} />
+                <span>{pin ? 'Unpin strip order' : 'Pin strip order'}</span>
+              </button>
+              {onCollapse && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onCollapse()
+                  }}
+                >
+                  <Icon name="close" size={14} />
+                  <span>Hide flight strips</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
       {addingStrip && picker}
 
-      <div className="v3-strips-filters">
-        <ButtonGroup className="v3-seg" aria-label="Filter flight strips">
-          {([
-            ['ALL', 'All'],
-            ['NEEDS', 'Needs'],
-            ['ARR', 'Arr'],
-            ['DEP', 'Dep'],
-            ['GND', 'GND'],
-          ] as const).map(([key, label]) => (
-            <Button
-              key={key}
-              type="button"
-              togglable
-              selected={filter === key}
-              onClick={() => setFilter(key)}
-            >
-              {label}
-            </Button>
-          ))}
-        </ButtonGroup>
-        {searching && (
+      {searching && (
+        <div className="v3-strips-filters">
           <input
             type="search"
             className="v3-strips-search"
@@ -347,8 +403,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
             aria-label="Filter strips"
             onChange={e => setQuery(e.target.value)}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {selectedHidden && (
         <div className="v3-tt-offfilter">
@@ -366,7 +422,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
         </div>
       )}
 
-      {feed && (feed.nextAt !== null || feed.pending > 0) && (
+      {liveAll.length > 0 && feed && (feed.nextAt !== null || feed.pending > 0) && (
         <div className="v3-strips-feed">
           <Icon name="radar" size={13} />
           <span>{feed.pending ? 'Approach holding inbound' : 'Next inbound'}</span>
@@ -377,12 +433,22 @@ export function AlderStripRail(props: AlderStripRailProps) {
       <div className="v3-strips-scroll" ref={listRef}>
         {liveAll.length === 0 ? (
           <div className="v3-strip-empty">
-            <strong>All quiet · ready for first contact</strong>
+            <strong>{s.options.traffic === 0 ? 'Traffic off' : 'Airport clear'}</strong>
             <span>
               {s.options.traffic === 0
-                ? 'Traffic feed is off.'
-                : 'Future scheduled flights are listed in the Timetable below.'}
+                ? `${getAirport(s.airport).meta.shortName} ready in sandbox.`
+                : feed?.pending
+                  ? 'Approach holding first inbound.'
+                  : feed?.nextAt != null
+                    ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
+                    : 'Awaiting first inbound from Approach.'}
             </span>
+            {!hard && paused && s.options.traffic > 0 && onTogglePause && (
+              <button type="button" className="v3-btn primary" onClick={onTogglePause}>
+                <Icon name="play" size={12} />
+                Start traffic
+              </button>
+            )}
           </div>
         ) : filtered.length === 0 ? (
           <div className="v3-strip-empty">
@@ -483,7 +549,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
         />
       )}
 
-      {controlPane && (
+      {controlPane && selected && (
         <div
           className={'v3-deck-slot' + (selected ? ' expanded' : '')}
           style={selected ? { height: `min(${deckH}px, 66%)` } : undefined}
@@ -492,14 +558,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
         </div>
       )}
 
-      <footer className="v3-strip-foot">
-        <span className="v3-count">
-          {ready.size} awaiting clearance
-        </span>
-        <button type="button" className="v3-btn primary" disabled={!ready.size} onClick={onNext}>
-          Next <kbd>Tab</kbd>
-        </button>
-      </footer>
+      {ready.size > 0 && (
+        <footer className="v3-strip-foot">
+          <span className="v3-count">{ready.size} awaiting clearance</span>
+          <button type="button" className="v3-btn primary" onClick={onNext}>
+            Next <kbd>Tab</kbd>
+          </button>
+        </footer>
+      )}
     </section>
   )
 }

@@ -499,7 +499,7 @@ export function paintTerminalLabels(
   solar?: SolarState
 ) {
   const z = c.scale
-  if (z < 0.11) return
+  if (z < 0.42) return
   const st = solar ?? getSolarState(6 * 3600, prefs.theme)
   const mod = getAirport(airportId)
   const piers = derivePiers(idx, mod.visuals.pierStyles)

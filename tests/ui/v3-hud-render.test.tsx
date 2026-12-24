@@ -12,7 +12,7 @@ it.each(['ALDER'] as const)('mounts the live %s v3.0 workstation with Toolbar, S
   const sim=createSimulation({airport,seed:'HUDCHECK'})
   const noop=()=>{}
   const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
-  for(const text of ['Needs action','Live timetable','Radio transcript','Session menu','Weather and altimeter','Skip to field','data-flight=','k-toolbar'])expect(html).toContain(text)
+  for(const text of ['Needs action','Live timetable','Radio transcript','v3-radio-docked','Radar and flight path tracing','More','Weather and runways','Skip to field','data-flight=','k-toolbar'])expect(html).toContain(text)
  }finally{vi.unstubAllGlobals()}
 })
 

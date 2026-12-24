@@ -9,12 +9,13 @@ import {onSvgAtlasReady} from './svg-atlas'
 import {recordRender} from '../../controller/telemetry/frameBudget'
 import {nearest,ease,decision,hazards,pathLength} from './instruments'
 import type {Action} from '../../model/types'
+import type {FlightTrace} from '../../model/engines/flight-trace-engine'
 import {useEffect,useRef} from 'react'
 import type { Simulation,Aircraft,Point,RoutePreview } from '../../model/types'
 import { getPhase,ft,kt,nm,deg,time,type Preferences } from '../../controller/core'
 import {surface,paintBase,world,project,jet,line,ring,dot,text,TAU,NM,type Camera,type Rect,type View,type Context} from './map'
 
-type Props={sim:Simulation;course?:Point[];proposal?:Point[];route?:RoutePreview|null;onTaxi?:(arg?:string)=>void;onDestination?:(destination:string,kind:'runway'|'taxi')=>void;intent?:string;previewAction?:Action;onAssign?:(runway:string)=>void;prefs:Preferences;selected:string;view:View;onSelect:(v:string)=>void;mini?:boolean;preview?:boolean;camera?:{preset:number;change:number;focus?:string;zoom?:number;center?:Point;scale?:number};onRadar?:(id?:string)=>void}
+type Props={sim:Simulation;course?:Point[];proposal?:Point[];route?:RoutePreview|null;traces?:readonly FlightTrace[];onTaxi?:(arg?:string)=>void;onDestination?:(destination:string,kind:'runway'|'taxi')=>void;intent?:string;previewAction?:Action;onAssign?:(runway:string)=>void;prefs:Preferences;selected:string;view:View;onSelect:(v:string)=>void;mini?:boolean;preview?:boolean;camera?:{preset:number;change:number;focus?:string;zoom?:number;center?:Point;scale?:number};onRadar?:(id?:string)=>void}
 type Hit=Rect&{id:string}
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
 const contains=(r:Rect,p:Point)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h
@@ -373,6 +374,35 @@ export function Scope(props:Props){
     }
    }
    if(!radar)paintHolds(g,c,s,idx,now,latest.current.route?.limit,altRoute.at(-1),avoid,active,amber)
+   const traces=latest.current.traces
+   if(radar&&traces?.length){
+    g.save();g.lineJoin='round';g.lineCap='round'
+    for(const tr of traces){
+     if(tr.samples.length<2)continue
+     const a=s.aircraft.find(q=>q.id===tr.id)
+     if(!a||a.state==='HANDED_OFF')continue
+     const isSel=tr.id===selected
+     const color=isSel?(a.emergency?'#ff8c99':active):a.emergency?'#ff8c99':a.kind==='arrival'?'#38bdf8':'#f5c451'
+     g.beginPath()
+     for(let i=0;i<tr.samples.length;i++){
+      const p=project(c,tr.samples[i])
+      if(i===0)g.moveTo(p.x,p.y);else g.lineTo(p.x,p.y)
+     }
+     g.strokeStyle='#05111bd0';g.lineWidth=isSel?4.2:2.4;g.stroke()
+     g.strokeStyle=color+(isSel?'e8':'5c');g.lineWidth=isSel?2.1:1.25;g.stroke()
+     if(isSel){
+      for(const sample of tr.samples){
+       if(!sample.isPhaseChange)continue
+       const p=project(c,sample)
+       dot(g,p.x,p.y,2.2,'#081520');dot(g,p.x,p.y,1.35,color)
+      }
+      const first=project(c,tr.samples[0])
+      ring(g,first.x,first.y,4.6,color,1.25)
+      dot(g,first.x,first.y,1.5,color)
+     }
+    }
+    g.restore()
+   }
    taxiHit=[];taxiFlight=''
    const route=latest.current.route
    if(route?.points.length&&!mini&&!preview&&!destination&&!latest.current.proposal?.length){
@@ -538,9 +568,9 @@ export function Scope(props:Props){
     const {a,b}=ruler,d=Math.hypot(b.x-a.x,b.y-a.y)/c.scale/NM
     const bearing=(Math.atan2(b.x-a.x,a.y-b.y)*360/TAU-s.variation+360)%360
     line(g,a.x,a.y,b.x,b.y,'#b8f8ff',1.5);ring(g,a.x,a.y,5,'#b8f8ff');ring(g,b.x,b.y,5,'#b8f8ff')
-    tag(g,clamp((a.x+b.x)/2,99,c.w-99),(a.y+b.y)/2-19,!radar&&d<1?Math.round(d*NM)+' M · '+deg(bearing):d.toFixed(2)+' NM · '+deg(bearing)+' · '+time(d/140*3600),'#b8f8ff',12)
+    tag(g,clamp((a.x+b.x)/2,99,c.w-99),(a.y+b.y)/2-19,d.toFixed(2)+' NM · '+deg(bearing)+' · '+time(d/140*3600),'#b8f8ff',12)
    }
-   if(preview||!radar&&c.scale>.45){
+   if(preview){
     const units=[1000,500,200,100,50,25,10].find(m=>m*c.scale<Math.min(140,c.w*.3))??10
     const x=c.w-32-units*c.scale,y=c.h-31
     line(g,x,y,x+units*c.scale,y,'#859db0',1.2)

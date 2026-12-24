@@ -209,6 +209,31 @@ async function clickByText(cdp, selector, pattern) {
   })()`)
 }
 
+async function selectByAria(cdp, aria, value) {
+  const opened = await cdp.eval(`(() => {
+    const triggers = [...document.querySelectorAll('button.v3-select-trigger')]
+    const el = triggers.find(b => b.getAttribute('aria-label') === ${JSON.stringify(aria)})
+    if (!el) return false
+    el.click()
+    return true
+  })()`)
+  if (!opened) return false
+  await sleep(80)
+  return cdp.eval(`(() => {
+    const options = [...document.querySelectorAll('.v3-select-menu [role="option"]')]
+    const el = options.find(o => o.getAttribute('data-value') === ${JSON.stringify(value)})
+    if (!el) return false
+    el.click()
+    return true
+  })()`)
+}
+
+async function clickMoreItem(cdp, pattern) {
+  if (!(await clickByAria(cdp, '^More$'))) return false
+  await sleep(80)
+  return clickByText(cdp, '.v3-popover button', pattern)
+}
+
 async function capture(cdp, name, category, title, callouts, report) {
   if (ONLY_FILTER && !name.toLowerCase().includes(ONLY_FILTER) && !category.toLowerCase().includes(ONLY_FILTER)) {
     return
@@ -231,14 +256,14 @@ const DESKTOP_CALLOUTS = [
   { id: '3', label: 'Left Rail', selector: '.v3-rail' },
   { id: '4', label: 'Airfield Canvas', selector: '.v3-field' },
   { id: '5', label: 'Flight Strips', selector: '.v3-strips' },
-  { id: '6', label: 'Radio Console', selector: '.v3-radio-pane' },
+  { id: '6', label: 'Radar Scope', selector: '.v3-radar-pane' },
   { id: '7', label: 'Bottom Dock', selector: '.v3-dock-host' },
 ]
 
 const FC_CALLOUTS = [
   ...DESKTOP_CALLOUTS,
-  { id: '8', label: 'FC Actions', selector: '.v3-ws-left' },
-  { id: '9', label: 'FC Active Tab', selector: '.v3-ws-right' },
+  { id: '8', label: 'Controls', selector: '.v3-ws-left' },
+  { id: '9', label: 'Telemetry', selector: '.v3-ws-right' },
 ]
 
 const MODAL_CALLOUTS = [
@@ -367,8 +392,8 @@ async function main() {
     await capture(cdp, '02-workstation-cold-start', 'Launch', 'Workstation (Cold Start)', DESKTOP_CALLOUTS, report)
 
     // ── Desk Scopes ──
-    for (const [slug, label] of [['twr', '^TWR$'], ['gnd', '^GND$'], ['all', '^ALL$']]) {
-      await clickByText(cdp, '[aria-label="Active controller desk"] button', label)
+    for (const [slug, value] of [['twr', 'TWR'], ['gnd', 'GND'], ['all', 'BOTH']]) {
+      await selectByAria(cdp, 'Role', value)
       await capture(cdp, `03-desk-${slug}`, 'Desk Scope', `Desk Scope · ${slug.toUpperCase()}`, DESKTOP_CALLOUTS, report)
     }
 
@@ -380,7 +405,6 @@ async function main() {
 
     // ── Left Rail Overlays (toggle on, capture, toggle off) ──
     const railOverlays = [
-      ['05-rail-radar-inset', 'Toggle radar inset', 'Left Rail · Radar Inset ON'],
       ['06-rail-weather-card', 'Toggle weather card', 'Left Rail · Weather Card ON'],
       ['07-rail-taxiway-labels', 'Toggle taxiway labels', 'Left Rail · Taxiway Labels Toggled'],
       ['08-rail-landside-traffic', 'Toggle landside traffic', 'Left Rail · Landside Traffic Toggled'],
@@ -395,12 +419,12 @@ async function main() {
     // ── Dialogs, Settings & Popovers ──
     const dialogs = [
       ['09-dialog-legend', () => clickByAria(cdp, '^Map legend$'), 'Dialog · Map Legend'],
-      ['10-dialog-runways', () => clickByText(cdp, '.v3-toolbar button', 'RWY'), 'Dialog · Runways Inspector'],
-      ['11-dialog-weather', () => clickByAria(cdp, '^Weather and altimeter$'), 'Dialog · Weather & Altimeter'],
-      ['12-dialog-find', () => clickByAria(cdp, 'Find flight'), 'Dialog · Find Palette (Ctrl+K)'],
-      ['13-dialog-settings', () => clickByAria(cdp, '^Settings$'), 'Dialog · Settings & Runway Controls'],
-      ['14-popover-session-menu', () => clickByAria(cdp, '^Session menu$'), 'Popover · Session Menu'],
-      ['15-dialog-shift-summary', () => clickByText(cdp, '.v3-toolbar button', 'ALDER'), 'Dialog · Shift Summary'],
+      ['10-dialog-runways', () => clickMoreItem(cdp, '^Runway status'), 'Dialog · Runways Inspector'],
+      ['11-dialog-weather', () => clickByAria(cdp, '^Weather and runways$'), 'Dialog · Weather & Runways'],
+      ['12-dialog-find', () => clickMoreItem(cdp, '^Find flight'), 'Dialog · Find Palette (Ctrl+K)'],
+      ['13-dialog-settings', () => clickMoreItem(cdp, '^Settings$'), 'Dialog · Settings & Runway Controls'],
+      ['14-popover-session-menu', () => clickByAria(cdp, '^More$'), 'Popover · More Menu'],
+      ['15-dialog-shift-summary', () => cdp.eval(`(() => { const el = document.querySelector('.v3-brand'); if (!el) return false; el.click(); return true })()`), 'Dialog · Shift Summary'],
     ]
     for (const [name, openFn, title] of dialogs) {
       if (await openFn()) {
@@ -411,16 +435,15 @@ async function main() {
     }
 
     // ── Bring live traffic in for Flight Control tabs ──
-    await clickByText(cdp, '[aria-label="Simulation speed"] button', '^10×$')
+    await selectByAria(cdp, 'Simulation speed', '10')
     await sleep(3400)
-    await clickByText(cdp, '[aria-label="Simulation speed"] button', '^1×$')
+    await selectByAria(cdp, 'Simulation speed', '1')
     await cdp.eval(`document.querySelector('.v3-strip-trigger')?.click()`)
     await sleep(400)
 
     const fcTabs = [
-      ['16-fc-radar-view', 'Radar View', 'Flight Control · Radar View'],
       ['17-fc-approach-path', 'Approach Path', 'Flight Control · Approach Path (3.0°)'],
-      ['18-fc-telemetry-vectors', 'Telemetry', 'Flight Control · Telemetry & Vectors'],
+      ['18-fc-telemetry-vectors', 'Telemetry', 'Flight Control · Telemetry'],
       ['19-fc-command-terminal', 'Command Terminal', 'Flight Control · Command Terminal'],
     ]
     for (const [name, tabText, title] of fcTabs) {
@@ -446,11 +469,13 @@ async function main() {
     await clickByText(cdp, '.v3-dock button', 'UTC')
     await capture(cdp, '23-timetable-gantt-off', 'Timetable', 'Timetable · Gantt OFF (UTC+1)', DESKTOP_CALLOUTS, report)
 
-    // ── Radio Filter States ──
-    for (const [slug, label] of [['all', '^ALL$'], ['ramp', '^RAMP$'], ['twr', '^TWR$']]) {
-      await clickByText(cdp, '[aria-label="Radio filter"] button', label)
-      await capture(cdp, `24-radio-${slug}`, 'Radio', `Radio Filter · ${slug.toUpperCase()}`, DESKTOP_CALLOUTS, report)
+    // ── Radio Dock Tab & Filter States ──
+    await clickByText(cdp, '.v3-dock-tab', 'Radio')
+    for (const [slug, value] of [['all', 'ALL'], ['ramp', 'RAMP'], ['twr', 'TWR']]) {
+      await selectByAria(cdp, 'Radio filter', value)
+      await capture(cdp, `24-radio-${slug}`, 'Radio', `Radio Dock Filter · ${slug.toUpperCase()}`, DESKTOP_CALLOUTS, report)
     }
+    await clickByText(cdp, '.v3-dock-tab', 'Flight Control')
 
     // ── Paused State (Menu Bar Clock amber) ──
     await clickByAria(cdp, '^Pause$')
@@ -462,11 +487,11 @@ async function main() {
     await sleep(400)
     const mobCallouts = [
       { id: '1', label: 'Top Toolbar', selector: '.v3-toolbar-host' },
-      { id: '2', label: 'Compact Speed Picker', selector: '.v3-speed-select' },
+      { id: '2', label: 'Compact Speed Picker', selector: 'button.v3-select-trigger[aria-label="Simulation speed"]' },
       { id: '3', label: 'Menu Bar Clock', selector: '.v3-menu-clock' },
       { id: '4', label: 'Mobile Tab Bar', selector: '.v3-mobile-tabs, nav[aria-label*="workspace" i]' },
     ]
-    for (const [idx, tab] of ['field', 'strips', 'times', 'radio'].entries()) {
+    for (const [idx, tab] of ['field', 'strips', 'times', 'radar'].entries()) {
       await clickByText(cdp, '.v3-mobile-tabs button, nav[aria-label*="workspace" i] button', `^${tab}$`)
       await capture(cdp, `26-mobile-${idx + 1}-${tab}`, 'Mobile', `Mobile 390×844 · ${tab.toUpperCase()} Tab`, mobCallouts, report)
     }

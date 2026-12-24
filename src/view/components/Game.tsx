@@ -32,6 +32,7 @@ import { AlderLeftRail } from '../ui/AlderLeftRail'
 import { AlderStripRail } from '../ui/AlderStripRail'
 import { AlderTimetableGrid } from '../ui/AlderTimetableGrid'
 import { AlderRadioConsole } from '../ui/AlderRadioConsole'
+import { AlderRadarConsole } from '../ui/AlderRadarConsole'
 import { AlderActionConsole } from '../ui/AlderActionConsole'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { AirportSummaryDialog, EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
@@ -108,28 +109,28 @@ export function Game(props: Props) {
   const [selected, select] = useState('')
   const [view, setView] = useState<View>('airport')
   const [camera, setCamera] = useState<CameraState>({ preset: 0, change: 0 })
-  const [prevCamera, setPrevCamera] = useState<CameraState | null>(null)
   const [desk, setDesk] = useState<DeskScope>('BOTH')
   const [speed, setSpeed] = useState(1)
   const [paused, pause] = useState(s.options.difficulty === 'practice')
   const [guide, setGuide] = useState(() => (prefs.tutorial && s.options.traffic > 0 ? 0 : prompts.length))
 
-  const savedLayout = restore<{ rightW?: number; bottomH?: number; railOpen?: boolean }>('layout.v3', {})
+  const savedLayout = restore<{ rightW?: number; bottomH?: number; railOpen?: boolean }>('layout.v4', {})
   const [railOpen, setRailOpen] = useState(() => savedLayout.railOpen ?? true)
   const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? (typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD))))
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
-  const [dockTab, setDockTab] = useState<'control' | 'timetable'>('control')
-  const [radioOpen, setRadioOpen] = useState(() => isWideInit)
-  const [camMenuOpen, setCamMenuOpen] = useState(false)
+  const [dockTab, setDockTab] = useState<'control' | 'radio' | 'timetable'>('control')
+  const [radarOpen, setRadarOpen] = useState(() => isWideInit)
   const [mobileTab, setMobileTab] = useState<MobileWorkspaceTab>('field')
-  const traceRef = useRef<ReturnType<typeof createFlightTraceEngine> | null>(null)
-  if (!traceRef.current) traceRef.current = createFlightTraceEngine()
-  traceRef.current.sync(s.aircraft, s.time)
+  const traceEngine = useRef<ReturnType<typeof createFlightTraceEngine> | null>(null)
+  if (!traceEngine.current) traceEngine.current = createFlightTraceEngine()
+  traceEngine.current.sync(s.aircraft, s.time)
+  const activeTraceIds = new Set(s.aircraft.filter(a => a.state !== 'HANDED_OFF').map(a => a.id))
+  const traces = traceEngine.current.all().filter(tr => activeTraceIds.has(tr.id))
 
   useEffect(() => {
-    save('layout.v3', { rightW, bottomH, railOpen })
+    save('layout.v4', { rightW, bottomH, railOpen })
   }, [rightW, bottomH, railOpen])
 
   const clampRightW = (v: number) => {
@@ -177,7 +178,6 @@ export function Game(props: Props) {
 
   const [pin, setPin] = useState(false)
   const [wx, weatherOpen] = useState(false)
-  const [mini, setMini] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [channel, tune] = useState<'TWR' | 'ALL' | 'RAMP'>('TWR')
   const [parked, setParked] = useState(false)
@@ -390,23 +390,15 @@ export function Game(props: Props) {
   }
 
   function show(preset: number, v: View, focus?: string) {
-    if (focus) setPrevCamera(camera)
     setView(v)
     setCamera(({ change }) => ({ preset, change: change + 1, focus }))
     if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('field')
   }
 
   function focusArea(center: Point, scale: number) {
-    setPrevCamera(camera)
     setView('airport')
     setCamera(({ change }) => ({ preset: 0, change: change + 1, center, scale }))
     if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('field')
-  }
-
-  function backCamera() {
-    if (!prevCamera) return
-    setCamera({ ...prevCamera, change: camera.change + 1 })
-    setPrevCamera(null)
   }
 
   function zoom(factor: number) {
@@ -420,6 +412,8 @@ export function Game(props: Props) {
     select(id)
     const a = s.aircraft.find(q => q.id === id)
     if (a) {
+      setDockTab('control')
+      setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
       dir(Math.round(a.assignedHeading) || 220)
       setSpeedReq(a.speedTarget > 0 ? Math.round(a.speedTarget) : Math.max(60, kt(a.ias) || 160))
       setAltReq(a.assignedAltitude ?? Math.max(1000, Math.round((Math.round(a.z * 3.28084) || 3000) / 500) * 500))
@@ -488,16 +482,16 @@ export function Game(props: Props) {
     setRightW(typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD)
     setBottomH(DOCK_HEIGHTS.md)
     setStripsOpen(typeof innerWidth === 'number' ? innerWidth >= 900 : true)
+    setDockTab('control')
     setDockSize(wide ? 'md' : 'hidden')
-    setRadioOpen(wide)
+    setRadarOpen(wide)
     setMobileTab('field')
     weatherOpen(false)
-    setMini(false)
     show(0, 'airport')
   }
 
-  function toggleDockRadio() {
-    setRadioOpen(v => !v)
+  function toggleRadarPanel() {
+    setRadarOpen(v => !v)
   }
 
   const handler = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -532,7 +526,7 @@ export function Game(props: Props) {
       radioFocus()
     } else if (k === 'R') {
       e.preventDefault()
-      toggleDockRadio()
+      toggleRadarPanel()
     } else if (k === 'V') setPrefs({ ...prefs, vector: (prefs.vector + 30) % 90 })
     else if (['1', '2', '3'].includes(k)) show(+k, k === '1' ? 'radar' : 'airport')
     else if (byKey[k] || k === 'Q') {
@@ -560,10 +554,11 @@ export function Game(props: Props) {
   const alert = s.time < s.alertUntil ? s.alert : ''
   const activeCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF').length
   const airsideCount = (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST').length
-  const hasRightPane = stripsOpen || radioOpen
-  const hasBottomPane = dockSize !== 'hidden' || radioOpen
+  const hasRightPane = stripsOpen || radarOpen
+  const dockShown = dockSize !== 'hidden'
+  const hasBottomPane = dockShown || radarOpen
   const shellStyle = {
-    '--v3-rail-w': railOpen ? '44px' : '0px',
+    '--v3-rail-w': railOpen ? '48px' : '0px',
     '--v3-dock-h': hasBottomPane ? `${bottomH}px` : '0px',
     '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
   } as React.CSSProperties
@@ -574,8 +569,8 @@ export function Game(props: Props) {
         'play alder-v3' +
         (!railOpen ? ' rail-hidden' : '') +
         (!stripsOpen ? ' strips-folded' : '') +
-        (dockSize === 'hidden' ? ' dock-hidden' : '') +
-        (!radioOpen ? ' radio-hidden' : '')
+        (!dockShown ? ' dock-hidden' : '') +
+        (!radarOpen ? ' radar-hidden' : '')
       }
       data-tab={mobileTab}
       style={shellStyle}
@@ -605,6 +600,9 @@ export function Game(props: Props) {
         onRunwayInfo={() => setOverlay('runways')}
         onLegend={() => setOverlay('legend')}
         onResetLayout={resetLayout}
+        cameraPresets={ALDER_CAMERA_PRESETS}
+        onCameraView={(preset, v) => show(preset, v)}
+        onFocusArea={focusArea}
         prefs={prefs}
         setPrefs={setPrefs}
         airsideCount={airsideCount}
@@ -615,11 +613,6 @@ export function Game(props: Props) {
       />
 
       <AlderLeftRail
-        mini={mini && view === 'airport'}
-        toggleMini={() => {
-          if (view !== 'airport') show(0, 'airport')
-          setMini(v => !v || view !== 'airport')
-        }}
         wx={wx}
         toggleWx={() => weatherOpen(v => !v)}
         prefs={prefs}
@@ -627,9 +620,12 @@ export function Game(props: Props) {
         stripsOpen={stripsOpen}
         toggleStrips={() => setStripsOpen(v => !v)}
         dockSize={dockSize}
-        toggleDock={() => setDockSize(sz => (sz === 'hidden' ? 'md' : 'hidden'))}
-        radioOpen={radioOpen}
-        toggleRadio={toggleDockRadio}
+        toggleDock={() => {
+          setDockTab('timetable')
+          setDockSize('md')
+        }}
+        radarOpen={radarOpen}
+        toggleRadar={toggleRadarPanel}
         onOpenLegend={() => setOverlay('legend')}
       />
 
@@ -647,42 +643,11 @@ export function Game(props: Props) {
           onTaxi={(arg?: string) => (arg ? issue(selected, 'taxi', arg) : run('taxi'))}
           onAssign={(r: string) => issue(selected, 'assign', r)}
           previewAction={intent}
+          traces={traces}
         />
 
-        {view === 'airport' && mini && (
-          <section className="v3-field-card v3-inset-card" aria-label="Radar inset">
-            <header>
-              <button type="button" onClick={() => show(1, 'radar')}>
-                <Icon name="radar" size={13} /> Radar inset
-              </button>
-              <div className="v3-toolbar-grow" />
-              <button
-                type="button"
-                aria-label="Close radar inset"
-                onClick={() => setMini(false)}
-              >
-                <Icon name="minus" size={12} />
-              </button>
-            </header>
-            <div className="v3-inset-body">
-              <Scope
-                sim={sim}
-                prefs={prefs}
-                selected={selected}
-                view="radar"
-                onSelect={choose}
-                mini
-                onRadar={(id?: string) => {
-                  if (id) choose(id)
-                  show(1, 'radar', id)
-                }}
-              />
-            </div>
-          </section>
-        )}
-
         {wx && (
-          <section className={'v3-field-card v3-wx-card' + (view === 'airport' && mini ? ' below-inset' : '')}>
+          <section className="v3-field-card v3-wx-card">
             <header>
               <button type="button" onClick={() => open('weather')}>
                 <Icon name="weather" size={13} /> Weather
@@ -709,34 +674,6 @@ export function Game(props: Props) {
                 {rw ? ` · HW ${Math.round(rw.headwind)} / XW ${Math.round(Math.abs(rw.crosswind))} kt` : ''}
               </div>
             </button>
-          </section>
-        )}
-
-        {awaitingFirst && (
-          <section className="v3-cold-card" aria-label="Arrival feed">
-            <Icon name="radar" size={17} />
-            <div>
-              <strong>{s.options.traffic === 0 ? 'Traffic off' : 'Airport clear'}</strong>{' '}
-              <span>
-                {s.options.traffic === 0
-                  ? `${getAirport(s.airport).meta.shortName} ready in sandbox.`
-                  : feed?.pending
-                    ? 'Approach holding first inbound.'
-                    : feed?.nextAt != null
-                      ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
-                      : 'Awaiting first inbound from Approach.'}
-              </span>
-            </div>
-            {!hard && paused ? (
-              <button type="button" onClick={togglePause}>
-                <Icon name="play" size={12} />
-                {s.options.traffic > 0 ? 'Start traffic' : 'Resume clock'}
-              </button>
-            ) : view !== 'radar' ? (
-              <button type="button" onClick={() => show(1, 'radar')}>
-                Watch radar
-              </button>
-            ) : null}
           </section>
         )}
 
@@ -858,70 +795,12 @@ export function Game(props: Props) {
         )}
 
         <div className="v3-camera-bar" role="group" aria-label="Camera controls">
-          <div className="v3-menu-wrap">
-            <button
-              type="button"
-              aria-label="Camera presets"
-              aria-expanded={camMenuOpen}
-              title="Camera viewpoints"
-              onClick={() => setCamMenuOpen(v => !v)}
-            >
-              <span>Presets</span>
-            </button>
-            {camMenuOpen && (
-              <div className="v3-popover above" role="menu" aria-label="Camera presets">
-                <h4>Standard views</h4>
-                <button type="button" role="menuitem" onClick={() => { setCamMenuOpen(false); show(0, 'airport') }}>
-                  <span>Fit airport</span>
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setCamMenuOpen(false); show(1, 'radar') }}>
-                  <span>Full CTR</span>
-                  <kbd>1</kbd>
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setCamMenuOpen(false); show(2, 'airport') }}>
-                  <span>4 NM final</span>
-                  <kbd>2</kbd>
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setCamMenuOpen(false); show(3, 'airport') }}>
-                  <span>Active threshold</span>
-                  <kbd>3</kbd>
-                </button>
-                <h4>Alder landmarks</h4>
-                {ALDER_CAMERA_PRESETS.map(p => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setCamMenuOpen(false)
-                      focusArea(p.center, p.scale)
-                    }}
-                  >
-                    <span>{p.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          {prevCamera && (
-            <button type="button" aria-label="Back to previous camera" title="Previous camera" onClick={backCamera}>
-              <Icon name="replay" size={13} />
-            </button>
-          )}
-          <button type="button" aria-label="Center airport" title="Fit airport" onClick={() => show(0, 'airport')}>
-            <Icon name="focus" size={14} />
-          </button>
           <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.5)}>
             <Icon name="minus" size={14} />
           </button>
           <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1.5)}>
             <Icon name="plus" size={14} />
           </button>
-          {s.options.mode === 'sandbox' && (
-            <button type="button" aria-label="Performance telemetry" title="Telemetry (F8)" onClick={toggleBudget}>
-              <Icon name="radar" size={13} />
-            </button>
-          )}
         </div>
       </main>
 
@@ -958,6 +837,9 @@ export function Game(props: Props) {
           />
         }
         feed={feed}
+        paused={paused}
+        hard={hard}
+        onTogglePause={togglePause}
       />
 
       <section className="v3-dock v3-dock-host" aria-label="Flight control and timetable dock">
@@ -974,9 +856,24 @@ export function Game(props: Props) {
           <button
             type="button"
             role="tab"
+            aria-selected={dockTab === 'radio'}
+            className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
+            onClick={() => {
+              setDockTab('radio')
+              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+            }}
+          >
+            Radio
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={dockTab === 'timetable'}
             className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
-            onClick={() => setDockTab('timetable')}
+            onClick={() => {
+              setDockTab('timetable')
+              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+            }}
           >
             Timetable ({s.timetable?.length ?? 0})
           </button>
@@ -998,7 +895,6 @@ export function Game(props: Props) {
             docked
             s={s}
             flight={flight}
-            trace={flight ? traceRef.current?.get(flight.id) : undefined}
             actions={actions}
             dock={dock}
             choices={choices}
@@ -1041,6 +937,24 @@ export function Game(props: Props) {
           />
         </div>
 
+        <div className="v3-dock-panel v3-dock-radio-slot" style={dockTab === 'radio' ? undefined : { display: 'none' }}>
+          <AlderRadioConsole
+            docked
+            s={s}
+            selected={selected}
+            flight={flight}
+            channel={channel}
+            setChannel={tune}
+            transmitting={transmitting}
+            waitingCount={waitingAirframes}
+            prefs={prefs}
+            setPrefs={setPrefs}
+            onSelectFlight={choose}
+            onNotify={notify}
+            onOpenCli={radioFocus}
+          />
+        </div>
+
         <div className="v3-dock-panel v3-dock-tt-slot" style={dockTab === 'timetable' ? undefined : { display: 'none' }}>
           <AlderTimetableGrid
             s={s}
@@ -1065,21 +979,16 @@ export function Game(props: Props) {
         </div>
       </section>
 
-      <AlderRadioConsole
-        s={s}
-        selected={selected}
-        flight={flight}
-        channel={channel}
-        setChannel={tune}
-        transmitting={transmitting}
-        waitingCount={waitingAirframes}
-        prefs={prefs}
-        setPrefs={setPrefs}
-        onSelectFlight={choose}
-        onNotify={notify}
-        onOpenCli={radioFocus}
-        onCollapse={() => setRadioOpen(false)}
-      />
+      {radarOpen && (
+        <AlderRadarConsole
+          sim={sim}
+          prefs={prefs}
+          selected={selected}
+          traces={traces}
+          onSelectFlight={choose}
+          onCollapse={() => setRadarOpen(false)}
+        />
+      )}
 
       {hasRightPane && (
         <button
@@ -1108,7 +1017,7 @@ export function Game(props: Props) {
           className="v3-resize-h"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Resize bottom timetable and radio row"
+          aria-label="Resize bottom dock and radar pane"
           aria-valuemin={140}
           aria-valuemax={500}
           aria-valuenow={bottomH}
@@ -1150,6 +1059,7 @@ export function Game(props: Props) {
           role="tab"
           aria-selected={mobileTab === 'times'}
           onClick={() => {
+            setDockTab('timetable')
             setDockSize('md')
             setMobileTab('times')
           }}
@@ -1160,14 +1070,14 @@ export function Game(props: Props) {
         <button
           type="button"
           role="tab"
-          aria-selected={mobileTab === 'radio'}
+          aria-selected={mobileTab === 'radar'}
           onClick={() => {
-            setRadioOpen(true)
-            setMobileTab('radio')
+            setRadarOpen(true)
+            setMobileTab('radar')
           }}
         >
-          <Icon name="radio" size={16} />
-          <span>Radio</span>
+          <Icon name="radar" size={16} />
+          <span>Radar</span>
         </button>
       </nav>
 

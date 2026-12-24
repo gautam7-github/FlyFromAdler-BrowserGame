@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, ButtonGroup, Slider } from './primitives'
-import { getAirport } from '../../model/airports'
+import { Slider } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { Icon, atisWord } from '../components/Chrome'
-import { getPhase, time, type Preferences } from '../../controller/core'
+import { time, type Preferences } from '../../controller/core'
 import { getMasterVolume, setMasterVolume } from '../../controller/audio/audio'
+import { AlderSelect, type AlderSelectOption } from './AlderSelect'
+
+type RadioChannel = 'TWR' | 'ALL' | 'RAMP'
+const RADIO_CHANNEL_OPTIONS: readonly AlderSelectOption<RadioChannel>[] = [
+  { value: 'TWR', label: 'TWR' },
+  { value: 'ALL', label: 'ALL' },
+  { value: 'RAMP', label: 'RAMP' },
+]
 
 export interface AlderRadioConsoleProps {
   s: SimState
@@ -20,6 +27,7 @@ export interface AlderRadioConsoleProps {
   onNotify: (msg: string) => void
   onOpenCli: () => void
   onCollapse?: () => void
+  docked?: boolean
 }
 
 export function AlderRadioConsole(props: AlderRadioConsoleProps) {
@@ -29,7 +37,6 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
     flight,
     channel,
     setChannel,
-    transmitting,
     waitingCount,
     prefs,
     setPrefs,
@@ -37,6 +44,7 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
     onNotify,
     onOpenCli,
     onCollapse,
+    docked = false,
   } = props
 
   const logRef = useRef<HTMLDivElement>(null)
@@ -44,12 +52,20 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
   const [unseenCount, setUnseenCount] = useState(0)
   const prevLenRef = useRef(0)
   const [vol, setVol] = useState(() => Math.round(getMasterVolume() * 100))
+  const [atisExpanded, setAtisExpanded] = useState(false)
 
   const rows = s.radio
-    .filter(m => (m.channel === 'INTPH' ? channel !== 'TWR' && !!selected && m.aircraftId === selected : channel !== 'RAMP'))
+    .filter(
+      m =>
+        (m.channel === 'INTPH' ? channel !== 'TWR' && !!selected && m.aircraftId === selected : channel !== 'RAMP') &&
+        m.from !== 'ATIS',
+    )
     .slice(-80)
 
-  const towerRecent = s.radio.findLast(m => m.channel === 'TWR')
+  const activeRunways = s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id).join('/') || 'CLOSED'
+  const atisSummary = `ATIS ${s.weather.atis}, ${activeRunways}, ${Math.round(s.weather.windDir)}/${Math.round(s.weather.windSpeed)}`
+  const latestAtis = s.radio.findLast(m => m.from === 'ATIS' && m.channel === 'TWR')
+  const atisDetail = latestAtis?.text ?? `Information ${atisWord(s.weather.atis)} · ${s.weather.metar}`
 
   useEffect(() => {
     const el = logRef.current
@@ -72,35 +88,59 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
   }
 
   return (
-    <section className="v3-radio-pane" aria-label="Radio / Communications">
+    <section className={'v3-radio-pane' + (docked ? ' v3-radio-docked' : '')} aria-label="Radio / Communications">
       <div className="v3-radio-head">
         <Icon name="radio" size={13} />
-        <strong>Radio</strong>
-        <ButtonGroup className="v3-seg" aria-label="Radio filter">
-          {(['TWR', 'ALL', 'RAMP'] as const).map(ch => (
-            <Button
-              key={ch}
-              type="button"
-              togglable
-              selected={channel === ch}
-              onClick={() => {
-                stickyRef.current = true
-                setUnseenCount(0)
-                setChannel(ch)
-              }}
-            >
-              {ch}
-            </Button>
-          ))}
-        </ButtonGroup>
-        <div className="v3-toolbar-grow" />
-        <span className="v3-count v3-num">
+        <strong className="v3-hide-narrow">Radio</strong>
+        <AlderSelect<RadioChannel>
+          className="v3-radio-channel"
+          size="sm"
+          ariaLabel="Radio filter"
+          value={channel}
+          options={RADIO_CHANNEL_OPTIONS}
+          onChange={next => {
+            stickyRef.current = true
+            setUnseenCount(0)
+            setChannel(next)
+          }}
+        />
+        <span className="v3-count v3-num v3-radio-status">
           {channel === 'RAMP'
-            ? flight?.callsign ?? 'Select'
+            ? flight?.callsign ?? 'No aircraft'
             : s.vhfBusyUntil > s.time
               ? `TX${waitingCount ? ' · ' + waitingCount : ''}`
               : '118.505'}
         </span>
+        <button
+          type="button"
+          className="v3-toolbar-icon-btn"
+          style={{ width: 24, height: 24 }}
+          aria-label={prefs.muted ? 'Unmute radio' : 'Mute radio'}
+          title={prefs.muted ? 'Unmute audio' : 'Mute audio'}
+          onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
+        >
+          <Icon name={prefs.muted ? 'muted' : 'sound'} size={13} />
+        </button>
+        <div className="v3-vol-wrap">
+          <Slider
+            min={0}
+            max={100}
+            step={5}
+            value={prefs.muted ? 0 : vol}
+            onChange={e => onVolumeChange(Number(e.value))}
+            ariaLabel="Radio volume"
+          />
+        </div>
+        <button
+          type="button"
+          className="v3-toolbar-icon-btn"
+          style={{ width: 24, height: 24 }}
+          aria-label="Open command CLI"
+          title="Radio command bar (/)"
+          onClick={onOpenCli}
+        >
+          <Icon name="keyboard" size={13} />
+        </button>
         {onCollapse && (
           <button
             type="button"
@@ -115,26 +155,34 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
         )}
       </div>
 
-      <div
-        ref={logRef}
-        role="log"
-        aria-label="Radio transcript"
-        className="v3-radio-log"
-        onScroll={e => {
-          const el = e.currentTarget
-          const atBottom = el.scrollHeight - el.clientHeight - el.scrollTop < 24
-          stickyRef.current = atBottom
-          if (atBottom && unseenCount > 0) setUnseenCount(0)
-        }}
-      >
-        {rows.length === 0 ? (
-          <p className="v3-radio-msg">
-            {channel === 'RAMP' && !flight
-              ? 'Select an aircraft for its headset channel.'
-              : `${getAirport(s.airport).meta.towerCallsign} · Standby`}
-          </p>
-        ) : (
-          rows.map((m, i) => {
+      <div className="v3-atis-bar">
+        <button
+          type="button"
+          className="v3-atis-chip"
+          aria-expanded={atisExpanded}
+          title="Show ATIS information"
+          onClick={() => setAtisExpanded(v => !v)}
+        >
+          <span className="v3-num">{atisSummary}</span>
+          <span aria-hidden="true">{atisExpanded ? '▾' : '▸'}</span>
+        </button>
+        {atisExpanded && <p className="v3-atis-detail">{atisDetail}</p>}
+      </div>
+
+      {rows.length > 0 && (
+        <div
+          ref={logRef}
+          role="log"
+          aria-label="Radio transcript"
+          className="v3-radio-log"
+          onScroll={e => {
+            const el = e.currentTarget
+            const atBottom = el.scrollHeight - el.clientHeight - el.scrollTop < 24
+            stickyRef.current = atBottom
+            if (atBottom && unseenCount > 0) setUnseenCount(0)
+          }}
+        >
+          {rows.map((m, i) => {
             const liveSpeaker = s.aircraft.find(
               a => a.id === m.aircraftId && a.state !== 'HANDED_OFF' && a.callsign === m.from,
             )
@@ -172,9 +220,9 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
                 </span>
               </p>
             )
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
       {unseenCount > 0 && (
         <button
@@ -191,47 +239,6 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
         </button>
       )}
 
-      <footer className="v3-radio-foot">
-        <span className="v3-num">{time(s.zulu % 86400, true)}Z</span>
-        <button
-          type="button"
-          className="v3-toolbar-icon-btn"
-          style={{ width: 26, height: 26 }}
-          aria-label={prefs.muted ? 'Unmute radio' : 'Mute radio'}
-          title={prefs.muted ? 'Unmute audio' : 'Mute audio'}
-          onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
-        >
-          <Icon name={prefs.muted ? 'muted' : 'sound'} size={13} />
-        </button>
-        <div className="v3-vol-wrap">
-          <Slider
-            min={0}
-            max={100}
-            step={5}
-            value={prefs.muted ? 0 : vol}
-            onChange={e => onVolumeChange(Number(e.value))}
-            ariaLabel="Radio volume"
-          />
-        </div>
-        <span className="v3-count" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {transmitting?.radioStage
-            ? `${transmitting.callsign} · ${getPhase(transmitting)}`
-            : towerRecent
-              ? `${towerRecent.from}`
-              : 'Idle'}
-        </span>
-        <div className="v3-toolbar-grow" />
-        <button
-          type="button"
-          className="v3-toolbar-icon-btn"
-          style={{ width: 26, height: 26 }}
-          aria-label="Open command CLI"
-          title="Radio command bar (/)"
-          onClick={onOpenCli}
-        >
-          <Icon name="keyboard" size={13} />
-        </button>
-      </footer>
     </section>
   )
 }

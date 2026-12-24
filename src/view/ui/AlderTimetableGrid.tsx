@@ -12,6 +12,7 @@ import type { SimState } from '../../model/types'
 import type { TimetableMovement } from '../../model/ops/timetable'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { Icon } from '../components/Chrome'
+import { AlderSelect } from './AlderSelect'
 import { type DockSize } from './tokens'
 
 type KindFilter = 'ALL' | 'arrival' | 'departure'
@@ -291,44 +292,47 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
 
         <div className="v3-toolbar-divider" aria-hidden="true" />
 
-        <select
-          className="v3-tt-select"
-          aria-label="Time window"
+        <AlderSelect<WindowFilter>
+          size="sm"
+          ariaLabel="Time window"
           value={windowMode}
-          onChange={e => {
-            setWindowMode(e.target.value as WindowFilter)
+          options={[
+            { value: 'NOW', label: 'Window: Now' },
+            { value: '15', label: 'Window: 15m' },
+            { value: '60', label: 'Window: 60m' },
+            { value: 'ALL', label: 'Window: Full' },
+          ]}
+          onChange={next => {
+            setWindowMode(next)
             setPage(p => ({ ...p, skip: 0 }))
           }}
-        >
-          <option value="NOW">Window: Now</option>
-          <option value="15">Window: 15m</option>
-          <option value="60">Window: 60m</option>
-          <option value="ALL">Window: Full</option>
-        </select>
+        />
 
-        <select
-          className="v3-tt-select"
-          aria-label="Movement direction"
+        <AlderSelect<KindFilter>
+          size="sm"
+          ariaLabel="Movement direction"
           value={kind}
-          onChange={e => {
-            setKind(e.target.value as KindFilter)
+          options={[
+            { value: 'ALL', label: 'Dir: All' },
+            { value: 'arrival', label: 'Dir: Arr' },
+            { value: 'departure', label: 'Dir: Dep' },
+          ]}
+          onChange={next => {
+            setKind(next)
             setPage(p => ({ ...p, skip: 0 }))
           }}
-        >
-          <option value="ALL">Dir: All</option>
-          <option value="arrival">Dir: Arr</option>
-          <option value="departure">Dir: Dep</option>
-        </select>
+        />
 
-        <select
-          className="v3-tt-select"
-          aria-label="Milestone comparison"
+        <AlderSelect<MilestoneMode>
+          size="sm"
+          ariaLabel="Milestone comparison"
           value={milestone}
-          onChange={e => setMilestone(e.target.value as MilestoneMode)}
-        >
-          <option value="STAND">Times: Stand</option>
-          <option value="RUNWAY">Times: RWY</option>
-        </select>
+          options={[
+            { value: 'STAND', label: 'Times: Stand' },
+            { value: 'RUNWAY', label: 'Times: RWY' },
+          ]}
+          onChange={setMilestone}
+        />
 
         <input
           type="search"

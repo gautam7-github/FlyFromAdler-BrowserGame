@@ -1120,7 +1120,7 @@ function paintLandsideBuilding(g: Context, b: LandsideBuilding, z: number, solar
 }
 
 function paintLandsideBuildingLabels(g: Context, buildings: LandsideBuilding[], bounds: WorldBounds, z: number, solar: SolarState) {
-  if (z < 0.16 || !buildings.length) return
+  if (z < 0.42 || !buildings.length) return
   const badgeBg = hexRgba(mixHex('#122230', '#0b1621', solar.nightFactor), 0.84)
   g.save()
   for (const b of buildings) {

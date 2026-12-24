@@ -255,7 +255,8 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
  }
 }
 function paintSurroundingsLabels(g:Context,airportId:string,c:Camera,viewSpanNm:number,solar?:SolarState) {
- if (viewSpanNm <= 1.5) return
+ // Surroundings place names are high-zoom context only; never ghost labels at the default field view.
+ if (viewSpanNm > 1.5) return
  const src = resolveSurroundings(airportId)
  if (!src?.labels?.length) return
  const d = solar && !solar.tacticalDark ? solar.daylight : 0
@@ -328,7 +329,6 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
    for(let k=0;k<3;k++)for(const side of [-1,1]){g.fillStyle=mixHex('#b9c4c2','#d5dcdf',d);g.fillRect(t+185+162*k,side*W*.31,49,side*W*.098)}
    for(let x=21;x<t-45;x+=64){line(g,x,-W*.2,x+18,0,'#b2bdb7',1/z);line(g,x,W*.2,x+18,0,'#b2bdb7',1/z)}
    line(g,t,-W/2,t,W/2,start?'#34D399':'#FB7185',2/z)
-   if(z>.18){g.save();g.translate(t+82,0);g.rotate(Math.PI/2);text(g,start?r.id:r.reciprocal,0,0,'#f4f5ef',Math.min(24,W*.48),'center',700);g.restore()}
    g.restore()
   }
   const edge=lightIntensity(prefs.runwayLights),als=lightIntensity(prefs.approachLights),papi=lightIntensity(prefs.papiLights)
@@ -377,11 +377,13 @@ export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:V
  const ringColor=radar?'#344d60':solar.tacticalDark?'#3e5568':hexRgba(mixHex('#3e5568','#dbe8d5',solar.daylight),0.45)
  const tickColor=solar.tacticalDark?'#486478':hexRgba(mixHex('#486478','#dce8d6',solar.daylight),0.55)
  const ringLabelColor=solar.tacticalDark?'#8aa4b8':mixHex('#8aa4b8','#e8f1e4',solar.daylight*0.85)
- for(const n of radar?[3,6,9,12,15]:[.5,1,1.5,2,3,4]){
-  const radius=n*NM*z
-  if(radius<8||radius>Math.hypot(c.w,c.h)*1.5)continue
-  g.setLineDash(radar?[]:[5,5]);ring(g,ox,oy,radius,ringColor,.9);g.setLineDash([])
-  if(!mini&&radius>32){text(g,n+' NM',ox+radius*.69,oy+radius*.724,ringLabelColor,11);if(n===1||n===15)for(let i=0;i<120;i++){const t=i*TAU/120,l=i%5===0?8:3;line(g,ox+Math.cos(t)*radius,oy+Math.sin(t)*radius,ox+Math.cos(t)*(radius-l),oy+Math.sin(t)*(radius-l),tickColor,.85)}}
+ if(radar){
+  for(const n of [3,6,9,12,15]){
+   const radius=n*NM*z
+   if(radius<8||radius>Math.hypot(c.w,c.h)*1.5)continue
+   ring(g,ox,oy,radius,ringColor,.9)
+   if(!mini&&radius>32){text(g,n+' NM',ox+radius*.69,oy+radius*.724,ringLabelColor,11);if(n===15)for(let i=0;i<120;i++){const t=i*TAU/120,l=i%5===0?8:3;line(g,ox+Math.cos(t)*radius,oy+Math.sin(t)*radius,ox+Math.cos(t)*(radius-l),oy+Math.sin(t)*(radius-l),tickColor,.85)}}
+  }
  }
  g.save();g.translate(ox,oy);g.scale(z,z)
  const idx=surface(s)
