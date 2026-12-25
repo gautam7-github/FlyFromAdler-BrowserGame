@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TWR CTRL Game Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 960px;
+    height: 640px;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 960px;
+    height: 640px;
+    background: #FFFFFF;
+  }
+  .mono {
+    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#6E7378" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Pure flat white ground -->
+  <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
+
+  <!-- Single declarative sentence-case heading -->
+  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">TWR CTRL separates UI, control, deterministic simulation, and read-only rendering</text>
+
+  <!-- Quiet structural separator beneath title -->
+  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== LAYER 1: VIEW & REACT UI ==================== -->
+  <text x="40" y="84" font-size="12.5" font-weight="600" fill="#111111">View &amp; React UI</text>
+  <text x="148" y="84" font-size="10.5" fill="#575B5F" class="mono">src/main.tsx · src/view/components/ · src/view/ui/ · src/view/styles/</text>
+
+  <!-- UI nodes separated cleanly with whitespace and bottom hairlines -->
+  <text x="40" y="109" font-size="11.5" font-weight="500" fill="#111111">App &amp; Boundary</text>
+  <text x="40" y="124" font-size="10" fill="#575B5F" class="mono">main.tsx</text>
+
+  <line x1="158" y1="95" x2="158" y2="128" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="176" y="109" font-size="11.5" font-weight="500" fill="#111111">Workstation shell</text>
+  <text x="176" y="124" font-size="10" fill="#575B5F" class="mono">Game.tsx · Chrome.tsx · Debrief.tsx</text>
+
+  <line x1="414" y1="95" x2="414" y2="128" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="432" y="109" font-size="11.5" font-weight="500" fill="#111111">Consoles &amp; strips</text>
+  <text x="432" y="124" font-size="10" fill="#575B5F" class="mono">ActionConsole · StripRail · Toolbar · Radio</text>
+
+  <line x1="704" y1="95" x2="704" y2="128" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="722" y="109" font-size="11.5" font-weight="500" fill="#111111">Stylesheets</text>
+  <text x="722" y="124" font-size="10" fill="#575B5F" class="mono">alder-v3.css <tspan class="num">5,785L</tspan> · workstation</text>
+
+  <!-- Horizontal boundary between UI and Controller/Canvas -->
+  <line x1="40" y1="142" x2="920" y2="142" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== LAYER 2: CONTROLLER + CANVAS ==================== -->
+  <!-- Left: Controller -->
+  <text x="40" y="170" font-size="12.5" font-weight="600" fill="#111111">Controller</text>
+  <text x="112" y="170" font-size="10.5" fill="#575B5F" class="mono">src/controller/</text>
+
+  <text x="40" y="195" font-size="11" font-weight="500" fill="#111111">Command &amp; persistence</text>
+  <text x="40" y="210" font-size="10" fill="#575B5F" class="mono">core.ts · urlState.ts</text>
+
+  <text x="200" y="195" font-size="11" font-weight="500" fill="#111111">Audio &amp; VHF queue</text>
+  <text x="200" y="210" font-size="10" fill="#575B5F" class="mono">audio.ts · vhf-radio.ts</text>
+
+  <text x="360" y="195" font-size="11" font-weight="500" fill="#111111">Validate &amp; telemetry</text>
+  <text x="360" y="210" font-size="10" fill="#575B5F" class="mono">validate.ts · frameBudget.ts</text>
+
+  <!-- Vertical separator between Controller and Canvas -->
+  <line x1="548" y1="154" x2="548" y2="226" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Right: Read-only Canvas Renderer -->
+  <text x="570" y="170" font-size="12.5" font-weight="600" fill="#111111">Read-only canvas renderer</text>
+  <text x="742" y="170" font-size="10.5" fill="#575B5F" class="mono">src/view/canvas/</text>
+
+  <text x="570" y="195" font-size="11" font-weight="500" fill="#111111">Scope viewport</text>
+  <text x="570" y="210" font-size="10" fill="#575B5F" class="mono">Scope · map · day-night</text>
+
+  <text x="748" y="195" font-size="11" font-weight="500" fill="#111111">Airfield &amp; models</text>
+  <text x="748" y="210" font-size="10" fill="#575B5F" class="mono">stands · landside · aircraft</text>
+
+  <!-- Flow Arrows: UI -> Controller & UI -> Canvas -->
+  <line x1="250" y1="142" x2="250" y2="155" stroke="#111111" stroke-width="1.2" marker-end="url(#arrow-ink)"/>
+  <line x1="720" y1="142" x2="720" y2="155" stroke="#6E7378" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+
+  <!-- Flow Arrow: Controller -> Model (Mutation / Commands) -->
+  <line x1="168" y1="224" x2="168" y2="255" stroke="#111111" stroke-width="1.4" marker-end="url(#arrow-ink)"/>
+  <text x="178" y="244" font-size="10" fill="#111111" text-anchor="start" class="mono">command() · step(dt) · rewind()</text>
+
+  <!-- Flow Arrow: Model -> Controller radio read -->
+  <line x1="452" y1="266" x2="452" y2="226" stroke="#6E7378" stroke-width="1.15" stroke-dasharray="3 3" marker-end="url(#arrow-gray)"/>
+  <text x="462" y="246" font-size="9.5" fill="#575B5F" text-anchor="start">radio log</text>
+
+  <!-- Flow Arrow: Model -> Canvas (Strictly Read-Only, Focal Accent) -->
+  <line x1="654" y1="266" x2="654" y2="226" stroke="#B83B28" stroke-width="1.45" stroke-dasharray="4 3" marker-end="url(#arrow-accent)"/>
+  <text x="664" y="246" font-size="10" font-weight="500" fill="#B83B28" text-anchor="start">read-only <tspan class="mono">SimState</tspan> · <tspan class="mono">flightPath()</tspan></text>
+
+  <!-- ==================== LAYER 3: DETERMINISTIC MODEL KERNEL (FOCAL) ==================== -->
+  <!-- Subtle single accent outline marking the DOM-free deterministic boundary -->
+  <rect x="40" y="268" width="880" height="260" fill="none" stroke="#B83B28" stroke-width="1.25"/>
+
+  <rect x="52" y="259" width="386" height="18" fill="#FFFFFF"/>
+  <text x="58" y="272" font-size="12" font-weight="600" fill="#B83B28">Simulation model · DOM-free &amp; deterministic <tspan class="mono" font-size="10.5" font-weight="400" fill="#575B5F">src/model/</tspan></text>
+
+  <!-- Tier 1: Entry & AirportBrain -->
+  <text x="64" y="302" font-size="11.5" font-weight="600" fill="#111111">Entry</text>
+  <text x="64" y="317" font-size="10" fill="#575B5F" class="mono">index.ts (<tspan class="num">22L</tspan>) · createSimulation()</text>
+
+  <line x1="264" y1="306" x2="302" y2="306" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="314" y="302" font-size="12" font-weight="600" fill="#111111">Tier 1 · AirportBrain kernel</text>
+  <text x="314" y="317" font-size="10" fill="#575B5F" class="mono">brain/index.ts · createAirportBrain()</text>
+
+  <line x1="546" y1="288" x2="546" y2="324" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Shared Brain Context Services -->
+  <text x="562" y="302" font-size="11" font-weight="500" fill="#111111">Shared context &amp; invariants</text>
+  <text x="562" y="317" font-size="9.6" fill="#575B5F" class="mono">EngineContext · EventBus · PhysicsWorld · RealismEnforcer</text>
+
+  <line x1="60" y1="333" x2="900" y2="333" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Tier 2 & 3: Domain Engines (6 clean columns separated by vertical hairlines) -->
+  <text x="64" y="354" font-size="10.5" font-weight="500" fill="#575B5F">Tier 2 modular domain engines &amp; Tier 3 sub-engines</text>
+  <text x="896" y="354" font-size="10" fill="#575B5F" text-anchor="end" class="mono">src/model/engines/</text>
+
+  <!-- Col 1: Airspace -->
+  <text x="64" y="381" font-size="11.5" font-weight="600" fill="#111111">Airspace</text>
+  <text x="64" y="399" font-size="9.8" fill="#575B5F" class="mono">arrivals-engine</text>
+  <text x="64" y="414" font-size="9.8" fill="#575B5F" class="mono">departures-engine</text>
+  <text x="64" y="429" font-size="9.5" fill="#7B8086">approach, go-around,</text>
+  <text x="64" y="442" font-size="9.5" fill="#7B8086">rollout, SID, climb</text>
+
+  <line x1="196" y1="369" x2="196" y2="450" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Col 2: Gate -->
+  <text x="210" y="381" font-size="11.5" font-weight="600" fill="#111111">Gate</text>
+  <text x="210" y="399" font-size="9.8" fill="#575B5F" class="mono">stand-allocation</text>
+  <text x="210" y="414" font-size="9.8" fill="#575B5F" class="mono">jetbridge-sub</text>
+  <text x="210" y="429" font-size="9.8" fill="#575B5F" class="mono">turnaround-sub</text>
+  <text x="210" y="442" font-size="9.5" fill="#7B8086">bridges &amp; VDGS state</text>
+
+  <line x1="340" y1="369" x2="340" y2="450" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Col 3: Surface -->
+  <text x="354" y="381" font-size="11.5" font-weight="600" fill="#111111">Surface</text>
+  <text x="354" y="399" font-size="9.8" fill="#575B5F" class="mono">surface-engine</text>
+  <text x="354" y="414" font-size="9.8" fill="#575B5F" class="mono">gse-engine</text>
+  <text x="354" y="429" font-size="9.5" fill="#7B8086">rails, holds, fillets,</text>
+  <text x="354" y="442" font-size="9.5" fill="#7B8086">tugs, airside ARFF</text>
+
+  <line x1="484" y1="369" x2="484" y2="450" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Col 4: Environment -->
+  <text x="498" y="381" font-size="11.5" font-weight="600" fill="#111111">Environment</text>
+  <text x="498" y="399" font-size="9.8" fill="#575B5F" class="mono">weather-engine</text>
+  <text x="498" y="414" font-size="9.8" fill="#575B5F" class="mono">environment/</text>
+  <text x="498" y="429" font-size="9.5" fill="#7B8086">wind drift, LVP,</text>
+  <text x="498" y="442" font-size="9.5" fill="#7B8086">runway config &amp; flow</text>
+
+  <line x1="628" y1="369" x2="628" y2="450" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Col 5: Control & Safety -->
+  <text x="642" y="381" font-size="11.5" font-weight="600" fill="#111111">Control &amp; safety</text>
+  <text x="642" y="399" font-size="9.8" fill="#575B5F" class="mono">session-engine</text>
+  <text x="642" y="414" font-size="9.8" fill="#575B5F" class="mono">comms-engine</text>
+  <text x="642" y="429" font-size="9.8" fill="#575B5F" class="mono">safety-engine</text>
+  <text x="642" y="442" font-size="9.5" fill="#7B8086">journal, VHF, wake</text>
+
+  <line x1="772" y1="369" x2="772" y2="450" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Col 6: Ops & Landside -->
+  <text x="786" y="381" font-size="11.5" font-weight="600" fill="#111111">Ops &amp; landside</text>
+  <text x="786" y="399" font-size="9.8" fill="#575B5F" class="mono">landside-engine</text>
+  <text x="786" y="414" font-size="9.8" fill="#575B5F" class="mono">airport-ops-engine</text>
+  <text x="786" y="429" font-size="9.5" fill="#7B8086">cars, rail, people,</text>
+  <text x="786" y="442" font-size="9.5" fill="#7B8086">ramp turnaround</text>
+
+  <!-- Foundation strip inside Model -->
+  <line x1="60" y1="464" x2="900" y2="464" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="64" y="489" font-size="10.5" font-weight="600" fill="#111111">Domain libraries</text>
+  <text x="64" y="505" font-size="9.8" fill="#575B5F" class="mono">types.ts (<tspan class="num">80</tspan> src refs) · flight/ · ops/ · surface/ · realism/ (<tspan class="num">14</tspan> files) · brain/plane-brain.ts</text>
+
+  <line x1="664" y1="473" x2="664" y2="514" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="680" y="489" font-size="10.5" font-weight="600" fill="#111111">External runtime dep</text>
+  <text x="680" y="505" font-size="9.8" fill="#575B5F" class="mono">@dimforge/rapier2d-compat</text>
+
+  <!-- ==================== LAYER 4: AIRPORT DATA & BUILD PIPELINE ==================== -->
+  <!-- Arrows from Data into Model & Canvas -->
+  <line x1="196" y1="564" x2="196" y2="531" stroke="#6E7378" stroke-width="1.25" marker-end="url(#arrow-gray)"/>
+  <text x="206" y="550" font-size="9.5" fill="#575B5F" text-anchor="start">loaded via <tspan class="mono">getAirport()</tspan></text>
+
+  <line x1="590" y1="564" x2="590" y2="531" stroke="#6E7378" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+  <text x="600" y="550" font-size="9.5" fill="#575B5F" text-anchor="start">generated &amp; validated</text>
+
+  <text x="40" y="582" font-size="12" font-weight="600" fill="#111111">Airport registry</text>
+  <text x="148" y="582" font-size="10" fill="#575B5F" class="mono">src/model/airports/registry.ts</text>
+  <text x="40" y="601" font-size="10.5" fill="#111111">ALDER <tspan fill="#575B5F">(default, procedural graph)</tspan>  ·  EGLL <tspan fill="#575B5F" class="mono">egll.json <tspan class="num">787</tspan> nodes, <tspan class="num">1,439</tspan> edges</tspan></text>
+
+  <line x1="518" y1="566" x2="518" y2="612" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="536" y="582" font-size="12" font-weight="600" fill="#111111">Build &amp; verification</text>
+  <text x="676" y="582" font-size="10" fill="#575B5F" class="mono">scripts/ · tests/</text>
+  <text x="536" y="601" font-size="10" fill="#575B5F" class="mono">build-egll.mjs · guardrails.mjs · vitest (<tspan class="num">62</tspan> files, <tspan class="num">411</tspan> tests)</text>
+
+  <!-- Subtle legend line at bottom right -->
+  <line x1="40" y1="624" x2="62" y2="624" stroke="#111111" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+  <text x="68" y="627.5" font-size="9.5" fill="#575B5F">State mutation</text>
+  <line x1="158" y1="624" x2="180" y2="624" stroke="#B83B28" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-accent)"/>
+  <text x="186" y="627.5" font-size="9.5" fill="#575B5F">Read-only snapshot boundary</text>
+  <line x1="340" y1="624" x2="362" y2="624" stroke="#6E7378" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+  <text x="368" y="627.5" font-size="9.5" fill="#575B5F">Static data / read dependency</text>
+</svg>
+</body>
+</html>

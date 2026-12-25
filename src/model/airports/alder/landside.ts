@@ -56,7 +56,7 @@ export const ALDER_LANDSIDE_MAP: LandsideMapPack = {
       width: 14,
       lanes: 2,
       oneWay: false,
-      points: [p(7600, 620), p(7120, 2380), p(7120, 3160)],
+      points: [p(7600, 620), p(7360, 2380), p(7360, 3160)],
     },
   ],
   lanes: [
@@ -79,6 +79,25 @@ export const ALDER_LANDSIDE_MAP: LandsideMapPack = {
       heading: Math.PI / 2,
       label: 'ARRIVALS CURB',
     },
+    // Static landside surface car parks south of Tide Hall (strictly outside 08R/26L RSA/OFZ).
+    {
+      id: 'CARPARK_T1_WEST',
+      kind: 'CARPARK',
+      ...p(3500, 520),
+      width: 340,
+      depth: 160,
+      heading: 0,
+      label: 'SHORT STAY WEST',
+    },
+    {
+      id: 'CARPARK_T1_EAST',
+      kind: 'CARPARK',
+      ...p(4340, 520),
+      width: 340,
+      depth: 160,
+      heading: 0,
+      label: 'SHORT STAY EAST',
+    },
   ],
   buildings: [
     {
@@ -91,17 +110,6 @@ export const ALDER_LANDSIDE_MAP: LandsideMapPack = {
       depth: 370,
       levels: 2,
       accent: '#59a6d8',
-    },
-    {
-      id: 'CARGO_SHEDS',
-      label: 'EAST LOGISTICS',
-      subtitle: 'CARGO DOCKS & HANGARS',
-      kind: 'CONTROL_PLAZA',
-      ...p(7072, 2765),
-      width: 375,
-      depth: 750,
-      levels: 1,
-      accent: '#d9913b',
     },
   ],
   railLines: [],

@@ -1,5 +1,11 @@
 import { dot, line, type Context } from './map'
-import type { SolarState } from './day-night'
+import { localShadowOffset, type SolarState } from './day-night'
+
+function gseShadow(solar: SolarState | undefined, heading: number, fx: number, fy: number): { dx: number; dy: number; alpha: number } {
+  if (!solar) return { dx: fx, dy: fy, alpha: 0.42 }
+  const s = localShadowOffset(solar, heading, 0.22, 3.0)
+  return { dx: s.dx, dy: s.dy, alpha: Math.min(0.45, s.alpha * 1.1) }
+}
 
 /**
  * Shared realism-maxxed top-down CAD ground vehicle model library for Heathrow (EGLL).
@@ -12,17 +18,22 @@ export function paintFuelTanker(
   w: number,
   l: number,
   now: number,
-  activeService: boolean
+  activeService: boolean,
+  solar?: SolarState,
+  heading = 0
 ) {
   const hw = w * 0.5
   const hl = l * 0.5
   const blink = Math.floor(now * 4) % 2 === 0
+  const sh = gseShadow(solar, heading, 0.9, 1.0)
 
-  // Soft cast shadow
-  g.fillStyle = 'rgba(0, 0, 0, 0.42)'
-  g.beginPath()
-  g.roundRect(-hw + 0.9, -hl + 1.0, w, l, Math.min(2, w * 0.35))
-  g.fill()
+  // Soft cast shadow aligned to world sun vector
+  if (sh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${sh.alpha.toFixed(3)})`
+    g.beginPath()
+    g.roundRect(-hw + sh.dx, -hl + sh.dy, w, l, Math.min(2, w * 0.35))
+    g.fill()
+  }
 
   // Chassis base
   g.fillStyle = '#252f3a'
@@ -86,17 +97,21 @@ export function paintBaggageTrain(
   now: number,
   activeService: boolean,
   tractorHeading = 0,
-  dollyHeadings?: [number, number]
+  dollyHeadings?: [number, number],
+  solar?: SolarState
 ) {
   const hw = w * 0.5
   const hl = l * 0.5
   const blink = Math.floor(now * 4) % 2 === 0
+  const sh = gseShadow(solar, tractorHeading, 0.8, 0.9)
 
-  // Tractor shadow
-  g.fillStyle = 'rgba(0, 0, 0, 0.4)'
-  g.beginPath()
-  g.roundRect(-hw + 0.8, -hl + 0.9, w, l, Math.min(1.5, w * 0.3))
-  g.fill()
+  // Tractor shadow aligned to world sun vector
+  if (sh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${sh.alpha.toFixed(3)})`
+    g.beginPath()
+    g.roundRect(-hw + sh.dx, -hl + sh.dy, w, l, Math.min(1.5, w * 0.3))
+    g.fill()
+  }
 
   // High-vis yellow baggage tractor
   g.fillStyle = '#d9b44a'
@@ -136,8 +151,11 @@ export function paintBaggageTrain(
     g.rotate(relAngles[d])
     line(g, 0, 0, 0, gap, '#94a3b8', Math.max(0.45, w * 0.14))
 
-    g.fillStyle = 'rgba(0, 0, 0, 0.35)'
-    g.fillRect(-dollyWid * 0.5 + 0.6, gap + 0.7, dollyWid, dollyLen)
+    const dSh = gseShadow(solar, d === 0 ? h1 : h2, 0.6, 0.7)
+    if (dSh.alpha > 0.005) {
+      g.fillStyle = `rgba(0, 0, 0, ${(dSh.alpha * 0.85).toFixed(3)})`
+      g.fillRect(-dollyWid * 0.5 + dSh.dx, gap + dSh.dy, dollyWid, dollyLen)
+    }
 
     g.fillStyle = '#334155'
     g.strokeStyle = '#64748b'
@@ -156,15 +174,18 @@ export function paintBaggageTrain(
 }
 
 /** Realistic Goldhofer / Schopf Towbarless Pushback Tractor */
-export function paintPushbackTug(g: Context, w: number, l: number, now: number) {
+export function paintPushbackTug(g: Context, w: number, l: number, now: number, solar?: SolarState, heading = 0) {
   const hw = w * 0.5
   const hl = l * 0.5
   const blink = Math.floor(now * 3.2) % 2 === 0
+  const sh = gseShadow(solar, heading, 0.6, 0.7)
 
-  g.fillStyle = 'rgba(0, 0, 0, 0.45)'
-  g.beginPath()
-  g.roundRect(-hw + 0.6, -hl + 0.7, w, l, w * 0.22)
-  g.fill()
+  if (sh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${sh.alpha.toFixed(3)})`
+    g.beginPath()
+    g.roundRect(-hw + sh.dx, -hl + sh.dy, w, l, w * 0.22)
+    g.fill()
+  }
 
   // Wide low-profile high-vis yellow/amber tractor hull
   g.fillStyle = '#e5a93b'
@@ -199,15 +220,18 @@ export function paintPushbackTug(g: Context, w: number, l: number, now: number) 
 }
 
 /** Realistic Heathrow Yellow/Black Checkerboard Follow-Me Operations SUV */
-export function paintFollowMeCar(g: Context, w: number, l: number, now: number) {
+export function paintFollowMeCar(g: Context, w: number, l: number, now: number, solar?: SolarState, heading = 0) {
   const hw = w * 0.5
   const hl = l * 0.5
   const blink = Math.floor(now * 5) % 2 === 0
+  const sh = gseShadow(solar, heading, 0.5, 0.6)
 
-  g.fillStyle = 'rgba(0, 0, 0, 0.4)'
-  g.beginPath()
-  g.roundRect(-hw + 0.5, -hl + 0.6, w, l, w * 0.28)
-  g.fill()
+  if (sh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${sh.alpha.toFixed(3)})`
+    g.beginPath()
+    g.roundRect(-hw + sh.dx, -hl + sh.dy, w, l, w * 0.28)
+    g.fill()
+  }
 
   // High-vis airport operations yellow body
   g.fillStyle = '#facc15'
@@ -239,15 +263,18 @@ export function paintFollowMeCar(g: Context, w: number, l: number, now: number) 
 }
 
 /** Realistic Heathrow HFRS Rosenbauer Panther 8x8 ARFF Crash Tender */
-export function paintArffTender(g: Context, w: number, l: number, now: number) {
+export function paintArffTender(g: Context, w: number, l: number, now: number, solar?: SolarState, heading = 0) {
   const hw = w * 0.5
   const hl = l * 0.5
   const phase = Math.floor(now * 6) % 2 === 0
+  const sh = gseShadow(solar, heading, 1.0, 1.1)
 
-  g.fillStyle = 'rgba(0, 0, 0, 0.48)'
-  g.beginPath()
-  g.roundRect(-hw + 1, -hl + 1.1, w, l, Math.min(2.2, w * 0.3))
-  g.fill()
+  if (sh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${sh.alpha.toFixed(3)})`
+    g.beginPath()
+    g.roundRect(-hw + sh.dx, -hl + sh.dy, w, l, Math.min(2.2, w * 0.3))
+    g.fill()
+  }
 
   // High-vis red fire tender hull
   g.fillStyle = '#dc2626'

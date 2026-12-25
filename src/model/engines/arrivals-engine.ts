@@ -15,10 +15,12 @@ import {
   wakeDistance,
 } from '../flight/physics'
 import { arrivalBrake, touchdownSpan, unstableReason } from '../flight/arrival'
+import { feasibleSpeedRange } from '../flight/envelope'
 import { opsRunwayBlocked } from '../surface/airside'
 import { exitClear } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
-import { advanceCourse } from '../ops/planning'
+import { advanceCourse, planHoldOrbit } from '../ops/planning'
+import type { ArrivalFixSpec } from '../airports/alder/procedures'
 import {
   nextScheduledArrival,
   syncTimetableAdmitted,
@@ -153,6 +155,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       a.authority = null
       a.cleared = false
       a.moveAt = s.time
+      ctx.engines.session.movement(a)
       syncTimetableTouchdown(s, a)
       ctx.engines.session.setPhase(a, 'PARKED_AT_STAND')
       ctx.engines.airportOps.startTurn(a)
@@ -199,12 +202,145 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     ctx.engines.session.setPhase(a, d <= 6 * NM ? 'FINAL' : 'APPROACH')
   }
 
+  function arrivalFixes(): readonly ArrivalFixSpec[] {
+    const raw = (ctx.airport.data.star as { arrivalFixes?: readonly ArrivalFixSpec[] } | undefined)?.arrivalFixes
+    return Array.isArray(raw) ? raw : []
+  }
+
+  function lowestFreeStackAltFt(fixId: string, baseAltFt: number, exclude?: Flight): number {
+    let altFt = baseAltFt
+    const peers = ctx.s.aircraft.filter(b => b !== exclude && inbound(b) && !b.runway && b.arrivalFix === fixId)
+    while (peers.some(b => Math.abs(b.z / FT - altFt) < 950)) altFt += 1000
+    return altFt
+  }
+
+  function setupArrivalFix(a: Flight) {
+    if (isHeliType(a.type)) {
+      setupHeliPattern(a, ctx.engines.session.selectRunway(a))
+      return
+    }
+    const fixes = arrivalFixes()
+    if (!fixes.length) {
+      setupFinal(a, ctx.engines.session.selectRunway(a), arrivalGate)
+      return
+    }
+    const s = ctx.s
+    const fix = fixes[Math.max(0, (a.seq || 1) - 1) % fixes.length]
+    const targetAltFt = lowestFreeStackAltFt(fix.id, fix.altitudeFt, a)
+    const env = feasibleSpeedRange(a.type)
+    const speedKt = clamp(195, env.minKt, env.maxKt)
+    const bearingToField = Math.atan2(-fix.x, -fix.y)
+    a.fms = undefined
+    a.authority = null
+    a.clearanceLimitNodeId = ''
+    a.parkingBrake = false
+    a.groundContactDue = false
+    a.frequency = 'TWR'
+    a.nextHandoffCall = undefined
+    a.runway = ''
+    a.arrivalFix = fix.id
+    a.holdingAtFix = false
+    a.holdReminderAt = undefined
+    a.x = fix.x
+    a.y = fix.y
+    a.z = targetAltFt * FT
+    a.heading = a.track = bearingToField
+    a.distance = Math.hypot(fix.x, fix.y)
+    a.travel = 0
+    a.cleared = false
+    a.pending = null
+    a.speedOverride = 0
+    a.speedTarget = 0
+    a.assignedAltitude = undefined
+    a.clearedAfter = false
+    a.lahsoLimit = undefined
+    a.visualTraffic = undefined
+    a.requestedExit = undefined
+    a.expedited = false
+    a.exitMode = 'auto'
+    a.exitIntentReported = undefined
+    a.bank = 0
+    a.pitch = 0
+    a.ias = speedKt * KT
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, s.weather.temperature)
+    a.gs = a.tas
+    ctx.engines.session.setPhase(a, 'APPROACH')
+  }
+
+  function unassignedApproach(a: Flight) {
+    const s = ctx.s
+    const w = s.weather
+    const env = feasibleSpeedRange(a.type)
+    if (a.fms?.kind === 'HOLD') {
+      advanceCourse(a, a.fms, undefined, w, s.variation, ctx.elev, DT)
+      if (a.holdReminderAt !== undefined && s.time >= a.holdReminderAt) {
+        a.holdReminderAt = s.time + 60
+        ctx.engines.comms.log(
+          a.callsign,
+          `Holding ${a.arrivalFix || 'inbound'} at ${Math.round(a.z / FT).toLocaleString()} feet — request runway assignment.`,
+          'warning',
+        )
+      }
+      return
+    }
+    if (a.fms) {
+      if (advanceCourse(a, a.fms, undefined, w, s.variation, ctx.elev, DT)) {
+        a.fms = undefined
+        a.distance = Math.hypot(a.x, a.y)
+      }
+      return
+    }
+    const dir = Math.atan2(-a.x, -a.y)
+    const distM = Math.hypot(a.x, a.y)
+    const nominalKt = clamp(195, env.minKt, env.maxKt)
+    const desiredKt = a.speedOverride === 1 && a.speedTarget > 0 ? clamp(a.speedTarget, env.minKt, env.maxKt) : a.speedOverride === 2 ? Math.round(perf[a.type].vapp / KT) : nominalKt
+    a.ias = toward(a.ias, desiredKt * KT, DT * 1.1)
+    a.tas = trueSpeed(a.ias, a.z + ctx.elev, w.temperature)
+    const wxDir = (w.windDir + s.variation) * DEG
+    const wxSpd = w.windSpeed * KT
+    const xw = wxSpd * Math.sin(wxDir - dir)
+    a.heading = dir + Math.asin(clamp(xw / Math.max(10, a.tas), -0.99, 0.99))
+    a.track = dir
+    a.gs = Math.max(15, Math.sqrt(Math.max(0, a.tas * a.tas - xw * xw)) - wxSpd * Math.cos(wxDir - dir))
+    a.x += Math.sin(dir) * a.gs * DT
+    a.y += Math.cos(dir) * a.gs * DT
+    a.distance = Math.hypot(a.x, a.y)
+    const targetZ = a.assignedAltitude !== undefined ? a.assignedAltitude * FT : Math.max(3000 * FT, a.z)
+    const oldZ = a.z
+    a.z = toward(a.z, targetZ, ((600 * FT) / 60) * DT)
+    a.pitch = Math.atan2(a.z - oldZ, Math.max(1, a.gs * DT))
+    a.bank = 0
+    if (distM <= 10.5 * NM) {
+      const holdBaseFt = Math.max(3500, Math.round(a.z / FT / 500) * 500)
+      const holdAltFt = lowestFreeStackAltFt(a.arrivalFix || '', holdBaseFt, a)
+      const holdZ = holdAltFt * FT
+      const radius = Math.max(1850, (a.gs * a.gs) / (9.80665 * Math.tan(25 * DEG)))
+      a.fms = planHoldOrbit(a, a.track, radius, holdZ, 1)
+      a.holdingAtFix = true
+      a.holdReminderAt = s.time + 60
+      ctx.engines.comms.log(
+        a.callsign,
+        `Entering hold at ${a.arrivalFix || 'IAF'}, ${holdAltFt.toLocaleString()} feet — awaiting runway assignment.`,
+        'warning',
+      )
+    }
+  }
+
   function openForArrival(distance: number, incoming?: Flight, admittedWake: Wake = 'M') {
     const s = ctx.s
     const seq = incoming?.seq ?? s.arrivals + 1
+    const fixes = !ctx.fixture ? arrivalFixes() : []
+    if (!ctx.fixture && fixes.length && !incoming) {
+      const nextFix = fixes[Math.max(0, seq - 1) % fixes.length]
+      const targetAltFt = lowestFreeStackAltFt(nextFix.id, nextFix.altitudeFt)
+      return !s.aircraft.some(a => {
+        if (!inbound(a) || isHeliType(a.type) || a.runway) return false
+        return Math.hypot(a.x - nextFix.x, a.y - nextFix.y) < 4 * NM && Math.abs(a.z - targetAltFt * FT) < 950 * FT
+      })
+    }
     const next = s.runways.find(r => r.active === 'ARR' || r.active === 'MIX') ?? s.runways[0]
     return !s.aircraft.some(a => {
-      if (!inbound(a) || isHeliType(a.type) || a === incoming) return false
+      if (!inbound(a) || isHeliType(a.type) || a === incoming || !a.runway) return false
       const gap =
         a.runway === next.id
           ? wakeDistance(asWake(a), incoming?.wake || admittedWake, false, s.weather.lvp)
@@ -232,9 +368,12 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     const s = ctx.s
     const rand = ctx.engines.session.rand
     a.fms = undefined
+    a.arrivalFix = undefined
+    a.holdingAtFix = false
+    a.holdReminderAt = undefined
     a.visualTraffic = undefined
     a.lahsoLimit = undefined
-    const r = ctx.engines.weather.run(a.runway)
+    const r = ctx.engines.weather.runIfAssigned(a.runway) ?? ctx.engines.session.selectRunway(a)
     if (a.distance < 0.8 * NM && a.z <= 250 * FT && heavy(asWake(a))) {
       s.wakes.push({ time: s.time, runway: r.id, wake: asWake(a), heading: a.track, low: true, source: 'low' })
     }
@@ -276,9 +415,13 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     ctx.engines.safety.alert('GO AROUND · ' + a.callsign)
   }
 
-  function approach(a: Flight, r: Runway) {
+  function approach(a: Flight, r?: Runway) {
     if (isHeliType(a.type)) {
-      heliApproach(a, r)
+      heliApproach(a, r ?? ctx.engines.session.selectRunway(a))
+      return
+    }
+    if (!r || !a.runway) {
+      unassignedApproach(a)
       return
     }
     const s = ctx.s
@@ -592,5 +735,5 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
   }
 
-  return { setupFinal, openForArrival, goAround, approachSpeed, approach, rollout, tickFeed, setArrivalsEnabled }
+  return { setupFinal, setupArrivalFix, openForArrival, goAround, approachSpeed, approach, rollout, tickFeed, setArrivalsEnabled }
 }

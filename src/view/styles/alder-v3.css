@@ -136,7 +136,8 @@
   --al-radius-lg:                var(--radius-sm);
 }
 
-.contrast .alder-v3 {
+.contrast .alder-v3,
+.contrast .v3-select-menu.portaled {
   --v3-chrome: #FFFFFF;
   --v3-panel: #FFFFFF;
   --v3-hairline: #1C2229;
@@ -304,34 +305,41 @@
 }
 
 /* Custom slim scrollbars for every scrollable surface */
-.play.alder-v3 * {
+.play.alder-v3 *,
+.v3-select-menu.portaled {
   scrollbar-width: thin;
   scrollbar-color: #C2C8D0 transparent;
 }
 
-.play.alder-v3 *::-webkit-scrollbar {
+.play.alder-v3 *::-webkit-scrollbar,
+.v3-select-menu.portaled::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.play.alder-v3 *::-webkit-scrollbar-track {
+.play.alder-v3 *::-webkit-scrollbar-track,
+.v3-select-menu.portaled::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.play.alder-v3 *::-webkit-scrollbar-thumb {
+.play.alder-v3 *::-webkit-scrollbar-thumb,
+.v3-select-menu.portaled::-webkit-scrollbar-thumb {
   background: #C2C8D0;
   border-radius: 999px;
   border: 1px solid transparent;
   background-clip: content-box;
 }
 
-.play.alder-v3 *::-webkit-scrollbar-thumb:hover {
+.play.alder-v3 *::-webkit-scrollbar-thumb:hover,
+.v3-select-menu.portaled::-webkit-scrollbar-thumb:hover {
   background: var(--v3-accent);
   background-clip: content-box;
 }
 
 .play.alder-v3 *::-webkit-scrollbar-button,
-.play.alder-v3 *::-webkit-scrollbar-corner {
+.play.alder-v3 *::-webkit-scrollbar-corner,
+.v3-select-menu.portaled::-webkit-scrollbar-button,
+.v3-select-menu.portaled::-webkit-scrollbar-corner {
   display: none;
   background: transparent;
 }
@@ -672,6 +680,19 @@
   box-shadow: var(--mac-pill-shadow);
 }
 
+.v3-seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.v3-transport-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
 .v3-weather-chip {
   gap: 6px;
   height: 28px;
@@ -760,6 +781,20 @@
   right: 0;
 }
 
+.v3-select-menu.portaled {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: 0;
+  box-sizing: border-box;
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  z-index: 450;
+}
+
 .v3-select-menu .v3-select-option {
   display: flex;
   align-items: center;
@@ -813,13 +848,13 @@
   color: var(--v3-ok);
 }
 
-/* macOS Menu Bar style borderless clock */
-.play.alder-v3 button.v3-menu-clock {
+/* macOS Menu Bar style borderless clock readout */
+.play.alder-v3 .v3-menu-clock {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 7px;
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -828,11 +863,6 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
-}
-
-.play.alder-v3 button.v3-menu-clock:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
-  color: var(--ink-primary);
 }
 
 .v3-clock-dot {

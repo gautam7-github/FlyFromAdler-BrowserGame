@@ -113,7 +113,8 @@ function clearanceStatusLine(a: Aircraft, activeRwy: string): string {
   }
   if (a.authority) return formatAuthority(a.authority)
   if (a.kind === 'arrival' && (a.state === 'APPROACH' || a.state === 'FINAL')) {
-    return activeRwy ? `Monitoring approach RWY ${activeRwy}` : 'Monitoring approach'
+    if (!activeRwy) return a.holdingAtFix ? `Holding ${a.arrivalFix || 'IAF'} — assign a runway` : 'Awaiting runway assignment'
+    return `Monitoring approach RWY ${activeRwy}`
   }
   if (a.parkingBrake) return 'Parking brake set'
   return 'Monitoring'
@@ -335,7 +336,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     (flight.state === 'FLARE' || flight.state === 'ROLLOUT' || (flight.distance > 0 && flight.distance < 1.5 * NM))
 
   const secondaryActions = actions.filter(
-    a => a !== 'assign' && a !== 'goaround' && !dock.includes(a) && !INLINE_VECTOR_ACTIONS.has(a),
+    a => a !== 'assign' && a !== 'reverse' && a !== 'goaround' && !dock.includes(a) && !INLINE_VECTOR_ACTIONS.has(a),
   )
 
   wheelStateRef.current = {
@@ -371,6 +372,8 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const fuelTier = getFuelTier(flight.fuel)
   const fuelBadge = fuelTier === 'mayday' ? 'MAYDAY' : fuelTier === 'min' ? 'MIN' : fuelTier === 'low' ? 'LOW' : ''
 
+  const reverseActive = flight.recoveryTow?.mode === 'ATC_REVERSE'
+  const showReverseBtn = !flight.pending && (reverseActive ? flight.recoveryTow?.status !== 'DISCONNECTING' : actions.includes('reverse'))
   const followMeEligible = FOLLOW_ME_PHASES.has(flight.state)
   const surfaceIdx = graphIndex(getAirport(s.airport).data.graph)
   const standId = flight.stand || route?.destination || ''
@@ -710,7 +713,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               )}
             </div>
 
-            {(secondaryActions.length > 0 || hasGoAround || flight.followMe || (followMeEligible && !w.lvp)) && (
+            {(secondaryActions.length > 0 || hasGoAround || flight.followMe || (followMeEligible && !w.lvp) || showReverseBtn) && (
               <div className="v3-deck-sec-cmds">
                 {secondaryActions.map(action => (
                   <button
@@ -735,6 +738,20 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                     {flight.followMe ? 'Dismiss follow-me' : 'Assign follow-me'}
                   </button>
                 )}
+                {showReverseBtn && (
+                  <button
+                    type="button"
+                    className={'v3-btn v3-deck-btn' + (reverseActive ? ' caution' : '')}
+                    title={
+                      reverseActive
+                        ? 'Stop reverse tow and disconnect tug'
+                        : 'Call a compatible tug and rear escort to reverse clear along taxiway'
+                    }
+                    onClick={() => onRun(reverseActive ? 'hold' : 'reverse')}
+                  >
+                    {reverseActive ? 'Stop reverse tow' : 'Reverse with tug & escort'}
+                  </button>
+                )}
                 {hasGoAround && (
                   <button
                     type="button"
@@ -755,7 +772,9 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
           {runwayEnabled && visibleRunways.length > 0 && (
             <div className="v3-deck-section v3-deck-rwy-wrap">
               <div className="v3-deck-rwy-head">
-                <span className="v3-deck-rail-lbl">{flight.kind === 'arrival' ? 'Approach' : 'Runway'}</span>
+                <span className="v3-deck-rail-lbl">
+                  {flight.kind === 'arrival' ? (!flight.runway ? 'Assign runway' : 'Approach') : 'Runway'}
+                </span>
                 {hasOppositeChoices && (
                   <button
                     type="button"
@@ -780,7 +799,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                       type="button"
                       className={'v3-deck-rwy-btn' + (isOpp ? ' opposite' : '')}
                       aria-label={'Assign runway ' + r}
-                      aria-pressed={flight.runway === r}
+                      aria-pressed={!!flight.runway && flight.runway === r}
                       title={isOpp ? `Opposite direction ${r} (check tailwind)` : `Assign runway ${r}`}
                       onMouseEnter={() => setHoverRwy(r)}
                       onMouseLeave={() => setHoverRwy('')}

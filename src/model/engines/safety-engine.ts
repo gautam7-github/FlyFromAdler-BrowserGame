@@ -96,7 +96,8 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
   }
 
   function intersect(r: Runway, b: Flight) {
-    const t = ctx.engines.weather.run(b.runway)
+    const t = ctx.engines.weather.runIfAssigned(b.runway)
+    if (!t) return false
     return !ctx.uk && Math.abs(Math.sin(r.heading - t.heading)) > 0.6
   }
 
@@ -112,7 +113,9 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
     if (b.pending === 'takeoff' || b.pending === 'immediate' || (b.state === 'LINE_UP' && b.cleared)) return true
     if (b.state !== 'TAKEOFF_ROLL' && b.state !== 'RTO' && b.state !== 'CLIMB_OUT') return false
     if (b.z > 75) return false
-    const direction = Math.sin(ctx.engines.weather.run(b.runway).heading - r.heading)
+    const br = ctx.engines.weather.runIfAssigned(b.runway)
+    if (!br) return false
+    const direction = Math.sin(br.heading - r.heading)
     return lateral(r, b) * Math.sign(direction) < 137 + b.length / 2
   }
 
@@ -127,7 +130,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
       return undefined
     }
     const e = kind === 'cross' ? ctx.engines.surface.crossingEdge(a) : ctx.engines.surface.entryEdge(a),
-      r = ctx.engines.weather.run(kind === 'cross' ? a.crossRunway : a.runway)
+      r = ctx.engines.weather.runIfAssigned(kind === 'cross' ? a.crossRunway : a.runway)
     if (!e || !r || r.active === 'CLOSED' || opsRunwayBlocked(s.airside, r) || (kind === 'lineup' && !queueHead(a))) return undefined
     const first = s.aircraft.filter(b => b !== a && b.runway === r.id && inbound(b) && b.state !== 'FLARE').sort((x, y) => x.distance - y.distance)[0]
     if (!first?.cleared || first.distance > 2.6 * NM || range(a, first) > s.weather.visibility) return undefined
@@ -209,8 +212,8 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
 
   function visualPair(a: Flight, b: Flight) {
     const s = ctx.s
-    const r = ctx.engines.weather.run(a.runway),
-      t = ctx.engines.weather.run(b.runway)
+    const r = ctx.engines.weather.runIfAssigned(a.runway),
+      t = ctx.engines.weather.runIfAssigned(b.runway)
     return (
       !ctx.uk &&
       !ctx.o.night &&
@@ -242,12 +245,12 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
   function meter() {
     const s = ctx.s
     for (const b of s.aircraft) {
-      if (!inbound(b) || isHeliType(b.type)) continue
+      if (!inbound(b) || isHeliType(b.type) || !b.runway) continue
       b.metered = 0
       if (b.distance < 2.95 * NM) continue
       let cap = Infinity
       for (const a of s.aircraft) {
-        if (a === b || !inbound(a) || isHeliType(a.type) || a.distance >= b.distance) continue
+        if (a === b || !inbound(a) || isHeliType(a.type) || !a.runway || a.distance >= b.distance) continue
         const req = (a.runway === b.runway ? wakeDistance(asWake(a), b.wake, false, s.weather.lvp) : s.weather.lvp ? 6 : s.weather.vmc ? 1.5 : 1.8) * NM
         const margin = b.distance - a.distance - req
         if (margin > 2.5 * NM) continue
@@ -322,12 +325,12 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
           break
         }
         if (!bothFlying) continue
-        const ra = ctx.engines.weather.run(a.runway),
-          rb = ctx.engines.weather.run(b.runway)
-        const sameEnd = a.runway === b.runway
+        const ra = ctx.engines.weather.runIfAssigned(a.runway),
+          rb = ctx.engines.weather.runIfAssigned(b.runway)
+        const sameEnd = !!a.runway && a.runway === b.runway
         const arr = inbound(a) && inbound(b) && !isHeliType(a.type) && !isHeliType(b.type)
         const parallelDistinct =
-          ra.id !== rb.id && ra.id !== rb.reciprocal && Math.cos(ra.heading - rb.heading) > 0.98
+          !!ra && !!rb && ra.id !== rb.id && ra.id !== rb.reciprocal && Math.cos(ra.heading - rb.heading) > 0.98
         const sidestepping = a.fms?.kind === 'SIDESTEP' || b.fms?.kind === 'SIDESTEP'
         const vx = a.gs * Math.sin(a.track) - b.gs * Math.sin(b.track),
           vy = a.gs * Math.cos(a.track) - b.gs * Math.cos(b.track)
@@ -340,7 +343,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
           const reduced = s.stats.avgRot > 0 && s.stats.avgRot < 50 && s.weather.surface === 'DRY'
           needed = wakeDistance(asWake(lead), asWake(trail), reduced, s.weather.lvp)
           wakeMin = wakeDistance(asWake(lead), asWake(trail), reduced) > 3 ? wakeDistance(asWake(lead), asWake(trail), reduced) : 0
-        } else if (arr && (independentFinals(a, b, ra, rb) || (parallelDistinct && sidestepping && !closing))) {
+        } else if (arr && ra && rb && (independentFinals(a, b, ra, rb) || (parallelDistinct && sidestepping && !closing))) {
           const authorized = (a.visualTraffic === b.id && visualPair(a, b)) || (b.visualTraffic === a.id && visualPair(b, a))
           needed = s.weather.lvp ? 6 : authorized ? 1.1 : 1.5
         } else if (arr && sidestepping && !closing && d >= 1.5 * NM) {

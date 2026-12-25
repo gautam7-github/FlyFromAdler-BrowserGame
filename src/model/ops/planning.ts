@@ -4,7 +4,7 @@ import type {Aircraft,Point,Runway,Weather} from '../types'
 import {DEG,FT,G,KT,NM,clamp,delta,glide,locate,perf,range,thresholdHeight,toward,trueSpeed,windTriangle} from '../flight/physics'
 type Pose=Point&{h:number}
 type Segment=Pose&{length:number;k:number}
-export type Course={kind:'SIDESTEP'|'PATTERN'|'INTERCEPT';segments:Segment[];length:number;s:number;final:number;z0:number}
+export type Course={kind:'SIDESTEP'|'PATTERN'|'INTERCEPT'|'HOLD';segments:Segment[];length:number;s:number;final:number;z0:number}
 const circle=2*Math.PI
 const wrap=(x:number)=>((x%circle)+circle)%circle
 const offset=(p:Pose,u:number,v:number)=>({x:p.x+Math.sin(p.h)*u+Math.cos(p.h)*v,y:p.y+Math.cos(p.h)*u-Math.sin(p.h)*v,h:p.h})
@@ -34,11 +34,16 @@ function dubins(a:Pose,b:Pose,r:number){
  }
  return best
 }
-export function planCourse(a:Aircraft,from:Runway,to:Runway,w:Weather):Course{
+export function planHoldOrbit(a:Aircraft,heading:number,radius:number,targetZ:number,turnDir:1|-1=1):Course{
+ const length=2*Math.PI*radius
+ const seg:Segment={x:a.x,y:a.y,h:heading,k:turnDir/radius,length}
+ return {kind:'HOLD',segments:[seg],length,s:0,final:0,z0:targetZ}
+}
+export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather):Course{
  const start={x:a.x,y:a.y,h:a.track}
  const ahead=(to.threshold.x-a.x)*Math.sin(to.heading)+(to.threshold.y-a.y)*Math.cos(to.heading)
- const parallel=Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
- const direct=a.state!=='GO_AROUND'&&Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM
+ const parallel=!!from&&Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
+ const direct=a.state!=='GO_AROUND'&&(!from?ahead>4*NM&&Math.abs(delta(a.track-to.heading))<=105*DEG:Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM)
  const kind=parallel&&direct?'SIDESTEP':direct?'INTERCEPT':'PATTERN'
  const v=Math.max(a.gs,(190+w.windSpeed+12)*KT)
  const r=Math.max(1800,v*v/(G*Math.tan(25*DEG)))
@@ -71,16 +76,35 @@ function pointAt(course:Course,s:number){
  const seg=course.segments.at(-1)!
  return {...sample(seg,seg.length),k:seg.k}
 }
-export function coursePoints(a:Aircraft,r:Runway,c?:Course){
+export function coursePoints(a:Aircraft,r:Runway|undefined,c?:Course){
  const points:Point[]=[{x:a.x,y:a.y}]
  if(c){
   for(let i=c.s+210;i<c.length;i+=210){const p=pointAt(c,i);points.push({x:p.x,y:p.y})}
-  points.push(locate(r,r.displaced-c.final))
+  if(r&&c.kind!=='HOLD')points.push(locate(r,r.displaced-c.final))
  }
- points.push(r.threshold)
+ if(r&&c?.kind!=='HOLD')points.push(r.threshold)
  return points
 }
-export function advanceCourse(a:Aircraft,c:Course,r:Runway,w:Weather,variation:number,elev:number,dt:number){
+export function advanceCourse(a:Aircraft,c:Course,r:Runway|undefined,w:Weather,variation:number,elev:number,dt:number){
+ if(c.kind==='HOLD'||!r){
+  const so=(a as Aircraft&{speedOverride?:number}).speedOverride
+  const nominal=clamp(perf[a.type].vapp/KT+35,85,195)
+  const speed=so===1&&a.speedTarget>0?a.speedTarget:so===2?Math.round(perf[a.type].vapp/KT):nominal
+  a.ias=toward(a.ias,speed*KT,.98*dt)
+  a.tas=trueSpeed(a.ias,a.z+elev,w.temperature)
+  const pose=pointAt(c,c.s),wind=windTriangle(a.tas,pose.h,(w.windDir+variation)*DEG,w.windSpeed*KT)
+  a.gs=Math.max(20,wind.gs)
+  c.s=c.kind==='HOLD'?(c.s+a.gs*dt)%c.length:Math.min(c.length,c.s+a.gs*dt)
+  const next=pointAt(c,c.s)
+  a.heading=wind.heading;a.track=next.h;a.x=next.x;a.y=next.y
+  a.bank=Math.atan(next.k*a.gs*a.gs/G)
+  a.distance=c.kind==='HOLD'?Math.hypot(a.x,a.y):Math.hypot(a.x,a.y)+Math.max(0,c.length-c.s)
+  const targetZ=a.assignedAltitude!==undefined?a.assignedAltitude*FT:c.z0
+  const old=a.z
+  a.z=toward(a.z,targetZ,(600*FT/60)*dt)
+  a.pitch=Math.atan2(a.z-old,a.gs*dt)
+  return c.kind==='HOLD'?false:c.s>=c.length-1e-6
+ }
  const remaining=c.length-c.s
  const finalZ=c.final*glide(r)+thresholdHeight(r)
  const speed=c.kind==='PATTERN'&&remaining>2*NM?190:clamp(perf[a.type].vapp/KT+5+Math.max(0,(c.final+remaining)/NM-3)*5,perf[a.type].vapp/KT+5,185)
@@ -105,7 +129,7 @@ export function advanceCourse(a:Aircraft,c:Course,r:Runway,w:Weather,variation:n
  a.pitch=Math.atan2(a.z-old,a.gs*dt)
  return c.s>=c.length-1e-6
 }
-export function runwayVeto(a:Aircraft,r:Runway,from:Runway,w:Weather){
+export function runwayVeto(a:Aircraft,r:Runway,from:Runway|undefined,w:Weather){
  const flight=a.kind==='arrival',name=r.id.replace(/^0/,'').replace('L',' Left').replace('R',' Right')
  const reason='Unable Runway '+name+', '
  const required=perf[a.type].required
@@ -122,7 +146,7 @@ export function runwayVeto(a:Aircraft,r:Runway,from:Runway,w:Weather){
   // final. Only the climb/spool gate applies before accepting new vectors.
   return a.mechanical==='GA_SPOOL'||a.z<1000*FT?reason+'establish the go-around climb first.':''
  }
- if(flight&&from.id!==r.id){
+ if(flight&&from&&from.id!==r.id){
   const parallel=Math.abs(delta(from.heading-r.heading))<.06
   if(parallel&&w.vmc?a.distance<2.5*NM:a.distance<3*NM||a.z<1000*FT)
    return reason+'too late to re-course. Go around first.'

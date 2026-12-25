@@ -31,9 +31,11 @@ export function GlideSlopeIndicator({
   const onSlope = Math.abs(devFt) <= 250
   const devText = isHeli
     ? 'VFR helipad'
-    : onSlope
-      ? 'On GS'
-      : `${devFt > 0 ? '+' : '−'}${Math.abs(devFt).toLocaleString()} ft ${devFt > 0 ? 'high' : 'low'}`
+    : !flight.runway
+      ? 'Awaiting runway'
+      : onSlope
+        ? 'On GS'
+        : `${devFt > 0 ? '+' : '−'}${Math.abs(devFt).toLocaleString()} ft ${devFt > 0 ? 'high' : 'low'}`
 
   // Full-width responsive plot frame: X = 20 NM (left) -> 0 NM / TDZ (right), Y = 6,000 ft (top) -> 0 (bottom)
   const x0 = 46
@@ -55,7 +57,7 @@ export function GlideSlopeIndicator({
   const showPoint = flight.z > 0 || flight.distance > 0
 
   // Same-runway inbound traffic plotted as hollow square Rule C5 ghost markers with NM spacing.
-  const peers = isHeli
+  const peers = isHeli || !flight.runway
     ? []
     : traffic
         .filter(
@@ -73,9 +75,11 @@ export function GlideSlopeIndicator({
   return (
     <div className="v3-gs-wrap">
       <div className="v3-gs-head">
-        <span className="v3-gs-title">{isHeli ? 'VFR helipad approach' : '3.0° GS profile'}</span>
+        <span className="v3-gs-title">
+          {isHeli ? 'VFR helipad approach' : !flight.runway ? 'Awaiting runway' : '3.0° GS profile'}
+        </span>
         {showPoint && (
-          <span className={'v3-gs-dev ' + (isHeli || onSlope ? 'ok' : 'warn')}>
+          <span className={'v3-gs-dev ' + (isHeli || (!!flight.runway && onSlope) ? 'ok' : 'warn')}>
             {devText}
           </span>
         )}
@@ -135,7 +139,7 @@ export function GlideSlopeIndicator({
             </g>
           )
         })}
-        {!isHeli && (
+        {!isHeli && !!flight.runway && (
           <>
             <polygon
               points={`${gsX0},${gsY0} ${tdX},${tdY} ${tdX},${y1} ${gsX0},${y1}`}

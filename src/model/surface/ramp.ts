@@ -7,7 +7,7 @@ export const widebody=(a:Aircraft)=>a.wake==='H'||a.wake==='J'
 export function standService(n:GraphNode|undefined,a?:Aircraft):StandService{
  const wide=!!a&&widebody(a),remote=n?.kind==='REMOTE_BAY'&&n.remoteOps===true
  const dual=!!a&&(wide||isDualBridgeType(a.type))
- return {remote,bridges:remote?0:dual&&n?.bridges===2?2:1,powerOut:remote&&n?.powerOut===true,
+ return {remote,bridges:remote||n?.bridges===0?0:dual&&n?.bridges===2?2:1,powerOut:remote&&n?.powerOut===true,
   buses:remote?(wide?(a?.wake==='J'?5:4):2):0,fuel:remote?'TANKER':'HYDRANT'}
 }
 export type TurnTask={stage:NonNullable<RampStage>;seconds:number}

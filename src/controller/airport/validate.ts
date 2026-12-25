@@ -8,7 +8,7 @@ type Runway = {
   holds:{id:string;point:Point;offset:number}[]
   exits:{id:string;point:Point;offset:number;rapid:boolean}[]
 }
-type Node = Point & {id:string;kind:string;heading?:number;bridges?:number;remoteOps?:boolean;powerOut?:boolean;terminal?:string;maxCode?:string;marsGroup?:string;marsConflictIds?:string[];runway?:string;hold?:string;stopTurn?:boolean;radius?:number;turnRadius?:number}
+type Node = Point & {id:string;kind:string;heading?:number;bridges?:number;remoteOps?:boolean;powerOut?:boolean;terminal?:string;terminalKind?:'COMMERCIAL'|'CHARTER'|'CARGO';maxCode?:string;marsGroup?:string;marsConflictIds?:string[];runway?:string;hold?:string;stopTurn?:boolean;radius?:number;turnRadius?:number}
 type Edge = {id:string;source:string;target:string;kind:string;name:string;length:number;maxSpan:number;speedKt:number;oneWay:boolean;control?:Point;runway?:string;radius?:number;turnRadius?:number}
 export type AirportData = {id:string;arp:{lat:number;lon:number};elevationFt:number;variation:number;strips:Runway[][];graph:{nodes:Node[];edges:Edge[]}}
 const classes: Record<string,number> = {C:36,D:52,E:65,F:80}
@@ -92,7 +92,7 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
   for(const n of nodes){
     check(n.id&&legalNode.has(n.kind)&&xy(n),'invalid node '+n.id)
     if(n.runway)check(byRunway.has(n.runway),'unknown runway on node '+n.id)
-    if(n.bridges!==undefined)check(n.kind==='STAND'&&(n.bridges===1||n.bridges===2),'invalid contact bridge capacity '+n.id)
+    if(n.bridges!==undefined)check(n.kind==='STAND'&&(n.bridges===1||n.bridges===2||(n.bridges===0&&n.terminalKind==='CARGO')),'invalid contact bridge capacity '+n.id)
     if(n.remoteOps!==undefined)check(n.kind==='REMOTE_BAY'&&typeof n.remoteOps==='boolean','invalid remote stand mode '+n.id)
     if(n.powerOut!==undefined)check(n.kind==='REMOTE_BAY'&&n.remoteOps===true&&typeof n.powerOut==='boolean','invalid remote power-out flag '+n.id)
     if(n.marsConflictIds?.length){

@@ -56,7 +56,7 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
     for (const node of ctx.surface.servedStands) {
       const remoteOps = node.kind === 'REMOTE_BAY' && node.remoteOps === true
       const isMarsChild = !!node.marsGroup && node.maxCode === 'C'
-      const installed: 0 | 1 | 2 = remoteOps || isMarsChild ? 0 : node.bridges === 2 ? 2 : 1
+      const installed: 0 | 1 | 2 = remoteOps || isMarsChild || node.bridges === 0 ? 0 : node.bridges === 2 ? 2 : 1
       sys.gates[node.id] = {
         standId: node.id,
         terminal: node.terminal ?? (remoteOps ? 'Remote Apron' : 'Apron'),

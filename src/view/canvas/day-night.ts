@@ -151,8 +151,8 @@ function buildAmbientTint(daylight: number, nightFactor: number, duskFactor: num
 }
 
 function buildBackdrop(daylight: number, duskFactor: number): string {
-  // Deep night -> blue hour -> warm dusk/dawn slate -> lush SimAirport olive meadow.
-  const base = mixHex('#03080e', '#3e5637', daylight)
+  // Deep night -> blue hour -> warm dusk/dawn slate -> Airport CEO muted olive-sage turf.
+  const base = mixHex('#03080e', '#566d3b', daylight)
   return mixHex(base, '#2c2f3b', duskFactor * 0.58 * (1 - daylight * 0.45))
 }
 
@@ -173,7 +173,7 @@ function computeAutoSolar(zuluSeconds: number, cachePrefix: string): SolarState 
   const { shadowDx, shadowDy, shadowAlpha } = shadowFromAngles(elevationDeg, azimuthDeg)
   const backdrop = buildBackdrop(daylight, duskFactor)
   const ambientTint = buildAmbientTint(daylight, nightFactor, duskFactor)
-  const cacheBucket = `${cachePrefix}:${phase}:${Math.round(daylight * 20) * 5}:${Math.round(duskFactor * 10) * 10}`
+  const cacheBucket = `${cachePrefix}:${phase}:${Math.round(daylight * 20) * 5}:${Math.round(duskFactor * 10) * 10}:s:${Math.round(shadowDx)}:${Math.round(shadowDy)}`
 
   return {
     phase,
@@ -267,7 +267,7 @@ export function getSolarState(zuluSeconds: number, theme?: string): SolarState {
       shadowDy: noonShadow.shadowDy,
       shadowAlpha: clamp(noonShadow.shadowAlpha, 0.24, 0.32),
       ambientTint: 'rgba(255, 250, 232, 0.025)',
-      backdrop: '#3e5637',
+      backdrop: '#566d3b',
       cacheBucket: 'Day:DAY:100:0',
       isNight: false,
       tacticalDark: false,
@@ -275,4 +275,48 @@ export function getSolarState(zuluSeconds: number, theme?: string): SolarState {
   }
 
   return computeAutoSolar(zuluSeconds, 'Auto')
+}
+
+/**
+ * Shared world-space drop-shadow vector (canvas +x east, +y south).
+ * Ensures buildings, tanks, tower, aircraft, and GSE all cast shadows from one sun.
+ */
+export function worldShadowVector(
+  solar: SolarState,
+  scale = 1,
+  maxDist = 28,
+): { dx: number; dy: number; alpha: number } {
+  if (solar.shadowAlpha <= 0.005 || (solar.shadowDx === 0 && solar.shadowDy === 0)) {
+    return { dx: 0, dy: 0, alpha: 0 }
+  }
+  let dx = solar.shadowDx * scale
+  let dy = solar.shadowDy * scale
+  const mag = Math.hypot(dx, dy)
+  if (mag > maxDist && mag > 0) {
+    const k = maxDist / mag
+    dx *= k
+    dy *= k
+  }
+  return { dx, dy, alpha: solar.shadowAlpha }
+}
+
+/**
+ * Transform world sun shadow vector into an entity's local frame (nose pointing -y,
+ * rotated clockwise by headingRad in canvas space).
+ */
+export function localShadowOffset(
+  solar: SolarState,
+  headingRad: number,
+  scale = 1,
+  maxDist = 18,
+): { dx: number; dy: number; alpha: number } {
+  const ws = worldShadowVector(solar, scale, maxDist)
+  if (ws.alpha <= 0) return ws
+  const c = Math.cos(headingRad)
+  const s = Math.sin(headingRad)
+  return {
+    dx: ws.dx * c + ws.dy * s,
+    dy: -ws.dx * s + ws.dy * c,
+    alpha: ws.alpha,
+  }
 }

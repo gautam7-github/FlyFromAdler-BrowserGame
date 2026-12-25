@@ -328,7 +328,7 @@ export function paintRiprapRocks(
     g.fill()
   }
 
-  // Island perimeter riprap stones (north & south embankments)
+  // Island perimeter riprap stones (north, south, west & east embankments)
   for (const ry of [fy - 68, fy + fh + 68]) {
     for (let x = fx + 40; x <= fx + fw - 40; x += 110) {
       const s = Math.round(x + ry)
@@ -338,9 +338,21 @@ export function paintRiprapRocks(
       g.fill()
     }
   }
+  for (const rx of [fx - 68, fx + fw + 68]) {
+    for (let y = fy + 80; y <= fy + fh - 80; y += 130) {
+      const s = Math.round(rx + y * 1.3)
+      g.fillStyle = hash01(s) > 0.45 ? stoneLight : stoneDark
+      g.beginPath()
+      g.arc(rx + (hash01(s + 5) - 0.5) * 16, y, 11 + hash01(s + 9) * 9, 0, TAU)
+      g.fill()
+    }
+  }
 }
 
-/** Organic soil/clover texture patches, retention ponds, and lush perimeter shelterbelt trees. */
+/**
+ * Mottled olive-sage airfield turf texture (Airport CEO natural ground grain)
+ * using deterministic FNV hashes — zero Math.random(), zero obstacles in RSAs/OFZs.
+ */
 export function paintIslandNatureAndGround(
   g: Context,
   fx: number,
@@ -351,26 +363,44 @@ export function paintIslandNatureAndGround(
 ) {
   const d = solar.daylight, df = solar.duskFactor, tac = solar.tacticalDark
 
-  // Subtle organic turf/clover mottled patches across the island inside the clip.
-  const patchDark = tac ? 'rgba(8,18,14,0.22)' : d > 0.35 ? 'rgba(42,68,30,0.16)' : 'rgba(6,16,12,0.20)'
-  const patchWarm = tac ? 'rgba(26,46,36,0.18)' : d > 0.35 ? 'rgba(136,158,82,0.16)' : 'rgba(20,38,30,0.14)'
-  for (let i = 0; i < 65; i++) {
-    const px = fx + 80 + hash01(i * 13 + 101) * (fw - 160)
-    const py = fy + 80 + hash01(i * 29 + 103) * (fh - 160)
-    const rx = 140 + hash01(i * 37 + 107) * 260
-    const ry = 80 + hash01(i * 43 + 109) * 150
-    g.fillStyle = i % 2 === 0 ? patchDark : patchWarm
+  // Broad olive-sage tone shifts (subtle, matte, non-cartoony).
+  const toneDark = tac ? 'rgba(10,18,16,0.20)' : mixHex('#0d1610', '#485c30', d)
+  const toneMid = tac ? 'rgba(18,28,24,0.16)' : mixHex('#142018', '#5c723d', d)
+  const toneWarm = tac ? 'rgba(28,38,30,0.14)' : mixHex(mixHex('#1d2419', '#78894c', d), '#56523e', df * 0.35)
+
+  g.save()
+  // Large terrain blotches
+  for (let i = 0; i < 42; i++) {
+    const px = fx + hash01(i * 17 + 101) * fw
+    const py = fy + hash01(i * 31 + 103) * fh
+    const rx = 280 + hash01(i * 37 + 107) * 520
+    const ry = 180 + hash01(i * 43 + 109) * 320
+    g.globalAlpha = tac ? 0.22 : d > 0.3 ? 0.17 : 0.14
+    g.fillStyle = i % 3 === 0 ? toneWarm : i % 3 === 1 ? toneDark : toneMid
     g.beginPath()
     g.ellipse(px, py, rx, ry, hash01(i * 53) * Math.PI, 0, TAU)
     g.fill()
   }
+  // Fine medium-scale grass grain tufts for matte architectural realism
+  for (let i = 0; i < 180; i++) {
+    const px = fx + 60 + hash01(i * 19 + 401) * (fw - 120)
+    const py = fy + 60 + hash01(i * 23 + 409) * (fh - 120)
+    const rx = 44 + hash01(i * 41 + 419) * 110
+    const ry = 28 + hash01(i * 47 + 421) * 76
+    g.globalAlpha = tac ? 0.15 : d > 0.3 ? 0.11 : 0.09
+    g.fillStyle = i % 2 === 0 ? toneDark : toneWarm
+    g.beginPath()
+    g.ellipse(px, py, rx, ry, hash01(i * 59) * Math.PI, 0, TAU)
+    g.fill()
+  }
+  g.restore()
 
-  // Perimeter limestone service ring road accent (crisp embankment detail inside fence).
-  const ringCol = tac ? 'rgba(58,72,82,0.42)' : d > 0.35 ? 'rgba(182,184,174,0.42)' : 'rgba(48,60,70,0.42)'
+  // Perimeter asphalt/gravel inspection ring road just inside the seawall fence.
+  const ringCol = tac ? 'rgba(54,66,76,0.48)' : d > 0.35 ? 'rgba(138,144,134,0.46)' : 'rgba(46,56,64,0.44)'
   g.strokeStyle = ringCol
-  g.lineWidth = 22
+  g.lineWidth = 20
   g.beginPath()
-  g.roundRect(fx + 54, fy + 54, fw - 108, fh - 108, 145)
+  g.roundRect(fx + 52, fy + 52, fw - 104, fh - 104, 145)
   g.stroke()
 
   // Wildlife hazard control (ICAO Annex 14 §9.4): bird-attracting retention ponds and

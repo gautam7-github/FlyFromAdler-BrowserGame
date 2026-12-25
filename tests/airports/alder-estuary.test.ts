@@ -194,21 +194,26 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(sim.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR' && !v.flightId)).toBe(true)
     expect(sim.state.airside?.vehicles.length ?? 0).toBe(0)
 
-    // First arrival enters airborne on North 08L (zero Heathrow callsign text).
+    // First arrival enters terminal airspace at an arrival fix awaiting runway assignment.
     wait(sim, () => sim.state.aircraft.length >= 1, 30, 0.5)
     const a = sim.state.aircraft[0]
     const trackedId = a.id
     const trackedReg = a.registration
     expect(a.kind).toBe('arrival')
     expect(a.z).toBeGreaterThan(0)
-    expect(a.runway).toBe('08L')
+    expect(a.runway).toBe('')
+    expect(a.arrivalFix).toBeTruthy()
     expect(sim.state.radio.some(r => /Heathrow/i.test(r.text))).toBe(false)
 
     // Isolate single airframe after proving default airborne feed.
     sim.setArrivalsEnabled?.(false)
+    expect(sim.command(a.id, 'land').ok).toBe(false)
+    expect(sim.command(a.id, 'assign', '08L').ok).toBe(true)
+    clearPending(sim, a)
+    expect(a.runway).toBe('08L')
     expect(sim.command(a.id, 'land').ok).toBe(true)
     clearPending(sim, a)
-    wait(sim, () => a.state === 'HOLD_AFTER_VACATE' || a.state === 'GO_AROUND', 420, 0.5)
+    wait(sim, () => a.state === 'HOLD_AFTER_VACATE' || a.state === 'GO_AROUND', 600, 0.5)
     expect(a.state).toBe('HOLD_AFTER_VACATE')
     expect(a.groundContactDue).toBe(true)
     expect(a.frequency).toBe('TWR')

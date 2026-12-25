@@ -8,6 +8,7 @@ import { catHoldSetback, standService } from '../surface/ramp'
 import { blastBehind, taxiDynamics, taxiLimit } from '../surface/surface-control'
 import { aircraftTurnEnvelope, planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
 import { coursePoints, planCourse, runwayVeto } from '../ops/planning'
+import { isHeliType } from '../airports/alder/fleet'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
 import {
   DT,
@@ -128,8 +129,9 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     const w = s.weather
     if (!w.lvp && w.ceiling >= 800 && w.visibility >= 2 * 1609) return false
     return s.aircraft.some(b => {
-      if (a === b || !inbound(b) || b.distance > 5 * NM || b.distance < -500) return false
-      const target = ctx.engines.weather.run(b.runway)
+      if (a === b || !inbound(b) || !b.runway || b.distance > 5 * NM || b.distance < -500) return false
+      const target = ctx.engines.weather.runIfAssigned(b.runway)
+      if (!target) return false
       if (ctx.engines.safety.physical(r, target.id)) return true
       const e = crossingEdge(a)
       if (!e) return false
@@ -263,7 +265,17 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
               : undefined
       if (edge) return surface.points(protectedRail(a, edge), a.lvpHold ? a.edgeProgress : 0)
     }
-    if (inbound(a) && a.distance > 0) return coursePoints(a, ctx.engines.weather.run(a.runway), a.fms)
+    if (inbound(a) && a.distance > 0) {
+      if (!a.runway && !a.fms) {
+        const dist = Math.hypot(a.x, a.y)
+        if (dist > 10.5 * NM) {
+          const frac = (dist - 10.5 * NM) / dist
+          return [{ x: a.x, y: a.y }, { x: a.x * (1 - frac), y: a.y * (1 - frac) }]
+        }
+        return [{ x: a.x, y: a.y }]
+      }
+      return coursePoints(a, ctx.engines.weather.runIfAssigned(a.runway), a.fms)
+    }
     if (a.authority && a.route.length) {
       if (a.taxiTurn) {
         const remArc = remainingFilletPoints(a.taxiTurn)
@@ -294,7 +306,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       return result
     }
     const r = ctx.engines.weather.run(id),
-      current = ctx.engines.weather.run(a.runway)
+      current = ctx.engines.weather.runIfAssigned(a.runway)
     result.reason = runwayVeto(a, r, current, s.weather)
     if (result.reason) return result
     if (a.kind === 'arrival') {
@@ -352,8 +364,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       r = ctx.engines.weather.run(id)
     if (a.kind === 'arrival') {
       if (a.runway === id && a.state !== 'GO_AROUND') return
-      a.fms = planCourse(a, ctx.engines.weather.run(a.runway), r, ctx.s.weather)
+      a.fms = planCourse(a, ctx.engines.weather.runIfAssigned(a.runway), r, ctx.s.weather)
       a.runway = id
+      a.holdingAtFix = false
+      a.holdReminderAt = undefined
       syncTimetableRunwayChanged(ctx.s, a, id)
       a.distance = a.fms.length + a.fms.final
       a.cleared = false
@@ -363,6 +377,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       a.authority = null
       a.speedOverride = 0
       a.speedTarget = 0
+      a.assignedAltitude = undefined
       ctx.engines.session.setPhase(a, a.distance > 6 * NM ? 'APPROACH' : 'FINAL')
     } else if (a.state === 'TAXI_OUT') {
       a.amendment = argument
@@ -483,7 +498,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     } else {
       for (const rid of ctx.engines.weather.runwayChoices(a.id)) {
         const r = ctx.engines.weather.run(rid)
-        if ((!desired && r.id !== a.runway) || runwayVeto(a, r, ctx.engines.weather.run(a.runway), s.weather)) continue
+        if ((!desired && r.id !== a.runway) || runwayVeto(a, r, ctx.engines.weather.runIfAssigned(a.runway), s.weather)) continue
         for (const h of r.holds) {
           const id = r.id + ':' + h.id
           if (desired && desired !== h.id && desired !== id && desired !== r.id) continue
@@ -1437,6 +1452,327 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     return { ...offsetPoint(a, a.heading, a.length * 0.5 + 16, 10), lead: 0 }
   }
 
+  const REVERSE_ELIGIBLE_STATES = new Set<Phase>([
+    'TAXI_OUT',
+    'TAXI_IN',
+    'HOLD_POSITION',
+    'HOLD_SHORT',
+    'HOLD_AFTER_VACATE',
+    'READY_TO_TAXI',
+  ])
+
+  const isSafeReverseEdgeKind = (kind: string) => kind === 'TAXIWAY' || kind === 'TAXILANE'
+  const isBlockedReverseNodeKind = (kind: string) => kind === 'HOLD_SHORT' || kind === 'RWY_THRESHOLD' || kind === 'RWY_EXIT'
+
+  function findPrevSafeEdge(e: GraphEdge, a: Flight): GraphEdge | undefined {
+    const incomingH = surface.sample(e, 0).heading
+    let best: GraphEdge | undefined
+    let bestScore = -Infinity
+    for (const cand of surface.edges.values()) {
+      if (cand.id === e.id || cand.target !== e.source) continue
+      if (!isSafeReverseEdgeKind(cand.kind)) continue
+      if (cand.maxSpan < a.span) continue
+      const score = Math.cos(delta(surface.sample(cand, cand.length).heading - incomingH))
+      if (score >= 0.85 && score > bestScore) {
+        bestScore = score
+        best = cand
+      }
+    }
+    return best
+  }
+
+  function resolveReverseEdge(a: Flight): GraphEdge | undefined {
+    if (a.edgeId) {
+      const e = surface.edges.get(a.edgeId)
+      if (e && isSafeReverseEdgeKind(e.kind)) return e
+    }
+    if (a.nodeId) {
+      const node = surface.nodes.get(a.nodeId)
+      if (node && isBlockedReverseNodeKind(node.kind)) return undefined
+      let best: GraphEdge | undefined
+      let bestAlign = -Infinity
+      for (const cand of surface.edges.values()) {
+        if (cand.target !== a.nodeId) continue
+        if (!isSafeReverseEdgeKind(cand.kind)) continue
+        if (cand.maxSpan < a.span) continue
+        const align = Math.cos(delta(surface.sample(cand, cand.length).heading - a.heading))
+        if (align >= 0.85 && align > bestAlign) {
+          bestAlign = align
+          best = cand
+        }
+      }
+      return best
+    }
+    return undefined
+  }
+
+  function reverseSpaceClearAt(a: Flight, rearMeters: number): boolean {
+    const s = ctx.s
+    const fx = Math.sin(a.heading)
+    const fy = Math.cos(a.heading)
+    const rx = Math.cos(a.heading)
+    const ry = -Math.sin(a.heading)
+    for (const b of s.aircraft) {
+      if (b === a || b.z > 0 || b.state === 'HANDED_OFF' || b.state === 'GO_AROUND') continue
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const behind = -(dx * fx + dy * fy)
+      if (behind <= 0) continue
+      const lat = Math.abs(dx * rx + dy * ry)
+      const peerLat = Math.max(b.span, b.length) * 0.5
+      if (lat >= a.span * 0.5 + peerLat + 3) continue
+      if (behind < rearMeters + (a.length + Math.max(b.length, b.span)) * 0.5 + 6) return false
+    }
+    if (s.gse) {
+      for (const v of s.gse.vehicles) {
+        if (v.state === 'PARKED_IN_HANGAR' || (v.kind === 'TUG' && v.flightId === a.id)) continue
+        const dx = v.x - a.x
+        const dy = v.y - a.y
+        const behind = -(dx * fx + dy * fy)
+        if (behind <= 0) continue
+        const lat = Math.abs(dx * rx + dy * ry)
+        if (lat >= a.span * 0.5 + 4) continue
+        const trainExtra = v.dollyPoses?.length ? v.dollyPoses.length * 4.5 : 0
+        if (behind < rearMeters + a.length * 0.5 + 8 + trainExtra) return false
+      }
+    }
+    if (s.airside?.vehicles) {
+      for (const av of s.airside.vehicles) {
+        const dx = av.x - a.x
+        const dy = av.y - a.y
+        const behind = -(dx * fx + dy * fy)
+        if (behind <= 0) continue
+        const lat = Math.abs(dx * rx + dy * ry)
+        if (lat >= a.span * 0.5 + 4) continue
+        if (behind < rearMeters + a.length * 0.5 + 8) return false
+      }
+    }
+    return true
+  }
+
+  function reverseVeto(a: Flight, distM?: number): string {
+    if (isHeliType(a.type)) return 'Helicopters do not require tug reverse tow.'
+    if (!REVERSE_ELIGIBLE_STATES.has(a.state)) {
+      return 'Reverse tow is only available while taxiing or holding clear of runways.'
+    }
+    if (a.recoveryTow?.mode === 'ATC_REVERSE') return 'Reverse tow already active.'
+    const edge = resolveReverseEdge(a)
+    if (!edge) return 'Unable, no safe non-runway taxiway behind aircraft.'
+    const usableBehind = a.edgeId === edge.id ? a.edgeProgress : edge.length
+    if (usableBehind <= 2 && !a.taxiTurn && !findPrevSafeEdge(edge, a)) {
+      return 'Unable, reached start of non-runway taxiway segment.'
+    }
+    const gse = ctx.s.gse
+    if (gse?.vehicles.some(v => v.kind === 'TUG')) {
+      const freeTug = gse.vehicles.find(
+        v => v.kind === 'TUG' && v.state === 'PARKED_IN_HANGAR' && isTugCompatible(v.tugClass, a.wake),
+      )
+      if (!freeTug) return `Unable, no compatible ${requiredTugClass(a.wake)} tug available.`
+    }
+    const checkM = clamp(Number.isFinite(distM) && (distM ?? 0) > 0 ? distM! : 25, 8, 160)
+    if (!reverseSpaceClearAt(a, checkM)) return 'Unable, traffic or vehicle obstructing rear tow corridor.'
+    return ''
+  }
+
+  function requestReverseTow(a: Flight, distM?: number): Result {
+    const s = ctx.s
+    const err = reverseVeto(a, distM)
+    if (err) return fail(err)
+    const edge = resolveReverseEdge(a)!
+    if (a.edgeId !== edge.id) {
+      a.edgeId = edge.id
+      a.edgeProgress = edge.length
+      a.nodeId = edge.target
+    }
+    const escortSaved = !!a.followMe
+    if (!a.followMe) {
+      const rear = offsetPoint(a, a.heading, -(a.length * 0.5 + 14), 10)
+      a.followMe = { x: rear.x, y: rear.y, heading: rear.heading, waiting: true }
+      a.escortLead = 0
+    } else {
+      a.followMe.waiting = true
+    }
+    const defaultDist = a.taxiTurn
+      ? a.taxiTurn.progress + Math.max(0, edge.length - a.taxiTurn.entrySetback - 2)
+      : Math.max(12, a.edgeProgress - 2)
+    const requestedDist = Number.isFinite(distM) && (distM ?? 0) > 0 ? clamp(distM!, 10, 200) : clamp(defaultDist, 10, 160)
+    const tugClass = requiredTugClass(a.wake)
+    a.amendment = undefined
+    resetAuthority(a, !!a.taxiTurn)
+    a.parkingBrake = true
+    a.gs = a.ias = a.tas = 0
+    // Mark mode: ATC_REVERSE before dispatchTug() so interphone logs taxiway position instead of stand id.
+    a.recoveryTow = {
+      blockerId: 'ATC',
+      startedAt: s.time,
+      targetProgress: Math.max(2, a.edgeProgress - requestedDist),
+      engaged: false,
+      tugClass,
+      mode: 'ATC_REVERSE',
+      status: 'DISPATCHING',
+      escortRequired: true,
+      escortSaved,
+      reverseRemainingM: requestedDist,
+    }
+    const tugDispatched = ctx.engines.gse.dispatchTug(a)
+    const assignedTug = s.gse?.vehicles.find(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'RETURNING')
+    a.recoveryTow.tugId = assignedTug?.id
+    ctx.engines.session.setPhase(a, 'HOLD_POSITION')
+    ctx.engines.comms.interphone(
+      a,
+      tugDispatched
+        ? `Reverse tow requested: ${tugClass} tug${assignedTug ? ' ' + assignedTug.id : ''} dispatched, rear escort staging.`
+        : 'Reverse tow requested: awaiting compatible tug and rear escort.',
+    )
+    return ok(`Reverse tow dispatched (${Math.round(requestedDist)} m).`)
+  }
+
+  function finishReverseTow(a: Flight) {
+    const rev = a.recoveryTow
+    if (!rev) return
+    ctx.engines.gse.releaseTug(a.id)
+    if (!rev.escortSaved) {
+      a.followMe = undefined
+      a.escortLead = undefined
+    } else if (a.followMe) {
+      a.followMe.waiting = true
+    }
+    const edge = surface.edges.get(a.edgeId)
+    a.nodeId = edge ? (a.edgeProgress <= 2.5 ? edge.source : a.edgeProgress >= edge.length - 2.5 ? edge.target : '') : a.nodeId
+    a.recoveryTow = undefined
+    a.gs = a.ias = a.tas = 0
+    a.parkingBrake = true
+    ctx.engines.session.setPhase(a, 'HOLD_POSITION')
+    ctx.engines.comms.log(
+      a.callsign,
+      rev.escortSaved ? 'Tug clear, escort standing by — ready for taxi.' : 'Tug clear, escort released — ready for taxi.',
+      'success',
+    )
+  }
+
+  function cancelReverseTow(a: Flight) {
+    const rev = a.recoveryTow
+    if (!rev || rev.mode !== 'ATC_REVERSE') return
+    if (rev.status === 'DISCONNECTING') return
+    if (rev.status === 'DISPATCHING') {
+      ctx.engines.gse.releaseTug(a.id)
+      if (!rev.escortSaved) {
+        a.followMe = undefined
+        a.escortLead = undefined
+      } else if (a.followMe) {
+        a.followMe.waiting = true
+      }
+      a.recoveryTow = undefined
+      a.gs = a.ias = a.tas = 0
+      a.parkingBrake = true
+      ctx.engines.comms.log(a.callsign, 'Reverse tow cancelled, holding position.')
+      return
+    }
+    rev.status = 'DISCONNECTING'
+    rev.engaged = false
+    rev.disconnectAt = ctx.s.time + 8
+    a.gs = a.ias = a.tas = 0
+    a.parkingBrake = true
+    ctx.engines.comms.log(a.callsign, 'Stopping reverse tow, disconnecting tug.')
+  }
+
+  function reverseTowStep(a: Flight) {
+    const s = ctx.s
+    const rev = a.recoveryTow
+    if (!rev || rev.mode !== 'ATC_REVERSE') return
+    const edge = surface.edges.get(a.edgeId)
+    if (!edge || !isSafeReverseEdgeKind(edge.kind)) {
+      finishReverseTow(a)
+      return
+    }
+    const clearNow = rev.status !== 'TOWING' || reverseSpaceClearAt(a, 8)
+    const rear = offsetPoint(a, a.heading, -(a.length * 0.5 + 14), 10)
+    a.followMe = { x: rear.x, y: rear.y, heading: rear.heading, waiting: rev.status !== 'TOWING' || !clearNow }
+    if (rev.status === 'DISPATCHING') {
+      const hasFleet = !!s.gse?.vehicles.some(v => v.kind === 'TUG')
+      if (!hasFleet ? s.time - rev.startedAt >= 4 : ctx.engines.gse.tugReady(a.id)) {
+        rev.status = 'CONNECTING'
+        rev.startedAt = s.time
+        ctx.engines.comms.interphone(a, 'Tug at nose, rear escort in position — connecting towbar.')
+      }
+      return
+    }
+    if (rev.status === 'CONNECTING') {
+      if (s.time - rev.startedAt >= 6 && reverseSpaceClearAt(a, 10)) {
+        rev.status = 'TOWING'
+        rev.engaged = true
+        a.parkingBrake = false
+        ctx.engines.comms.log(a.callsign, `Tug and escort ready, reversing along ${edge.name || 'taxiway'}.`)
+      }
+      return
+    }
+    if (rev.status === 'DISCONNECTING') {
+      a.gs = a.ias = a.tas = 0
+      a.parkingBrake = true
+      if (s.time >= (rev.disconnectAt ?? s.time)) finishReverseTow(a)
+      return
+    }
+    // TOWING phase
+    const maxTow = s.weather.lvp ? 2.0 : 2.6
+    if (!clearNow) {
+      a.gs = toward(a.gs, 0, 2.2 * DT)
+      a.parkingBrake = a.gs === 0
+      return
+    }
+    a.parkingBrake = false
+    a.gs = toward(a.gs, maxTow, 1.4 * DT)
+    const remM = rev.reverseRemainingM ?? Math.max(0, a.edgeProgress - rev.targetProgress)
+    if (a.taxiTurn) {
+      const f = a.taxiTurn
+      const ds = Math.min(f.progress, a.gs * DT, remM)
+      f.progress = Math.max(0, f.progress - ds)
+      const pt = sampleTaxiTurnFillet(f, f.progress)
+      a.x = pt.x
+      a.y = pt.y
+      a.heading = a.track = pt.heading
+      a.edgeProgress = clamp(
+        edge.length - f.entrySetback + (f.progress / Math.max(1e-6, f.arcLen)) * Math.max(0, f.entrySetback - 0.01),
+        0,
+        edge.length,
+      )
+      rev.reverseRemainingM = Math.max(0, remM - ds)
+      if (f.progress <= 0.05) {
+        a.taxiTurn = undefined
+        a.edgeProgress = Math.max(2, edge.length - f.entrySetback)
+      }
+    } else {
+      const ds = Math.min(a.gs * DT, Math.max(0, a.edgeProgress - 2), remM)
+      const nextProg = Math.max(2, a.edgeProgress - ds)
+      const prevH = a.heading
+      setEdge(a, edge, nextProg, true)
+      // On curved taxiway edges follow tangent heading; on straight edges keep nose orientation steady.
+      a.heading = a.track = edge.control ? surface.sample(edge, nextProg).heading : prevH
+      rev.reverseRemainingM = Math.max(0, remM - ds)
+      if (a.edgeProgress <= 2.05 && (rev.reverseRemainingM ?? 0) > 4) {
+        const srcNode = surface.nodes.get(edge.source)
+        const prevEdge = srcNode && !isBlockedReverseNodeKind(srcNode.kind) ? findPrevSafeEdge(edge, a) : undefined
+        if (prevEdge && reverseSpaceClearAt(a, Math.min(12, rev.reverseRemainingM ?? 12))) {
+          a.edgeId = prevEdge.id
+          a.edgeProgress = Math.max(2, prevEdge.length - 1)
+          const pt = surface.sample(prevEdge, a.edgeProgress)
+          a.x = pt.x
+          a.y = pt.y
+          a.heading = a.track = pt.heading
+        } else {
+          rev.reverseRemainingM = 0
+        }
+      }
+    }
+    if ((rev.reverseRemainingM ?? 0) <= 0.1) {
+      rev.status = 'DISCONNECTING'
+      rev.engaged = false
+      rev.disconnectAt = s.time + 8
+      a.gs = a.ias = a.tas = 0
+      a.parkingBrake = true
+      ctx.engines.comms.log(a.callsign, 'Reverse tow complete — disconnecting tug, holding position.')
+    }
+  }
+
   function setFollowMe(id: string, enabled: boolean): Result {
     const s = ctx.s
     if (s.ended) return fail('Session ended.')
@@ -1503,6 +1839,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     trafficAhead,
     finishRail,
     railStep,
+    reverseVeto,
+    requestReverseTow,
+    cancelReverseTow,
+    reverseTowStep,
     setFollowMe,
   }
 }

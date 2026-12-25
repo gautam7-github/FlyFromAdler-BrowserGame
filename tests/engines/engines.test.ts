@@ -34,7 +34,10 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
     expect(wxRes.ok).toBe(true)
     expect(sim.state.weather.surface).toBe('WET')
 
-    // Comms + Session Command Engine queues landing clearance
+    // Comms + Session Command Engine assigns runway then queues landing clearance
+    const rwyRes = sim.command(arr.id, 'assign', '26R')
+    expect(rwyRes.ok).toBe(true)
+    for (let i = 0; i < 200 && arr.pending; i++) sim.step(0.1)
     const cmdRes = sim.command(arr.id, 'land')
     expect(cmdRes.ok).toBe(true)
     expect(arr.pending).toBe('land')

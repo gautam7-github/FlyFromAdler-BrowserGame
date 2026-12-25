@@ -1,5 +1,6 @@
 import type { Result, Runway, Weather } from '../types'
 import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flight/physics'
+import { isHeliType } from '../airports/alder/fleet'
 import { significantAtis, weatherSensors } from '../flight/arrival'
 import { crossing, fail, inbound, occupying, ok, type EngineContext, type WeatherEngine } from './context'
 
@@ -44,6 +45,11 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
 
   function run(id: string): Runway {
     return ctx.s.runways.find(r => r.id === id) ?? alternateRunway(id)
+  }
+
+  function runIfAssigned(id: string): Runway | undefined {
+    if (!id) return undefined
+    return ctx.s.runways.find(r => r.id === id) ?? (alternates.find(x => x.id === id) ? alternateRunway(id) : undefined)
   }
 
   function runwayChoices(id: string): string[] {
@@ -227,7 +233,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     }
     if (
       s.aircraft.some(
-        a => occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && a.distance < 6 * NM)
+        a => occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && !isHeliType(a.type) && a.distance < 6 * NM)
       )
     ) {
       return fail('Drain final inside 6 NM, clear runway traffic and crossings first.')
@@ -248,8 +254,9 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     s.changeIn = 0
     for (const a of s.aircraft) {
       const r = ctx.engines.session.selectRunway(a)
-      if (inbound(a)) ctx.engines.arrivals.setupFinal(a, r, a.distance)
-      else if (a.kind === 'departure' && !a.returning && a.z === 0) {
+      if (inbound(a)) {
+        if (a.runway && !isHeliType(a.type)) ctx.engines.arrivals.setupFinal(a, r, a.distance)
+      } else if (a.kind === 'departure' && !a.returning && a.z === 0) {
         if (a.state === 'TAXI_OUT' || a.state === 'HOLD_SHORT') {
           a.amendment = undefined
           a.reservedHold = ''
@@ -319,5 +326,5 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     return ok('Active runway end: ' + flipped.id)
   }
 
-  return { run, alternateRunway, runwayChoices, refreshWeather, evolve, configureWeather, changeConfiguration, setRunwayMode, setRunwayDirection }
+  return { run, runIfAssigned, alternateRunway, runwayChoices, refreshWeather, evolve, configureWeather, changeConfiguration, setRunwayMode, setRunwayDirection }
 }

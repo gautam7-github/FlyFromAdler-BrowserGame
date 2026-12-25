@@ -176,7 +176,13 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         a.approachMargin = 5
         s.pendingMargin = false
       }
-      ctx.engines.arrivals.setupFinal(a, r, initialDistance || arrivalGate)
+      if (!ctx.fixture && !isHeliType(a.type) && !initialDistance) {
+        ctx.engines.arrivals.setupArrivalFix(a)
+      } else if (!ctx.fixture && !isHeliType(a.type) && initialDistance === arrivalGate) {
+        ctx.engines.arrivals.setupArrivalFix(a)
+      } else {
+        ctx.engines.arrivals.setupFinal(a, r, initialDistance || arrivalGate)
+      }
       ctx.engines.gse.preAssignStand(a)
     } else {
       if (s.ticks !== 0 || (!ctx.fixture && (ctx.o.emptyStart || !initTrafficConfig.enabled))) {
@@ -192,10 +198,12 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         (a.emergency ? 'Pan-Pan, Pan-Pan, hydraulic fault — ' : '') +
           (isHeliType(a.type)
             ? `${ctx.airport.meta.towerCallsign}, inbound VFR direct helipad ${a.stand || 'R01'}, north corridor, 1,100 feet.`
-            : `${ctx.airport.meta.towerCallsign}, established ILS runway ` +
-              pretty(r.id) +
-              (ctx.fixture ? '' : ', with Information ' + s.weather.atis) +
-              '.'),
+            : !a.runway
+              ? `${ctx.airport.meta.shortName} Approach, inbound ${a.arrivalFix || 'field'}, ${Math.round(a.z / FT).toLocaleString()} feet, with Information ${s.weather.atis}, awaiting runway assignment.`
+              : `${ctx.airport.meta.towerCallsign}, established ILS runway ` +
+                pretty(r.id) +
+                (ctx.fixture ? '' : ', with Information ' + s.weather.atis) +
+                '.'),
         a.emergency ? 'warning' : 'info'
       )
     }
@@ -227,17 +235,19 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     }
     if (inbound(a)) {
       const list: Action[] = []
-      if (!a.cleared) {
+      if (ctx.engines.weather.runwayChoices(a.id).length > 0) list.push('assign')
+      if (!a.cleared && a.runway) {
+        const ir = ctx.engines.weather.runIfAssigned(a.runway)
         list.push('land')
-        if (ctx.engines.safety.landAfter(a, ctx.engines.weather.run(a.runway))) list.push('landafter')
-        if (ctx.engines.safety.lahsoPoint(a, ctx.engines.weather.run(a.runway))) list.push('lahso')
+        if (ir && ctx.engines.safety.landAfter(a, ir)) list.push('landafter')
+        if (ir && ctx.engines.safety.lahsoPoint(a, ir)) list.push('lahso')
       }
-      if (!a.visualTraffic && ctx.engines.safety.visualTarget(a)) list.push('visual')
+      if (a.runway && !a.visualTraffic && ctx.engines.safety.visualTarget(a)) list.push('visual')
       list.push('goaround')
       if (a.state !== 'FLARE') {
         list.push('speed', 'altitude')
       }
-      if (a.distance > 4 * NM) {
+      if (a.distance > 4 * NM && !a.holdingAtFix) {
         list.push('minimum')
         if (a.distance > 6 * NM) list.push('extend')
       }
@@ -245,6 +255,13 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     }
     if (a.groundContactDue && a.state === 'HOLD_AFTER_VACATE') return ['handoff']
     if (a.towerContactDue && a.state === 'HOLD_SHORT' && !crossing(a)) return ['handoff']
+    if (a.recoveryTow?.mode === 'ATC_REVERSE') {
+      return a.recoveryTow.status === 'DISCONNECTING' ? [] : ['hold']
+    }
+    const revEligible =
+      !isHeliType(a.type) &&
+      ['TAXI_OUT', 'TAXI_IN', 'HOLD_POSITION', 'HOLD_SHORT', 'HOLD_AFTER_VACATE', 'READY_TO_TAXI'].includes(a.state) &&
+      !crossing(a)
     const release =
       a.flow?.required &&
       a.kind === 'departure' &&
@@ -261,18 +278,19 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'READY_TO_TAXI':
       case 'HOLD_AFTER_VACATE':
       case 'HOLD_POSITION':
-        return ['taxi']
+        return ['taxi', ...(revEligible ? ['reverse' as const] : [])]
       case 'TAXI_IN':
       case 'TAXI_OUT':
-        return ['hold']
+        return ['hold', ...(revEligible ? ['reverse' as const] : [])]
       case 'HOLD_SHORT':
         if (crossing(a)) return ctx.engines.safety.conditionalTarget(a, 'cross') && !a.conditional ? ['cross', 'conditionalCross'] : ['cross']
-        if (!ctx.engines.safety.queueHead(a)) return []
+        if (!ctx.engines.safety.queueHead(a)) return revEligible ? ['reverse'] : []
         return [
           ...release,
           'lineup',
           'takeoff',
           'immediate',
+          ...(revEligible ? ['reverse' as const] : []),
           ...(ctx.uk && !s.maintenance && a.offset <= 165 && ctx.engines.weather.run(a.runway).holds.some(h => h.offset >= 170)
             ? ['intersection' as const]
             : []),
@@ -296,6 +314,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
   function veto(a: Flight, act: Action, arg?: number | string): string {
     const s = ctx.s
     if (act === 'assign') return ctx.engines.surface.assignment(a, String(arg ?? '')).reason
+    if (act === 'reverse') return ctx.engines.surface.reverseVeto(a, arg !== undefined && arg !== '' ? Number(arg) : undefined)
     if (act === 'speed') return checkSpeedFeasibility(a, Number(arg ?? (Math.round(a.ias / KT) || 160)))
     if (act === 'altitude') return checkAltitudeFeasibility(a, Number(arg ?? 3000))
     if (act === 'pushback') {
@@ -327,12 +346,15 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       return ''
     }
     if (act === 'taxi' || act === 'hold' || act === 'intersection' || act === 'handoff' || act === 'release') return ''
+    if (act === 'goaround') return a.state === 'ROLLOUT' && s.time - a.rolled >= 2.8 ? 'Unable, reverse deployed.' : ''
+    if (act === 'minimum' || act === 'extend' || act === 'heading') return ''
     if (act === 'conditionalLineup' || act === 'conditionalCross') {
       return ctx.engines.safety.conditionalTarget(a, act === 'conditionalCross' ? 'cross' : 'lineup') ? '' : 'Conditional clearance unavailable.'
     }
     if (act === 'visual') return ctx.engines.safety.visualTarget(a) ? '' : 'Unable, traffic not in sight.'
     if (act === 'cross' && !ctx.engines.surface.crossingEdge(a)) return 'Not at a connected runway crossing.'
-    const r = ctx.engines.weather.run(act === 'cross' ? a.crossRunway : a.runway)
+    if (['land', 'landafter', 'lahso', 'visual'].includes(act) && !a.runway) return 'Assign a runway first.'
+    const r = ctx.engines.weather.runIfAssigned(act === 'cross' ? a.crossRunway : a.runway)
     if (!r) return 'Runway unavailable.'
     if (['lineup', 'takeoff', 'immediate', 'cross', 'land', 'landafter', 'lahso'].includes(act) && (r.active === 'CLOSED' || opsRunwayBlocked(s.airside, r))) {
       return 'Runway closed or occupied by airside services.'
@@ -350,7 +372,6 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     }
     if (act === 'lahso' && (!ctx.engines.safety.lahsoPoint(a, r) || busy)) return 'Unable game LAHSO: no suitable clear stopping distance.'
     if (act === 'abort' && !canAbort(a.ias, a.v1)) return 'Unable, past V1.'
-    if (act === 'goaround' && a.state === 'ROLLOUT' && s.time - a.rolled >= 2.8) return 'Unable, reverse deployed.'
     if (act === 'landafter' && !ctx.engines.safety.landAfter(a, r)) return 'Land after is unavailable.'
     if (land || launch) {
       const maxTailwind = s.weather.surface === 'DRY' ? 15 : 10
@@ -429,12 +450,11 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (s.aircraft.some(b => b !== a && b.z === 0 && range(b, beyond) < separation(a, b))) return 'Hold short. Traffic beyond the crossing.'
       if (
         !ctx.uk &&
-        s.aircraft.some(
-          b =>
-            b !== a &&
-            ctx.engines.safety.nearCrossing(a, ctx.engines.weather.run(b.runway)) &&
-            (occupying(b) || b.pending === 'lineup' || b.pending === 'takeoff' || b.pending === 'immediate')
-        )
+        s.aircraft.some(b => {
+          if (b === a || !(occupying(b) || b.pending === 'lineup' || b.pending === 'takeoff' || b.pending === 'immediate')) return false
+          const br = ctx.engines.weather.runIfAssigned(b.runway)
+          return !!br && ctx.engines.safety.nearCrossing(a, br)
+        })
       ) {
         return 'Conflicting departure runway. Hold short.'
       }
@@ -518,6 +538,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     }
     if (act === 'cross' && arg && String(arg).padStart(3, '0').toUpperCase() !== a.crossRunway) {
       return fail('Crossing clearance must match runway ' + a.crossRunway + '.')
+    }
+    if (['land', 'landafter', 'lahso', 'visual'].includes(act) && !a.runway) {
+      return fail('Assign a runway first.')
     }
     if (act === 'assign' ? ctx.engines.weather.runwayChoices(a.id).length === 0 : !actions(id).includes(act)) {
       return fail(act === 'goaround' && a.state === 'ROLLOUT' ? 'Unable, reverse deployed.' : 'Not available in ' + a.state.replaceAll('_', ' ').toLowerCase() + '.')
@@ -658,7 +681,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     a.pendingRoute = undefined
     a.reservedStand = ''
     a.reservedHold = ''
-    const r = ctx.engines.weather.run(a.runway)
+    const r = ctx.engines.weather.runIfAssigned(a.runway)
     if (act === 'conditionalLineup' || act === 'conditionalCross') {
       if (a.conditional) a.conditional.ready = true
       return
@@ -699,10 +722,17 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         return
       }
       case 'hold':
+        if (a.recoveryTow?.mode === 'ATC_REVERSE') {
+          ctx.engines.surface.cancelReverseTow(a)
+          return
+        }
         ctx.engines.airportOps.mechanical(a, '')
         ctx.engines.surface.resetAuthority(a, !!a.taxiTurn)
         a.amendment = undefined
         setPhase(a, 'HOLD_POSITION')
+        return
+      case 'reverse':
+        ctx.engines.surface.requestReverseTow(a, arg !== undefined && arg !== '' ? Number(arg) : undefined)
         return
       case 'pushback': {
         const e = ctx.engines.surface.pushEdge(a)!
@@ -737,6 +767,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'land':
       case 'landafter':
       case 'lahso':
+        if (!r) return
         a.cleared = true
         a.authority = 'LAND'
         a.clearedAfter = act === 'landafter'
@@ -774,7 +805,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         ctx.engines.airportOps.mechanical(a, 'CROSS_BREAKAWAY', 2.5 + rand() * 1.48)
         break
       case 'expedite':
-        if (arg && !ctx.engines.surface.canUseExit(a, r, String(arg))) {
+        if (arg && (!r || !ctx.engines.surface.canUseExit(a, r, String(arg)))) {
           ctx.engines.comms.log(a.callsign, 'Unable selected exit. Taking next safe turnoff.', 'warning')
           return
         }
@@ -789,7 +820,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'altitude': {
         const targetFt = Math.round(Number(arg) || 3000)
         a.assignedAltitude = targetFt
-        if (inbound(a)) {
+        if (inbound(a) && r) {
           const gsZ = thresholdHeight(r) + a.distance * glide(r)
           if (Math.abs(targetFt - gsZ / FT) > 500) a.cleared = false
           ctx.engines.comms.log(a.callsign, `${targetFt >= a.z / FT ? 'Climbing' : 'Descending'} to ${targetFt} feet — request further descent before 4 DME.`)
@@ -909,8 +940,12 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       a.nextHandoffCall = s.time + 32
     }
     if (a.state === 'HANDED_OFF') return
-    const r = ctx.engines.weather.run(a.runway),
+    const rOpt = ctx.engines.weather.runIfAssigned(a.runway),
       t = s.time - a.since
+    if (a.recoveryTow?.mode === 'ATC_REVERSE') {
+      ctx.engines.surface.reverseTowStep(a)
+      return
+    }
     if (!a.authority && a.z === 0 && a.state !== 'GO_AROUND') {
       a.gs = a.ias = a.tas = 0
       a.parkingBrake = true
@@ -949,21 +984,21 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'APPROACH':
       case 'FINAL':
       case 'FLARE':
-        ctx.engines.arrivals.approach(a, r)
+        ctx.engines.arrivals.approach(a, rOpt)
         break
       case 'LINE_UP':
-        ctx.engines.departures.align(a, r, t)
+        if (rOpt) ctx.engines.departures.align(a, rOpt, t)
         break
       case 'TAKEOFF_ROLL':
-        ctx.engines.departures.takeoff(a, r)
+        if (rOpt) ctx.engines.departures.takeoff(a, rOpt)
         break
       case 'GO_AROUND':
       case 'CLIMB_OUT':
-        ctx.engines.departures.climb(a, r, t)
+        if (rOpt) ctx.engines.departures.climb(a, rOpt, t)
         break
       case 'ROLLOUT':
       case 'RTO':
-        ctx.engines.arrivals.rollout(a, r, t)
+        if (rOpt) ctx.engines.arrivals.rollout(a, rOpt, t)
         break
     }
   }

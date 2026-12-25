@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
+import { isHeliType } from '../../model/airports/alder/fleet'
 import { Icon } from '../components/Chrome'
 import {
   commands,
@@ -226,7 +227,9 @@ export function AlderStripRail(props: AlderStripRailProps) {
     const owner = ownerOf(a)
     const otherDesk = desk !== 'BOTH' && owner !== desk
     const isCross = a.state === 'HOLD_SHORT' && !!a.crossRunway
-    const rwyTag = isCross ? `Cross ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : ''
+    const isHeli = isHeliType(a.type)
+    const unassignedArr = a.kind === 'arrival' && !runwayName(a) && !isHeli
+    const rwyTag = isCross ? `Cross ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : unassignedArr ? 'RWY TBD' : ''
     const alt = a.z > 0 ? `${Math.round(a.z * 3.28084).toLocaleString()} ft` : '0 ft'
     const dist = a.z > 0 && a.distance > 0 ? `${nm(a.distance)} NM` : a.stand || 'GND'
 
@@ -262,7 +265,9 @@ export function AlderStripRail(props: AlderStripRailProps) {
             {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
             {!a.emergency && a.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
             {isErr && <span className="v3-deck-badge danger">VERIFY</span>}
-            {rwyTag && <span className="v3-strip-rwy">{rwyTag}</span>}
+            {rwyTag && (
+              <span className={unassignedArr ? 'v3-deck-badge warn' : 'v3-strip-rwy'}>{rwyTag}</span>
+            )}
             <span className="v3-row-cue" aria-hidden="true">›</span>
           </div>
           <div className="v3-strip-line2">

@@ -45,7 +45,7 @@ describe('Airborne airspeed & altitude clearances with pilot feasibility', () =>
     expect(sim.state.radio.some(r => /unable/i.test(r.text))).toBe(true)
 
     // Feasible airspeed change -> pilot executes and IAS moves toward requested target
-    const targetKt = Math.min(env.maxKt - 20, 195)
+    const targetKt = Math.max(env.minKt + 15, 165)
     const iasBefore = a.ias
     expect(sim.command(a.id, 'speed', targetKt).ok).toBe(true)
     expect(stepUntil(sim, () => a.speedTarget === targetKt, 25)).toBe(true)

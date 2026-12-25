@@ -6,6 +6,7 @@ import {paintStands,paintStandLabels} from './stands'
 import {paintTerminals,paintTerminalLabels} from './terminals'
 import {paintPavement,paintGuidance,paintTaxiLabels,paintRunwayLeads} from './taxiways'
 import { getAirport, type AirportSurroundings } from '../../model/airports'
+import { ALDER_ROOF_ACCENTS, ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
 import { graphIndex } from '../../model/surface/rails'
 import type { Runway, SimState, Point, SurfaceGraph } from '../../model/types'
 import type { Preferences } from '../../controller/core'
@@ -103,28 +104,23 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
    }
   }
  }
- // 4. Airfield turf & alternating mowed grass stripes (drawn strictly behind runways/taxiways/stands).
+ // 4. Airfield turf — natural Airport CEO olive-sage ground on reclaimed island framing Tide Hall & East Logistics.
  if (airportId.toUpperCase() === 'ALDER') {
   const turfBase = tac
-   ? '#101b19'
-   : mixHex(mixHex('#0b1614', '#4d7340', d), '#354032', df * 0.42)
-  const turfStripe = tac
-   ? '#13201d'
-   : mixHex(mixHex('#0e1c19', '#598249', d), '#3e4838', df * 0.42)
+   ? '#111c19'
+   : mixHex(mixHex('#0c1713', ALDER_ROOF_ACCENTS.turfBaseDay, d), '#394233', df * 0.40)
   const turfVerge = tac
    ? '#0d1715'
-   : mixHex(mixHex('#091311', '#3f6134', d), '#2c362a', df * 0.40)
+   : mixHex(mixHex('#091311', ALDER_ROOF_ACCENTS.turfShadowDay, d), '#2d3528', df * 0.38)
   const turfGraded = tac
-   ? '#14221f'
-   : mixHex(mixHex('#0e1b18', '#567c46', d), '#3b4637', df * 0.40)
-  const ditchColor = tac
-   ? '#0b1518'
-   : mixHex(mixHex('#071012', '#2d4d4b', d), '#1e2b31', df * 0.35)
+   ? '#15231f'
+   : mixHex(mixHex('#0e1b18', ALDER_ROOF_ACCENTS.turfMutedDay, d), '#343d2f', df * 0.38)
   const fenceColor = tac
    ? '#25363a'
-   : mixHex(mixHex('#192a2e', '#6f8760', d), '#4d5446', df * 0.35)
-  // Frames Alder Estuary midfield, Tide Hall, Charter & Heli, East Cargo, and both parallel strips.
-  const fx = -3400, fy = -1680, fw = 6800, fh = 3360, fr = 190
+   : mixHex(mixHex('#1a282c', '#737f69', d), '#4f5547', df * 0.34)
+  // Covers both 3800 m runways, midfield Piers A/B/C, Tide Hall (+1690..+2060), PUBLIC_CURB_DEP (+2120),
+  // East Logistics (+2685..+3060), and CARGO_SE_APPROACH (+3400/+2180).
+  const fx = -3520, fy = -1700, fw = 7160, fh = 4200, fr = 190
   // ── 360° Reclaimed Island Estuary Surroundings ───────────────────────────
   const seawallFill = tac
    ? '#2b343d'
@@ -149,14 +145,13 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   g.moveTo(fx - 260, fy - 340)
   g.lineTo(fx + fw + 260, fy - 340)
   g.stroke()
-  // South coastal road & rail causeway bridge connecting island south to mainland.
-  const bridgeX = -180, bridgeW = 240
+  // South coastal road & rail causeway bridge connecting Tide Hall directly south to mainland.
+  const bridgeX = -415, bridgeW = 240
   g.fillStyle = seawallFill
   g.fillRect(bridgeX, fy + fh - 12, bridgeW, 18000)
   g.strokeStyle = riprapColor
   g.lineWidth = Math.max(10, 1.4 / z)
   g.strokeRect(bridgeX, fy + fh - 12, bridgeW, 18000)
-  // Bridge pier caps & center road divider along the causeway.
   g.fillStyle = pierDeck
   for (let by = fy + fh + 240; by < 14000; by += 420) {
    g.fillRect(bridgeX - 24, by, bridgeW + 48, 28)
@@ -165,31 +160,32 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   g.lineWidth = Math.max(3, 0.9 / z)
   g.setLineDash([45, 35])
   g.beginPath()
-  g.moveTo(bridgeX + bridgeW * 0.35, fy + fh)
-  g.lineTo(bridgeX + bridgeW * 0.35, 16000)
+  g.moveTo(bridgeX + bridgeW * 0.5, fy + fh)
+  g.lineTo(bridgeX + bridgeW * 0.5, 16000)
   g.stroke()
   g.setLineDash([])
-  // Approach-light piers jutting over open water at both ends of North (08L/26R) and South (08R/26L) strips.
+  // Approach-light piers anchored directly onto ALDER runway ends (08L/08R west over water; east rails stay over turf).
   for (const ry of [-1300, 1200]) {
-   // West pier (08L/08R) & East pier (26R/26L)
-   for (const [px, pw] of [
-    [fx - 760, 790],
-    [fx + fw - 30, 790],
-   ] as const) {
-    g.fillStyle = riprapColor
-    for (let x = px + 60; x < px + pw - 20; x += 120) {
-     g.fillRect(x, ry - 48, 18, 96)
-    }
-    g.fillStyle = pierDeck
-    g.fillRect(px, ry - 20, pw, 40)
+   const westPierStart = fx - 640
+   const westPierEnd = -2800
+   g.fillStyle = riprapColor
+   for (let x = westPierStart + 50; x < fx - 20; x += 110) {
+    g.fillRect(x, ry - 48, 18, 96)
    }
+   g.fillStyle = pierDeck
+   g.fillRect(westPierStart, ry - 20, fx + 36 - westPierStart, 40)
+   g.fillStyle = hexRgba(pierDeck, 0.55)
+   g.fillRect(fx, ry - 14, westPierEnd - fx, 28)
+   // East flush concrete lighting rail extending 780 m beyond 26R/26L threshold inside east turf.
+   g.fillStyle = hexRgba(pierDeck, 0.45)
+   g.fillRect(1000, ry - 12, 780, 24)
   }
   // Offshore navigation channel buoys framing east/west water approaches.
   for (const [bx, by, col] of [
-   [fx - 1050, -1620, '#ef4444'],
-   [fx - 1050, 1520, '#22c55e'],
-   [fx + fw + 1050, -1620, '#22c55e'],
-   [fx + fw + 1050, 1520, '#ef4444'],
+   [fx - 960, -1620, '#ef4444'],
+   [fx - 960, 1520, '#22c55e'],
+   [fx + fw + 620, -1620, '#22c55e'],
+   [fx + fw + 620, 1520, '#ef4444'],
   ] as const) {
    g.fillStyle = col
    g.beginPath()
@@ -207,41 +203,26 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   g.beginPath()
   g.roundRect(fx - 38, fy - 38, fw + 76, fh + 76, fr + 28)
   g.fill()
-  // ── Island Turf & Alternating Mowed Grass Stripes ─────────────────────────
+  // ── Island Turf (Natural Olive-Sage Mottled Ground) ───────────────────────
   g.save()
   g.beginPath()
   g.roundRect(fx, fy, fw, fh, fr)
   g.fillStyle = turfBase
   g.fill()
   g.clip()
-  // Alternating E-W mowing bands aligned with Runways 08L/26R and 08R/26L.
-  const stripeH = 44
-  g.fillStyle = turfStripe
-  for (let y = fy; y < fy + fh; y += stripeH * 2) {
-   g.fillRect(fx, y, fw, stripeH)
-  }
-  // Subtle graded grass clear-zone strips flanking both runways.
-  g.fillStyle = turfGraded
-  g.fillRect(-1980, -736, 3960, 152)
-  g.fillRect(-1980, 584, 3960, 152)
-  // Infield grass verges and drainage swales between runways and taxiways.
-  g.fillStyle = turfVerge
-  g.fillRect(-1860, -616, 3720, 108)
-  g.fillRect(-1860, 508, 3720, 108)
-  g.fillRect(-1750, 712, 3500, 74)
-  g.strokeStyle = ditchColor
-  g.lineWidth = Math.max(4, 1.1 / z)
-  for (const dy of [-562, 562, 749]) {
-   g.beginPath()
-   g.moveTo(-1780, dy)
-   g.lineTo(1780, dy)
-   g.stroke()
-  }
-  // Organic clover/soil turf texture, limestone perimeter ring, retention wetlands, and shelterbelt groves.
+  // Subtle organic turf grain patches (zero mowing-stripe cartoon banding).
   paintIslandNatureAndGround(g, fx, fy, fw, fh, solar)
-  // Soft landscaped dark-green border framing the airfield perimeter fence.
+  // Runway-aligned graded RSA turf strips strictly flanking 08L/26R (y=-1300) and 08R/26L (y=+1200).
+  g.fillStyle = turfGraded
+  for (const ry of [-1300, 1200]) {
+   g.fillRect(-3060, ry - 115, 4320, 230)
+   g.strokeStyle = hexRgba(turfVerge, 0.55)
+   g.lineWidth = Math.max(3, 1.0 / z)
+   g.strokeRect(-3060, ry - 115, 4320, 230)
+  }
+  // Soft landscaped olive-shadow border framing the airfield perimeter fence.
   g.strokeStyle = turfVerge
-  g.lineWidth = 48
+  g.lineWidth = 42
   g.beginPath()
   g.roundRect(fx, fy, fw, fh, fr)
   g.stroke()
@@ -308,43 +289,82 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
   for(let i=1;i<=15;i++){const x=r.displaced-i*NM;const span=(i%5?4:8)/z;line(g,x,-span,x,span,approachColor,1/z)}
  }
  if(radar){line(g,0,0,L,0,dark?'#344857':'#9db8c8',W);g.restore();return}
+ const rwyMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='RUNWAY_ASPHALT')!
  const asphalt=dark
   ? (tac?'#273440':mixHex('#222d37','#3c464f',d))
-  : (tac?'#202c35':mixHex('#1a232b','#2a3138',d))
+  : (tac?'#202c35':mixHex(rwyMat.nightHex,rwyMat.dayHex,d))
  const shoulder=dark
   ? (tac?'#475a68':mixHex('#3f5160','#6d7982',d))
-  : (tac?'#a4b6c2':mixHex('#8fa2b0','#bcc8ce',d))
+  : (tac?'#667683':mixHex('#455059','#68727c',d))
  // Painted stopway / blast-pad chevrons extending 150 m beyond both runway ends (unpaved RESA sits beyond).
  if(!dark){
-  const padColor=tac?'#1d2730':mixHex('#1e262e','#5c666e',d)
+  const padColor=tac?'#1d2730':mixHex('#1a222a','#343c44',d)
   for(const [bx,dir] of [[-150,1],[L,-1]] as const){
    g.fillStyle=padColor;g.fillRect(bx,-W/2,150,W)
-   g.strokeStyle=shoulder;g.lineWidth=.8/z;g.strokeRect(bx,-W/2,150,W)
-   for(let x=25;x<135;x+=36){
+   g.strokeStyle=shoulder;g.lineWidth=.9/z;g.strokeRect(bx,-W/2,150,W)
+   for(let x=22;x<136;x+=36){
     const cx=dir===1?bx+x:bx+150-x
-    line(g,cx-dir*16,-W*0.36,cx,0,'rgba(234,179,8,0.52)',1.1/z)
-    line(g,cx-dir*16,W*0.36,cx,0,'rgba(234,179,8,0.52)',1.1/z)
+    line(g,cx-dir*16,-W*0.36,cx,0,'rgba(244,201,78,0.68)',1.25/z)
+    line(g,cx-dir*16,W*0.36,cx,0,'rgba(244,201,78,0.68)',1.25/z)
    }
   }
  }
  g.fillStyle=asphalt;g.fillRect(0,-W/2,L,W)
- g.strokeStyle=shoulder;g.lineWidth=.9/z;g.strokeRect(0,-W/2,L,W)
+ g.strokeStyle=shoulder;g.lineWidth=1/z;g.strokeRect(0,-W/2,L,W)
  if(dark){
-  for(let i=50;i<L;i+=420){line(g,i,-W*.27,i+25,W*.27,'#667166',1/z);line(g,i,W*.27,i+25,-W*.27,'#667166',1/z)}
+  for(let i=50;i<L;i+=420){line(g,i,-W*.27,i+25,W*.27,'#78827a',1.2/z);line(g,i,W*.27,i+25,-W*.27,'#78827a',1.2/z)}
  }else{
   const lights=mixHex('#dbe4e8','#f5fbe2',glow)
-  const stripeWhite=tac?'#E2E8F0':mixHex('#dde6ec','#f4f7f9',d)
-  g.setLineDash([Math.max(30,6/z),Math.max(18,4/z)]);line(g,r.displaced+100,0,L-72,0,stripeWhite,1/z);g.setLineDash([])
+  const stripeWhite=tac?'#E2E8F0':mixHex('#dde6ec','#f6f8fa',d)
+  // Crisp continuous white runway edge stripes (Annex 14 0.9 m stripe inset from shoulder edge).
+  const edgeInset=W*0.46
+  line(g,r.displaced+4,-edgeInset,L-4,-edgeInset,stripeWhite,Math.max(1.1,1.2/z))
+  line(g,r.displaced+4,edgeInset,L-4,edgeInset,stripeWhite,Math.max(1.1,1.2/z))
+  g.setLineDash([Math.max(30,6/z),Math.max(18,4/z)]);line(g,r.displaced+135,0,L-135,0,stripeWhite,Math.max(1.0,1.1/z));g.setLineDash([])
   for(const start of [true,false]){
    g.save();if(!start){g.translate(L,0);g.rotate(Math.PI)}
    const t=start?r.displaced:10
    // Rubber touchdown skid smears in all four TDZ zones.
-   g.fillStyle=tac?'rgba(6,10,14,0.34)':'rgba(12,16,20,0.30)'
+   g.fillStyle=tac?'rgba(6,10,14,0.36)':'rgba(10,14,18,0.32)'
    for(const [ox,len,hw] of [[155,340,W*0.18],[225,440,W*0.11],[310,360,W*0.06]] as const){
     g.fillRect(t+ox,-hw,len,hw*2)
    }
-   for(let i=-4;i<4;i++){g.fillStyle=stripeWhite;g.fillRect(t+6,(i+.1)*W/9,38,W*.073)}
-   for(let k=0;k<3;k++)for(const side of [-1,1]){g.fillStyle=mixHex('#b9c4c2','#d5dcdf',d);g.fillRect(t+185+162*k,side*W*.31,49,side*W*.098)}
+   // Threshold piano keys scaled by Annex 14 width (16 for 60 m, 12 for 45 m) with centerline gap.
+   const halfKeys=r.width>=55?8:6
+   const keyBand=W*0.86
+   const keyPitch=keyBand/(halfKeys*2+1)
+   for(let i=-halfKeys;i<=halfKeys;i++){
+    if(i===0)continue
+    g.fillStyle=stripeWhite
+    g.fillRect(t+6,i*keyPitch-keyPitch*0.32,32,keyPitch*0.64)
+   }
+   // Painted white asphalt runway numeral designator (e.g. 08L / 26R).
+   const desig=start?r.id:r.reciprocal
+   g.save()
+   g.translate(t+78,0)
+   g.rotate(Math.PI/2)
+   g.fillStyle=stripeWhite
+   g.textAlign='center'
+   g.textBaseline='middle'
+   g.font='800 18px '+mono
+   g.fillText(desig,0,0)
+   g.restore()
+   // Aiming point blocks (Annex 14 400 m for >=2400 m runways, 300 m otherwise).
+   const aimDist=L>=2400?400:300
+   for(const side of [-1,1]){
+    g.fillStyle=stripeWhite
+    g.fillRect(t+aimDist,side*W*0.20-side*4.5,48,side*9)
+   }
+   // Touchdown zone pairs (3-2-2-1-1 style spacing clear of aiming point).
+   for(const [tx,bars] of [[150,3],[300,2],[550,2],[700,1],[850,1]] as const){
+    if(t+tx>L-200)continue
+    for(const side of [-1,1]){
+     for(let bIdx=0;bIdx<bars;bIdx++){
+      g.fillStyle=mixHex('#b9c4c2','#e4eaee',d)
+      g.fillRect(t+tx,side*(W*0.18+bIdx*W*0.075),28,side*W*0.048)
+     }
+    }
+   }
    for(let x=21;x<t-45;x+=64){line(g,x,-W*.2,x+18,0,'#b2bdb7',1/z);line(g,x,W*.2,x+18,0,'#b2bdb7',1/z)}
    line(g,t,-W/2,t,W/2,start?'#34D399':'#FB7185',2/z)
    g.restore()
@@ -356,13 +376,29 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
    if(glow>.42)dot(g,i,side*W*.57,edge.size*edgeScale*1.9/z,hexRgba('#f5fbe2',0.16*glow))
    dot(g,i,side*W*.57,edge.size*edgeScale/z,lights)
   }
-  if(z>.13)for(let i=90;i<Math.min(L*.45,900);i+=45)for(const side of [-1,1]){
-   dot(g,r.displaced+i,side*W*.21,edge.size*(0.8+0.45*glow)/z,'#fffbdf')
+  // True centerline LEDs along y = 0 (full length, clamped to L).
+  if(z>.12||glow>.35){
+   for(let x=r.displaced+60;x<L-60;x+=30){
+    dot(g,x,0,edge.size*(0.72+0.42*glow)/z,'#f8fafc')
+   }
+   // Touchdown-zone paired light rows strictly in the first 900 m (clamped to L).
+   const tdzEnd=Math.min(L-120,r.displaced+900)
+   for(let x=r.displaced+90;x<tdzEnd;x+=60)for(const side of [-1,1]){
+    dot(g,x,side*W*.21,edge.size*(0.76+0.4*glow)/z,'#fffbdf')
+   }
   }
   g.restore();g.save();g.globalAlpha*=als.alpha*(0.75+0.25*glow)
   const alsColor=mixHex('#b7b097','#f8e5be',glow)
-  if(!us||r.id.startsWith('28')||r.id.startsWith('10'))for(let i=1;i<19;i++){
-   const x=r.displaced-i*37;line(g,x,-(i%5?8:55),x,i%5?8:55,alsColor,als.size*alsScale/z)
+  // Mirror approach lighting systems onto both runway ends (900 m west pier & 750 m east turf rail).
+  if(!us||r.id.startsWith('28')||r.id.startsWith('10')){
+   for(let i=1;i<=24;i++){
+    const x=r.displaced-i*37
+    line(g,x,-(i%5?8:55),x,i%5?8:55,alsColor,als.size*alsScale/z)
+   }
+   for(let i=1;i<=20;i++){
+    const x=L+i*37
+    line(g,x,-(i%5?8:42),x,i%5?8:42,alsColor,als.size*alsScale/z)
+   }
   }
   for(const side of [-1,1]){
    if(glow>.35)dot(g,r.displaced,side*W*.74,als.size*(2.4+glow*1.2)/z,hexRgba('#fff3c4',0.2*glow))
@@ -379,8 +415,18 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
  g.restore()
 }
 
-export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:View,mini:boolean,preview:boolean){
- const us=getAirport(s.airport).meta.phraseology==='FAA',radar=mini||view!=='airport'||c.scale<.06
+export function paintBaseLabels(g:Context,s:SimState,c:Camera,prefs:Preferences,solar?:SolarState){
+ const idx=surface(s)
+ const st=solar??getSolarState(s.zulu,prefs.theme)
+ const viewSpanNm=c.w/(Math.max(c.scale,1e-4)*NM)
+ paintIcaoHotSpots(g,s.airport,c,viewSpanNm)
+ paintTaxiLabels(g,c,idx,prefs)
+ paintTerminalLabels(g,c,idx,prefs,s.airport,st)
+ paintStandLabels(g,c,s,idx,prefs,st)
+}
+
+export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:View,mini:boolean,preview:boolean,skipLabels=false){
+ const us=getAirport(s.airport).meta.phraseology==='FAA',radar=mini||view!=='airport'||c.scale<0.032
  const solar=getSolarState(s.zulu,prefs.theme)
  const z=c.scale,ox=c.cx-c.x*z,oy=c.cy+c.y*z,viewSpanNm=c.w/(Math.max(z,1e-4)*NM)
  g.fillStyle=solar.backdrop;g.fillRect(0,0,c.w,c.h)
@@ -388,7 +434,7 @@ export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:V
   g.save();g.translate(ox,oy);g.scale(z,z);if(radar)g.globalAlpha=.68;baseMap(g,s.airport,z,solar,viewSpanNm);g.restore()
   paintSurroundingsLabels(g,s.airport,c,viewSpanNm,solar)
   const gr=z*(radar?5*NM:500)
-  const gridCol=solar.tacticalDark?'#293e502f':hexRgba(mixHex('#293e50','#e4efe0',solar.daylight),0.13)
+  const gridCol=solar.tacticalDark?'#293e502f':hexRgba(mixHex('#293e50','#e4efe0',solar.daylight),0.09)
   for(let i=(ox%gr+gr)%gr;i<c.w;i+=gr)line(g,i,0,i,c.h,gridCol,.7)
   for(let i=(oy%gr+gr)%gr;i<c.h;i+=gr)line(g,0,i,c.w,i,gridCol,.7)
  }
@@ -423,10 +469,7 @@ export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:V
  g.restore()
  if(!radar){
   if(s.weather.lvp){g.fillStyle='#a9bdc219';g.fillRect(0,0,c.w,c.h)}
-  paintIcaoHotSpots(g,s.airport,c,viewSpanNm)
-  paintTaxiLabels(g,c,idx,prefs)
-  paintTerminalLabels(g,c,idx,prefs,s.airport,solar)
-  paintStandLabels(g,c,s,idx,prefs,solar)
+  if(!skipLabels)paintBaseLabels(g,s,c,prefs,solar)
  }
  if(preview&&!mini){
   const x=c.w-44,y=50

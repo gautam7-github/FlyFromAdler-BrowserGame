@@ -95,14 +95,17 @@ export function diagnoseSurfaceBlocker(
     }
   }
 
-  if (a.recoveryTow?.engaged) {
+  if (a.recoveryTow?.engaged || a.recoveryTow?.mode === 'ATC_REVERSE') {
     const blocker = state.aircraft.find(x => x.id === a.recoveryTow?.blockerId)
     const label = blocker?.callsign ?? a.recoveryTow.blockerId
     return {
       ...base,
       reason: 'RECOVERY_TOW',
       blockerId: a.recoveryTow.blockerId,
-      summary: `Recovery tug reversing clear of ${label}`,
+      summary:
+        a.recoveryTow.mode === 'ATC_REVERSE'
+          ? 'Reversing with tug and rear escort'
+          : `Recovery tug reversing clear of ${label}`,
       resolution: 'Await tug disconnect once clear of the conflict pocket.',
     }
   }

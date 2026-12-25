@@ -189,7 +189,7 @@ export function WorkspaceStripStack({
                           onClick={() => choose(a.id)}
                         >
                           <b>{a.callsign}</b>
-                          <span>{a.runway}</span>
+                          <span>{a.runway || 'TBD'}</span>
                           <span>{nm(a.distance)} NM</span>
                           <span>{kt(a.gs)} KT</span>
                         </button>

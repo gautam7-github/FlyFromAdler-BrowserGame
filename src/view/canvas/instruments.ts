@@ -33,7 +33,7 @@ export function pathLength(points:Point[]){
  return length
 }
 export function decision(a:Aircraft){
- return !a.pending&&(a.rampStage==='READY_FOR_PUSHBACK'||a.state==='READY_TO_TAXI'||a.state==='HOLD_SHORT'||a.state==='HOLD_POSITION'||a.state==='HOLD_AFTER_VACATE'||a.state==='FINAL'&&!a.cleared)
+ return !a.pending&&(a.rampStage==='READY_FOR_PUSHBACK'||a.state==='READY_TO_TAXI'||a.state==='HOLD_SHORT'||a.state==='HOLD_POSITION'||a.state==='HOLD_AFTER_VACATE'||(a.state==='APPROACH'&&!a.runway)||a.state==='FINAL'&&!a.cleared)
 }
 export function hazards(sim:Simulation,selected:string,proposal?:Point[]){
  const points:Point[]=[],paths:Point[][]=[]

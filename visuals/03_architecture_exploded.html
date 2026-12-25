@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TWR CTRL Exploded Isometric Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 960px;
+    height: 640px;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 960px;
+    height: 640px;
+    background: #FFFFFF;
+  }
+  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
+
+  <!-- Single declarative sentence-case heading -->
+  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">TWR CTRL mapped as an exploded isometric control-tower stack</text>
+  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- Dynamic precision isometric diorama layers -->
+  <g id="iso-root"></g>
+
+  <!-- Crisp hairline leaders & unboxed margin labels -->
+  <g id="labels-root"></g>
+</svg>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const isoRoot = document.getElementById('iso-root');
+  const labelsRoot = document.getElementById('labels-root');
+
+  const CX = 480;
+  const CY = 442;
+  const COS = Math.cos(Math.PI / 6); // 0.866
+  const SIN = Math.sin(Math.PI / 6); // 0.5
+
+  // x: right-down, y: left-down, z: up
+  const P = (x, y, z = 0) => [
+    CX + (x - y) * COS,
+    CY + (x + y) * SIN - z
+  ];
+
+  const el = (tag, attrs = {}, parent = isoRoot) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    parent.appendChild(node);
+    return node;
+  };
+
+  const pts = arr => arr.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+
+  function drawBox(x0, y0, z0, x1, y1, z1, style = {}) {
+    const topFill = style.top ?? '#F4F6F8';
+    const leftFill = style.left ?? '#E3E7EC';
+    const rightFill = style.right ?? '#CFD5DC';
+    const stroke = style.stroke ?? '#1F2328';
+    const sw = style.sw ?? 1;
+    const opacity = style.opacity ?? 1;
+    const g = el('g', { opacity });
+
+    // Left visible face (y = y1)
+    el('polygon', {
+      points: pts([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)]),
+      fill: leftFill, stroke, 'stroke-width': sw, 'stroke-linejoin': 'round'
+    }, g);
+
+    // Right visible face (x = x1)
+    el('polygon', {
+      points: pts([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)]),
+      fill: rightFill, stroke, 'stroke-width': sw, 'stroke-linejoin': 'round'
+    }, g);
+
+    // Top face (z = z1)
+    el('polygon', {
+      points: pts([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)]),
+      fill: topFill, stroke: style.topStroke ?? stroke, 'stroke-width': style.topSw ?? sw, 'stroke-linejoin': 'round'
+    }, g);
+
+    return g;
+  }
+
+  function isoPoly(pointsXY, z, attrs = {}, parent = isoRoot) {
+    return el('polygon', { points: pts(pointsXY.map(([x, y]) => P(x, y, z))), ...attrs }, parent);
+  }
+
+  function isoPath(pointsXYZ, attrs = {}, parent = isoRoot) {
+    const d = pointsXYZ.map((p, i) => {
+      const [sx, sy] = P(p[0], p[1], p[2]);
+      return `${i === 0 ? 'M' : 'L'}${sx.toFixed(2)},${sy.toFixed(2)}`;
+    }).join(' ');
+    return el('path', { d, fill: 'none', ...attrs }, parent);
+  }
+
+  function isoEllipse(cx, cy, z, rx, ry, attrs = {}, parent = isoRoot) {
+    const segs = 40;
+    const arr = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      arr.push(P(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, z));
+    }
+    return el('polygon', { points: pts(arr), ...attrs }, parent);
+  }
+
+  function isoPlaneText(text, x, y, z, attrs = {}) {
+    const [sx, sy] = P(x, y, z);
+    const t = el('text', { x: sx.toFixed(2), y: sy.toFixed(2), ...attrs });
+    t.textContent = text;
+    return t;
+  }
+
+  function drawAircraft(cx, cy, z, headingRad, scale = 1, fill = '#1A1D20', parent = isoRoot) {
+    const cos = Math.cos(headingRad), sin = Math.sin(headingRad);
+    const local = [
+      [10, 0], [3.5, 1.4], [-1.5, 9.5], [-3.8, 9.5], [-1.8, 1.5],
+      [-7.5, 1.1], [-9.8, 4.2], [-11, 4.2], [-9.5, 0],
+      [-11, -4.2], [-9.8, -4.2], [-7.5, -1.1],
+      [-1.8, -1.5], [-3.8, -9.5], [-1.5, -9.5], [3.5, -1.4]
+    ].map(([lx, ly]) => P(
+      cx + (lx * cos - ly * sin) * scale,
+      cy + (lx * sin + ly * cos) * scale,
+      z
+    ));
+    el('polygon', { points: pts(local), fill, stroke: 'none' }, parent);
+  }
+
+  // Subtle corner vertical alignment guides connecting all 5 strata
+  const cornerCoords = [[-132, -96], [132, -96], [132, 96], [-132, 96]];
+  for (const [gx, gy] of cornerCoords) {
+    isoPath([[gx, gy, -86], [gx, gy, 240]], {
+      stroke: '#D6DBE0', 'stroke-width': 0.85, 'stroke-dasharray': '3 4'
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SLAB 1 (BOTTOM, z=-94..-66): Airport Registry & Verification Plinth
+  // ═══════════════════════════════════════════════════════════════════
+  drawBox(-136, -100, -96, 136, 100, -68, {
+    top: '#F5F7F9', left: '#E6EAEF', right: '#D2D8DF', stroke: '#4A5158', sw: 1
+  });
+  // Subterranean strata bands etched cleanly on front faces
+  for (const sz of [-87, -77]) {
+    isoPath([[-136, 100, sz], [136, 100, sz], [136, -100, sz]], { stroke: '#B8C0C8', 'stroke-width': 0.75 });
+  }
+  // Faint architectural blueprint grid on top face
+  for (let gx = -108; gx <= 108; gx += 27) {
+    isoPath([[gx, -92, -67.8], [gx, 92, -67.8]], { stroke: '#DDE2E7', 'stroke-width': 0.6 });
+  }
+  for (let gy = -72; gy <= 72; gy += 24) {
+    isoPath([[-128, gy, -67.8], [128, gy, -67.8]], { stroke: '#DDE2E7', 'stroke-width': 0.6 });
+  }
+  // Geometric graph nodes & edges representing ALDER / EGLL rail graph
+  const graphNodes = [
+    [-100, -52], [-44, -60], [18, -48], [82, -56], [108, -16],
+    [-92, 6], [-28, -4], [24, 10], [74, 18], [98, 56],
+    [-70, 58], [-8, 54], [46, 62]
+  ];
+  const graphEdges = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],[1,6],[2,7],[3,8],[4,9],
+    [5,6],[6,7],[7,8],[8,9],[5,10],[6,11],[7,12],[10,11],[11,12],[8,12]
+  ];
+  for (const [i, j] of graphEdges) {
+    isoPath([[graphNodes[i][0], graphNodes[i][1], -67.5], [graphNodes[j][0], graphNodes[j][1], -67.5]], {
+      stroke: '#8A939C', 'stroke-width': 0.9
+    });
+  }
+  for (let i = 0; i < graphNodes.length; i++) {
+    const [nx, ny] = graphNodes[i];
+    const [sx, sy] = P(nx, ny, -67.5);
+    el('circle', {
+      cx: sx.toFixed(2), cy: sy.toFixed(2), r: i === 6 || i === 7 ? 3 : 2.1,
+      fill: i === 6 ? '#B83B28' : '#1F2328'
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SLAB 2 (z=0..16): Live Airfield Surface & Runways
+  // ═══════════════════════════════════════════════════════════════════
+  drawBox(-136, -100, 0, 136, 100, 15, {
+    top: '#EEF1F4', left: '#DCE1E7', right: '#C6CDD6', stroke: '#343A40', sw: 1.05
+  });
+
+  // Two parallel runways (north & south)
+  const drawRunway = (yc) => {
+    isoPoly([[-124, yc - 12], [124, yc - 12], [124, yc + 12], [-124, yc + 12]], 15.2, {
+      fill: '#5D646B', stroke: '#3A4046', 'stroke-width': 0.7
+    });
+    // Centerline dashes
+    for (let x = -104; x <= 104; x += 22) {
+      isoPath([[x, yc, 15.4], [x + 11, yc, 15.4]], { stroke: '#FFFFFF', 'stroke-width': 1.15 });
+    }
+    // Threshold bars
+    for (const tx of [-118, 118]) {
+      for (const dy of [-8, -4, 0, 4, 8]) {
+        isoPath([[tx - 3.5, yc + dy, 15.4], [tx + 3.5, yc + dy, 15.4]], { stroke: '#FFFFFF', 'stroke-width': 0.9 });
+      }
+    }
+  };
+  drawRunway(-58);
+  drawRunway(58);
+
+  // Curved taxiway connectors / turn fillets
+  for (const x of [-82, -26, 30, 84]) {
+    isoPath([[x, -46, 15.3], [x, 46, 15.3]], { stroke: '#B8C0C8', 'stroke-width': 3.6 });
+    isoPath([[x, -46, 15.35], [x, 46, 15.35]], { stroke: '#E0B954', 'stroke-width': 0.85, 'stroke-dasharray': '3 3' });
+  }
+  // Midfield apron spines
+  isoPath([[-96, -18, 15.3], [96, -18, 15.3]], { stroke: '#B8C0C8', 'stroke-width': 3.4 });
+  isoPath([[-96, 18, 15.3], [96, 18, 15.3]], { stroke: '#B8C0C8', 'stroke-width': 3.4 });
+
+  // Central terminal piers (3 crisp miniature architectural blocks)
+  for (const px of [-54, 0, 54]) {
+    drawBox(px - 15, -13, 15, px + 15, 13, 25, {
+      top: '#FFFFFF', left: '#D4DBE2', right: '#B7C0C9', stroke: '#2F353B', sw: 0.8
+    });
+  }
+  // Miniature aircraft silhouettes on runway & apron
+  drawAircraft(-56, -58, 15.8, 0, 0.9, '#1A1D20');
+  drawAircraft(46, 58, 15.8, Math.PI, 0.88, '#1A1D20');
+  drawAircraft(-26, -32, 15.8, Math.PI / 2, 0.72, '#3D444C');
+  drawAircraft(30, 34, 15.8, -Math.PI / 2, 0.72, '#3D444C');
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SLAB 3 (FOCAL, z=96..118): AirportBrain 60 Hz Core Plate
+  // ═══════════════════════════════════════════════════════════════════
+  drawBox(-142, -106, 94, 142, 106, 114, {
+    top: '#FFFFFF', left: '#ECEFF2', right: '#D9DFE6',
+    stroke: '#1F2328', topStroke: '#B83B28', topSw: 1.75, sw: 1.15
+  });
+
+  // Subtle bay partition hairlines on focal plate
+  isoPath([[-48, -100, 114.2], [-48, 100, 114.2]], { stroke: '#E0E4E8', 'stroke-width': 0.8 });
+  isoPath([[48, -100, 114.2], [48, 100, 114.2]], { stroke: '#E0E4E8', 'stroke-width': 0.8 });
+  isoPath([[-136, 0, 114.2], [136, 0, 114.2]], { stroke: '#E0E4E8', 'stroke-width': 0.8 });
+
+  // Central precision clockwork escapement ring (60 Hz AirportBrain kernel)
+  isoEllipse(0, 0, 114.4, 34, 34, { fill: '#FFFFFF', stroke: '#B83B28', 'stroke-width': 1.5 });
+  isoEllipse(0, 0, 114.5, 24, 24, { fill: '#F7F8FA', stroke: '#343A40', 'stroke-width': 0.9, 'stroke-dasharray': '3 2.5' });
+  // Gear teeth around center
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    isoPath([
+      [Math.cos(a) * 29, Math.sin(a) * 29, 114.5],
+      [Math.cos(a) * 37, Math.sin(a) * 37, 114.5]
+    ], { stroke: '#B83B28', 'stroke-width': 1.6 });
+  }
+  const [gcx, gcy] = P(0, 0, 115);
+  el('circle', { cx: gcx.toFixed(2), cy: gcy.toFixed(2), r: 5.5, fill: '#B83B28' });
+  el('circle', { cx: gcx.toFixed(2), cy: gcy.toFixed(2), r: 2.2, fill: '#FFFFFF' });
+
+  // Bay 1 (Back-left): Airspace — descending aircraft & glidepath
+  isoPath([[-122, -76, 134], [-66, -24, 115]], { stroke: '#575B5F', 'stroke-width': 1, 'stroke-dasharray': '3 2.5' });
+  drawAircraft(-96, -54, 126, 0.72, 1.0, '#1A1D20');
+
+  // Bay 2 (Back-center): Gate — terminal pier + dual jetbridge arms
+  drawBox(-24, -84, 114, 24, -64, 127, {
+    top: '#F1F4F7', left: '#DCE1E7', right: '#C2C9D2', stroke: '#2F353B', sw: 0.85
+  });
+  isoPath([[-10, -64, 119], [-10, -45, 119]], { stroke: '#1A1D20', 'stroke-width': 2.2 });
+  isoPath([[10, -64, 119], [10, -45, 119]], { stroke: '#1A1D20', 'stroke-width': 2.2 });
+  drawAircraft(0, -40, 116, Math.PI / 2, 0.65, '#4A5158');
+
+  // Bay 3 (Back-right): Surface & GSE — curved taxiway fillet & tug box
+  isoPath([[64, -76, 114.5], [108, -76, 114.5], [116, -68, 114.5], [116, -24, 114.5]], {
+    stroke: '#4A5158', 'stroke-width': 2.2
+  });
+  drawBox(80, -56, 114, 96, -44, 121, {
+    top: '#B83B28', left: '#9A2F1F', right: '#7D2518', stroke: '#1F2328', sw: 0.7
+  });
+
+  // Bay 4 (Front-left): Environment — weather dome & wind vane
+  isoEllipse(-92, 50, 114.5, 22, 22, { fill: '#EEF1F4', stroke: '#6E7378', 'stroke-width': 0.9 });
+  isoPath([[-92, 50, 114.5], [-92, 50, 134]], { stroke: '#1F2328', 'stroke-width': 1.2 });
+  isoPath([[-106, 56, 130], [-78, 44, 130]], { stroke: '#B83B28', 'stroke-width': 1.3 });
+  const [wdx, wdy] = P(-92, 50, 134);
+  el('circle', { cx: wdx.toFixed(2), cy: wdy.toFixed(2), r: 2.3, fill: '#1F2328' });
+
+  // Bay 5 (Front-center): Control & Safety — beacon tower & concentric wave rings
+  isoEllipse(0, 62, 114.5, 22, 22, { fill: 'none', stroke: '#8A939C', 'stroke-width': 0.85 });
+  isoEllipse(0, 62, 114.5, 13, 13, { fill: 'none', stroke: '#B83B28', 'stroke-width': 1 });
+  drawBox(-6, 56, 114, 6, 68, 132, {
+    top: '#F5F7F9', left: '#DCE1E7', right: '#C4CBD4', stroke: '#1F2328', sw: 0.85
+  });
+
+  // Bay 6 (Front-right): Ops & Landside — parallel road/rail tracks & shuttle car
+  isoPath([[62, 34, 114.6], [124, 34, 114.6]], { stroke: '#6E7378', 'stroke-width': 1.4 });
+  isoPath([[62, 54, 114.6], [124, 54, 114.6]], { stroke: '#6E7378', 'stroke-width': 1.4 });
+  isoPath([[62, 74, 114.6], [124, 74, 114.6]], { stroke: '#343A40', 'stroke-width': 1.8 });
+  drawBox(74, 68, 114, 108, 80, 123, {
+    top: '#FFFFFF', left: '#DCE1E7', right: '#C2C9D2', stroke: '#1F2328', sw: 0.8
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SLAB 4 (z=188..199): Split Instrument Plate (Controller | Scope)
+  // ═══════════════════════════════════════════════════════════════════
+  // Left half: Controller VHF radio & command console
+  drawBox(-122, -74, 188, -10, 74, 198, {
+    top: '#F8F9FA', left: '#E1E5EA', right: '#CDD3DB', stroke: '#2F353B', sw: 1
+  });
+  isoEllipse(-66, -12, 198.3, 28, 28, { fill: '#FFFFFF', stroke: '#343A40', 'stroke-width': 1 });
+  // Dial ticks
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    isoPath([
+      [-66 + Math.cos(a) * 20, -12 + Math.sin(a) * 20, 198.4],
+      [-66 + Math.cos(a) * 26, -12 + Math.sin(a) * 26, 198.4]
+    ], { stroke: '#6E7378', 'stroke-width': 0.85 });
+  }
+  // Vermilion dial needle
+  isoPath([[-66, -12, 198.5], [-46, -26, 198.5]], { stroke: '#B83B28', 'stroke-width': 1.8 });
+  // Minimal tactile sliders / keys on front of controller slab
+  for (const kx of [-94, -74, -54, -34]) {
+    drawBox(kx - 5, 36, 198, kx + 5, 56, 202, {
+      top: kx === -54 ? '#B83B28' : '#343A40', left: '#22262A', right: '#15181B', stroke: '#111111', sw: 0.5
+    });
+  }
+
+  // Right half: Translucent Read-Only Radar Scope plate
+  drawBox(10, -74, 188, 122, 74, 197, {
+    top: '#F3F6F9', left: '#E4EAF0', right: '#D2DBE4',
+    stroke: '#4A5158', topStroke: '#B83B28', topSw: 1.15, sw: 0.9, opacity: 0.94
+  });
+  isoEllipse(66, 0, 197.4, 42, 42, { fill: '#FFFFFF', stroke: '#B8C0C8', 'stroke-width': 0.9 });
+  isoEllipse(66, 0, 197.5, 28, 28, { fill: 'none', stroke: '#CBD2D9', 'stroke-width': 0.8 });
+  isoEllipse(66, 0, 197.5, 14, 14, { fill: 'none', stroke: '#CBD2D9', 'stroke-width': 0.75 });
+  isoPath([[24, 0, 197.5], [108, 0, 197.5]], { stroke: '#DCE1E7', 'stroke-width': 0.75 });
+  isoPath([[66, -42, 197.5], [66, 42, 197.5]], { stroke: '#DCE1E7', 'stroke-width': 0.75 });
+  // Radar sweep arm
+  isoPath([[66, 0, 197.7], [98, -24, 197.7]], { stroke: '#B83B28', 'stroke-width': 1.4 });
+  drawAircraft(46, -16, 198, 0.35, 0.65, '#111111');
+  drawAircraft(82, 22, 198, -2.1, 0.6, '#575B5F');
+
+  // ═══════════════════════════════════════════════════════════════════
+  // SLAB 5 (TOP, z=254..294): Minimalist Control Tower Glass Cab
+  // ═══════════════════════════════════════════════════════════════════
+  // Tapered support neck ring
+  drawBox(-24, -24, 246, 24, 24, 256, {
+    top: '#E5E9EE', left: '#D4DAE1', right: '#C2C9D2', stroke: '#2F353B', sw: 0.95
+  });
+  // Translucent faceted glass observation cab
+  drawBox(-42, -42, 256, 42, 42, 282, {
+    top: '#FFFFFF', left: '#E9EEF3', right: '#DCE3EB', stroke: '#1F2328', sw: 1.05, opacity: 0.9
+  });
+  // Window mullions
+  for (const m of [-21, 0, 21]) {
+    isoPath([[m, 42, 256], [m, 42, 282]], { stroke: '#575B5F', 'stroke-width': 0.7 });
+    isoPath([[42, m, 256], [42, m, 282]], { stroke: '#575B5F', 'stroke-width': 0.7 });
+  }
+  // Flat cantilevered roof cap
+  drawBox(-50, -50, 282, 50, 50, 290, {
+    top: '#F7F8FA', left: '#DDE2E8', right: '#C8CFD8', stroke: '#1F2328', sw: 1.15
+  });
+  // Antenna mast + single muted vermilion aviation beacon
+  isoPath([[0, 0, 290], [0, 0, 326]], { stroke: '#1F2328', 'stroke-width': 1.25 });
+  isoPath([[-12, 0, 312], [12, 0, 312]], { stroke: '#575B5F', 'stroke-width': 0.9 });
+  const [bx, by] = P(0, 0, 328);
+  el('circle', { cx: bx.toFixed(2), cy: by.toFixed(2), r: 3.4, fill: '#B83B28' });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // VERTICAL ARCHITECTURAL DATA-FLOW ARROWS (outside stack corners)
+  // ═══════════════════════════════════════════════════════════════════
+  // Solid mutation arrow descending left side: Controller -> AirportBrain
+  const mutTop = P(-122, 62, 186);
+  const mutBot = P(-122, 62, 122);
+  el('line', {
+    x1: mutTop[0] - 28, y1: mutTop[1], x2: mutBot[0] - 28, y2: mutBot[1],
+    stroke: '#111111', 'stroke-width': 1.35, 'marker-end': 'url(#arr-ink)'
+  });
+  const mText = el('text', {
+    x: mutTop[0] - 35, y: (mutTop[1] + mutBot[1]) / 2 + 3,
+    'font-size': 9.2, fill: '#111111', 'text-anchor': 'end', class: 'mono'
+  });
+  mText.textContent = 'command()';
+
+  // Dashed read-only arrow ascending right side: AirportBrain -> Scope
+  const roBot = P(122, -62, 122);
+  const roTop = P(122, -62, 186);
+  el('line', {
+    x1: roBot[0] + 28, y1: roBot[1], x2: roTop[0] + 28, y2: roTop[1],
+    stroke: '#B83B28', 'stroke-width': 1.35, 'stroke-dasharray': '3.5 3', 'marker-end': 'url(#arr-acc)'
+  });
+  const rText = el('text', {
+    x: roBot[0] + 35, y: (roBot[1] + roTop[1]) / 2 + 3,
+    'font-size': 9.2, fill: '#B83B28', 'text-anchor': 'start', class: 'mono'
+  });
+  rText.textContent = 'read-only';
+
+  // ═══════════════════════════════════════════════════════════════════
+  // QUIET HAIRLINE LEADER CALLOUTS (open left & right margins ONLY)
+  // ═══════════════════════════════════════════════════════════════════
+  function calloutLeft(targetXYZ, labelY, title, sub1, sub2, accent = false) {
+    const [tx, ty] = P(...targetXYZ);
+    const labelX = 228;
+    const elbowX = Math.min(tx - 18, 268);
+    el('circle', { cx: tx.toFixed(2), cy: ty.toFixed(2), r: 2.6, fill: accent ? '#B83B28' : '#111111' }, labelsRoot);
+    el('polyline', {
+      points: `${tx.toFixed(2)},${ty.toFixed(2)} ${elbowX.toFixed(2)},${labelY.toFixed(2)} ${(labelX + 8).toFixed(2)},${labelY.toFixed(2)}`,
+      fill: 'none', stroke: accent ? '#B83B28' : '#B8C0C8', 'stroke-width': accent ? 1.1 : 0.9
+    }, labelsRoot);
+    const t = el('text', { x: labelX, y: labelY - 4, 'font-size': 12, 'font-weight': 600, fill: accent ? '#B83B28' : '#111111', 'text-anchor': 'end' }, labelsRoot);
+    t.textContent = title;
+    const s1 = el('text', { x: labelX, y: labelY + 11, 'font-size': 9.8, fill: '#575B5F', 'text-anchor': 'end', class: 'mono' }, labelsRoot);
+    s1.textContent = sub1;
+    if (sub2) {
+      const s2 = el('text', { x: labelX, y: labelY + 24, 'font-size': 9.5, fill: '#7B8086', 'text-anchor': 'end' }, labelsRoot);
+      s2.textContent = sub2;
+    }
+  }
+
+  function calloutRight(targetXYZ, labelY, title, sub1, sub2, accent = false) {
+    const [tx, ty] = P(...targetXYZ);
+    const labelX = 732;
+    const elbowX = Math.max(tx + 18, 692);
+    el('circle', { cx: tx.toFixed(2), cy: ty.toFixed(2), r: 2.6, fill: accent ? '#B83B28' : '#111111' }, labelsRoot);
+    el('polyline', {
+      points: `${tx.toFixed(2)},${ty.toFixed(2)} ${elbowX.toFixed(2)},${labelY.toFixed(2)} ${(labelX - 8).toFixed(2)},${labelY.toFixed(2)}`,
+      fill: 'none', stroke: accent ? '#B83B28' : '#B8C0C8', 'stroke-width': accent ? 1.1 : 0.9
+    }, labelsRoot);
+    const t = el('text', { x: labelX, y: labelY - 4, 'font-size': 12, 'font-weight': 600, fill: accent ? '#B83B28' : '#111111', 'text-anchor': 'start' }, labelsRoot);
+    t.textContent = title;
+    const s1 = el('text', { x: labelX, y: labelY + 11, 'font-size': 9.8, fill: '#575B5F', 'text-anchor': 'start', class: 'mono' }, labelsRoot);
+    s1.textContent = sub1;
+    if (sub2) {
+      const s2 = el('text', { x: labelX, y: labelY + 24, 'font-size': 9.5, fill: '#7B8086', 'text-anchor': 'start' }, labelsRoot);
+      s2.textContent = sub2;
+    }
+  }
+
+  // Left margin stack (top -> bottom)
+  calloutLeft([-42, 42, 274], 138, 'View & React UI', 'main.tsx · Game.tsx · Chrome.tsx', 'Workstation shell & ErrorBoundary');
+  calloutLeft([-122, 0, 194], 232, 'Controller layer', 'core.ts · urlState.ts · vhf-radio.ts', 'Command parsing, saves & audio queue');
+  calloutLeft([-142, 28, 108], 338, 'AirportBrain · 60 Hz', 'brain/index.ts · 6 engine groups', 'DOM-free deterministic simulation core', true);
+  calloutLeft([-136, 36, 10], 454, 'Airfield & surface', 'rails.ts · taxi-turn-fillet · landside', 'Runway corridors, holds & aprons');
+  calloutLeft([-136, 48, -82], 554, 'Airport registry', 'registry.ts · egll.json', 'ALDER default · EGLL 787 nodes, 1,439 edges');
+
+  // Right margin stack (top -> bottom)
+  calloutRight([50, -50, 286], 138, 'Consoles & styles', 'ActionConsole · StripRail · alder-v3.css', '5,785L stylesheet & toolbar chrome');
+  calloutRight([122, 0, 194], 232, 'Read-only canvas', 'Scope.tsx · map.ts · day-night.ts', 'Renders SimState without mutating it', true);
+  calloutRight([142, -26, 108], 338, 'Context & invariants', 'EventBus · Rapier 2D · RealismEnforcer', 'Shared state, physics & exclusion guards');
+  calloutRight([136, -24, 10], 454, 'Domain libraries', 'types.ts · flight/ · ops/ · realism/', '14 realism modules · 80 refs to types.ts');
+  calloutRight([136, -42, -82], 554, 'Build & guardrails', 'build-egll.mjs · guardrails.mjs', '62 Vitest files · 411 passing tests');
+})();
+</script>
+</body>
+</html>

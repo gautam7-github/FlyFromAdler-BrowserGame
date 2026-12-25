@@ -120,6 +120,13 @@ export const formatFlightState = (state: Phase): string => flightStateLabels[sta
 export const formatTimetableStatus = (status: TimetableStatus): string => timetableStatusLabels[status] ?? status.replaceAll('_', ' ')
 export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
+export const resolveShiftThemeOverride=(options?:{night?:boolean}):'Night'|null=>options?.night?'Night':null
+export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Preferences,shiftThemeOverride:'Night'|null):{prefs:Preferences;override:'Night'|null}{
+ if(shiftThemeOverride&&nextPrefs.theme===shiftThemeOverride){
+  return {prefs:{...nextPrefs,theme:persistedPrefs.theme},override:shiftThemeOverride}
+ }
+ return {prefs:nextPrefs,override:null}
+}
 export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
 export function save(key:string, val:unknown) {try {localStorage.setItem('tower.1.'+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
 export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
@@ -199,9 +206,15 @@ export function getPhase(a:Aircraft) {
   return formatRampStage(a.rampStage)+(a.stand?' '+a.stand:'')
  }
  if(a.nodeId?.startsWith('BAY')&&a.parkingBrake)return 'Remote '+a.nodeId
+ if(a.recoveryTow?.mode==='ATC_REVERSE'){
+  const st=a.recoveryTow.status
+  return st==='DISPATCHING'?'Reverse tug en route':st==='CONNECTING'?'Reverse connecting':st==='DISCONNECTING'?'Reverse disconnecting':'Reverse tow'
+ }
  if(a.state==='HOLD_SHORT'&&a.conditional?.ready)return 'Hold for '+a.conditional.callsign
  if(a.state==='HOLD_SHORT')return a.lvpHold?'CAT II/III '+(a.crossRunway?'cross '+a.crossRunway:a.hold):a.crossRunway?'Cross '+a.crossRunway:'Hold '+a.hold+(a.towerContactDue?', contact TWR':'')
  if(a.state==='FINAL'||a.state==='APPROACH'){
+  if(a.holdingAtFix)return 'Hold '+(a.arrivalFix||'IAF')+' '+nm(a.distance)+' NM'
+  if(a.kind==='arrival'&&!a.runway)return 'Awaiting RWY '+nm(a.distance)+' NM'
   const phase=a.fms?.kind??a.state
   return phase+' '+nm(a.distance)+' NM'+(a.cleared?', cleared':'')
  }
@@ -220,13 +233,13 @@ export function stripGroup(a:Aircraft) {
 }
 export const commands: Record<Action,[string,string]> = {
  assign:['RWY','Assign runway'],pushback:['P','Approve Pushback'],taxi:['T','Taxi'],hold:['H','Hold position'],
- land:['C','Clear to land'],lineup:['L','Line up & wait'],takeoff:['K','Takeoff'],immediate:['I','Immediate'],cross:['X','Cross Runway'],goaround:['G','Go around'],abort:['A','Abort takeoff'],expedite:['E','Expedite vacate'],handoff:['H','Handoff'],speed:['S','Speed'],altitude:['','Altitude'],landafter:['F','Land after'],extend:['D','Extend'],heading:['Y','Heading'],minimum:['M','Min speed'],intersection:['J','Intersection'],sayagain:['','Say again'],correct:['','Correct readback'],conditionalLineup:['','Line up behind'],conditionalCross:['','Cross behind'],lahso:['','Offer game LAHSO'],visual:['','Maintain visual separation'],release:['','Request departure release']
+ land:['C','Clear to land'],lineup:['L','Line up & wait'],takeoff:['K','Takeoff'],immediate:['I','Immediate'],cross:['X','Cross Runway'],goaround:['G','Go around'],abort:['A','Abort takeoff'],expedite:['E','Expedite vacate'],handoff:['H','Handoff'],speed:['S','Speed'],altitude:['','Altitude'],landafter:['F','Land after'],extend:['D','Extend'],heading:['Y','Heading'],minimum:['M','Min speed'],intersection:['J','Intersection'],sayagain:['','Say again'],correct:['','Correct readback'],conditionalLineup:['','Line up behind'],conditionalCross:['','Cross behind'],lahso:['','Offer game LAHSO'],visual:['','Maintain visual separation'],release:['','Request departure release'],reverse:['','Reverse tow']
 }
 export const byKey = Object.fromEntries(Object.entries(commands).filter(([, [key]])=>key).map(([a,[k]])=>[k,a])) as Record<string,Action>
 export function keyAction(key:string,actions:Action[]):Action{
  return key==='Q'||key==='H'&&actions.includes('hold')?'hold':byKey[key]
 }
-const aliases:Record<string,Action>={LAND:'land',CTL:'land',C2L:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release'}
+const aliases:Record<string,Action>={LAND:'land',CTL:'land',C2L:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release',REV:'reverse',REVERSE:'reverse',TOWBACK:'reverse'}
 export type Parsed = {id:string;action:Action;arg?:string|number}|{error:string}
 export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):Parsed {
  const words=src.trim().toUpperCase().split(/\s+/)
@@ -286,6 +299,13 @@ export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):
   return {id:flight.id,action:act,arg:value}
  }
  if(act==='intersection'&&arg)return {id:flight.id,action:act,arg}
+ if(act==='reverse'){
+  if(!arg)return {id:flight.id,action:'reverse'}
+  const dist=Number(arg)
+  if(!Number.isFinite(dist)||dist<10||dist>200)return {error:'Use REV [10–200] (metres).'}
+  return {id:flight.id,action:'reverse',arg:Math.round(dist)}
+ }
+ if(arg&&!runwayName(flight))return {error:flight.callsign+' has no assigned runway. Use RWY <runway> first.'}
  if(arg&&arg.padStart(/[LCR]$/.test(arg)?3:2,'0')!==runwayName(flight))return {error:flight.callsign+' is assigned runway '+runwayName(flight)+'.'}
  return {id:flight.id,action:act}
 }
@@ -294,6 +314,7 @@ export function urgent(state:SimState, actions:(id:string)=>Action[]){
   if(a.radioStage==='READBACK_CHECK')return -3
   if(a.pending)return 100
   if(a.emergency)return -2
+  if(a.kind==='arrival'&&!a.runway&&['APPROACH','FINAL'].includes(a.state))return a.holdingAtFix?-1.5:0.5
   if(a.kind==='arrival'&&!a.cleared&&a.distance>0&&['APPROACH','FINAL'].includes(a.state))return a.distance/1852
   if(a.state==='LINE_UP')return 3
   if(a.state==='HOLD_SHORT')return a.crossRunway?4:5
@@ -334,9 +355,9 @@ export function phaseProgress(a:Aircraft,now:number){
 export function dockActions(available:Action[]){
  const basics=available.filter(a=>a!=='conditionalLineup'&&a!=='conditionalCross'&&a!=='lahso'&&a!=='visual')
  const emergency=basics.filter(a=>a==='abort'||a==='goaround')
- return [...basics.filter(a=>a!=='assign'&&a!=='abort'&&a!=='goaround').slice(0,4-emergency.length),...emergency]
+ return [...basics.filter(a=>a!=='assign'&&a!=='reverse'&&a!=='abort'&&a!=='goaround').slice(0,4-emergency.length),...emergency]
 }
-const phrase:Partial<Record<Action,string>>={assign:'RWY',pushback:'PUSH',taxi:'TAXI',takeoff:'CTO',land:'CTL',landafter:'LA',hold:'HOLD',lineup:'LUAW',speed:'SPD',altitude:'ALT',cross:'CROSS',goaround:'GA',abort:'RTO',heading:'HDG',minimum:'MIN',extend:'EXT',expedite:'EXP',intersection:'J',release:'APPREQ'}
+const phrase:Partial<Record<Action,string>>={assign:'RWY',pushback:'PUSH',taxi:'TAXI',takeoff:'CTO',land:'CTL',landafter:'LA',hold:'HOLD',lineup:'LUAW',speed:'SPD',altitude:'ALT',cross:'CROSS',goaround:'GA',abort:'RTO',heading:'HDG',minimum:'MIN',extend:'EXT',expedite:'EXP',intersection:'J',release:'APPREQ',reverse:'REV'}
 export function completeCommand(raw:string,aircraft:Aircraft[],selected:Aircraft|undefined,actions:(id:string)=>Action[],choices:(id:string)=>string[],taxiways:string[],stands:string[]){
  if(!raw.trim())return ''
  const words=raw.trimStart().toUpperCase().split(/\s+/),prefix=words.pop()!

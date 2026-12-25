@@ -14,6 +14,8 @@ import {
   save,
   restore,
   prefDefaults,
+  resolveShiftThemeOverride,
+  applyShiftThemePref,
   loadSavedShift,
   clearSavedShift,
   type Preferences,
@@ -97,12 +99,14 @@ class Boundary extends React.Component<
 
 function App() {
   const [prefs, set] = useState<Preferences>(() => ({ ...prefDefaults, ...restore('prefs', {}) }))
+  const [shiftThemeOverride, setShiftThemeOverride] = useState<'Night' | null>(null)
   const [modal, setModal] = useState<ActiveModal>(null)
   const [sim, load] = useState<Simulation | null>(null)
   const [msg, message] = useState('')
   const [serial, next] = useState(0)
   const timer = useRef(0)
   const recorded = useRef<Simulation | null>(null)
+  const effectivePrefs = sim && shiftThemeOverride ? { ...prefs, theme: shiftThemeOverride } : prefs
 
   const open = (p: Panel) => setModal(p ? { kind: p } : null)
   const close = () => setModal(null)
@@ -114,22 +118,24 @@ function App() {
   }
 
   function setPrefs(p: Preferences) {
-    if (!p.muted) unlock()
-    if (p.muted || !p.voice) silence()
-    set(p)
-    save('prefs', p)
+    const resolved = applyShiftThemePref(p, prefs, sim ? shiftThemeOverride : null)
+    if (!resolved.prefs.muted) unlock()
+    if (resolved.prefs.muted || !resolved.prefs.voice) silence()
+    if (resolved.override !== shiftThemeOverride) setShiftThemeOverride(resolved.override)
+    set(resolved.prefs)
+    save('prefs', resolved.prefs)
   }
 
   function start(o: Options) {
     silence()
     if (!prefs.muted) unlock()
-    if (prefs.theme !== 'Auto') setPrefs({ ...prefs, theme: 'Auto' })
     if (modified(o.airport) && o.mode !== 'sandbox') {
       notify('Use Sandbox for a custom layout, or reset it in Settings.')
       return
     }
     const scene = createSimulation(o)
     save('last', o)
+    setShiftThemeOverride(resolveShiftThemeOverride(o))
     recorded.current = null
     load(scene)
     next(n => n + 1)
@@ -151,6 +157,7 @@ function App() {
       notify('Saved shift is incompatible with the current airport layout. Start a new shift.')
       return
     }
+    setShiftThemeOverride(resolveShiftThemeOverride(target.payload.options))
     recorded.current = null
     load(scene)
     next(n => n + 1)
@@ -182,6 +189,7 @@ function App() {
 
   const reset = () => {
     load(null)
+    setShiftThemeOverride(null)
     setModal(null)
     message('')
     silence()
@@ -220,13 +228,13 @@ function App() {
       >
         {sim?.state.options.mode === 'sandbox' && <BudgetPanel key={'budget' + serial} />}
         {sim ? (
-          <Game key={serial} {...{ sim, prefs, setPrefs, modal, openModal: setModal, open, notify, end }} />
+          <Game key={serial} {...{ sim, prefs: effectivePrefs, setPrefs, modal, openModal: setModal, open, notify, end }} />
         ) : (
           <Launch {...{ start, resumeSaved, prefs, open }} />
         )}
         {modalKind === 'settings' && (
           <Dialog title="Settings" close={close}>
-            <Settings prefs={prefs} set={setPrefs} sim={sim} notify={notify} />
+            <Settings prefs={effectivePrefs} set={setPrefs} sim={sim} notify={notify} />
             {msg && <p role="status">{msg}</p>}
           </Dialog>
         )}
@@ -244,7 +252,7 @@ function App() {
         )}
         {sim && modalKind === 'weather' && (
           <Dialog title="Weather and runways" close={close}>
-            <WeatherPanel {...{ sim, notify, prefs, setPrefs }} />
+            <WeatherPanel {...{ sim, notify, prefs: effectivePrefs, setPrefs }} />
             {msg && <p role="status">{msg}</p>}
           </Dialog>
         )}

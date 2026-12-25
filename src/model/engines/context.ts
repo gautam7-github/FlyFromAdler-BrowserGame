@@ -76,6 +76,7 @@ export const phrase: Record<Action, string> = {
   lahso: 'cleared to land and hold short',
   visual: 'maintain visual separation',
   release: 'request departure release',
+  reverse: 'hold position, reverse tow approved with tug and escort',
 }
 
 export type RailPlan = {
@@ -196,6 +197,7 @@ export interface CommsEngine {
 
 export interface WeatherEngine {
   run(id: string): Runway
+  runIfAssigned(id: string): Runway | undefined
   alternateRunway(id: string): Runway
   runwayChoices(id: string): string[]
   refreshWeather(change?: boolean): void
@@ -248,15 +250,20 @@ export interface SurfaceEngine {
   trafficAhead(a: Flight, e: GraphEdge, remaining: number): number
   finishRail(a: Flight, e: GraphEdge): void
   railStep(a: Flight): void
+  reverseVeto(a: Flight, distM?: number): string
+  requestReverseTow(a: Flight, distM?: number): Result
+  cancelReverseTow(a: Flight): void
+  reverseTowStep(a: Flight): void
   setFollowMe(id: string, enabled: boolean): Result
 }
 
 export interface ArrivalsEngine {
   setupFinal(a: Flight, r: Runway, d: number): void
+  setupArrivalFix(a: Flight): void
   openForArrival(distance: number, incoming?: Flight, admittedWake?: Wake): boolean
   goAround(a: Flight, why: string): void
   approachSpeed(a: Flight): number
-  approach(a: Flight, r: Runway): void
+  approach(a: Flight, r?: Runway): void
   rollout(a: Flight, r: Runway, t: number): void
   tickFeed(): void
   setArrivalsEnabled(enabled: boolean): Result

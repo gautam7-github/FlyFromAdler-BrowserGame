@@ -49,6 +49,33 @@ type Props = {
   end: () => void
 }
 
+export function shouldTogglePauseOnSpace(
+  e: {
+    code?: string
+    key: string
+    ctrlKey?: boolean
+    metaKey?: boolean
+    altKey?: boolean
+    repeat?: boolean
+    target: unknown
+  },
+  hasModal: boolean,
+): boolean {
+  if (hasModal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false
+  if (e.code !== 'Space' && e.key !== ' ') return false
+  const t = e.target as { tagName?: string; type?: string; isContentEditable?: boolean } | null
+  if (t?.isContentEditable) return false
+  const tag = t?.tagName?.toUpperCase()
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return false
+  if (tag === 'INPUT') {
+    const inputType = (t?.type ?? 'text').toLowerCase()
+    if (!['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes(inputType)) {
+      return false
+    }
+  }
+  return true
+}
+
 export function primaryActions(actions: Action[]): Action[] {
   const order: Action[] = [
     'correct',
@@ -91,7 +118,7 @@ function full(notify: Props['notify']) {
 }
 
 const prompts: [Action, string][] = [
-  ['land', 'Click the nearest arrival on final and clear it to land.'],
+  ['assign', 'Select the inbound arrival, assign a runway, then clear it to land.'],
   ['pushback', 'Pick a parked departure and approve pushback from the stand.'],
   ['taxi', 'Once the tug clears, click the highlighted destination or press T to taxi.'],
   ['lineup', 'Check final is clear, line them up with L, then clear for takeoff with K.'],
@@ -347,7 +374,6 @@ export function Game(props: Props) {
           active.end()
           return
         }
-        if (sim.state.time < sim.state.slowUntil && active.speed !== 1) setSpeed(1)
         const item = sim.state.radio.at(-1)
         if (item && item !== last.current) {
           const all = sim.state.radio
@@ -459,6 +485,14 @@ export function Game(props: Props) {
     }
   }
 
+  function setPausedState(nextPaused: boolean) {
+    if (hard) {
+      notify('Pause is locked in Hardcore mode.')
+      return
+    }
+    pause(nextPaused)
+  }
+
   function togglePause() {
     if (hard) {
       notify('Pause is locked in Hardcore mode.')
@@ -540,8 +574,14 @@ export function Game(props: Props) {
       openModal(modalKind === 'find' ? null : { kind: 'find' })
       return
     }
+    if (shouldTogglePauseOnSpace(e, !!modal)) {
+      e.preventDefault()
+      e.stopPropagation()
+      togglePause()
+      return
+    }
     if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) {
       if (e.key === 'Escape') {
         ;(e.target as HTMLElement).blur()
         if (composer) showComposer(false)
@@ -552,9 +592,6 @@ export function Game(props: Props) {
     if (k === 'TAB' && !e.shiftKey && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault()
       next()
-    } else if (k === ' ' && !(e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))) {
-      e.preventDefault()
-      togglePause()
     } else if (k === 'ESCAPE') {
       if (composer) showComposer(false)
       else choose('')
@@ -574,8 +611,8 @@ export function Game(props: Props) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => handler.current(e)
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   }, [])
 
   const suggestion = completeCommand(
@@ -624,6 +661,8 @@ export function Game(props: Props) {
         view={view}
         showView={v => show(v === 'airport' ? 0 : 1, v)}
         paused={paused}
+        onPlay={() => setPausedState(false)}
+        onPause={() => setPausedState(true)}
         togglePause={togglePause}
         speed={speed}
         setSpeed={setSpeed}

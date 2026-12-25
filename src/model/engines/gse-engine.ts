@@ -489,7 +489,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     if (!gse || !gse.vehicles.some(v => v.kind === 'TUG')) return true
     const existing = gse.vehicles.find(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'RETURNING')
     if (existing) return true
-    const standId = a.stand || a.nodeId
+    const standId = a.stand || a.nodeId || a.edgeId
     const pt = nosePoint(a)
     const candidate = findNearestParkedVehicle(gse, 'TUG', pt, a.wake)
     if (!candidate) return false
@@ -503,9 +503,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     const route = setVehicleRoute(candidate, waypoints)
     candidate.progress = 0
     candidate.eta = route.totalLength / APRON_SPEED_MPS
+    const where = a.recoveryTow?.mode === 'ATC_REVERSE' ? 'taxiway position' : `stand ${standId}`
     ctx.engines.comms.interphone(
       a,
-      `Pushback tug ${candidate.id} (${candidate.tugClass}) rolling out of ${candidate.hangarId} to stand ${standId}.`,
+      `Pushback tug ${candidate.id} (${candidate.tugClass}) rolling out of ${candidate.hangarId} to ${where}.`,
     )
     return true
   }
@@ -558,7 +559,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     let waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot) : []
     // When a tug disconnects ahead of a live aircraft, swing clear laterally off the nose before
     // passing toward the tail-of-stand spine so it never drives under the fuselage or into rear jet blast.
-    if (v.kind === 'TUG' && v.flightId && h) {
+    if (v.kind === 'TUG' && v.state !== 'DISPATCHED' && v.flightId && h) {
       const ac = ctx.s.aircraft.find(x => x.id === v.flightId)
       if (ac) {
         const fx = Math.sin(ac.heading), fy = Math.cos(ac.heading)
@@ -900,14 +901,20 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
 
       const flight = s.aircraft.find(a => a.id === v.flightId && a.state !== 'HANDED_OFF')
       if (v.kind === 'TUG') {
+        const revActive =
+          !!flight?.recoveryTow &&
+          flight.recoveryTow.mode === 'ATC_REVERSE' &&
+          (!flight.recoveryTow.tugId || flight.recoveryTow.tugId === v.id) &&
+          flight.recoveryTow.status !== 'DISCONNECTING'
         if (
           !flight ||
           flight.state === 'GO_AROUND' ||
-          flight.state === 'READY_TO_TAXI' ||
-          flight.state === 'TAXI_OUT' ||
-          flight.rampStage === 'TUG_DISCONNECT' ||
-          flight.rampStage === 'ENGINE_START' ||
-          (flight.state !== 'PUSHING_BACK' && flight.state !== 'PARKED_AT_STAND')
+          (!revActive &&
+            (flight.state === 'READY_TO_TAXI' ||
+              flight.state === 'TAXI_OUT' ||
+              flight.rampStage === 'TUG_DISCONNECT' ||
+              flight.rampStage === 'ENGINE_START' ||
+              (flight.state !== 'PUSHING_BACK' && flight.state !== 'PARKED_AT_STAND')))
         ) {
           recallVehicle(v, gse)
           continue
@@ -929,7 +936,9 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         v.y = np.y
         v.heading = flight.heading
         v.speed = flight.gs
-        if (flight.rampStage === 'PUSHING_BACK') v.state = 'TOWING'
+        if (revActive) {
+          v.state = flight.recoveryTow!.status === 'TOWING' ? 'TOWING' : flight.recoveryTow!.status === 'CONNECTING' ? 'TUG_CONNECTED' : 'STAGED_AT_STAND'
+        } else if (flight.rampStage === 'PUSHING_BACK') v.state = 'TOWING'
         else if (flight.rampStage === 'TUG_CONNECT') v.state = 'TUG_CONNECTED'
         continue
       }

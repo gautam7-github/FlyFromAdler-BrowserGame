@@ -10,7 +10,7 @@ export type Phase = 'PARKED_AT_STAND'|'PUSHING_BACK'|'READY_TO_TAXI'|'HOLD_AFTER
 export type RadioStage='QUEUED'|'ATC_TX'|'PILOT_PAUSE'|'PILOT_READBACK'|'CREW_PREP'|'READBACK_CHECK'|null
 export type RampStage='PARKING_SHUTDOWN'|'DEBOARDING'|'GROUND_SERVICING'|'DISPATCH_WAIT'|'BOARDING_AND_LOAD'|'BRIDGE_EXTENDING'|'BRIDGE_RETRACTING'|'STAIRS_APPROACHING'|'PAX_BUS_ARRIVAL'|'PAX_BUS_DEPARTURE'|'STAIRS_CLEAR'|'SERVICE_CLEAR'|'FUEL_DELAY'|'FUEL_SPILL'|'READY_FOR_PUSHBACK'|'TUG_APPROACH'|'TUG_CONNECT'|'PUSHING_BACK'|'ENGINE_START'|'TUG_DISCONNECT'|null
 export type Mechanical='BRAKE_RELEASE'|'CROSS_BREAKAWAY'|'LINEUP_RELEASE'|'STABILISING'|'TOGA'|'GA_SPOOL'|''
-export type Action = 'assign'|'pushback'|'taxi'|'hold'|'land'|'lineup'|'takeoff'|'immediate'|'cross'|'goaround'|'abort'|'expedite'|'handoff'|'speed'|'altitude'|'landafter'|'extend'|'heading'|'minimum'|'intersection'|'sayagain'|'correct'|'conditionalLineup'|'conditionalCross'|'lahso'|'visual'|'release'
+export type Action = 'assign'|'pushback'|'taxi'|'hold'|'land'|'lineup'|'takeoff'|'immediate'|'cross'|'goaround'|'abort'|'expedite'|'handoff'|'speed'|'altitude'|'landafter'|'extend'|'heading'|'minimum'|'intersection'|'sayagain'|'correct'|'conditionalLineup'|'conditionalCross'|'lahso'|'visual'|'release'|'reverse'
 export interface Point { x:number; y:number }
 export interface Weather {
  windDir:number; windSpeed:number; gust:number; visibility:number; ceiling:number; temperature:number; pressure:number; surface:Surface;
@@ -43,7 +43,7 @@ export interface Aircraft extends Point {
  flow?:{required:boolean;slot:number;releaseUntil?:number};
  registration:string; livery:string; sid:string; beacon:boolean; mechanical:Mechanical; mechanicalUntil:number; approachMargin:number
 
- stand:string; movementId?:string; lvpHold?:string; exitMode?:'auto'|'early'|'full'; followMe?:Point&{heading:number;waiting:boolean}; taxiTurn?:import('./surface/taxi-turn-fillet').TaxiTurnFillet; recoveryTow?:{blockerId:string;startedAt:number;targetProgress:number;engaged:boolean;tugClass:'NARROW'|'WIDE'|'SUPER';tugId?:string}; authority:Authority; nodeId:string; edgeId:string; edgeProgress:number; parkingBrake:boolean; clearanceLimitNodeId:string
+ stand:string; movementId?:string; lvpHold?:string; exitMode?:'auto'|'early'|'full'; arrivalFix?:string; holdingAtFix?:boolean; holdReminderAt?:number; followMe?:Point&{heading:number;waiting:boolean}; taxiTurn?:import('./surface/taxi-turn-fillet').TaxiTurnFillet; recoveryTow?:{blockerId:string;startedAt:number;targetProgress:number;engaged:boolean;tugClass:'NARROW'|'WIDE'|'SUPER';tugId?:string;mode?:'RECOVERY'|'ATC_REVERSE';status?:'DISPATCHING'|'CONNECTING'|'TOWING'|'DISCONNECTING';escortRequired?:boolean;escortSaved?:boolean;priorEdgeId?:string;disconnectAt?:number;reverseRemainingM?:number}; authority:Authority; nodeId:string; edgeId:string; edgeProgress:number; parkingBrake:boolean; clearanceLimitNodeId:string
 
  id:string; callsign:string; type:string; wake:Wake; kind:'arrival'|'departure'; state:Phase;
  z:number; heading:number; track:number; ias:number; tas:number; gs:number; bank:number; pitch:number; length:number; span:number;

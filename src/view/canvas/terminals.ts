@@ -2,9 +2,24 @@ import type { GraphNode, SimState } from '../../model/types'
 import type { SurfaceIndex } from '../../model/surface/rails'
 import { getAirport, type PierStyle } from '../../model/airports'
 import { ALDER_GRID, alderToWorld } from '../../model/airports/alder/layout'
+import { ALDER_ROOF_ACCENTS } from '../../model/airports/alder/surfaceMaterials'
 import type { Preferences } from '../../controller/core'
-import { getSolarState, hexRgba, mixHex, type SolarState } from './day-night'
+import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
 import { dot, project, ring, text, type Camera, type Context } from './map'
+import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
+
+let terminalsWarmed = false
+function ensureTerminalsWarmed() {
+  if (terminalsWarmed) return
+  terminalsWarmed = true
+  warmSvgAssets([
+    'buildings/solar-panel-array',
+    'buildings/t5-roof-hvac',
+    'buildings/t5-roof-skylight',
+    'buildings/rooftop-duct-bank',
+    'buildings/cargo-shed-roof',
+  ])
+}
 
 interface TerminalPier {
   key: string
@@ -119,6 +134,7 @@ function paintAlderPiers(
   const nf = st.nightFactor
   const df = st.duskFactor
   const shadowColor = st.shadowAlpha > 0.005 ? hexRgba('#09121a', st.shadowAlpha) : ''
+  void shadowColor
   const specs: { key: string; box: { minX: number; maxX: number; minY: number; maxY: number }; roof: 'northlight' | 'lantern' | 'breakwater' }[] = [
     { key: 'Pier A · Northlight', box: ALDER_GRID.pierA, roof: 'northlight' },
     { key: 'Pier B · Lantern', box: ALDER_GRID.pierB, roof: 'lantern' },
@@ -135,25 +151,30 @@ function paintAlderPiers(
     const margin = Math.max(w, h) * 0.65 * z + 40
     if (scr.x < -margin || scr.x > c.w + margin || scr.y < -margin || scr.y > c.h + margin) continue
 
-    const dayHull = tac ? style.hullDay : mixHex(style.hullDay, '#aeb8c2', 0.55)
-    const dayRoof = tac ? style.roofDay : mixHex(style.roofDay, '#d4dce4', 0.55)
-    const hullColor = tac ? style.hullDay : mixHex(mixHex(dayHull, style.hullNight, nf), '#564c50', df * 0.2)
-    const roofColor = tac ? style.roofDay : mixHex(mixHex(dayRoof, style.roofNight, nf), '#64595a', df * 0.16)
-    const borderColor = tac ? '#4b657a' : mixHex(mixHex('#6f7e8a', '#32485a', nf), '#9e7d63', df * 0.3)
+    const parapet = tac ? '#4b657a' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, ALDER_ROOF_ACCENTS.parapetDay, d)
+    const hullColor = tac ? style.hullDay : mixHex(mixHex(ALDER_ROOF_ACCENTS.membraneLightNight, ALDER_ROOF_ACCENTS.membraneLightDay, d), '#6a625c', df * 0.16)
+    const roofColor = tac ? style.roofDay : mixHex(mixHex(style.roofNight, mixHex(style.roofDay, '#d6dce2', 0.62), d), '#695f5b', df * 0.15)
+    const accentBand = tac ? style.accent : mixHex(spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaNight : ALDER_ROOF_ACCENTS.timberNight, spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaDay : ALDER_ROOF_ACCENTS.timberDay, d)
+    const solarFill = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, d)
+    const solarFrame = tac ? '#3b5875' : mixHex('#1e2d3d', ALDER_ROOF_ACCENTS.solarFrameDay, d)
+    const hvacFill = tac ? '#465868' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, d)
+    const walkway = tac ? '#364654' : mixHex(ALDER_ROOF_ACCENTS.walkwayNight, ALDER_ROOF_ACCENTS.walkwayDay, d)
+    const borderColor = tac ? '#4b657a' : mixHex(mixHex('#32485a', '#7c8690', d), '#9e7d63', df * 0.25)
     const glassColor = tac ? style.glassDay : mixHex(style.glassDay, style.glassNight, nf * 0.92 + df * 0.28)
-    const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#72808c', '#0f1821', nf), 0.5)
+    const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#0f1821', '#7f8b96', d), 0.5)
     const x0 = centre.x - w * 0.5
     const y0 = -centre.y - h * 0.5
+    const sh = worldShadowVector(st, 1.35, 22)
 
-    if (shadowColor) {
-      g.fillStyle = shadowColor
+    if (sh.alpha > 0.005) {
+      g.fillStyle = hexRgba('#09121a', sh.alpha)
       g.beginPath()
-      g.roundRect(x0 + st.shadowDx * 1.1, y0 + st.shadowDy * 1.1, w, h, 8)
+      g.roundRect(x0 + sh.dx, y0 + sh.dy, w, h, 8)
       g.fill()
     }
 
-    // Structural concourse footprint strictly between west & east contact stands (24 m clearance each side)
-    g.fillStyle = hullColor
+    // Structural concourse outer parapet hull
+    g.fillStyle = parapet
     g.strokeStyle = borderColor
     g.lineWidth = 1.6
     g.beginPath()
@@ -161,10 +182,15 @@ function paintAlderPiers(
     g.fill()
     g.stroke()
 
-    // Inner elevated roof deck
-    fillRect(g, x0 + 6, y0 + 6, w - 12, h - 12, roofColor)
+    // Recessed main roof membrane & subtle maintenance border
+    fillRect(g, x0 + 7, y0 + 7, w - 14, h - 14, hullColor)
+    fillRect(g, x0 + 13, y0 + 13, w - 26, h - 26, roofColor)
 
-    // West & east glazed departure-lounge edges facing parked aircraft
+    // Warm terracotta/timber architectural apron band (Airport CEO rooftop warmth)
+    fillRect(g, x0 + 13, y0 + 13, w - 26, 20, accentBand)
+    fillRect(g, x0 + 13, y0 + h - 33, w - 26, 20, accentBand)
+
+    // West & east glazed departure-lounge curtain walls facing parked aircraft
     const edgeColor = mixHex('#1d2a34', '#0d151d', nf)
     fillRect(g, x0 + 2, y0 + 16, 4.5, h - 32, edgeColor)
     fillRect(g, x0 + w - 6.5, y0 + 16, 4.5, h - 32, edgeColor)
@@ -178,48 +204,57 @@ function paintAlderPiers(
       }
     }
 
-    // Distinct architectural roof silhouettes per Alder Estuary brief §1
-    if (spec.roof === 'northlight') {
-      // Low repeated sawtooth roof rhythm
-      const bay = 38
-      for (let py = y0 + 20; py < y0 + h - 28; py += bay) {
-        fillRect(g, x0 + 16, py, w - 32, bay * 0.45, mixHex(roofColor, '#e8eff5', d * 0.28))
-        fillRect(g, x0 + 16, py + bay * 0.45, w - 32, 3.2, glassColor)
-        fillRect(g, x0 + 16, py + bay - 2, w - 32, 1.8, ribColor)
+    // Central maintenance walkway spine + reusable SVG solar arrays + HVAC clusters
+    const walkW = 14
+    fillRect(g, x0 + (w - walkW) * 0.5, y0 + 40, walkW, h - 80, walkway)
+    for (let py = y0 + 52; py < y0 + h - 78; py += 68) {
+      const sw = w * 0.34
+      if (!drawSvgAsset(g, 'buildings/solar-panel-array', x0 + 24 + sw * 0.5, py + 12, sw, 24, { zoom: z })) {
+        fillRect(g, x0 + 24, py, sw, 24, solarFrame)
+        for (let sx = 0; sx < 4; sx++) {
+          const cellW = (sw - 10) / 4
+          fillRect(g, x0 + 26 + sx * (cellW + 2), py + 2, cellW, 20, solarFill)
+        }
       }
-    } else if (spec.roof === 'lantern') {
-      // Continuous glazed lantern spine running N-S down the satellite concourse
-      const spineW = 46
-      const sx = x0 + (w - spineW) * 0.5
-      fillRect(g, sx - 6, y0 + 18, spineW + 12, h - 36, mixHex(hullColor, '#3b515c', 0.35))
-      fillRect(g, sx, y0 + 24, spineW, h - 48, glassColor)
-      for (let py = y0 + 34; py < y0 + h - 34; py += 44) {
-        fillRect(g, sx - 4, py, spineW + 8, 2.2, ribColor)
+      const hx = x0 + w * 0.5 + 16
+      if (!drawSvgAsset(g, 'buildings/t5-roof-hvac', hx + 14, py + 9, 28, 17, { zoom: z })) {
+        if (sh.alpha > 0.005) fillRect(g, hx + sh.dx * 0.22, py + sh.dy * 0.22, 24, 16, hexRgba('#09121a', sh.alpha * 0.8))
+        fillRect(g, hx, py, 24, 16, hvacFill)
+        if (z >= 0.38) {
+          for (const fx of [6, 18]) {
+            dot(g, hx + fx, py + 8, 4, '#1d2732')
+            ring(g, hx + fx, py + 8, 3.2, '#7c8a96', 0.65)
+          }
+        }
       }
-    } else {
-      // Breakwater: stepped long-haul zinc volumes with raised central core
-      const tiers: [number, number, number][] = [
-        [24, 18, 0.14],
-        [48, 70, 0.26],
-        [72, 140, 0.38],
-      ]
-      for (const [ix, iy, lift] of tiers) {
-        fillRect(g, x0 + ix, y0 + iy, w - ix * 2, h - iy * 2, mixHex(roofColor, '#dbe4ec', d * lift))
-        fillRect(g, x0 + ix, y0 + iy, w - ix * 2, 2.2, style.accent)
+      if (spec.roof === 'northlight') {
+        if (!drawSvgAsset(g, 'buildings/t5-roof-skylight', x0 + w * 0.5, py + 39, w - 52, 10, { zoom: z })) {
+          fillRect(g, x0 + 24, py + 34, w - 48, 5, glassColor)
+          fillRect(g, x0 + 24, py + 40, w - 48, 2, ribColor)
+        }
+      } else if (spec.roof === 'lantern') {
+        if (!drawSvgAsset(g, 'buildings/rooftop-duct-bank', x0 + w * 0.5, py + 41, 30, 18, { zoom: z })) {
+          fillRect(g, x0 + (w - 28) * 0.5, py + 28, 28, 26, glassColor)
+          fillRect(g, x0 + (w - 28) * 0.5, py + 40, 28, 2, ribColor)
+        }
+      } else {
+        fillRect(g, hx + 28, py + 2, Math.max(12, w * 0.5 - 66), 12, mixHex(roofColor, '#e8eef5', d * 0.24))
+        fillRect(g, hx + 28, py + 2, Math.max(12, w * 0.5 - 66), 2.4, style.accent)
       }
-      fillRect(g, x0 + w * 0.5 - 12, y0 + 60, 24, h - 120, glassColor)
     }
 
-    // Subtle night apron downlight pools along both airside stand edges
-    if (!tac && nf >= 0.22 && z >= 0.22) {
+    // Subtle night apron downlight pools along both airside stand edges (guarded for mock canvases)
+    if (!tac && nf >= 0.22 && z >= 0.22 && typeof g.createRadialGradient === 'function') {
       const poolAlpha = Math.min(0.24, 0.2 * nf)
       for (let py = y0 + 70; py < y0 + h - 50; py += 110) {
         for (const px of [x0 - 4, x0 + w + 4]) {
           const pool = g.createRadialGradient(px, py, 0, px, py, 32)
-          pool.addColorStop(0, hexRgba('#ffdc88', poolAlpha))
-          pool.addColorStop(1, 'rgba(255, 220, 136, 0)')
-          g.fillStyle = pool
-          g.fillRect(px - 32, py - 32, 64, 64)
+          if (pool && typeof pool.addColorStop === 'function') {
+            pool.addColorStop(0, hexRgba('#ffdc88', poolAlpha))
+            pool.addColorStop(1, 'rgba(255, 220, 136, 0)')
+            g.fillStyle = pool
+            g.fillRect(px - 32, py - 32, 64, 64)
+          }
         }
       }
     }
@@ -235,6 +270,7 @@ export function paintTerminals(
   solar?: SolarState
 ) {
   const z = c.scale
+  ensureTerminalsWarmed()
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
   const d = st.daylight
   const nf = st.nightFactor
@@ -242,6 +278,7 @@ export function paintTerminals(
   const tac = st.tacticalDark
   const mod = getAirport(s.airport)
   const shadowColor = st.shadowAlpha > 0.005 ? hexRgba('#09121a', st.shadowAlpha) : ''
+  void shadowColor
 
   g.save()
 
@@ -407,14 +444,16 @@ export function paintTerminals(
     }
 
     // 8. Smoothly scaling dusk/night warm concourse canopy downlight pools onto head-of-stand apron
-    if (!tac && nf >= 0.22 && z >= 0.28) {
+    if (!tac && nf >= 0.22 && z >= 0.28 && typeof g.createRadialGradient === 'function') {
       const poolAlpha = Math.min(0.28, 0.24 * nf)
       for (let x = -halfW + 40; x < halfW - 30; x += 84) {
         const pool = g.createRadialGradient(x, yFront + 4, 0, x, yFront + 4, 34)
-        pool.addColorStop(0, hexRgba('#ffdc88', poolAlpha))
-        pool.addColorStop(1, 'rgba(255, 220, 136, 0)')
-        g.fillStyle = pool
-        g.fillRect(x - 34, yFront - 30, 68, 68)
+        if (pool && typeof pool.addColorStop === 'function') {
+          pool.addColorStop(0, hexRgba('#ffdc88', poolAlpha))
+          pool.addColorStop(1, 'rgba(255, 220, 136, 0)')
+          g.fillStyle = pool
+          g.fillRect(x - 34, yFront - 30, 68, 68)
+        }
         dot(g, x, yFront - 1, 1.15, hexRgba('#ffe6b8', Math.min(1, nf * 1.1)))
       }
     }
@@ -438,32 +477,49 @@ export function paintTerminals(
     const x0 = b.x - b.width * 0.5
     const y0 = -b.y - b.depth * 0.5
 
-    // Solar directional drop shadow
-    if (shadowColor) {
-      g.fillStyle = shadowColor
+    // Solar directional drop shadow (unified world vector)
+    const supSh = worldShadowVector(st, 1.25, 20)
+    if (supSh.alpha > 0.005) {
+      g.fillStyle = hexRgba('#09121a', supSh.alpha)
       g.beginPath()
-      g.roundRect(x0 + st.shadowDx * 0.95, y0 + st.shadowDy * 0.95, b.width, b.depth, 5)
+      g.roundRect(x0 + supSh.dx, y0 + supSh.dy, b.width, b.depth, 5)
       g.fill()
     }
 
-    // Building hull
-    g.fillStyle = supHull
+    // Building parapet hull + inner recessed membrane
+    const supParapet = tac ? '#3b4e5e' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, ALDER_ROOF_ACCENTS.parapetDay, d)
+    g.fillStyle = supParapet
     g.strokeStyle = b.accent + 'aa'
     g.lineWidth = 1.4
     g.beginPath()
     g.roundRect(x0, y0, b.width, b.depth, 5)
     g.fill()
     g.stroke()
+    fillRect(g, x0 + 5, y0 + 5, b.width - 10, b.depth - 10, supHull)
 
-    // Roof bay architecture
+    // Roof bay architecture + HVAC units + solar rows
     if (z >= 0.16) {
       const bays = b.kind === 'CARGO' ? 6 : b.kind === 'HANGAR' ? 4 : 3
       for (let i = 1; i < bays; i++) {
         const bx = x0 + (b.width * i) / bays
-        fillRect(g, bx, y0 + 3, 1.5, b.depth - 6, supBay)
+        fillRect(g, bx, y0 + 5, 1.8, b.depth - 10, supBay)
       }
       // Accent fascia strip
-      fillRect(g, x0 + 2, y0 + 2, b.width - 4, 2.2, b.accent)
+      fillRect(g, x0 + 4, y0 + 4, b.width - 8, 3, b.accent)
+      if (z >= 0.24) {
+        const hvacCol = tac ? '#425464' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, d)
+        const solarCol = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, d)
+        for (let i = 0; i < bays; i++) {
+          const cx = x0 + ((i + 0.5) * b.width) / bays
+          const cy = y0 + b.depth * 0.28
+          fillRect(g, cx - 12, cy - 8, 24, 16, hvacCol)
+          dot(g, cx - 5, cy, 3.2, '#1d2732')
+          dot(g, cx + 5, cy, 3.2, '#1d2732')
+          if (b.depth > 120) {
+            fillRect(g, cx - 16, y0 + b.depth * 0.62, 32, 22, solarCol)
+          }
+        }
+      }
       // Cargo loading dock aprons & roll-up bays along airside west wall
       if (b.kind === 'CARGO') {
         for (let i = 0; i < bays; i++) {
@@ -538,17 +594,11 @@ export function paintTerminalLabels(
         text(g, style.subtitle, p.x, p.y + h * 0.5 + 8, style.accent, 8.5, 'center', 700)
       }
     }
-    // Reserve the helipad circle before placing the FBO badge so "CHARTER & HELI" never covers R01 / H.
+    // Reserve R01 helipad circle (drawn directly by stands.ts paintHelipad) so "CHARTER & HELI" never covers it.
     const padP = project(c, alderToWorld(1320, 2480))
-    const padR = Math.max(7, 22 * z)
+    const padR = Math.max(7, 28 * z)
     if (padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
       placed.push({ x: padP.x - padR - 4, y: padP.y - padR - 4, w: (padR + 4) * 2, h: (padR + 4) * 2 })
-      g.strokeStyle = 'rgba(250, 204, 21, 0.85)'
-      g.lineWidth = Math.max(1.2, 2.2 * z)
-      g.beginPath()
-      g.arc(padP.x, padP.y, padR, 0, Math.PI * 2)
-      g.stroke()
-      text(g, 'H', padP.x, padP.y + 0.5, 'rgba(250, 204, 21, 0.92)', Math.max(8, padR * 1.05), 'center', 900)
     }
     const fboBox = ALDER_GRID.westRemote
     const fboP = project(c, alderToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 42))

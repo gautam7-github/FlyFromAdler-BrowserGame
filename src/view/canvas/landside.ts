@@ -9,8 +9,23 @@ import type {
   Point,
   SimState,
 } from '../../model/types'
+import { ALDER_ROOF_ACCENTS } from '../../model/airports/alder/surfaceMaterials'
 import { dot, line, project, ring, TAU, type Camera, type Context } from './map'
-import { hexRgba, mixHex, type SolarState } from './day-night'
+import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
+
+let landsideWarmed = false
+function ensureLandsideWarmed() {
+  if (landsideWarmed) return
+  landsideWarmed = true
+  warmSvgAssets([
+    'landside/carpark-car-compact',
+    'landside/carpark-car-red',
+    'landside/carpark-car-blue',
+    'buildings/solar-panel-array',
+    'buildings/t5-roof-hvac',
+  ])
+}
+import { hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
 import {
   paintAirportCoach,
   paintLondonBlackCab,
@@ -235,10 +250,8 @@ function safeRoundRect(g: Context, x: number, y: number, w: number, h: number, r
 }
 
 function worldShadowOffset(solar: SolarState, scale = 1, cap = 8): { dx: number; dy: number } {
-  return {
-    dx: clamp(finite(solar.shadowDx, 2.5) * scale, -cap, cap),
-    dy: clamp(finite(solar.shadowDy, 2.5) * scale, -cap, cap),
-  }
+  const ws = worldShadowVector(solar, scale, cap)
+  return { dx: ws.dx, dy: ws.dy }
 }
 
 function drawPolyline(g: Context, pts: Point[]) {
@@ -414,6 +427,7 @@ function paintPond(g: Context, zone: LandsideZone, z: number, pal: LandsidePalet
 }
 
 function paintCarpark(g: Context, zone: LandsideZone, z: number, pal: LandsidePalette, solar: SolarState) {
+  ensureLandsideWarmed()
   const w = finite(zone.width, 0)
   const d = finite(zone.depth, 0)
   if (w <= 4 || d <= 4) return
@@ -456,6 +470,26 @@ function paintCarpark(g: Context, zone: LandsideZone, z: number, pal: LandsidePa
           g.fillStyle = solar.isNight ? 'rgba(37,99,235,0.28)' : 'rgba(56,128,220,0.34)'
           g.fillRect(bx + 0.3, y0 + 0.35, bayW - 0.6, bayD - 0.7)
           if (z >= 0.45) dot(g, bx + bayW * 0.5, y0 + bayD * 0.52, 0.72, 'rgba(235,245,255,0.72)')
+        } else if (i < cols && hash2(zone.x + bx, zone.y + y0, rIdx * 31 + i) > 0.34) {
+          // Deterministic static parked car SVG silhouette (zero SimState entities, cached on bg).
+          const carSeed = hash2(zone.x + bx, zone.y + y0, 97 + rIdx * 17 + i)
+          const carKeys = ['landside/carpark-car-compact', 'landside/carpark-car-red', 'landside/carpark-car-blue'] as const
+          const carKey = carKeys[Math.floor(carSeed * carKeys.length) % carKeys.length]
+          const cw = Math.min(2.4, bayW * 0.68)
+          const cl = Math.min(4.8, bayD * 0.58)
+          const cx = bx + bayW * 0.5
+          const cy = y0 + bayD * 0.5 + (carSeed - 0.5) * 0.6
+          const rot = rIdx === 0 ? Math.PI : 0
+          if (!drawSvgAsset(g, carKey, cx, cy, cw, cl, { zoom: z, rotation: rot, alpha: solar.isNight ? 0.68 : 1 })) {
+            const palette = ['#e2e8f0', '#94a3b8', '#334155', '#1e293b', '#991b1b', '#1d4ed8', '#475569', '#d6d3d1']
+            const carCol = palette[Math.floor(carSeed * palette.length) % palette.length]
+            g.fillStyle = 'rgba(0,0,0,0.32)'
+            g.fillRect(cx - cw * 0.5 + 0.4, cy - cl * 0.5 + 0.4, cw, cl)
+            g.fillStyle = solar.isNight ? mixHex('#182028', carCol, 0.55) : carCol
+            g.fillRect(cx - cw * 0.5, cy - cl * 0.5, cw, cl)
+            g.fillStyle = 'rgba(15,23,42,0.72)'
+            g.fillRect(cx - cw * 0.38, cy - cl * 0.24, cw * 0.76, cl * 0.44)
+          }
         }
       }
     }
@@ -471,13 +505,15 @@ function paintCarpark(g: Context, zone: LandsideZone, z: number, pal: LandsidePa
     }
   }
 
-  if (pal.lampGlow > 0.18 && z >= 0.14) {
+  if (pal.lampGlow > 0.18 && z >= 0.14 && typeof g.createRadialGradient === 'function') {
     for (const sx of [-w * 0.32, w * 0.32]) {
       const grad = g.createRadialGradient(sx, 0, 0, sx, 0, 16)
-      grad.addColorStop(0, `rgba(255,216,138,${(0.24 * pal.lampGlow).toFixed(3)})`)
-      grad.addColorStop(1, 'rgba(255,216,138,0)')
-      g.fillStyle = grad
-      g.beginPath(); g.arc(sx, 0, 16, 0, TAU); g.fill()
+      if (grad && typeof grad.addColorStop === 'function') {
+        grad.addColorStop(0, `rgba(255,216,138,${(0.24 * pal.lampGlow).toFixed(3)})`)
+        grad.addColorStop(1, 'rgba(255,216,138,0)')
+        g.fillStyle = grad
+        g.beginPath(); g.arc(sx, 0, 16, 0, TAU); g.fill()
+      }
       dot(g, sx, 0, 0.85, '#ffe5a3')
     }
   }
@@ -731,9 +767,9 @@ function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, sola
     g.fillRect(-lx * 0.5 + 6, -ly * 0.5 + 5, lx - 12, 3)
   }
 
-  // Central skylight spine & ribbed wave-roof trusses
+  // Central skylight spine, solar banks, HVAC clusters, and terracotta accent trim
   if (z >= 0.14) {
-    const skyH = Math.max(6, ly * 0.26)
+    const skyH = Math.max(6, ly * 0.22)
     g.fillStyle = skylightFrame
     g.fillRect(-lx * 0.5 + 10, -skyH * 0.5, lx - 20, skyH)
     g.fillStyle = skylightGlass
@@ -742,6 +778,24 @@ function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, sola
     const pitch = Math.max(20, Math.min(34, lx / 10))
     for (let x = -lx * 0.5 + pitch; x < lx * 0.5 - 10; x += pitch) {
       g.fillRect(x, -ly * 0.5 + inset, 1.6, ly - inset * 2)
+    }
+    if (lx > 180 && ly > 100) {
+      const bandCol = tac ? '#5e4336' : mixHex(ALDER_ROOF_ACCENTS.terracottaNight, ALDER_ROOF_ACCENTS.terracottaDay, solar.daylight)
+      const solarCol = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, solar.daylight)
+      const hvacCol = tac ? '#425464' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, solar.daylight)
+      g.fillStyle = bandCol
+      g.fillRect(-lx * 0.5 + 18, -ly * 0.5 + 14, lx - 36, 16)
+      g.fillRect(-lx * 0.5 + 18, ly * 0.5 - 30, lx - 36, 16)
+      for (let x = -lx * 0.42; x < lx * 0.42; x += 66) {
+        if (!drawSvgAsset(g, 'buildings/solar-panel-array', x + 21, -ly * 0.32 + 11, 42, 22, { zoom: z })) {
+          g.fillStyle = solarCol
+          g.fillRect(x, -ly * 0.32, 42, 22)
+        }
+        if (!drawSvgAsset(g, 'buildings/t5-roof-hvac', x + 21, ly * 0.2 + 9, 28, 18, { zoom: z })) {
+          g.fillStyle = hvacCol
+          g.fillRect(x + 8, ly * 0.2, 26, 18)
+        }
+      }
     }
   }
 

@@ -722,6 +722,15 @@ export const SVG_ASSETS: readonly SvgAssetSpec[] = [
   { key: 'hud-icons/ui-checklist', category: 'hud-icons', widthM: 2.4, lengthM: 2.4, label: 'Pilot Guidebook Checklist Icon' },
   { key: 'hud-icons/ui-composer', category: 'hud-icons', widthM: 2.4, lengthM: 2.4, label: 'Command Composer Icon' },
   { key: 'hud-icons/ui-dock-collapse', category: 'hud-icons', widthM: 2.4, lengthM: 2.4, label: 'Collapse Dock Icon' },
+  { key: 'buildings/helipad-fato-tlof', category: 'buildings', widthM: 68, lengthM: 68, label: 'Helipad FATO/TLOF Apron Pad' },
+  { key: 'buildings/rooftop-duct-bank', category: 'buildings', widthM: 24, lengthM: 14, label: 'Rooftop HVAC Duct Bank' },
+  { key: 'runways-taxiways/sign-rwy-08l', category: 'runways-taxiways', widthM: 9.6, lengthM: 3.6, label: 'Runway 08L Hold Sign' },
+  { key: 'runways-taxiways/sign-rwy-08r', category: 'runways-taxiways', widthM: 9.6, lengthM: 3.6, label: 'Runway 08R Hold Sign' },
+  { key: 'runways-taxiways/sign-rwy-26l', category: 'runways-taxiways', widthM: 9.6, lengthM: 3.6, label: 'Runway 26L Hold Sign' },
+  { key: 'runways-taxiways/sign-rwy-26r', category: 'runways-taxiways', widthM: 9.6, lengthM: 3.6, label: 'Runway 26R Hold Sign' },
+  { key: 'landside/carpark-car-compact', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (White)' },
+  { key: 'landside/carpark-car-red', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (Red)' },
+  { key: 'landside/carpark-car-blue', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (Blue)' },
 ] as const
 
 export type SvgAssetKey = (typeof SVG_ASSETS)[number]['key']

@@ -51,3 +51,12 @@ This workspace operates in two explicit modes (full runbook: `.agents/skills/pla
    - Triggered when the user says `build mode`, `build:`, `proceed`, approves a plan, or requests a small, unambiguous single-file fix.
    - Execute only the approved plan's ordered atomic steps; pause and switch back to `PLAN` mode if a blocker, broken invariant, or scope expansion appears.
    - Complete the mandatory verification gate in Section 3 (plus `npm run build && npm run verify:build` when assets/bundle/build config change, and `realism-guardrails` when simulation/geometry/canvas change).
+
+## 5. Repo Map (Low-Token Navigation)
+
+- Before grepping blindly or reading large files, check `docs/REPO_MAP.md` (master index + hotspot/file manifest) or the detailed shards under `docs/repo-map/*.md`, then read only the target `:start-end` line range.
+- Update and query on demand (zero-dependency syntax-only TypeScript AST scan, < 1s):
+  - `npm run map` — rebuild `docs/REPO_MAP.md` and `docs/repo-map/*.md`
+  - `npm run map -- --check` — verify map matches current source
+  - `npm run map -- --file <path>` — live breakdown of one file
+  - `npm run map -- --find <query>` — search symbols, blocks, CSS & tests

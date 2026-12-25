@@ -119,4 +119,77 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(gsHtml).toContain('NLD99')
     expect(gsHtml).not.toContain('<circle')
   })
+
+  it('shows Assign runway cue with zero active runway toggles when arrival is unassigned, plus Reverse button on taxi hold', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'UX-UNASGN' })
+    const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
+    const unassigned = { ...arr, state: 'APPROACH' as const, runway: '', arrivalFix: 'NORMO', distance: 14 * NM, z: 4500 / 3.28084, cleared: false }
+    const htmlUnassigned = renderToStaticMarkup(
+      <AlderActionConsole
+        s={sim.state}
+        flight={unassigned}
+        actions={['assign', 'goaround', 'speed', 'altitude']}
+        dock={['goaround', 'speed', 'altitude']}
+        choices={['26R', '26L', '08L', '08R']}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={140}
+        setDirection={noop}
+        speedReq={190}
+        setSpeedReq={noop}
+        altReq={4500}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+      />,
+    )
+    expect(htmlUnassigned).toContain('Assign runway')
+    expect(htmlUnassigned).not.toContain('aria-label="Assign runway 26R" aria-pressed="true"')
+    const gsUnassigned = renderToStaticMarkup(
+      <GlideSlopeIndicator flight={unassigned} traffic={[unassigned]} />,
+    )
+    expect(gsUnassigned).toContain('Awaiting runway')
+
+    const holdAc = { ...arr, state: 'HOLD_POSITION' as const, kind: 'departure' as const, z: 0, distance: 0, runway: '26L', followMe: undefined, recoveryTow: undefined }
+    const htmlHold = renderToStaticMarkup(
+      <AlderActionConsole
+        s={sim.state}
+        flight={holdAc}
+        actions={['taxi', 'reverse']}
+        dock={['taxi']}
+        choices={['26R', '26L']}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={0}
+        setSpeedReq={noop}
+        altReq={0}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+      />,
+    )
+    expect(htmlHold).toContain('Reverse with tug &amp; escort')
+  })
 })

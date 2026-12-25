@@ -6,6 +6,7 @@ import type { Aircraft, GraphNode, SimState } from '../../model/types'
 import { spanLimit, type SurfaceIndex } from '../../model/surface/rails'
 import type { Preferences } from '../../controller/core'
 import { getSolarState, hexRgba, mixHex, type SolarState } from './day-night'
+import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
 import { line, dot, ring, text, project, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 import {
@@ -78,6 +79,7 @@ const STAND_WARM_ASSETS = [
   'vehicles/veh-follow-me',
   'buildings/remote-bus-shelter',
   'buildings/ramp-crew-hut',
+  'buildings/helipad-fato-tlof',
   'buildings/emergency-call-point',
   'buildings/pedestrian-zebra-strip',
   'markers/mark-parking-arrow',
@@ -185,32 +187,41 @@ function concretePalette(solar: SolarState) {
   const nf = solar.nightFactor
   const df = solar.duskFactor
   const tac = solar.tacticalDark
+  const apronMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'APRON_CONCRETE')!
+  const roadMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'SERVICE_ROAD')!
   return {
     slab: tac
-      ? '#2d3a46'
-      : mixHex(mixHex('#2d3a44', '#9aa2a4', d), '#6a676c', df * 0.25),
+      ? '#24303b'
+      : mixHex(mixHex(apronMat.nightHex, apronMat.dayHex, d), '#3d3f46', df * 0.22),
     slabEdge: tac
-      ? '#1b2630'
-      : mixHex(mixHex('#1b242c', '#6e7678', d), '#4a4a4e', df * 0.25),
+      ? '#172029'
+      : mixHex(mixHex('#181f26', '#2c343c', d), '#2d3036', df * 0.22),
     slabAltLight: tac
-      ? 'rgba(180,200,210,0.04)'
-      : hexRgba(mixHex('#6f8594', '#e8ece8', d), 0.09 + 0.06 * d),
+      ? 'rgba(180,200,210,0.035)'
+      : hexRgba(mixHex('#7a8e9c', '#e6edf2', d), 0.05 + 0.04 * d),
     slabAltDark: tac
       ? 'rgba(10,16,22,0.16)'
-      : hexRgba(mixHex('#0b1318', '#52595a', d), 0.14 + 0.04 * (1 - d)),
+      : hexRgba(mixHex('#0b1318', '#20262c', d), 0.14 + 0.04 * (1 - d)),
     joint: tac
-      ? 'rgba(12,18,24,0.36)'
-      : hexRgba(mixHex('#0e151b', '#4d5456', d), 0.24 + 0.1 * nf),
+      ? 'rgba(140,168,188,0.16)'
+      : hexRgba(mixHex('#0e151b', '#d4dee6', d), 0.09 + 0.04 * nf),
     road: tac
-      ? '#1a232b'
-      : mixHex(mixHex('#161f26', '#41474d', d), '#32353d', df * 0.28),
+      ? '#19222a'
+      : mixHex(mixHex(roadMat.nightHex, roadMat.dayHex, d), '#282c34', df * 0.25),
     roadDash: tac
       ? 'rgba(205,214,218,0.58)'
-      : hexRgba(mixHex('#cbd5e1', '#f3f6f8', d), 0.65),
-    eraRed: tac ? '#c85648' : mixHex('#b84b3e', '#c9493a', d),
-    yellow: tac ? '#e2c459' : mixHex('#d1b144', '#f0cb48', d),
+      : hexRgba(mixHex('#cbd5e1', '#f3f6f8', d), 0.72),
+    eraRed: tac ? '#c85648' : mixHex('#b84b3e', '#d64f40', d),
+    yellow: tac ? '#e2c459' : mixHex('#d1b144', '#f4c94e', d),
     white: tac ? '#cbd5e1' : mixHex('#aebcc7', '#edf2f5', d),
   }
+}
+
+/** Pier wall clearance in local stand frame (-y towards pier facade) for ALDER vs EGLL. */
+function standWallDist(n: GraphNode, isAlder: boolean): number {
+  if (!isAlder) return 60
+  if (n.maxCode === 'E' || n.maxCode === 'F') return 44
+  return 28
 }
 
 function paintStandConcrete(
@@ -218,18 +229,19 @@ function paintStandConcrete(
   n: GraphNode,
   b: BayBounds,
   z: number,
-  solar: SolarState
+  solar: SolarState,
+  isAlder: boolean
 ) {
   const pal = concretePalette(solar)
   const near = z > 0.72
   const seed = hashId(n.id)
   const xL = -b.left
   const bayW = b.left + b.right
-  // Concrete apron meets the terminal sidewalk edge at y = -60 and extends to y = +54.
-  const yTop = -60
-  const bayH = 114
+  const wallDist = standWallDist(n, isAlder)
+  const yTop = -wallDist
+  const bayH = wallDist + 54
 
-  // Main poured concrete apron pad (exact non-overlapping pitch width!)
+  // Main poured concrete/asphalt stand pad (ALDER piers sit flush on continuous midfield apron slab).
   box(g, xL, yTop, bayW, bayH, pal.slab)
 
   if (z > 0.22) {
@@ -238,7 +250,7 @@ function paintStandConcrete(
 
     // Poured concrete expansion-joint slab grid (deterministic subtle weathering)
     const cols = Math.max(4, Math.round(bayW / 12))
-    const rows = 8
+    const rows = Math.max(5, Math.round(bayH / 14))
     const cw = bayW / cols
     const ch = bayH / rows
     for (let i = 0; i < cols; i++) {
@@ -265,30 +277,35 @@ function paintStandConcrete(
       g.stroke()
     }
 
-    // Terminal airside concrete apron sidewalk apron curb (-60 .. -56)
-    box(g, xL, -60, bayW, 4, mixHex(pal.slabEdge, pal.white, 0.22))
-    box(g, xL, -56.2, bayW, 0.45, pal.yellow)
-
-    // Continuous seamless Head-of-Stand Airside Service Road (-56 .. -42)
-    box(g, xL, -56, bayW, 14, pal.road)
-    for (let x = xL + 2; x < b.right - 2; x += 8) {
-      box(g, x, -49.3, Math.min(4.2, b.right - 2 - x), 0.55, pal.roadDash)
+    if (!isAlder) {
+      // EGLL head-of-stand service road sits between terminal facade (-60) and ERA (-36).
+      box(g, xL, -60, bayW, 4, mixHex(pal.slabEdge, pal.white, 0.22))
+      box(g, xL, -56.2, bayW, 0.45, pal.yellow)
+      box(g, xL, -56, bayW, 14, pal.road)
+      for (let x = xL + 2; x < b.right - 2; x += 8) {
+        box(g, x, -49.3, Math.min(4.2, b.right - 2 - x), 0.55, pal.roadDash)
+      }
+      box(g, xL, -55.8, bayW, 0.45, pal.white)
+      box(g, xL, -42.3, bayW, 0.45, pal.white)
+    } else if (n.bridges !== 0) {
+      // Crisp pier apron edge curb right outside ALDER pier facade (never drawn on open cargo stands).
+      box(g, xL, yTop, bayW, 2.2, mixHex(pal.slabEdge, pal.white, 0.22))
+      box(g, xL, yTop + 2.2, bayW, 0.45, pal.yellow)
     }
-    box(g, xL, -55.8, bayW, 0.45, pal.white)
-    box(g, xL, -42.3, bayW, 0.45, pal.white)
 
     // Steel oil-interceptor trench drain along apron gutter
+    const gutterY = isAlder ? yTop + 3.4 : -40.6
     if (z > 0.46) {
       const drainW = Math.min(18, bayW * 0.38)
-      if (!drawSvgAsset(g, 'stands/apron-drain-grate', 0, -40.6, drainW, 1.4, { zoom: z })) {
-        box(g, -drainW * 0.5, -41.2, drainW, 1.2, '#1e252a')
+      if (!drawSvgAsset(g, 'stands/apron-drain-grate', 0, gutterY, drainW, 1.4, { zoom: z })) {
+        box(g, -drainW * 0.5, gutterY - 0.6, drainW, 1.2, '#1e252a')
       }
     }
 
     // Realistic rubber tire-track & subtle oil/exhaust wear along nosewheel lead-in corridor
     const wearA = solar.tacticalDark ? 0.14 : 0.08 + 0.08 * solar.daylight
-    g.fillStyle = `rgba(18, 22, 26, ${wearA.toFixed(3)})`
-    g.fillRect(-1.1, -24, 2.2, 68)
+    g.fillStyle = `rgba(14, 18, 22, ${wearA.toFixed(3)})`
+    g.fillRect(-1.1, Math.max(yTop + 4, -24), 2.2, 68)
     g.fillRect(-5.4, 2, 1.8, 38)
     g.fillRect(3.6, 2, 1.8, 38)
     g.beginPath()
@@ -297,35 +314,43 @@ function paintStandConcrete(
 
     // Equipment Restraint Area (ERA) crimson stand boundary strictly inside neighbor pitch
     const w = b.span
+    const eraTop = isAlder ? Math.max(yTop + 4, -36) : -36
+    const eraSide = isAlder ? Math.max(eraTop + 6, -23) : -23
     g.strokeStyle = pal.eraRed
     g.lineWidth = Math.max(0.75, 0.9 / Math.min(2, z))
     g.beginPath()
     g.moveTo(-w, 33)
-    g.lineTo(-w, -23)
-    g.lineTo(-w * 0.68, -36)
-    g.lineTo(w * 0.68, -36)
-    g.lineTo(w, -23)
+    g.lineTo(-w, eraSide)
+    g.lineTo(-w * 0.68, eraTop)
+    g.lineTo(w * 0.68, eraTop)
+    g.lineTo(w, eraSide)
     g.lineTo(w, 33)
     g.stroke()
 
-    // Subtle white inner ERA shoulder margin line
+    // Crisp white Airport CEO rectangular stand outline outside ERA corners
+    g.strokeStyle = hexRgba(pal.white, isAlder ? 0.6 : 0.32)
+    g.lineWidth = Math.max(0.55, 0.65 / Math.min(2, z))
+    g.strokeRect(-w - 1.2, eraTop - 1, (w + 1.2) * 2, 34 - eraTop + 1)
+
+    // Subtle white inner ERA shoulder margin line (clamped strictly inside pier wallDist)
+    const innerTop = Math.max(yTop + 3.5, eraTop + 1)
     if (z > 0.5) {
       g.strokeStyle = hexRgba(pal.white, 0.32)
       g.lineWidth = 0.45
-      g.strokeRect(-w + 0.9, -35, (w - 0.9) * 2, 68)
+      g.strokeRect(-w + 0.9, innerTop, (w - 0.9) * 2, 33 - innerTop)
     }
 
-    // Port (-x): Jetbridge sweep no-parking zone with SVG diagonal red hatch
+    // Port (-x): Jetbridge sweep no-parking zone with SVG diagonal red hatch (clamped outside pier wall)
     const portX = -w + 1.4
     const portW = clamp(w * 0.44, 8.5, 14.5)
-    const portY = -33
-    const portH = 25
-    if (!drawSvgAsset(g, 'markers/mark-no-park-hatch', portX + portW * 0.5, portY + portH * 0.5, portW, portH, { zoom: z })) {
+    const portY = Math.max(yTop + 4, -33)
+    const portH = Math.max(12, 25 - (portY - -33))
+    if (n.bridges !== 0 && !drawSvgAsset(g, 'markers/mark-no-park-hatch', portX + portW * 0.5, portY + portH * 0.5, portW, portH, { zoom: z })) {
       g.save()
       g.beginPath()
       g.rect(portX, portY, portW, portH)
       g.clip()
-      for (let y = -35; y < 22; y += 3.4) {
+      for (let y = portY - 2; y < portY + portH + 30; y += 3.4) {
         line(g, portX, y, portX + portW + 28, y - portW - 28, '#c84c3e68', 0.72)
       }
       g.restore()
@@ -334,11 +359,11 @@ function paintStandConcrete(
       g.strokeRect(portX, portY, portW, portH)
     }
 
-    // Starboard (+x): White-outlined GSE staging bay with internal equipment stalls
+    // Starboard (+x): White-outlined GSE staging bay with internal equipment stalls (clamped outside pier wall)
     const stbdW = clamp(w * 0.42, 8.5, 14.0)
     const stbdX = w - stbdW - 1.4
-    const stbdY = -31
-    const stbdH = 34
+    const stbdY = Math.max(yTop + 4, -31)
+    const stbdH = Math.max(20, 3 - stbdY)
     g.strokeStyle = hexRgba(pal.white, 0.62)
     g.lineWidth = 0.7
     g.strokeRect(stbdX, stbdY, stbdW, stbdH)
@@ -438,16 +463,17 @@ function paintStandConcrete(
     // ── Permanent Static Ground Equipment inside Stand Corners (strictly clear of corridor!) ──
     if (z > 0.52) {
       const sideRight = stbdX + stbdW * 0.5
-      // Fixed 400 Hz Ground Power (FEGP) cabinet & PCA cooling module near terminal edge
-      drawSvgAsset(g, 'ground-equipment/fegp-cabinet', -4.8, -40.3, 3.0, 2.2, { zoom: z })
-      drawSvgAsset(g, 'ground-equipment/pca-unit', 7.2, -40.3, 3.8, 2.6, { zoom: z })
+      // Fixed 400 Hz Ground Power (FEGP) cabinet & PCA cooling module near pier wall edge
+      const equipY = isAlder ? yTop + 3.8 : -40.3
+      drawSvgAsset(g, 'ground-equipment/fegp-cabinet', -4.8, equipY, 3.0, 2.2, { zoom: z })
+      drawSvgAsset(g, 'ground-equipment/pca-unit', 7.2, equipY, 3.8, 2.6, { zoom: z })
 
       // Safety wheel chock rack, FOD bin, spill response locker, emergency phone at bay edges
-      drawSvgAsset(g, 'stands/wheel-chock-rack', stbdX + 2.4, -33.2, 3.0, 1.8, { zoom: z })
-      drawSvgAsset(g, 'ground-equipment/fod-bin', stbdX + stbdW - 1.6, -33.2, 1.6, 1.6, { zoom: z })
+      drawSvgAsset(g, 'stands/wheel-chock-rack', stbdX + 2.4, Math.max(yTop + 4.5, -33.2), 3.0, 1.8, { zoom: z })
+      drawSvgAsset(g, 'ground-equipment/fod-bin', stbdX + stbdW - 1.6, Math.max(yTop + 4.5, -33.2), 1.6, 1.6, { zoom: z })
       drawSvgAsset(g, 'ground-equipment/spill-kit-bin', stbdX + stbdW - 1.6, 1.2, 2.0, 1.5, { zoom: z })
       if (z > 0.78) {
-        drawSvgAsset(g, 'buildings/emergency-call-point', -w + 1.5, -39.5, 1.5, 1.5, { zoom: z })
+        drawSvgAsset(g, 'buildings/emergency-call-point', -w + 1.5, Math.max(yTop + 4.2, -39.5), 1.5, 1.5, { zoom: z })
       }
 
       // Deterministic staged non-blocking ramp props neatly parked inside starboard GSE bay stalls
@@ -482,7 +508,7 @@ function paintStandConcrete(
     // High-Mast Apron Floodlight Tower mounted on stand divider corner (head-of-stand line)
     if (z > 0.34) {
       const mastX = b.right - 2.6
-      const mastY = -41.5
+      const mastY = isAlder ? yTop + 3.2 : -41.5
       const wide = b.left + b.right >= 64
       drawSvgAsset(g, wide ? 'lighting/floodlight-mast-quad' : 'lighting/floodlight-mast-single', mastX, mastY, wide ? 4.4 : 3.2, wide ? 4.4 : 3.2, { zoom: z })
     }
@@ -490,11 +516,12 @@ function paintStandConcrete(
 
   // Safedock T1/T2 Visual Docking Guidance System (VDGS) gantry & nose lead-in pad
   if (near) {
-    if (!drawSvgAsset(g, 'stands/safedock-vdgs', 0, -35.4, 10.6, 4.0, { zoom: z })) {
-      box(g, -5.2, -37.2, 10.4, 3.8, '#0f1722e8')
+    const vdgsY = isAlder ? yTop + 2.6 : -35.4
+    if (!drawSvgAsset(g, 'stands/safedock-vdgs', 0, vdgsY, 10.6, 4.0, { zoom: z })) {
+      box(g, -5.2, vdgsY - 1.8, 10.4, 3.8, '#0f1722e8')
       g.strokeStyle = '#64748b80'
       g.lineWidth = 0.4
-      g.strokeRect(-5.2, -37.2, 10.4, 3.8)
+      g.strokeRect(-5.2, vdgsY - 1.8, 10.4, 3.8)
     }
     if (z > 0.9) {
       drawSvgAsset(g, 'stands/marshalling-wand-pad', 0, -14.5, 5.8, 5.8, { zoom: z, alpha: 0.72 })
@@ -502,8 +529,56 @@ function paintStandConcrete(
   }
 }
 
-/** Realistic Remote Code-F Apron Bays (BAY590–BAY593) replacing bare dashed circles. */
+/** Dedicated circular/octagonal Helipad FATO/TLOF pad for Charter & Heli annex (R01). */
+function paintHelipad(g: Context, n: GraphNode, z: number, solar: SolarState) {
+  const pal = concretePalette(solar)
+  const fatoR = 28
+  const tlofR = 19
+  g.save()
+  g.translate(n.x, -n.y)
+
+  if (!drawSvgAsset(g, 'buildings/helipad-fato-tlof', 0, 0, 68, 68, { zoom: z })) {
+    // Fallback vector pad while SVG decodes or on DOM-less mock canvases.
+    g.fillStyle = pal.slab
+    g.strokeStyle = pal.slabEdge
+    g.lineWidth = 2.0
+    g.beginPath()
+    g.roundRect(-34, -34, 68, 68, 14)
+    g.fill()
+    g.stroke()
+
+    g.setLineDash([4, 3])
+    ring(g, 0, 0, fatoR, hexRgba('#f8fafc', 0.85), Math.max(0.9, 1.4 / Math.min(2, z)))
+    g.setLineDash([])
+
+    g.fillStyle = solar.tacticalDark ? '#1c2630' : mixHex('#182028', '#2a3138', solar.daylight)
+    g.beginPath()
+    g.arc(0, 0, tlofR, 0, Math.PI * 2)
+    g.fill()
+    ring(g, 0, 0, tlofR, pal.yellow, Math.max(1.2, 2.0 / Math.min(2, z)))
+
+    const green = solar.nightFactor > 0.25 ? '#4ade80' : '#22c55e'
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      dot(g, Math.cos(a) * (tlofR + 2.2), Math.sin(a) * (tlofR + 2.2), Math.max(1.1, 1.6 / Math.min(2, z)), green)
+    }
+
+    const hH = 15, hW = 10, t = 3.0
+    g.fillStyle = '#f8fafc'
+    g.fillRect(-hW * 0.5 - t * 0.5, -hH * 0.5, t, hH)
+    g.fillRect(hW * 0.5 - t * 0.5, -hH * 0.5, t, hH)
+    g.fillRect(-hW * 0.5, -t * 0.5, hW, t)
+  }
+
+  g.restore()
+}
+
+/** Realistic Remote Apron Bays (or dedicated FATO/TLOF helipad when n.helipad is true). */
 function paintRemoteBay(g: Context, n: GraphNode, z: number, solar: SolarState) {
+  if (n.helipad) {
+    paintHelipad(g, n, z, solar)
+    return
+  }
   const pal = concretePalette(solar)
   const hw = 48
   const hh = 46
@@ -612,6 +687,7 @@ export function paintStands(
   ensureWarmed()
   const z = c.scale
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
   g.save()
 
   for (const n of idx.stands) {
@@ -620,13 +696,16 @@ export function paintStands(
     g.save()
     g.translate(n.x, -n.y)
     g.rotate(n.heading ?? 0)
-    paintStandConcrete(g, n, b, z, st)
+    paintStandConcrete(g, n, b, z, st, isAlder)
 
-    // Calibrated multi-type nosewheel centerline & stop bars
+    // Calibrated multi-type nosewheel centerline & stop bars (clamped inside pier wallDist)
     if (prefs.taxi && z > 0.21) {
-      if (!drawSvgAsset(g, 'stands/stopbar-multi', 0, -20.5, 13.6, 22.0, { zoom: z })) {
-        line(g, 0, 0, 0, -31, '#1a221e', 2.6)
-        line(g, 0, 0, 0, -31, '#e2c459', 1.15)
+      const stopbarTop = isAlder ? -Math.max(12, standWallDist(n, true) - 3) : -31.5
+      const stopbarH = Math.min(22, Math.max(12, -9 - stopbarTop))
+      const stopbarCy = stopbarTop + stopbarH * 0.5
+      if (!drawSvgAsset(g, 'stands/stopbar-multi', 0, stopbarCy, 13.6, stopbarH, { zoom: z })) {
+        line(g, 0, 0, 0, stopbarTop + 0.5, '#1a221e', 2.6)
+        line(g, 0, 0, 0, stopbarTop + 0.5, '#e2c459', 1.15)
         for (const [y, wide] of [
           [-10, 3.2],
           [-14.5, 6.2],
@@ -635,6 +714,7 @@ export function paintStands(
           [-24.5, 5.6],
           [-30, 4.2],
         ] as const) {
+          if (y < stopbarTop + 1) continue
           line(g, -wide, y, wide, y, '#1a221e', 2)
           line(g, -wide, y, wide, y, '#e6c95e', 1.05)
         }
@@ -706,26 +786,41 @@ function fore(c: Camera, n: GraphNode, d: number) {
 export function paintStandLabels(
   g: Context,
   c: Camera,
-  _s: SimState,
+  s: SimState,
   idx: SurfaceIndex,
   prefs: Preferences,
-  _solar?: SolarState
+  solar?: SolarState
 ) {
   const z = c.scale
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const st = solar ?? getSolarState(s.zulu, prefs.theme)
+  const paintInk = st.tacticalDark ? '#d8e4ec' : mixHex('#c8d4dc', '#f0cb48', st.daylight)
   g.save()
   for (const n of idx.stands) {
-    if (!prefs.taxi || z < 0.62 || !visible(c, n)) continue
+    if (!prefs.taxi || !visible(c, n)) continue
+    if (n.marsGroup && n.maxCode === 'C' && z < 0.72) continue
+    if (isAlder && z >= 0.3 && z < 0.62) {
+      // Subtle flat painted pavement stand ID strictly on apron (outside pier wall).
+      const q = fore(c, n, standWallDist(n, true) - 8)
+      text(g, n.id, q.x, q.y, hexRgba(paintInk, 0.85), Math.min(11, Math.max(8, z * 16)), 'center', 700)
+      continue
+    }
+    if (z < 0.62) continue
     // One crisp stand plaque cleanly at the head-of-stand line (never overlapping terminal glass)
-    const q = fore(c, n, 40)
+    const q = fore(c, n, isAlder ? standWallDist(n, true) - 5 : 40)
     const h = n.heading ?? 0
     const off = z >= 1.2 ? 12 * z : 0
     sign(g, n.id, q.x + Math.cos(h) * off, q.y + Math.sin(h) * off, '#f6cf69', Math.min(12.5, Math.max(9, z * 4.4)), z)
   }
-  if (prefs.taxi && z > 0.45) {
+  if (prefs.taxi && z > 0.35) {
     for (const n of idx.graph.nodes) {
       if (n.kind === 'REMOTE_BAY' && visible(c, n, 180)) {
         const p = project(c, n)
-        sign(g, n.id, p.x, p.y + Math.max(16, 48 * z), '#c9dadb', 10, z)
+        if (isAlder && z < 0.62) {
+          text(g, n.id, p.x, p.y + Math.max(15, (n.helipad ? 34 : 48) * z), hexRgba(paintInk, 0.88), Math.min(10, Math.max(8, z * 16)), 'center', 700)
+        } else {
+          sign(g, n.id, p.x, p.y + Math.max(16, (n.helipad ? 34 : 48) * z), '#c9dadb', 10, z)
+        }
       }
     }
   }
@@ -743,7 +838,7 @@ function bridge(
   z: number
 ) {
   const gate = s.gates?.gates[n.id]
-  const installed = gate?.installedBridges ?? (n.remoteOps ? 0 : n.bridges === 2 ? 2 : 1)
+  const installed = gate?.installedBridges ?? (n.remoteOps || n.bridges === 0 ? 0 : n.bridges === 2 ? 2 : 1)
   if (installed === 0) return
 
   const stage = a?.rampStage
@@ -764,6 +859,12 @@ function bridge(
   // Multi-joint articulated geometry (Vestibule -> Fixed Skywalk -> Rotunda A -> Outer Boom
   // -> Elbow Pivot B -> Perpendicular Approach Tunnel + Bogie -> Square Docking Cab & Bellows)
   // swings cleanly AROUND the nose cone/cockpit and seals flat (0°) onto the L1/L2 door skin!
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const wallDist = standWallDist(n, isAlder)
+  const wallY = -wallDist
+  const vestY = wallY + 1.5
+  const skyY = wallY + 3.0
+  const rotBaseY = isAlder ? Math.max(wallY + 5.5, -24) : -36
   const doors = a ? getAircraftDoorsLocal(a.type, a.length) : undefined
   for (let door = 0; door < installed; door++) {
     const arm = gate?.bridges[door]
@@ -771,7 +872,7 @@ function bridge(
     // Keep dual bridges safely tucked inside narrower bay bounds (e.g. T5B 64m pitch).
     const wallX = clamp(-12.5 - door * 8.2, -b.left + 4.8, -8.0)
     const rotX = wallX + 1.8
-    const rotY = -36 + door * 2.8
+    const rotY = rotBaseY + door * 2.8
 
     // Exact real-world aircraft L1 / L2 port fuselage skin target (fallback to parked pose).
     const doorCoord = doors?.[door] ?? doors?.[0]
@@ -817,28 +918,28 @@ function bridge(
     const rawAng2 = len2 > 0.1 ? Math.atan2(dy2, dx2) : Math.PI * 0.5
     const ang2 = factor > 0.88 ? 0 : rawAng2
 
-    // 1. Terminal wall docking vestibule flush at facade y = -60
-    if (!drawSvgAsset(g, 'jetbridges/jb-vestibule', wallX, -58.5, 8.2, 4.8, { zoom: z })) {
-      box(g, wallX - 4, -60, 8, 4, '#182530')
-      box(g, wallX - 2.8, -59, 5.6, 2, '#7c98aa')
+    // 1. Terminal wall docking vestibule flush at pier facade
+    if (!drawSvgAsset(g, 'jetbridges/jb-vestibule', wallX, vestY, 8.2, 4.8, { zoom: z })) {
+      box(g, wallX - 4, wallY, 8, 4, '#182530')
+      box(g, wallX - 2.8, wallY + 1, 5.6, 2, '#7c98aa')
     }
 
-    // 2. Elevated fixed glazed skywalk spanning over head-of-stand service road (-57 -> rotY)
+    // 2. Elevated fixed glazed skywalk spanning from facade vestibule to Rotunda A
     const linkDx = rotX - wallX
-    const linkDy = rotY - -57
+    const linkDy = rotY - skyY
     const linkLen = Math.hypot(linkDx, linkDy)
     const linkAng = Math.atan2(linkDx, -linkDy) + Math.PI
     if (
-      !drawSvgAsset(g, 'jetbridges/jb-fixed-link', wallX, -57, 5.2, linkLen, {
+      !drawSvgAsset(g, 'jetbridges/jb-fixed-link', wallX, skyY, 5.2, linkLen, {
         anchorX: 0.5,
         anchorY: 0,
         rotation: linkAng,
         zoom: z,
       })
     ) {
-      line(g, wallX, -57, rotX, rotY, '#0b131a88', 6.0)
-      line(g, wallX, -57, rotX, rotY, '#5a6e7c', 4.8)
-      line(g, wallX, -57, rotX, rotY, '#9fb2be', 3.4)
+      line(g, wallX, skyY, rotX, rotY, '#0b131a88', 6.0)
+      line(g, wallX, skyY, rotX, rotY, '#5a6e7c', 4.8)
+      line(g, wallX, skyY, rotX, rotY, '#9fb2be', 3.4)
     }
 
     // 3. Leg 1: Outer telescoping boom (Rotunda A -> Elbow Pivot B), clearing aircraft nose/cockpit
@@ -962,7 +1063,9 @@ function standVehicles(
   a: Aircraft,
   t: number,
   now: number,
-  z: number
+  z: number,
+  solar?: SolarState,
+  isAlder = false
 ) {
   const stage = a.rampStage
   const profile = standService(n, a)
@@ -990,7 +1093,7 @@ function standVehicles(
       remote ? 4.2 : 3.6,
       remote ? 11.4 : 8.2,
       z,
-      () => paintFuelTanker(g, remote ? 4.4 : 3.6, remote ? 12 : 8.2, now, activeFuel)
+      () => paintFuelTanker(g, remote ? 4.4 : 3.6, remote ? 12 : 8.2, now, activeFuel, solar, (n.heading ?? 0) + Math.PI)
     )
     g.restore()
 
@@ -1042,12 +1145,15 @@ function standVehicles(
     }
   }
 
-  // Stage unconnected widebody pushback tug near head-of-stand road ≤5 min before departure
+  // Stage unconnected widebody pushback tug near head-of-stand line ≤5 min before departure
   if (!profile.powerOut && a.turnaroundEnd - now < 300 && !a.beacon) {
+    const tugY = isAlder ? -Math.max(18, standWallDist(n, true) - 5) : -49
     g.save()
-    g.translate(-Math.min(38, b.left + 8), -49)
+    g.translate(-Math.min(38, b.left + 8), tugY)
     g.rotate(Math.PI / 2)
-    drawVehicleSvgOrFallback(g, 'vehicles/veh-pushback-tug-wide', 4.0, 7.4, z, () => paintPushbackTug(g, 3.8, 6.2, now))
+    drawVehicleSvgOrFallback(g, 'vehicles/veh-pushback-tug-wide', 4.0, 7.4, z, () =>
+      paintPushbackTug(g, 3.8, 6.2, now, solar, (n.heading ?? 0) + Math.PI / 2)
+    )
     g.restore()
   }
 
@@ -1112,8 +1218,8 @@ function paintTug(g: Context, c: Camera, a: Aircraft, s: SimState) {
   const stage = a.rampStage
   const recoveryActive = !!a.recoveryTow?.engaged
   if (!recoveryActive && (a.state !== 'PUSHING_BACK' || stage === 'ENGINE_START')) return
-  // Live dispatched GSE tug replaces the cosmetic pushback silhouette so there is never a double tug.
-  if (!recoveryActive && s.gse?.vehicles.some(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR')) {
+  // Live dispatched GSE tug replaces the cosmetic pushback/reverse silhouette so there is never a double tug.
+  if (s.gse?.vehicles.some(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR')) {
     return
   }
   const t = a.rampUntil > a.rampSince ? clamp((s.time - a.rampSince) / (a.rampUntil - a.rampSince), 0, 1) : 1
@@ -1189,6 +1295,7 @@ export function paintStandState(
   const z = c.scale
   if (z < 0.105) return
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
   g.save()
 
   for (const n of idx.servedStands) {
@@ -1219,10 +1326,14 @@ export function paintStandState(
       if (s.weather.lvp) g.globalAlpha = 0.64
 
       const isMarsChild = !!n.marsGroup && n.maxCode === 'C'
+      const wallDist = standWallDist(n, isAlder)
+      const yTop = -wallDist
+      const mastY = isAlder ? yTop + 3.2 : -41.5
+      const vdgsY = isAlder ? yTop + 2.6 : -35.4
       // Night/dusk apron floodlight ground cone cast from head-of-stand mast onto the stand
-      if (!isMarsChild && st.nightFactor > 0.14 && !n.remoteOps) {
+      if (!isMarsChild && st.nightFactor > 0.14 && !n.remoteOps && n.bridges !== 0) {
         const coneAlpha = clamp(st.nightFactor * (parked ? 0.85 : 0.42), 0, 0.82)
-        drawSvgAsset(g, 'lighting/floodlight-beam-cone', b.right - 2.6, -41.5, 34, 48, {
+        drawSvgAsset(g, 'lighting/floodlight-beam-cone', b.right - 2.6, mastY, 34, 48, {
           rotation: 0.36,
           alpha: coneAlpha,
           zoom: z,
@@ -1230,24 +1341,25 @@ export function paintStandState(
       }
 
       // Live Safedock VDGS active LED glow when occupied or at night
-      if (!isMarsChild && z > 0.56 && (parked || state === 'IN' || st.nightFactor > 0.4)) {
-        drawSvgAsset(g, 'stands/safedock-vdgs-glow', 0, -35.4, 10.6, 4.0, {
+      if (!isMarsChild && n.bridges !== 0 && z > 0.56 && (parked || state === 'IN' || st.nightFactor > 0.4)) {
+        drawSvgAsset(g, 'stands/safedock-vdgs-glow', 0, vdgsY, 10.6, 4.0, {
           zoom: z,
           alpha: parked ? 0.95 : 0.65,
         })
       }
 
-      if (!n.remoteOps && !isMarsChild) bridge(g, n, b, parked ? a : undefined, progress, s, z)
-      if (parked && a) standVehicles(g, n, b, a, progress, s.time, z)
-      if (parked && st.isNight) {
-        for (let i = -3; i <= 3; i++) box(g, i * 6.5, -62, 3.6, 2.2, '#ffe0a4')
+      if (!n.remoteOps && !isMarsChild && n.bridges !== 0) bridge(g, n, b, parked ? a : undefined, progress, s, z)
+      if (parked && a) standVehicles(g, n, b, a, progress, s.time, z, st, isAlder)
+      if (parked && st.isNight && n.bridges !== 0) {
+        const winY = isAlder ? yTop - 1.5 : -62
+        for (let i = -3; i <= 3; i++) box(g, i * 6.5, winY, 3.6, 2.2, '#ffe0a4')
       }
       g.restore()
     }
 
     if (!prefs.taxi && !picked) continue
-    // Always draw distinct shape-coded stand occupancy symbol (hollow circle / diamond / filled circle / triangle)
-    const f = fore(c, n, 42)
+    // Always draw distinct shape-coded stand occupancy symbol (clamped outside ALDER pier walls)
+    const f = fore(c, n, isAlder ? standWallDist(n, true) - 4 : 42)
     const symbolState = state === 'OPEN' ? 'OPEN' : state === 'RES' || state === 'IN' ? 'IN' : state === 'READY' ? 'READY' : 'TURN'
     drawStandStatusGlyph(g, f.x, f.y, z < 0.45 ? 3.2 : 4.2, symbolState, color, st.isNight)
     if (parked && a && z >= 0.2 && z < 1.15) {
@@ -1291,10 +1403,18 @@ export function paintStandState(
         g.rotate(f.heading)
         g.scale(z, z)
         drawVehicleSvgOrFallback(g, 'vehicles/veh-follow-me', 3.0, 5.6, z, () =>
-          paintFollowMeCar(g, 3.5, 5.8, s.time)
+          paintFollowMeCar(g, 3.5, 5.8, s.time, st, f.heading)
         )
         g.restore()
-        if (a.id === selected) sign(g, f.waiting ? 'Follow-me wait' : 'Follow-me escort', p.x, p.y - 13, '#ffdb79', 10, z)
+        if (a.id === selected) {
+          const escortLabel =
+            a.recoveryTow?.mode === 'ATC_REVERSE'
+              ? 'Escort rear spotter'
+              : f.waiting
+                ? 'Follow-me wait'
+                : 'Follow-me escort'
+          sign(g, escortLabel, p.x, p.y - 13, '#ffdb79', 10, z)
+        }
       }
     }
   }

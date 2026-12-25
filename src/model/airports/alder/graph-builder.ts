@@ -9,7 +9,7 @@ import {
   alderToWorld,
   fnv1aHex,
 } from './layout'
-import { ALDER_SIDS } from './procedures'
+import { ALDER_ARRIVAL_FIXES, ALDER_SIDS } from './procedures'
 import { ALDER_AUTHORED_STANDS, type AlderStandAuthored } from './stands'
 
 function bezierArcLength(a: Point, c: Point, b: Point): number {
@@ -341,7 +341,7 @@ export function buildAlderDataset(): AirportDataset {
         standSize: s.sizeClass,
         ...(s.helipad ? { helipad: true } : {}),
         maxCode: s.maxCode,
-        ...(s.bridges ? { bridges: s.bridges } : {}),
+        ...(s.bridges !== undefined ? { bridges: s.bridges } : {}),
         ...(s.marsGroup ? { marsGroup: s.marsGroup } : {}),
         ...(s.marsConflictIds ? { marsConflictIds: [...s.marsConflictIds] } : {}),
       })
@@ -526,5 +526,6 @@ export function buildAlderDataset(): AirportDataset {
     strips,
     graph: { nodes, edges },
     sids: ALDER_SIDS,
+    star: { arrivalFixes: ALDER_ARRIVAL_FIXES },
   }
 }

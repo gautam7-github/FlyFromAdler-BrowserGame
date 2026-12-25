@@ -1,5 +1,6 @@
 import { lightIntensity } from './lighting'
 import { getSolarState, mixHex, type SolarState } from './day-night'
+import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
 import {catHoldSetback} from '../../model/surface/ramp'
 // Physical art is derived from the directed rails but never grants authority.
 import type {GraphEdge,Point,SimState} from '../../model/types'
@@ -7,6 +8,19 @@ import type {SurfaceIndex} from '../../model/surface/rails'
 import type {Preferences} from '../../controller/core'
 import {project,line,dot,text,ring,type Context,type Camera,type Rect} from './map'
 import {drawClosureSymbol} from './map-symbols'
+import {drawSvgAsset,warmSvgAssets} from './svg-atlas'
+
+let taxiSignsWarmed=false
+function ensureTaxiSignsWarmed(){
+ if(taxiSignsWarmed)return
+ taxiSignsWarmed=true
+ warmSvgAssets([
+  'runways-taxiways/sign-rwy-08l',
+  'runways-taxiways/sign-rwy-08r',
+  'runways-taxiways/sign-rwy-26l',
+  'runways-taxiways/sign-rwy-26r',
+ ])
+}
 
 export function physicalLanes(idx:SurfaceIndex){
  const seen=new Set<string>()
@@ -65,36 +79,43 @@ function network(idx:SurfaceIndex){
 export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,prefs:Preferences,solar?:SolarState){
  const {lane,ramp,fixtures}=network(idx),z=c.scale
  const st=solar??getSolarState(s.zulu,prefs.theme)
- const d=st.daylight,df=st.duskFactor,tac=st.tacticalDark
+ const d=st.daylight,tac=st.tacticalDark
  const wet=s.weather.surface!=='DRY'
+ const twyMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='TAXI_TOP_COURSE')!
+ const apronMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='APRON_CONCRETE')!
  const road=tac
-  ? (wet?'#2e3d4b':'#405263')
-  : mixHex(mixHex('#222f3c',wet?'#2c3640':'#36404a',d),'#373a42',df*0.28)
+  ? (wet?'#26323d':'#303e4b')
+  : mixHex(twyMat.nightHex,wet?'#29313a':twyMat.dayHex,d)
  const concrete=tac
-  ? (wet?'#364755':'#4b5d6a')
-  : mixHex(mixHex('#2e3c48',wet?'#525e66':'#69757d',d),'#515158',df*0.22)
- const shoulderOuter=tac?'#14212c':mixHex('#121d26','#252f36',d)
- const shoulderMid=tac?'#243340':mixHex('#1a2833','#47545e',d)
- const shoulderInner=tac?'#1c2935':mixHex('#18242e','#2d3740',d)
- const edge=tac?'#d9b96a':mixHex('#b3a464','#ecc95a',d)
- const crownOuter=tac?(wet?'#273234':'#303a3e'):mixHex('#1f2a2e',wet?'#232c33':'#2c343b',d)
- const crownRamp=tac?'#3b4547':mixHex('#273135',wet?'#434e56':'#57636b',d)
+  ? (wet?'#2e3c48':'#394754')
+  : mixHex(apronMat.nightHex,wet?'#313942':apronMat.dayHex,d)
+ const shoulderOuter=tac?'#141e27':mixHex('#121a21','#222930',d)
+ const shoulderMid=tac?'#22303c':mixHex('#1a232b','#374049',d)
+ const shoulderInner=tac?'#1a2630':mixHex('#161e26','#283038',d)
+ const edge=tac?'#d9b96a':mixHex('#a89a56','#f4c94e',d)
+ const crownOuter=tac?(wet?'#242f36':'#2c363e'):mixHex('#1c242b',wet?'#222a32':'#29313a',d)
+ const crownRamp=tac?'#323f4b':mixHex('#232c34',wet?'#2d353e':'#363f48',d)
  g.save();g.lineJoin=g.lineCap='round'
- // Continuous light-grey jointed concrete midfield apron slab for ALDER (under taxiways/stands).
+ // Slate-charcoal jointed concrete midfield apron districts for ALDER (encloses FUEL-FARM east to +2240; no redundant de-ice box over LR_E).
  if((s.airport??'').toUpperCase()==='ALDER'){
-  const ax=-2980,ay=-880,aw=5260,ah=1640
-  g.fillStyle=tac?'#222d37':mixHex(mixHex('#2d3740',wet?'#6c767e':'#8a939a',d),'#5b5c62',df*0.25)
-  g.beginPath();g.roundRect(ax,ay,aw,ah,26);g.fill()
-  if(z>0.22){
-   g.strokeStyle=tac?'rgba(20,30,38,0.28)':'rgba(40,48,54,0.16)'
-   g.lineWidth=Math.max(0.5,0.65/Math.min(2,z))
+  const ax=-3020,ay=-860,aw=5280,ah=1620,ar=26
+  g.fillStyle=tac?'#1d2730':mixHex(apronMat.nightHex,wet?'#303840':apronMat.dayHex,d)
+  g.beginPath();g.roundRect(ax,ay,aw,ah,ar);g.fill()
+  if(z>0.2){
+   g.strokeStyle=tac?'rgba(120,148,172,0.10)':'rgba(215,224,232,0.08)'
+   g.lineWidth=Math.max(0.5,0.7/Math.min(2,z))
    g.beginPath()
    for(let x=ax+80;x<ax+aw;x+=80){g.moveTo(x,ay);g.lineTo(x,ay+ah)}
    for(let y=ay+80;y<ay+ah;y+=80){g.moveTo(ax,y);g.lineTo(ax+aw,y)}
    g.stroke()
   }
   g.strokeStyle=edge;g.lineWidth=Math.max(1.2,1.6/z)
-  g.beginPath();g.roundRect(ax+4,ay+4,aw-8,ah-8,22);g.stroke()
+  g.beginPath();g.roundRect(ax+4,ay+4,aw-8,ah-8,ar-4);g.stroke()
+  // West de-ice extension wing projecting west of main apron (no internal line over open taxilane)
+  g.fillStyle=tac?'#1a242d':mixHex(apronMat.nightHex,wet?'#2e363e':'#363f48',d)
+  g.fillRect(-3150,-710,134,200)
+  g.strokeStyle=edge;g.lineWidth=Math.max(1.1,1.4/z)
+  g.beginPath();g.moveTo(-3020,-710);g.lineTo(-3150,-710);g.lineTo(-3150,-510);g.lineTo(-3020,-510);g.stroke()
  }
  function coat(w:number,color:string,other=color,broken=false){
   g.strokeStyle=color;g.lineWidth=Math.max(w,3/z);g.stroke(lane)
@@ -104,9 +125,9 @@ export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,pre
  }
  coat(44,shoulderOuter);coat(42,shoulderMid);coat(36,shoulderInner)
  coat(34,road,concrete)
- if(z>.55&&prefs.taxi){
-  coat(32,edge,edge,true);coat(31.35,road,concrete)
-  if(z>1.3){coat(30.6,edge,edge,true);coat(30,road,concrete)}
+ if(z>.38&&prefs.taxi){
+  coat(32,edge,edge,false);coat(31.1,road,concrete)
+  if(z>.9){coat(30.2,edge,edge,false);coat(29.3,road,concrete)}
  }
  if(z>.7){
   coat(12,crownOuter,crownRamp)
@@ -190,7 +211,14 @@ export function paintRunwayLeads(g:Context,c:Camera,idx:SurfaceIndex,prefs:Prefe
 }
 
 function panel(g:Context,x:number,y:number,name:string,kind:'location'|'direction'|'runway'){
- const w=10+name.length*7,bg=kind==='runway'?'#b9293e':kind==='direction'?'#f3c959':'#101616'
+ const w=10+name.length*7
+ if(kind==='runway'){
+  const key='runways-taxiways/sign-rwy-'+name.toLowerCase()
+  if((name==='08L'||name==='08R'||name==='26L'||name==='26R')&&drawSvgAsset(g,key,x+w/2,y,w+4,18,{zoom:1.5})){
+   return w
+  }
+ }
+ const bg=kind==='runway'?'#b9293e':kind==='direction'?'#f3c959':'#101616'
  const fg=kind==='runway'?'#fff8f2':kind==='direction'?'#111713':'#f4cd5c'
  g.fillStyle='#080e11cc';g.fillRect(x-2,y-10,w+4,22)
  g.fillStyle=bg;g.fillRect(x,y-8,w,16);g.strokeStyle=fg;g.lineWidth=.85
@@ -257,6 +285,7 @@ export function paintSelectedRouteLabels(g:Context,c:Camera,idx:SurfaceIndex,via
  g.restore()
 }
 export function paintHolds(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,now:number,limit:string|undefined,alt:Point|undefined,avoid:Rect[],active:string,amber:string){
+ ensureTaxiSignsWarmed()
  const z=c.scale
  for(const n of idx.graph.nodes){
   if(n.kind!=='HOLD_SHORT')continue
@@ -286,7 +315,7 @@ export function paintHolds(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,now:nu
   if(!open&&z>.18){
    drawClosureSymbol(g,0,0,Math.max(5,Math.min(9,half*.5)),true)
   }
-  if(z>.52){
+  if(z>.34){
    const pitch=Math.max(1.85,z*.88),width=pitch*.55
    g.fillStyle='#101617';g.fillRect(-half,-2.25*pitch,half*2,4.5*pitch)
    for(const i of [1.5,.5,-.5,-1.5]){
@@ -294,8 +323,16 @@ export function paintHolds(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,now:nu
     line(g,-half,i*pitch,half,i*pitch,'#ffce52',width)
    }
    g.setLineDash([])
+   // LVP red stop bar stays on clear dark asphalt at 3.0 * pitch; warning box sits behind it at 3.8 * pitch.
    if(open&&!clear&&s.weather.lvp)for(let i=-4;i<=4;i++)dot(g,i*half/4,3*pitch,1.7,'#ff425c')
    if(clear)line(g,-half,3*pitch,half,3*pitch,active,2)
+   if(open&&z>.42){
+    g.fillStyle='#991b1b'
+    g.fillRect(-half,3.8*pitch,half*2,pitch*1.15)
+    g.strokeStyle='#f8fafc'
+    g.lineWidth=Math.max(0.5,pitch*0.18)
+    g.strokeRect(-half+0.4,3.8*pitch+0.2,half*2-0.8,pitch*1.15-0.4)
+   }
   }else line(g,-half,0,half,0,clear?active:s.weather.lvp?'#FB7185':amber,1.8)
   g.restore()
   if(z>.3&&n.runway&&(open||selected)){

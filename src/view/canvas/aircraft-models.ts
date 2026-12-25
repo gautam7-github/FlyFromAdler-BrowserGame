@@ -2,6 +2,7 @@ import type { Aircraft } from '../../model/types'
 import { getAircraftDoorsLocal } from '../../model/data/aircraft-doors'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { dot, line, type Context } from './map'
+import { localShadowOffset, type SolarState } from './day-night'
 
 type WingTipType = 'RAKE' | 'SHARKLET' | 'SCIMITAR' | 'FENCE' | 'WINGLET' | 'NONE'
 type CockpitStyle = 'ZORRO' | 'A380' | 'B787' | 'B747' | 'BOEING6' | 'AIRBUS6' | 'REGIONAL' | 'TURBOPROP'
@@ -228,7 +229,8 @@ export function paintAircraftModel(
   accentColor: string,
   picked: boolean,
   quiet: boolean,
-  night: boolean
+  night: boolean,
+  solar?: SolarState
 ) {
   const spec = AIRFRAMES[a.type] ?? AIRFRAMES.A320
   const livery = getAirlineLivery(a.callsign)
@@ -252,20 +254,28 @@ export function paintAircraftModel(
   g.translate(x, y)
   g.rotate(a.heading)
 
+  // World-space sun drop shadow rotated into aircraft frame so every plane shares one sun.
+  const altScale = a.z > 0 ? Math.min(2.6, 0.8 + a.z * 0.0022) : 0.42
+  const sunSh = solar ? localShadowOffset(solar, a.heading, altScale, a.z > 0 ? 22 : 6) : null
+  const shDx = sunSh ? sunSh.dx : (a.z > 0 ? Math.min(20, 4 + a.z * 0.02) : 2.0) * 0.85
+  const shDy = sunSh ? sunSh.dy : (a.z > 0 ? Math.min(20, 4 + a.z * 0.02) : 2.0) * 1.05
+  const shAlpha = sunSh ? (a.z > 0 ? sunSh.alpha * 0.62 : sunSh.alpha * 1.05) : a.z > 0 ? 0.22 : 0.4
+
   if (spec.rotor) {
     // Dedicated top-down rotorcraft silhouette (skids, teardrop cabin, tail boom, spinning main rotor).
     const rotorR = Math.max(8.5, halfSpan * 1.02)
     const hubY = -halfLen * 0.12
     const spin = a.gs > 0.2 || a.z > 0 ? (now * 18) % (Math.PI * 2) : 0.45
-    const altOff = a.z > 0 ? Math.min(20, 4 + a.z * 0.02) : 2
-    // Drop shadow
-    g.save()
-    g.translate(altOff * 0.8, altOff)
-    g.fillStyle = a.z > 0 ? 'rgba(0,0,0,0.20)' : 'rgba(0,0,0,0.38)'
-    g.beginPath()
-    g.arc(0, hubY, rotorR * 0.92, 0, Math.PI * 2)
-    g.fill()
-    g.restore()
+    // Drop shadow aligned to world sun vector
+    if (shAlpha > 0.005) {
+      g.save()
+      g.translate(shDx, shDy)
+      g.fillStyle = `rgba(0,0,0,${Math.min(0.42, shAlpha).toFixed(3)})`
+      g.beginPath()
+      g.arc(0, hubY, rotorR * 0.92, 0, Math.PI * 2)
+      g.fill()
+      g.restore()
+    }
     // Landing skids
     g.strokeStyle = '#334155'
     g.lineWidth = Math.max(1.2, 0.9 * scale)
@@ -332,22 +342,23 @@ export function paintAircraftModel(
     return
   }
 
-  // 1. Soft altitude-responsive drop shadow
-  const altOffset = a.z > 0 ? Math.min(20, 4 + a.z * 0.02) : 2.0
-  g.save()
-  g.translate(altOffset * 0.85, altOffset * 1.05)
-  g.fillStyle = a.z > 0 ? 'rgba(0, 0, 0, 0.22)' : 'rgba(0, 0, 0, 0.40)'
-  g.beginPath()
-  g.moveTo(0, wingRootY)
-  g.lineTo(halfSpan, wingTipY)
-  g.lineTo(halfSpan, wingTipY + wingTipChord)
-  g.lineTo(0, wingRootY + wingRootChord)
-  g.lineTo(-halfSpan, wingTipY + wingTipChord)
-  g.lineTo(-halfSpan, wingTipY)
-  g.closePath()
-  g.roundRect(-halfFuse, -halfLen, fuseW, len, halfFuse)
-  g.fill()
-  g.restore()
+  // 1. World-space sun drop shadow (altitude-responsive, independent of aircraft heading)
+  if (shAlpha > 0.005) {
+    g.save()
+    g.translate(shDx, shDy)
+    g.fillStyle = `rgba(0, 0, 0, ${Math.min(0.42, shAlpha).toFixed(3)})`
+    g.beginPath()
+    g.moveTo(0, wingRootY)
+    g.lineTo(halfSpan, wingTipY)
+    g.lineTo(halfSpan, wingTipY + wingTipChord)
+    g.lineTo(0, wingRootY + wingRootChord)
+    g.lineTo(-halfSpan, wingTipY + wingTipChord)
+    g.lineTo(-halfSpan, wingTipY)
+    g.closePath()
+    g.roundRect(-halfFuse, -halfLen, fuseW, len, halfFuse)
+    g.fill()
+    g.restore()
+  }
 
   // 2. Landing / Taxi Headlight Cones
   const lightsOn =
@@ -871,11 +882,14 @@ export function paintAircraftModel(
     }
   }
 
-  // 7. Vertical Tail Fin (two-tone airline livery, rudder hinge, directional cast shadow)
+  // 7. Vertical Tail Fin (two-tone airline livery, rudder hinge, world-aligned cast shadow)
   const finLen = len * 0.23
   const finWid = Math.max(1.4, fuseW * 0.29)
-  g.fillStyle = 'rgba(0, 0, 0, 0.24)'
-  g.fillRect(finWid * 0.45, halfLen * 0.55, finWid * 1.4, finLen * 0.86)
+  const finSh = solar ? localShadowOffset(solar, a.heading, 0.22, 3.2) : { dx: finWid * 0.45, dy: 0, alpha: 0.24 }
+  if (finSh.alpha > 0.005) {
+    g.fillStyle = `rgba(0, 0, 0, ${Math.min(0.32, finSh.alpha).toFixed(3)})`
+    g.fillRect(-finWid * 0.5 + finSh.dx, halfLen * 0.52 + finSh.dy, finWid * 1.15, finLen * 0.92)
+  }
   g.fillStyle = livery.tail
   g.strokeStyle = '#1e293b'
   g.lineWidth = 0.45

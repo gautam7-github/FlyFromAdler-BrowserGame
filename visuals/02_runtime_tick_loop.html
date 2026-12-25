@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TWR CTRL Runtime Tick Loop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 960px;
+    height: 540px;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 960px;
+    height: 540px;
+    background: #FFFFFF;
+  }
+  .mono {
+    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" width="960" height="540" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#6E7378" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="540" fill="#FFFFFF"/>
+
+  <!-- Single declarative sentence-case heading -->
+  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Each simulation step runs deterministically at 60 Hz with alert-stop safety</text>
+  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== ROW 1: COMMAND INPUT PATH ==================== -->
+  <text x="40" y="88" font-size="11.5" font-weight="600" fill="#575B5F">Command path</text>
+  <text x="40" y="103" font-size="9.5" fill="#7B8086">async user input</text>
+
+  <!-- Step nodes (clean hairline underline anchors, no heavy card boxes) -->
+  <text x="170" y="91" font-size="11.5" font-weight="500" fill="#111111">Player action</text>
+  <text x="170" y="106" font-size="9.5" fill="#575B5F" class="mono">Game.tsx / console</text>
+  <line x1="170" y1="115" x2="292" y2="115" stroke="#111111" stroke-width="1"/>
+
+  <line x1="298" y1="96" x2="326" y2="96" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="334" y="91" font-size="11.5" font-weight="500" fill="#111111">Parse &amp; route</text>
+  <text x="334" y="106" font-size="9.5" fill="#575B5F" class="mono">parseCommand()</text>
+  <line x1="334" y1="115" x2="444" y2="115" stroke="#111111" stroke-width="1"/>
+
+  <line x1="450" y1="96" x2="478" y2="96" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="486" y="91" font-size="11.5" font-weight="500" fill="#111111">Veto &amp; journal</text>
+  <text x="486" y="106" font-size="9.5" fill="#575B5F" class="mono">veto() · record()</text>
+  <line x1="486" y1="115" x2="606" y2="115" stroke="#111111" stroke-width="1"/>
+
+  <line x1="612" y1="96" x2="640" y2="96" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="648" y="91" font-size="11.5" font-weight="500" fill="#111111">Radio readback queue</text>
+  <text x="648" y="106" font-size="9.5" fill="#575B5F" class="mono">comms.tickRadio()</text>
+  <line x1="648" y1="115" x2="808" y2="115" stroke="#111111" stroke-width="1"/>
+
+  <!-- Feed down into 60 Hz tick stage 1 -->
+  <path d="M 728 115 L 728 142 L 222 142 L 222 166" fill="none" stroke="#6E7378" stroke-width="1.15" marker-end="url(#arrow-gray)"/>
+  <rect x="424" y="135" width="106" height="13" fill="#FFFFFF"/>
+  <text x="477" y="145" font-size="9.5" fill="#575B5F" text-anchor="middle">readback delay</text>
+
+  <line x1="40" y1="154" x2="920" y2="154" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== ROW 2: 60 Hz FIXED TICK ==================== -->
+  <text x="40" y="182" font-size="12.5" font-weight="600" fill="#111111" class="num">60 Hz · every tick</text>
+  <text x="40" y="198" font-size="9.5" fill="#575B5F" class="mono">step(dt) · DT = 1/60s</text>
+  <text x="40" y="212" font-size="9.5" fill="#7B8086" class="mono">session-engine.ts</text>
+
+  <!-- Ordered pipeline stages inside tick() -->
+  <text x="170" y="184" font-size="10.5" font-weight="600" fill="#575B5F" class="num">1</text>
+  <text x="184" y="184" font-size="11" font-weight="500" fill="#111111">Comms &amp; grid</text>
+  <text x="184" y="199" font-size="9.5" fill="#575B5F" class="mono">tickRadio()</text>
+  <text x="184" y="212" font-size="9.5" fill="#575B5F" class="mono">refreshGrid() %6=1</text>
+  <line x1="170" y1="222" x2="306" y2="222" stroke="#111111" stroke-width="1"/>
+
+  <line x1="310" y1="196" x2="328" y2="196" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="334" y="184" font-size="10.5" font-weight="600" fill="#575B5F" class="num">2</text>
+  <text x="348" y="184" font-size="11" font-weight="500" fill="#111111">Per aircraft</text>
+  <text x="348" y="199" font-size="9.5" fill="#575B5F" class="mono">tickConditional()</text>
+  <text x="348" y="212" font-size="9.5" fill="#575B5F" class="mono">advance() · drop H/O</text>
+  <line x1="334" y1="222" x2="482" y2="222" stroke="#111111" stroke-width="1"/>
+
+  <line x1="486" y1="196" x2="504" y2="196" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="510" y="184" font-size="10.5" font-weight="600" fill="#575B5F" class="num">3</text>
+  <text x="524" y="184" font-size="11" font-weight="500" fill="#111111">Airport systems</text>
+  <text x="524" y="199" font-size="9.5" fill="#575B5F" class="mono">gate.tick()</text>
+  <text x="524" y="212" font-size="9.5" fill="#575B5F" class="mono">gse · landside</text>
+  <line x1="510" y1="222" x2="636" y2="222" stroke="#111111" stroke-width="1"/>
+
+  <line x1="640" y1="196" x2="658" y2="196" stroke="#111111" stroke-width="1.25" marker-end="url(#arrow-ink)"/>
+
+  <text x="664" y="184" font-size="10.5" font-weight="600" fill="#575B5F" class="num">4</text>
+  <text x="678" y="184" font-size="11" font-weight="500" fill="#111111">Realism guard</text>
+  <text x="678" y="199" font-size="9.5" fill="#575B5F" class="mono">enforceTick()</text>
+  <text x="678" y="212" font-size="9.5" fill="#7B8086">exclusion zones</text>
+  <line x1="664" y1="222" x2="782" y2="222" stroke="#111111" stroke-width="1"/>
+
+  <!-- Focal Alert-Stop Interrupt Branch -->
+  <line x1="786" y1="196" x2="808" y2="196" stroke="#B83B28" stroke-width="1.35" marker-end="url(#arrow-accent)"/>
+  <rect x="812" y="168" width="108" height="54" fill="none" stroke="#B83B28" stroke-width="1.2"/>
+  <text x="866" y="185" font-size="10" font-weight="600" fill="#B83B28" text-anchor="middle">Alert stop</text>
+  <text x="866" y="199" font-size="8.7" fill="#111111" text-anchor="middle" class="mono">slowUntil&gt;prevSlow</text>
+  <text x="866" y="212" font-size="9" fill="#575B5F" text-anchor="middle">drop backlog</text>
+
+  <!-- Subtle cadence timeline rail connecting down to lower frequencies -->
+  <line x1="170" y1="222" x2="170" y2="434" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== ROW 3: 4 Hz ==================== -->
+  <line x1="40" y1="252" x2="920" y2="252" stroke="#F0F2F4" stroke-width="1"/>
+  <circle cx="170" cy="276" r="3" fill="#575B5F"/>
+  <text x="40" y="280" font-size="11.5" font-weight="600" fill="#111111" class="num">4 Hz · % 15</text>
+  <text x="190" y="280" font-size="10.5" fill="#111111" class="mono">tickAirside()</text>
+  <text x="294" y="280" font-size="10.5" fill="#575B5F">→</text>
+  <text x="314" y="280" font-size="10.5" fill="#111111" class="mono">safety.status()</text>
+  <text x="434" y="280" font-size="10.5" fill="#575B5F">→</text>
+  <text x="454" y="280" font-size="10.5" fill="#111111" class="mono">safety.safety()</text>
+  <text x="610" y="280" font-size="10" fill="#7B8086">ARFF, wake &amp; runway separation</text>
+
+  <!-- ==================== ROW 4: 1 Hz ==================== -->
+  <line x1="40" y1="304" x2="920" y2="304" stroke="#F0F2F4" stroke-width="1"/>
+  <circle cx="170" cy="330" r="3" fill="#575B5F"/>
+  <text x="40" y="334" font-size="11.5" font-weight="600" fill="#111111" class="num">1 Hz · % 60</text>
+  <text x="190" y="330" font-size="10" fill="#111111" class="mono">pilotAwareness() · weather.evolve() · safety.meter() · tickTimetableForecasts()</text>
+  <text x="190" y="346" font-size="10" fill="#575B5F" class="mono">arrivals.tickFeed() · safety.score() · capture() <tspan fill="#7B8086" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif">(<tspan class="num">16</tspan> replay frames)</tspan></text>
+
+  <!-- ==================== ROW 5: 0.5 Hz ==================== -->
+  <line x1="40" y1="366" x2="920" y2="366" stroke="#F0F2F4" stroke-width="1"/>
+  <circle cx="170" cy="388" r="3" fill="#575B5F"/>
+  <text x="40" y="392" font-size="11.5" font-weight="600" fill="#111111" class="num">0.5 Hz · % 120</text>
+  <text x="190" y="392" font-size="10.5" fill="#111111" class="mono">snap()</text>
+  <text x="252" y="392" font-size="10" fill="#575B5F">structuredClone rewind snapshot · keeps <tspan class="num">17</tspan> rewindable or <tspan class="num">2</tspan> recovery frames</text>
+
+  <!-- ==================== ROW 6: 0.2 Hz ==================== -->
+  <line x1="40" y1="414" x2="920" y2="414" stroke="#F0F2F4" stroke-width="1"/>
+  <circle cx="170" cy="434" r="3" fill="#575B5F"/>
+  <text x="40" y="438" font-size="11.5" font-weight="600" fill="#111111" class="num">0.2 Hz · % 300</text>
+  <text x="190" y="438" font-size="10" fill="#111111" class="mono">sampleWind() · prune wakes &lt;<tspan class="num">185</tspan>s &amp; lastPairs &gt;<tspan class="num">120</tspan>s · trail (<tspan class="num">4</tspan> pts) · telemetry (&le;<tspan class="num">4,000</tspan>)</text>
+
+  <!-- ==================== BOTTOM: READ-ONLY RENDER TAP ==================== -->
+  <line x1="40" y1="464" x2="920" y2="464" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="40" y="494" font-size="12" font-weight="600" fill="#B83B28">Read-only render</text>
+  <text x="40" y="510" font-size="9.5" fill="#575B5F" class="mono">Scope.tsx · rAF</text>
+
+  <text x="190" y="494" font-size="10.5" font-weight="500" fill="#111111">Reads <tspan class="mono">sim.state</tspan> snapshot</text>
+  <text x="190" y="510" font-size="9.8" fill="#575B5F" class="mono">map · landside · airside · taxiways · stands · aircraft-models · vehicle-models</text>
+
+  <line x1="726" y1="496" x2="764" y2="496" stroke="#6E7378" stroke-width="1.2" marker-end="url(#arrow-gray)"/>
+  <text x="774" y="494" font-size="10.5" font-weight="500" fill="#111111">Frame telemetry</text>
+  <text x="774" y="510" font-size="9.8" fill="#575B5F" class="mono">recordRender()</text>
+</svg>
+</body>
+</html>

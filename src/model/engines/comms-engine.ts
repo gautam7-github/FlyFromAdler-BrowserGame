@@ -50,7 +50,7 @@ export function createCommsEngine(ctx: EngineContext): CommsEngine {
     for (let i = 0; i < approaching.length; i++) {
       const a = approaching[i],
         lead = approaching[i - 1]
-      if (lead && !a.calledTraffic && s.weather.vmc && range(a, lead) < 5 * NM && a.distance < 10 * NM) {
+      if (lead && a.runway && lead.runway && !a.calledTraffic && s.weather.vmc && range(a, lead) < 5 * NM && a.distance < 10 * NM) {
         a.calledTraffic = true
         log(
           a.callsign,
@@ -62,8 +62,9 @@ export function createCommsEngine(ctx: EngineContext): CommsEngine {
       const wake = s.wakes.some(e => {
         const age = s.time - e.time
         if (!heavy(e.wake) || age < 0 || age > 120) return false
-        const r = ctx.engines.weather.run(e.runway),
-          target = ctx.engines.weather.run(a.runway)
+        const r = ctx.engines.weather.runIfAssigned(e.runway),
+          target = ctx.engines.weather.runIfAssigned(a.runway)
+        if (!r || !target) return false
         if (Math.cos(r.heading - target.heading) < 0.99) return false
         // Decaying wake transported downwind through the parallel approach corridor.
         const drift = -r.crosswind * KT * age,

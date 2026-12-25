@@ -1,4 +1,5 @@
 import type { Aircraft, Options, Runway, SimState, Wake } from '../types'
+import { isHeliType } from '../airports/alder/fleet'
 import { perf } from '../flight/physics'
 
 export type TimetableStatus =
@@ -274,6 +275,7 @@ export function createInitialTimetable(
     const estOffBlock = estInBlock + leg.plannedTurnSec
     const estTakeoff = estOffBlock + TAXI_OUT_EST_SEC
 
+    const arrRowRwy = isHeliType(leg.type) ? arrRwy : ''
     rows.push({
       movementId: arrId,
       rotationId,
@@ -290,11 +292,11 @@ export function createInitialTimetable(
       epochStartClock: startClock,
       admitAt: leg.admitAt,
       admitted: false,
-      plannedRunway: arrRwy,
+      plannedRunway: arrRowRwy,
       plannedStand: leg.plannedStand,
       scheduledInBlockAt: estInBlock,
       scheduledOffBlockAt: null,
-      runway: arrRwy,
+      runway: arrRowRwy,
       stand: leg.plannedStand,
       estimatedLandingAt: estLand,
       estimatedInBlockAt: estInBlock,
@@ -425,7 +427,7 @@ export function syncTimetableRunwayChanged(s: SimState, a: Aircraft, newRunway: 
   const row = a.kind === 'arrival' ? findInbound(s, a) : findOutbound(s, a)
   if (!row) return
   row.runway = newRunway
-  row.changedRunway = newRunway !== row.plannedRunway
+  row.changedRunway = !!row.plannedRunway && newRunway !== row.plannedRunway
   if (row.changedRunway) row.reason = 'Runway changed'
   row.updatedAtTick = tickOf(s)
 }
@@ -474,7 +476,7 @@ export function syncTimetableTouchdown(s: SimState, a: Aircraft): void {
   row.estimatedLandingAt = abs
   row.estimatedInBlockAt = abs + TAXI_IN_EST_SEC
   row.runway = a.runway
-  row.changedRunway = a.runway !== row.plannedRunway
+  row.changedRunway = !!row.plannedRunway && a.runway !== row.plannedRunway
   row.status = 'LANDED'
   row.reason = null
   row.updatedAtTick = tickOf(s)
@@ -671,7 +673,7 @@ export function tickTimetableForecasts(s: SimState): void {
         row.estimatedLandingAt = abs + Math.max(5, Math.round(a.distance / Math.max(35, a.gs || 80)))
         row.estimatedInBlockAt = row.estimatedLandingAt + TAXI_IN_EST_SEC
         row.runway = a.runway
-        row.changedRunway = a.runway !== row.plannedRunway
+        row.changedRunway = !!row.plannedRunway && a.runway !== row.plannedRunway
         if (a.stand) {
           row.stand = a.stand
           row.changedStand = a.stand !== row.plannedStand

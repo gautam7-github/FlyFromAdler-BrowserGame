@@ -15,7 +15,7 @@ export interface AlderStandAuthored {
   /** Heading in true radians (Math.PI/2 = facing East into pier, -Math.PI/2 = facing West into pier). */
   heading: number
   maxCode: 'C' | 'D' | 'E' | 'F'
-  bridges?: 1 | 2
+  bridges?: 0 | 1 | 2
   remoteOps?: boolean
   powerOut?: boolean
   /** MARS (Multi-Aircraft Ramp System) group id linking 1 parent Code E with 2 child Code C bays. */
@@ -231,7 +231,7 @@ export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
     powerOut: true,
     enabledInGreybox: true,
   })),
-  // East Cargo apron (F01 Code F, F02 Code E)
+  // East Cargo apron (F01 Code F, F02 Code E — open freight ramp, zero passenger jetbridges)
   {
     id: 'F01',
     zone: 'CARGO',
@@ -243,6 +243,7 @@ export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
     gridY: 2520,
     heading: Math.PI / 2,
     maxCode: 'F',
+    bridges: 0,
     enabledInGreybox: true,
   },
   {
@@ -256,6 +257,7 @@ export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
     gridY: 2900,
     heading: Math.PI / 2,
     maxCode: 'E',
+    bridges: 0,
     enabledInGreybox: true,
   },
 ]

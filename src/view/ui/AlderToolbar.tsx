@@ -54,6 +54,8 @@ export interface AlderToolbarProps {
   view: View
   showView: (v: View) => void
   paused: boolean
+  onPlay: () => void
+  onPause: () => void
   togglePause: () => void
   speed: number
   setSpeed: (n: number) => void
@@ -87,7 +89,8 @@ export function AlderToolbar(props: AlderToolbarProps) {
     view,
     showView,
     paused,
-    togglePause,
+    onPlay,
+    onPause,
     speed,
     setSpeed,
     canRewind,
@@ -246,36 +249,54 @@ export function AlderToolbar(props: AlderToolbarProps) {
 
         <div className="v3-toolbar-group">
           <ToolbarItem>
-            <button
-              type="button"
+            <div
               className={'v3-menu-clock' + (paused ? ' paused' : '')}
-              aria-label={paused ? 'Resume' : 'Pause'}
-              disabled={hard}
-              title={
-                hard
-                  ? 'Pause disabled in hardcore mode'
-                  : paused
-                    ? 'Resume simulation (Space)'
-                    : 'Pause simulation (Space)'
-              }
-              onClick={togglePause}
+              aria-label={`Simulation clock ${time(s.zulu % 86400, true).slice(0, 5)}Z`}
             >
               <span className="v3-clock-dot" aria-hidden="true" />
               <span className="v3-num v3-clock-zulu">{time(s.zulu % 86400, true).slice(0, 5)}Z</span>
-            </button>
+            </div>
+          </ToolbarItem>
+
+          <ToolbarItem>
+            <div className="v3-seg-wrap v3-transport-seg" role="group" aria-label="Playback">
+              <button
+                type="button"
+                className={'v3-seg-btn v3-transport-btn' + (!paused ? ' active' : '')}
+                aria-label={paused ? 'Resume' : 'Play'}
+                aria-pressed={!paused}
+                disabled={hard}
+                title={hard ? 'Simulation locked in hardcore mode' : 'Play simulation (Space)'}
+                onClick={onPlay}
+              >
+                <Icon name="play" size={11} />
+                <span className="v3-hide-narrow">Play</span>
+              </button>
+              <button
+                type="button"
+                className={'v3-seg-btn v3-transport-btn' + (paused ? ' active' : '')}
+                aria-label="Pause"
+                aria-pressed={paused}
+                disabled={hard}
+                title={hard ? 'Pause disabled in hardcore mode' : 'Pause simulation (Space)'}
+                onClick={onPause}
+              >
+                <Icon name="pause" size={11} />
+                <span className="v3-hide-narrow">Pause</span>
+              </button>
+            </div>
           </ToolbarItem>
 
           <ToolbarItem>
             <AlderSelect<number>
               ariaLabel="Simulation speed"
               size="md"
-              title={s.slowUntil > s.time ? 'Slowed to 1× during active alert' : 'Simulation speed'}
+              title="Simulation speed"
               value={speed}
               align="right"
               options={[1, 2, 4, 8, 10].map(n => ({
                 value: n,
                 label: `${n}×`,
-                disabled: n > 1 && s.slowUntil > s.time,
               }))}
               onChange={setSpeed}
             />

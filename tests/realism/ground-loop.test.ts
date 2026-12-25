@@ -42,10 +42,12 @@ describe('Playable end-to-end Ground loop (cold start → same aircraft back to 
     // Pause further arrivals after proving the default feed so this fixture isolates the single airframe end-to-end.
     sim.setArrivalsEnabled?.(false)
 
-    // Clear landing and let it vacate until tail is physically clear of the runway.
+    // Assign arrival runway, clear landing and let it vacate until tail is physically clear of the runway.
+    expect(sim.command(a.id, 'assign', '26R').ok).toBe(true)
+    clearPending(sim, a)
     expect(sim.command(a.id, 'land').ok).toBe(true)
     clearPending(sim, a)
-    wait(sim, () => a.state === 'HOLD_AFTER_VACATE' || a.state === 'GO_AROUND', 420, 0.5)
+    wait(sim, () => a.state === 'HOLD_AFTER_VACATE' || a.state === 'GO_AROUND', 840, 0.5)
     expect(a.state).toBe('HOLD_AFTER_VACATE')
     expect(a.groundContactDue).toBe(true)
     expect(a.frequency).toBe('TWR')

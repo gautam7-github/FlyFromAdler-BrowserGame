@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "guardrails": "node scripts/quality/guardrails.mjs",
+    "map": "node scripts/quality/build-repo-map.mjs",
     "guardrails:realism": "vitest run tests/realism/physical-realism-guardrails.test.ts",
     "build:egll": "node scripts/airport/build-egll.mjs",
     "create:airport": "node scripts/airport/create-airport.mjs",

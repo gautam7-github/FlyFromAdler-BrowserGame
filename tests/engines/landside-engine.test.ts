@@ -24,7 +24,8 @@ describe('Alder Estuary Landside Topology & Flow (ALDER)', () => {
     for (const b of ls.buildings ?? []) expect(inAnyRunway(b.x, b.y)).toBe(false)
     for (const v of ls.vehicles) expect(inAnyRunway(v.x, v.y)).toBe(false)
     expect((ls.buildings ?? []).some(b => b.id === 'TIDE_HALL')).toBe(true)
-    expect((ls.buildings ?? []).some(b => b.id === 'CARGO_SHEDS')).toBe(true)
+    expect((ls.buildings ?? []).some(b => b.id === 'CARGO_SHEDS')).toBe(false)
+    expect(getAirport('ALDER').airside.supportBuildings.some(b => b.id === 'LOGISTICS-E')).toBe(true)
   })
 
   it('keeps cargo logistics separated from the passenger headhouse curb and supports save/restore', () => {
