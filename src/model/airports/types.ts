@@ -121,8 +121,8 @@ export interface AirportAirsidePack {
   isPointInHangarApron?: (p: Point, margin?: number) => boolean
   /** Routes a GSE vehicle from its current point to a stand target avoiding buildings & runways. */
   routeGseToStand: (start: Point, standId: string, standTarget: Point) => Point[]
-  /** Routes a GSE vehicle from its current point back to its home hangar. */
-  routeGseToHangar: (start: Point, standId: string, hangar: GseHangar) => Point[]
+  /** Routes a GSE vehicle from its current point back to its home hangar slot. */
+  routeGseToHangar: (start: Point, standId: string, hangar: GseHangar, baySlot?: Point, kind?: 'BAGGAGE' | 'FUEL' | 'TUG', slotIdx?: number) => Point[]
   /** Computes a safe Y coordinate outside an exclusion box when the Brain intercepts a boundary breach. */
   nearestSafeY: (p: Point, box: ExclusionBox) => number
 }

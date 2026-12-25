@@ -47,6 +47,7 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(['STAGED_AT_STAND', 'FUELING']).toContain(fuelTruck!.state)
 
     arr.state = 'PARKED_AT_STAND'
+    arr.beacon = false
     sim.step(2)
     expect(['DEBOARDING_BAGS', 'LOADING_BAGS']).toContain(bagTruck!.state)
     expect(fuelTruck!.state).toBe('FUELING')

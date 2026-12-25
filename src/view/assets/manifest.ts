@@ -731,6 +731,10 @@ export const SVG_ASSETS: readonly SvgAssetSpec[] = [
   { key: 'landside/carpark-car-compact', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (White)' },
   { key: 'landside/carpark-car-red', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (Red)' },
   { key: 'landside/carpark-car-blue', category: 'landside', widthM: 2.4, lengthM: 4.6, label: 'Parked Compact Car (Blue)' },
+  { key: 'vehicles/veh-cleaning-van', category: 'vehicles', widthM: 2.1, lengthM: 5.8, label: 'Cabin Cleaning Van' },
+  { key: 'vehicles/veh-crew-van', category: 'vehicles', widthM: 2.0, lengthM: 5.6, label: 'Flight Crew Shuttle Van' },
+  { key: 'ground-equipment/wheel-chock-pair', category: 'ground-equipment', widthM: 0.9, lengthM: 0.5, label: 'Aircraft Wheel Chock Pair' },
+  { key: 'jetbridges/jb-frosted-pane', category: 'jetbridges', widthM: 2.8, lengthM: 2.5, label: 'Frosted Glass Jetbridge Roof Segment' },
 ] as const
 
 export type SvgAssetKey = (typeof SVG_ASSETS)[number]['key']

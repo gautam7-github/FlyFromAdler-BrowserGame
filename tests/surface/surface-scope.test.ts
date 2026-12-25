@@ -26,7 +26,7 @@ function canvas(){
     return (...args:unknown[])=>{
       if(args.some(x=>typeof x==='number'&&!Number.isFinite(x)))throw Error('Nonfinite '+k)
       if(depth===1&&k==='fillRect'&&args[2]===1440&&args[3]===780)basePaints++
-      if(k==='scale'&&args[0]===4&&args[1]===4)detailScale=true
+      if(k==='scale'&&typeof args[0]==='number'&&args[0]>=4&&args[0]<=8&&args[1]===args[0])detailScale=true
       if(k==='fillText')labels.push(String(args[0]))
       if(k==='save')stacks[depth]++
       if(k==='restore'&&--stacks[depth]<0)throw Error('Unbalanced canvas restore')

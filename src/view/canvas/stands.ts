@@ -942,6 +942,37 @@ function bridge(
       line(g, wallX, skyY, rotX, rotY, '#9fb2be', 3.4)
     }
 
+    // Helper: draw muted passenger silhouettes strictly INSIDE a clear glass tunnel span
+    // (before drawing frosted roof panes & opaque metal rotundas/cab so nothing ever leaks onto tarmac or roofs).
+    const drawTunnelPax = (x0: number, y0: number, x1: number, y1: number, startPad: number, endPad: number, ang: number, seedOff: number) => {
+      if (z < 0.55 || factor <= 0.92 || (stage !== 'DEBOARDING' && stage !== 'BOARDING_AND_LOAD')) return
+      const fullLen = Math.hypot(x1 - x0, y1 - y0)
+      const usable = fullLen - startPad - endPad
+      if (usable < 1.2) return
+      const reverse = stage === 'BOARDING_AND_LOAD'
+      const count = Math.max(2, Math.min(6, Math.floor(usable / 2.2)))
+      const pal = ['#374151', '#1E3A5F', '#64748B', '#4B5548', '#8C4A3E']
+      g.save()
+      g.globalAlpha = clamp((z - 0.45) / 0.4, 0, 1) * 0.7
+      for (let i = 0; i < count; i++) {
+        const raw = ((i / count) + (s.time * 1.15) / usable) % 1
+        const u = reverse ? raw : 1 - raw
+        const along = startPad + u * usable
+        const lat = (((i + seedOff) % 3) - 1) * 0.36
+        const px = x0 + Math.cos(ang) * along - Math.sin(ang) * lat
+        const py = y0 + Math.sin(ang) * along + Math.cos(ang) * lat
+        g.save()
+        g.translate(px, py)
+        g.rotate(ang)
+        g.fillStyle = pal[(i + seedOff) % pal.length]
+        g.beginPath(); g.ellipse(0, 0, 0.22, 0.38, 0, 0, Math.PI * 2); g.fill()
+        g.fillStyle = '#e2c2a3'
+        g.beginPath(); g.arc(0, 0, 0.14, 0, Math.PI * 2); g.fill()
+        g.restore()
+      }
+      g.restore()
+    }
+
     // 3. Leg 1: Outer telescoping boom (Rotunda A -> Elbow Pivot B), clearing aircraft nose/cockpit
     const visLen1 = Math.max(3.6, len1)
     if (
@@ -955,6 +986,19 @@ function bridge(
       line(g, rotX + 0.8, rotY + 0.8, elbowX + 0.8, elbowY + 0.8, '#08101780', 4.8)
       line(g, rotX, rotY, elbowX, elbowY, '#526877', 4.0)
       line(g, rotX, rotY, elbowX, elbowY, '#b5c6cf', 2.7)
+    }
+    drawTunnelPax(rotX, rotY, elbowX, elbowY, 3.6, 2.9, ang1, door * 2)
+    // Frosted translucent glass roof strip + fine structural ribs every 2.5 m
+    if (z >= 0.45 && visLen1 >= 2.5) {
+      const segs1 = Math.max(1, Math.round(visLen1 / 2.5))
+      const step1 = visLen1 / segs1
+      for (let i = 0; i < segs1; i++) {
+        const sx = rotX + Math.cos(ang1) * (i + 0.5) * step1
+        const sy = rotY + Math.sin(ang1) * (i + 0.5) * step1
+        if (!drawSvgAsset(g, 'jetbridges/jb-frosted-pane', sx, sy, 2.8, step1, { rotation: ang1 + Math.PI * 0.5, zoom: z, alpha: 0.72 })) {
+          line(g, sx - Math.cos(ang1) * step1 * 0.45, sy - Math.sin(ang1) * step1 * 0.45, sx + Math.cos(ang1) * step1 * 0.45, sy + Math.sin(ang1) * step1 * 0.45, 'rgba(220,235,245,0.45)', 2.4)
+        }
+      }
     }
     // Support drive bogie mid-boom on long widebody / aft L2 extensions
     if (len1 > 10) {
@@ -980,6 +1024,18 @@ function bridge(
       })
     ) {
       line(g, elbowX, elbowY, x, y, '#dce6ec', 2.4)
+    }
+    drawTunnelPax(elbowX, elbowY, x, y, 2.9, 2.3, rawAng2, door * 2 + 1)
+    if (z >= 0.45 && visLen2 >= 2.5) {
+      const segs2 = Math.max(1, Math.round(visLen2 / 2.5))
+      const step2 = visLen2 / segs2
+      for (let i = 0; i < segs2; i++) {
+        const sx = elbowX + Math.cos(rawAng2) * (i + 0.5) * step2
+        const sy = elbowY + Math.sin(rawAng2) * (i + 0.5) * step2
+        if (!drawSvgAsset(g, 'jetbridges/jb-frosted-pane', sx, sy, 2.4, step2, { rotation: rawAng2 + Math.PI * 0.5, zoom: z, alpha: 0.72 })) {
+          line(g, sx - Math.cos(rawAng2) * step2 * 0.45, sy - Math.sin(rawAng2) * step2 * 0.45, sx + Math.cos(rawAng2) * step2 * 0.45, sy + Math.sin(rawAng2) * step2 * 0.45, 'rgba(220,235,245,0.45)', 2.1)
+        }
+      }
     }
 
     // 5. Steerable dual-wheel drive bogie under Leg 2 near docking cab
@@ -1064,6 +1120,7 @@ function standVehicles(
   t: number,
   now: number,
   z: number,
+  s: SimState,
   solar?: SolarState,
   isAlder = false
 ) {
@@ -1075,6 +1132,11 @@ function standVehicles(
   const deboard = stage === 'DEBOARDING' || stage === 'PAX_BUS_ARRIVAL'
   const delayed = stage === 'FUEL_DELAY' || stage === 'FUEL_SPILL'
   const widebody = a.span >= 50
+  const isHeli = !!n.helipad || a.type.startsWith('H1') || a.type.startsWith('S9') || a.type.startsWith('AW')
+  const isCargo = n.id.startsWith('F') || n.terminal?.toUpperCase().includes('CARGO') === true
+  // Suppress cosmetic duplicates whenever a live GSE vehicle is already active on this flight.
+  const hasLiveFuel = !!s.gse?.vehicles.some(v => v.kind === 'FUEL' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR' && v.state !== 'RETURNING')
+  const hasLiveBag = !!s.gse?.vehicles.some(v => v.kind === 'BAGGAGE' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR' && v.state !== 'RETURNING')
 
   if (ground || clear || delayed || (deboard && t > 0.72)) {
     const factor = ground ? smooth(0.35 + t * 5) : delayed ? 1 : deboard ? smooth((t - 0.72) / 0.28) * 0.283 : smooth(1 - t)
@@ -1084,20 +1146,22 @@ function standVehicles(
     const activeFuel = ground || stage === 'FUEL_DELAY'
 
     // Contact stands use authentic Heathrow Jet-A1 Hydrant Dispensers; remote bays use Fuel Tankers.
-    g.save()
-    g.translate(fuelX, fuelY)
-    g.rotate(Math.PI)
-    drawVehicleSvgOrFallback(
-      g,
-      remote ? 'vehicles/veh-fuel-tanker' : 'vehicles/veh-hydrant-dispenser',
-      remote ? 4.2 : 3.6,
-      remote ? 11.4 : 8.2,
-      z,
-      () => paintFuelTanker(g, remote ? 4.4 : 3.6, remote ? 12 : 8.2, now, activeFuel, solar, (n.heading ?? 0) + Math.PI)
-    )
-    g.restore()
+    if (!hasLiveFuel) {
+      g.save()
+      g.translate(fuelX, fuelY)
+      g.rotate(Math.PI)
+      drawVehicleSvgOrFallback(
+        g,
+        remote ? 'vehicles/veh-fuel-tanker' : 'vehicles/veh-hydrant-dispenser',
+        remote ? 4.2 : 3.6,
+        remote ? 11.4 : 8.2,
+        z,
+        () => paintFuelTanker(g, remote ? 4.4 : 3.6, remote ? 12 : 8.2, now, activeFuel, solar, (n.heading ?? 0) + Math.PI)
+      )
+      g.restore()
+    }
 
-    if (activeFuel && factor > 0.96) {
+    if (!hasLiveFuel && activeFuel && factor > 0.96) {
       const pitX = clamp(b.span * 0.49, 9.2, 15.6)
       const pitY = -17.5
       if (!remote) {
@@ -1110,7 +1174,8 @@ function standVehicles(
       line(g, fuelX, fuelY, Math.max(7, a.span * 0.21), 1, '#ebba6e', 0.85)
     }
 
-    for (let j = 0; j < 3; j++) {
+    if (!isHeli && !isCargo) for (let j = 0; j < 3; j++) {
+      if (hasLiveBag) continue
       const k = ground
         ? smooth(0.3 + t * 6 - j * 0.28)
         : delayed
@@ -1136,7 +1201,7 @@ function standVehicles(
     }
 
     // Lavatory / potable water truck near aft starboard fuselage during servicing
-    if (ground && z > 0.48) {
+    if (!isHeli && !isCargo && ground && z > 0.48) {
       g.save()
       g.translate(Math.max(5.5, a.span * 0.16), a.length * 0.49)
       g.rotate(Math.PI * 0.5)
@@ -1349,7 +1414,7 @@ export function paintStandState(
       }
 
       if (!n.remoteOps && !isMarsChild && n.bridges !== 0) bridge(g, n, b, parked ? a : undefined, progress, s, z)
-      if (parked && a) standVehicles(g, n, b, a, progress, s.time, z, st, isAlder)
+      if (parked && a) standVehicles(g, n, b, a, progress, s.time, z, s, st, isAlder)
       if (parked && st.isNight && n.bridges !== 0) {
         const winY = isAlder ? yTop - 1.5 : -62
         for (let i = -3; i <= 3; i++) box(g, i * 6.5, winY, 3.6, 2.2, '#ffe0a4')

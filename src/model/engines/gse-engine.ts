@@ -15,15 +15,30 @@ import { syncPhysicsToVehicles } from '../brain/physics-world'
 import {
   createInitialDollies,
   getKinematicsProfile,
+  getRoleKinematicsProfile,
   rearAxleFromBodyCenter,
   stepArticulatedDollies,
   surfaceGripFactor,
   type DollyPose,
 } from '../surface/vehicle-kinematics'
+import { AIRSIDE_PRIORITY, GSE_ROLE_SPECS, type GseVehicleRole } from '../surface/gse-roles'
+import {
+  computeAirsideIdmAccel,
+  createSpatialVehicleGrid,
+  IDM_STANDSTILL_GAP_M,
+  populateVehicleGrid,
+  priorityForVehicle,
+  queryVehicleGrid,
+  shouldYieldPriority,
+} from '../surface/gse-physics'
+import { airsideVehiclePriority } from '../surface/airside'
+import { isHeliType } from '../airports/alder/fleet'
 import { DT, heavy, inbound, type EngineContext, type Flight, type GseEngine } from './context'
 
 const APRON_SPEED_MPS = 8.5 // ~16.5 kt apron service road speed
 const PRE_STAGE_BUFFER_S = 20 // Trucks reach stand ~20s before aircraft arrives on blocks
+const FUEL_REFILL_THRESHOLD = 0.2
+const FUEL_REFILL_RATE_PER_S = 0.08
 
 export const HEATHROW_SERVICE_ROADS = EGLL_SERVICE_ROADS
 
@@ -264,6 +279,26 @@ export const tugClassRank = (c: TugClass | undefined): number =>
 export const isTugCompatible = (tugClass: TugClass | undefined, wake: Wake): boolean =>
   tugClassRank(tugClass) >= tugClassRank(requiredTugClass(wake))
 
+function assignCoreRole(hangarId: string, kind: GseKind, idx: number, tugClass?: TugClass): GseVehicleRole {
+  if (kind === 'TUG') return tugClass === 'WIDE' || tugClass === 'SUPER' ? 'TUG_HEAVY' : 'TUG_NARROW'
+  if (kind === 'FUEL') {
+    if (hangarId === 'FUEL-DEPOT' || hangarId === 'DEPOT-REMOTE') return 'FUEL_BOWSER'
+    return idx % 2 === 1 ? 'FUEL_HYDRANT' : 'FUEL_BOWSER'
+  }
+  if (hangarId === 'DEPOT-CATER') {
+    const seq: GseVehicleRole[] = ['CATERING_STD', 'LAV_TRUCK', 'WATER_TRUCK', 'CLEANING_VAN']
+    return seq[(idx - 1) % seq.length]
+  }
+  if (hangarId === 'DEPOT-REMOTE') {
+    const seq: GseVehicleRole[] = ['APRON_BUS', 'AIRSTAIRS', 'GPU_CART', 'CREW_VAN']
+    return seq[(idx - 1) % seq.length]
+  }
+  if (hangarId === 'DEPOT-CN' || hangarId === 'DEPOT-CS') {
+    return idx % 2 === 1 ? 'ULD_TRAIN' : 'CARGO_LOADER'
+  }
+  return idx % 2 === 1 ? 'BAG_TRAIN' : 'BELT_LOADER'
+}
+
 export function createInitialGseState(airportId?: Airport): GseState {
   const airside = getAirport(airportId).airside
   const hangars = airside.hangars.map(h => ({ ...h }))
@@ -278,9 +313,15 @@ export function createInitialGseState(airportId?: Airport): GseState {
     const n = counts[h.id] ?? 4
     for (let i = 1; i <= n; i++) {
       const bagSlot = baySlot(h, 'BAGGAGE', i)
+      const bagRole = assignCoreRole(h.id, 'BAGGAGE', i)
+      const bagSpec = GSE_ROLE_SPECS[bagRole]
       vehicles.push({
         id: `BAG-${h.terminal}-${i}`,
         kind: 'BAGGAGE',
+        role: bagRole,
+        priority: bagSpec.priority,
+        dockingMode: bagSpec.dockingMode,
+        fuelPct: 1,
         hangarId: h.id,
         state: 'PARKED_IN_HANGAR',
         x: bagSlot.x,
@@ -301,9 +342,15 @@ export function createInitialGseState(airportId?: Airport): GseState {
         fuelTargetL: 0,
       })
       const fuelSlot = baySlot(h, 'FUEL', i)
+      const fuelRole = assignCoreRole(h.id, 'FUEL', i)
+      const fuelSpec = GSE_ROLE_SPECS[fuelRole]
       vehicles.push({
         id: `FUEL-${h.terminal}-${i}`,
         kind: 'FUEL',
+        role: fuelRole,
+        priority: fuelSpec.priority,
+        dockingMode: fuelSpec.dockingMode,
+        fuelPct: 1,
         hangarId: h.id,
         state: 'PARKED_IN_HANGAR',
         x: fuelSlot.x,
@@ -326,10 +373,16 @@ export function createInitialGseState(airportId?: Airport): GseState {
     for (let i = 1; i <= tugClasses.length; i++) {
       const tugClass = tugClasses[i - 1]
       const tugSlot = baySlot(h, 'TUG', i)
+      const tugRole = assignCoreRole(h.id, 'TUG', i, tugClass)
+      const tugSpec = GSE_ROLE_SPECS[tugRole]
       vehicles.push({
         id: `TUG-${h.terminal}-${i}`,
         kind: 'TUG',
         tugClass,
+        role: tugRole,
+        priority: tugSpec.priority,
+        dockingMode: tugSpec.dockingMode,
+        fuelPct: 1,
         hangarId: h.id,
         state: 'PARKED_IN_HANGAR',
         x: tugSlot.x,
@@ -359,6 +412,8 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
   const activeDollies = new Map<string, DollyPose[]>()
   const apronById = new Map<string, { minX: number; maxX: number; minY: number; maxY: number; roadY: number; drivewayX: number } | undefined>()
   const activeVehiclesScratch: GseVehicle[] = []
+  const spatialGrid = createSpatialVehicleGrid(40)
+  const gantryQueue: string[] = []
   const airsideApron = ctx.airport.airside.getHangarApron ?? getHangarApron
   const airsideBaySlot = ctx.airport.airside.getHangarBaySlot ?? getHangarBaySlot
   const airsideOnApron = ctx.airport.airside.isPointInHangarApron ?? isPointInHangarApron
@@ -379,8 +434,8 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     return ctx.airport.airside.routeGseToStand(from, standId, pt)
   }
 
-  function planToHangar(from: Point, standId: string, hangar: GseHangar, _baySlot?: Point): Point[] {
-    return ctx.airport.airside.routeGseToHangar(from, standId, hangar)
+  function planToHangar(from: Point, standId: string, hangar: GseHangar, baySlot?: Point, kind?: GseKind, slotIdx?: number): Point[] {
+    return ctx.airport.airside.routeGseToHangar(from, standId, hangar, baySlot, kind, slotIdx)
   }
 
   function stagingPoint(standId: string, kind: GseKind): { x: number; y: number } | null {
@@ -451,37 +506,58 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     return Infinity
   }
 
+  function isRoleCompatibleForStand(v: GseVehicle, standId: string, aircraftType?: string): boolean {
+    if (!v.role) return true
+    const spec = GSE_ROLE_SPECS[v.role]
+    const node = ctx.surface.nodes.get(standId)
+    const isHeli = aircraftType ? isHeliType(aircraftType) : !!node?.helipad
+    const isCargo = standId.startsWith('F') || node?.terminal?.toUpperCase().includes('CARGO') === true
+    const isRemote = !!node?.remoteOps
+    if (isHeli && !spec.heliCompatible) return false
+    if (isCargo && !spec.cargoCompatible) return false
+    if (spec.remoteOnly && !isRemote) return false
+    if (v.role === 'FUEL_HYDRANT' && isRemote) return false
+    return true
+  }
+
   function findNearestParkedVehicle(
     gse: GseState,
     kind: GseKind,
     target: { x: number; y: number },
     minTugWake?: Wake,
+    standId = '',
+    aircraftType?: string,
   ): GseVehicle | undefined {
-    let best: GseVehicle | undefined
-    let bestHangarDist = Infinity
-    let bestExitDist = Infinity
-    for (const v of gse.vehicles) {
-      if (v.kind !== kind || v.state !== 'PARKED_IN_HANGAR') continue
-      if (kind === 'TUG' && minTugWake && !isTugCompatible(v.tugClass, minTugWake)) continue
-      const h = gse.hangars.find(x => x.id === v.hangarId)
-      const hDist = h ? Math.hypot(target.x - h.x, target.y - h.y) : Math.hypot(target.x - v.x, target.y - v.y)
-      const apron = airsideApron(v.hangarId)
-      const exitDist = apron ? Math.abs(v.x - apron.drivewayX) : 0
-      const tieBreak =
-        Math.abs(hDist - bestHangarDist) <= 1 &&
-        Math.abs(exitDist - bestExitDist) <= 0.5 &&
-        (!best || v.id < best.id)
-      if (
-        hDist < bestHangarDist - 1 ||
-        (Math.abs(hDist - bestHangarDist) <= 1 && exitDist < bestExitDist - 0.5) ||
-        tieBreak
-      ) {
-        bestHangarDist = hDist
-        bestExitDist = exitDist
-        best = v
+    const pick = (strictRole: boolean): GseVehicle | undefined => {
+      let best: GseVehicle | undefined
+      let bestHangarDist = Infinity
+      let bestExitDist = Infinity
+      for (const v of gse.vehicles) {
+        if (v.kind !== kind || v.state !== 'PARKED_IN_HANGAR') continue
+        if (kind === 'TUG' && minTugWake && !isTugCompatible(v.tugClass, minTugWake)) continue
+        if (strictRole && standId && !isRoleCompatibleForStand(v, standId, aircraftType)) continue
+        if (!strictRole && v.role === 'FUEL_HYDRANT' && standId && ctx.surface.nodes.get(standId)?.remoteOps) continue
+        const h = gse.hangars.find(x => x.id === v.hangarId)
+        const hDist = h ? Math.hypot(target.x - h.x, target.y - h.y) : Math.hypot(target.x - v.x, target.y - v.y)
+        const apron = airsideApron(v.hangarId)
+        const exitDist = apron ? Math.abs(v.x - apron.drivewayX) : 0
+        const tieBreak =
+          Math.abs(hDist - bestHangarDist) <= 1 &&
+          Math.abs(exitDist - bestExitDist) <= 0.5 &&
+          (!best || v.id < best.id)
+        if (
+          hDist < bestHangarDist - 1 ||
+          (Math.abs(hDist - bestHangarDist) <= 1 && exitDist < bestExitDist - 0.5) ||
+          tieBreak
+        ) {
+          bestHangarDist = hDist
+          bestExitDist = exitDist
+          best = v
+        }
       }
+      return best
     }
-    return best
+    return pick(true) ?? (standId && (isHeliType(aircraftType ?? '') || standId.startsWith('F')) ? undefined : pick(false))
   }
 
   function dispatchTug(a: Flight): boolean {
@@ -555,8 +631,9 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
 
   function recallVehicle(v: GseVehicle, gse: GseState) {
     const h = gse.hangars.find(x => x.id === v.hangarId) ?? gse.hangars[0]
+    const slotIdx = parseSlotIndex(v.id)
     const baySlot = h ? getVehicleBaySlot(v, h) : { x: v.x, y: v.y, heading: v.heading }
-    let waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot) : []
+    let waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot, v.kind, slotIdx) : []
     // When a tug disconnects ahead of a live aircraft, swing clear laterally off the nose before
     // passing toward the tail-of-stand spine so it never drives under the fuselage or into rear jet blast.
     if (v.kind === 'TUG' && v.state !== 'DISPATCHED' && v.flightId && h) {
@@ -583,7 +660,25 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     v.eta = route.totalLength / APRON_SPEED_MPS
   }
 
-  function driveTowardTarget(v: GseVehicle, activeVehicles: GseVehicle[]): boolean {
+  function sendBowserToFuelFarm(v: GseVehicle, gse: GseState): boolean {
+    const farm = gse.facilities?.find(f => f.kind === 'FUEL_FARM')
+    if (!farm) return false
+    // Stage on east drive-through bay directly on DRV_FUEL_FARM (x = 2248), never inside storage tanks.
+    const gantryPt = { x: farm.x + farm.width * 0.5 + 16, y: farm.y }
+    const waypoints = planToStand({ x: v.x, y: v.y }, farm.id, gantryPt)
+    v.state = 'REFUELING_AT_FARM'
+    v.refilling = true
+    v.flightId = ''
+    v.standId = ''
+    v.targetX = gantryPt.x
+    v.targetY = gantryPt.y
+    const route = setVehicleRoute(v, waypoints)
+    v.progress = 0
+    v.eta = route.totalLength / APRON_SPEED_MPS
+    return true
+  }
+
+  function driveTowardTarget(v: GseVehicle, _activeVehicles: GseVehicle[]): boolean {
     if (!v.waypoints.length) {
       activeRoutes.delete(v.id)
       v.speed = 0
@@ -614,7 +709,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     const curH = curPose.heading
     const remTotal = Math.max(0, route.totalLength - route.s)
 
-    const profile = getKinematicsProfile(v.kind, v.tugClass)
+    const profile = v.role ? getRoleKinematicsProfile(v.role, v.tugClass) : getKinematicsProfile(v.kind, v.tugClass)
     const grip = surfaceGripFactor(ctx.s.weather.surface)
     const latAccelEff = profile.maxLatAccel * grip
     const brakeEff = profile.maxBrake * grip
@@ -632,8 +727,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       ? v.x >= myApron.minX - 2 && v.x <= myApron.maxX + 2 && v.y >= myApron.minY - 2 && v.y <= myApron.maxY + 2
       : false
 
-    for (let i = 0; i < activeVehicles.length; i++) {
-      const other = activeVehicles[i]
+    const egoPriority = priorityForVehicle(v)
+    const nearby = queryVehicleGrid(spatialGrid, v)
+    for (let i = 0; i < nearby.length; i++) {
+      const other = nearby[i]
       if (other === v) continue
       const ox = other.x - v.x
       const oy = other.y - v.y
@@ -646,7 +743,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         if (otherOnApron) {
           const myDistToExit = Math.abs(v.y - myApron.roadY) + Math.abs(v.x - myApron.drivewayX)
           const otherDistToExit = Math.abs(other.y - myApron.roadY) + Math.abs(other.x - myApron.drivewayX)
-          const otherCloser = otherDistToExit < myDistToExit - 0.5 || (Math.abs(otherDistToExit - myDistToExit) <= 0.5 && other.id < v.id)
+          const otherCloser = shouldYieldPriority(egoPriority, priorityForVehicle(other), myDistToExit, otherDistToExit, v.id, other.id)
           const distBetweenSq = ox * ox + oy * oy
           if (otherCloser && distBetweenSq < 169 && myDistToExit < otherDistToExit + 16) {
             const otherPastMe = Math.abs(other.x - myApron.drivewayX) < Math.abs(v.x - myApron.drivewayX) + 3
@@ -665,18 +762,51 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       const forward = ox * curTx + oy * curTy
       if (forward <= 0 || forward >= 30) continue
       const lateral = Math.abs(ox * curTy - oy * curTx)
-      if (lateral >= 3.6) continue
+      const otherLen = other.role ? GSE_ROLE_SPECS[other.role].lengthM : 7.2
       const headingDiff = Math.abs(delta(other.heading - curH))
-      if (headingDiff < 1.05) {
+      const otherPrio = priorityForVehicle(other)
+      const crossLat = Math.max(3.6, otherLen * 0.5 + 2.5)
+      if (lateral >= crossLat) continue
+      if (headingDiff >= 1.05 && forward < 22) {
+        // Yield to higher-priority cross traffic OR oncoming single-lane opposing traffic via deterministic comparator.
+        if (otherPrio < egoPriority || (headingDiff >= 2.2 && lateral < 3.8 && shouldYieldPriority(egoPriority, otherPrio, forward, forward, v.id, other.id))) {
+          targetSpeed = 0
+          continue
+        }
+      }
+      if (lateral < 3.6 && headingDiff < 1.05) {
         if (onMyApron && other.speed < 0.4 && v.speed < 0.4 && forward < 2 && other.id > v.id) {
           continue
         }
         const minGap = onMyApron ? 12 : (other.kind === 'BAGGAGE' || v.kind === 'BAGGAGE' ? 21 : 14)
+        const idmAccel = computeAirsideIdmAccel(
+          v.speed,
+          Math.max(0.2, targetSpeed),
+          Math.max(0.2, forward - minGap + IDM_STANDSTILL_GAP_M),
+          other.speed,
+          profile.maxAccel,
+          profile.maxBrake,
+          IDM_STANDSTILL_GAP_M
+        )
+        const spacingLimit = Math.max(0, v.speed + idmAccel * DT)
         if (forward <= minGap) {
           targetSpeed = 0
         } else {
-          const spacingLimit = Math.min(other.speed + (forward - minGap) * 0.45, (forward - minGap) * 0.9)
-          targetSpeed = Math.min(targetSpeed, spacingLimit > 0 ? spacingLimit : 0)
+          targetSpeed = Math.min(targetSpeed, spacingLimit)
+        }
+      }
+    }
+
+    // Priority 0: Active moving ARFF crash tenders override apron speed & force standard GSE to yield.
+    if (egoPriority > AIRSIDE_PRIORITY.ARFF && ctx.s.airside?.vehicles.length) {
+      for (const em of ctx.s.airside.vehicles) {
+        if (airsideVehiclePriority(em.kind) > AIRSIDE_PRIORITY.ARFF) continue
+        if (em.stage !== 'RESPONDING' && em.stage !== 'CROSSING') continue
+        const dx = em.x - v.x
+        const dy = em.y - v.y
+        if (dx * dx + dy * dy <= 2500) {
+          targetSpeed = 0
+          break
         }
       }
     }
@@ -848,7 +978,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
           if (alreadyAssigned) continue
           const pt = stagingPoint(standId, kind)
           if (!pt) continue
-          const candidate = findNearestParkedVehicle(gse, kind, pt)
+          const candidate = findNearestParkedVehicle(gse, kind, pt, undefined, standId, a.type)
           if (!candidate) continue
           const originHangar = gse.hangars.find(h => h.id === candidate.hangarId)
           const planned = planToStand({ x: candidate.x, y: candidate.y }, standId, pt, originHangar)
@@ -873,9 +1003,30 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     for (let i = 0; i < gse.vehicles.length; i++) {
       if (gse.vehicles[i].state !== 'PARKED_IN_HANGAR') activeVehiclesScratch.push(gse.vehicles[i])
     }
+    populateVehicleGrid(spatialGrid, activeVehiclesScratch)
 
     for (let i = 0; i < activeVehiclesScratch.length; i++) {
       const v = activeVehiclesScratch[i]
+
+      if (v.state === 'REFUELING_AT_FARM') {
+        if (v.waypoints.length > 0) {
+          driveTowardTarget(v, activeVehiclesScratch)
+        } else {
+          if (!gantryQueue.includes(v.id)) gantryQueue.push(v.id)
+          // True FIFO gantry queue order (arrival sequence, never dispatch/lexical order).
+          const headId = gantryQueue[0]
+          if (headId === v.id) {
+            v.fuelPct = Math.min(1, (v.fuelPct ?? 0) + FUEL_REFILL_RATE_PER_S * DT)
+            v.progress = v.fuelPct
+            if (v.fuelPct >= 1) {
+              v.refilling = false
+              gantryQueue.shift()
+              recallVehicle(v, gse)
+            }
+          }
+        }
+        continue
+      }
 
       if (v.state === 'RETURNING') {
         const arrived = driveTowardTarget(v, activeVehiclesScratch)
@@ -951,6 +1102,14 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         flight.state === 'TAXI_OUT' ||
         (flight.state === 'PARKED_AT_STAND' && flight.rampStage === 'READY_FOR_PUSHBACK')
       ) {
+        if (v.state === 'FUELING') {
+          const role = v.role ?? 'FUEL_BOWSER'
+          const burn = GSE_ROLE_SPECS[role].fuelPerJob * Math.max(0.1, v.progress)
+          v.fuelPct = Math.max(0, (v.fuelPct ?? 1) - burn)
+          if (role === 'FUEL_BOWSER' && v.fuelPct < FUEL_REFILL_THRESHOLD && sendBowserToFuelFarm(v, gse)) {
+            continue
+          }
+        }
         recallVehicle(v, gse)
         continue
       }
@@ -966,6 +1125,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
 
       if (v.state === 'STAGED_AT_STAND') {
         if (flight.state === 'PARKED_AT_STAND') {
+          if (flight.beacon) {
+            v.state = 'ESA_HOLD'
+            continue
+          }
           if (v.kind === 'BAGGAGE') {
             v.state = 'DEBOARDING_BAGS'
             v.progress = 0
@@ -979,7 +1142,18 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         continue
       }
 
+      if (v.state === 'ESA_HOLD') {
+        if (!flight.beacon) {
+          v.state = 'STAGED_AT_STAND'
+        }
+        continue
+      }
+
       if (v.state === 'DEBOARDING_BAGS') {
+        if (flight.beacon) {
+          v.state = 'ESA_HOLD'
+          continue
+        }
         const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 95 : flight.wake === 'H' ? 70 : 45)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.bagsMoved = Math.round(v.bagsTotal * v.progress)
@@ -992,6 +1166,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       }
 
       if (v.state === 'LOADING_BAGS') {
+        if (flight.beacon) {
+          v.state = 'ESA_HOLD'
+          continue
+        }
         const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 105 : flight.wake === 'H' ? 75 : 50)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.bagsMoved = Math.round(v.bagsTotal * v.progress)
@@ -1003,12 +1181,23 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       }
 
       if (v.state === 'FUELING') {
+        if (flight.beacon) {
+          v.state = 'ESA_HOLD'
+          continue
+        }
         const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 120 : flight.wake === 'H' ? 85 : 55)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.fuelDeliveredL = Math.round(v.fuelTargetL * v.progress)
         if (v.progress >= 1 || flight.rampStage === 'SERVICE_CLEAR' || flight.rampStage === 'BRIDGE_RETRACTING') {
           ctx.engines.comms.interphone(flight, `Fuelling complete (${Math.round(v.fuelTargetL / 1000)}k L) — ${v.id} disconnecting and returning to ${v.hangarId}.`)
-          recallVehicle(v, gse)
+          const role = v.role ?? 'FUEL_BOWSER'
+          const burn = GSE_ROLE_SPECS[role].fuelPerJob * Math.max(0.25, v.progress)
+          v.fuelPct = Math.max(0, (v.fuelPct ?? 1) - burn)
+          if (role === 'FUEL_BOWSER' && v.fuelPct < FUEL_REFILL_THRESHOLD) {
+            if (!sendBowserToFuelFarm(v, gse)) recallVehicle(v, gse)
+          } else {
+            recallVehicle(v, gse)
+          }
         }
       }
     }
@@ -1030,7 +1219,9 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     const gse = ctx.s.gse
     if (!gse) return true
     return !gse.vehicles.some(
-      v => v.flightId === flightId && (v.state === 'DEBOARDING_BAGS' || v.state === 'LOADING_BAGS' || v.state === 'FUELING')
+      v =>
+        v.flightId === flightId &&
+        (v.state === 'DEBOARDING_BAGS' || v.state === 'LOADING_BAGS' || v.state === 'FUELING' || v.state === 'SERVICING')
     )
   }
 

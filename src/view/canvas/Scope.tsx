@@ -6,6 +6,8 @@ import {getSolarState} from './day-night'
 import {paintLandsideBase,paintLandsideTraffic} from './landside'
 import {paintHolds,paintGuidance,paintSelectedRouteLabels} from './taxiways'
 import {drawAircraftCategoryIcon,drawAlertTriangle,drawClosureSymbol,drawRunwayModeSymbol} from './map-symbols'
+import {createPeoplePool,rebuildPeoplePool} from '../../model/surface/people-flow'
+import {paintPeopleLayer} from './people'
 import {paintStandState} from './stands'
 import {onSvgAtlasReady} from './svg-atlas'
 import {recordRender} from '../../controller/telemetry/frameBudget'
@@ -220,6 +222,7 @@ export function Scope(props:Props){
   root.addEventListener('wheel',wheel,{passive:false});root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move)
   root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);root.addEventListener('contextmenu',context);root.addEventListener('dblclick',dblclick)
   const observer=new ResizeObserver(()=>{resize=true;dirty=true});observer.observe(root)
+  const peoplePool=createPeoplePool()
   const positions=new Map<string,Rect>(),goals=new Map<string,Rect>()
   let lastSolve=-Infinity
   let frameAt=0,paintedGraph:unknown
@@ -262,7 +265,7 @@ export function Scope(props:Props){
     }
     bg.width=root.width=Math.round(c.w*density);bg.height=root.height=Math.round(c.h*density)
     g.setTransform(density,0,0,density,0,0);b.setTransform(density,0,0,density,0,0)
-    min=Math.min(c.w,c.h)/(NM*32);max=view==='airport'?4:Math.max(c.w,c.h)/(NM*.5)
+    min=Math.min(c.w,c.h)/(NM*32);max=view==='airport'?8:Math.max(c.w,c.h)/(NM*.5)
     const r=s.runways.find(r=>r.active==='ARR'||r.active==='MIX')??s.runways[0]
     preset=camera?.preset??0
     if(mini||view!=='airport'||preset===1){
@@ -325,7 +328,15 @@ export function Scope(props:Props){
    if(!mini&&(view==='weather'||view==='radar')&&['WET','CONTAMINATED'].includes(s.weather.surface))precip(g,c,s.weather.windSpeed,s.weather.windDir,s.time)
    const avoid:Rect[]=panels.slice(),targets:Hit[]=[]
    const active=prefs.contrast?'#62dcff':'#34D399',amber=prefs.contrast?'#ffdd67':'#F5C451'
-   if(!radar){if(showLandside)paintLandsideTraffic(g,c,s,solar);paintAirside(g,c,s,solar.isNight,solar);paintStandState(g,c,s,idx,prefs,selected,solar)}
+   if(!radar){
+    if(showLandside)paintLandsideTraffic(g,c,s,solar)
+    paintAirside(g,c,s,solar.isNight,solar)
+    paintStandState(g,c,s,idx,prefs,selected,solar)
+    if(c.scale>=0.45){
+     rebuildPeoplePool(peoplePool,s,idx.nodes)
+     paintPeopleLayer(g,c,peoplePool,solar)
+    }
+   }
    if(!mini)for(const r of s.runways){
     const q=project(c,r.threshold),start=project(c,r.start),end=project(c,r.end)
     const closed=r.active==='CLOSED'

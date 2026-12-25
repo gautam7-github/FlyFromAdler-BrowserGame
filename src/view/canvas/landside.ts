@@ -712,22 +712,22 @@ function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, sola
   const tac = solar.tacticalDark
   const accent = b.accent ?? '#5aa5d9'
 
-  // Exact terminals.ts solar-blended formulas
+  // Exact terminals.ts solar-blended standing-seam zinc/aluminum roof palette
   const hullColor = tac
     ? st.hullDay
-    : mixHex(mixHex(mixHex(st.hullDay, '#aeb8c2', 0.62), st.hullNight, nf), '#5a5054', df * 0.22)
+    : mixHex(mixHex(st.hullNight, '#c8ccd2', solar.daylight), '#5a5054', df * 0.16)
   const roofColor = tac
     ? st.roofDay
-    : mixHex(mixHex(mixHex(st.roofDay, '#ced6de', 0.68), st.roofNight, nf), '#6b5e5d', df * 0.18)
-  const hullBorder = tac ? '#4b657a' : mixHex(mixHex('#6f7e8a', '#32485a', nf), '#9e7d63', df * 0.35)
+    : mixHex(mixHex(st.roofNight, '#d6d8dc', solar.daylight), '#6b5e5d', df * 0.12)
+  const hullBorder = tac ? '#4b657a' : mixHex(mixHex('#8c949c', '#32485a', nf), '#9e7d63', df * 0.25)
   const glassColor = tac
     ? st.glassDay
     : mixHex(mixHex(st.glassDay, '#9ad0eb', 0.45), st.glassNight, nf * 0.95 + df * 0.25)
-  const skylightFrame = tac ? '#4a6578' : mixHex(mixHex('#7692a6', '#273c4d', nf), '#8d7f7c', df * 0.25)
+  const skylightFrame = tac ? '#4a6578' : mixHex(mixHex('#7692a6', '#273c4d', nf), '#8d7f7c', df * 0.22)
   const skylightGlass = tac
-    ? '#65889e'
-    : mixHex(mixHex('#9ecbe0', '#36546a', nf), '#e2be8a', nf * 0.35 + df * 0.32)
-  const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#7f8d98', '#111b24', nf), 0.55)
+    ? '#456a82'
+    : mixHex('#dcebf5', '#e2be8a', nf * 0.72 + df * 0.26)
+  const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#64748b', '#111b24', nf), 0.36)
   const sh = worldShadowOffset(solar, 1.15, 10)
   const isVertical = d > w * 1.4
 

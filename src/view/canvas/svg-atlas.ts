@@ -10,15 +10,41 @@ import type { Context } from './map'
  * - Node / Vitest safe: returns `false` cleanly when `Image` is unavailable.
  */
 
+type MipSource = HTMLCanvasElement | ImageBitmap
+
 type Entry = {
   state: 'loading' | 'ready' | 'error'
   img?: HTMLImageElement
-  mips: Map<number, HTMLCanvasElement>
+  mips: Map<number, MipSource>
+  pendingBitmaps: Set<number>
 }
 
 const entries = new Map<string, Entry>()
 const listeners = new Set<() => void>()
 let notifyScheduled = false
+
+function canUseImageBitmap(): boolean {
+  return typeof createImageBitmap === 'function' && typeof window !== 'undefined'
+}
+
+function closeMipSource(src: MipSource): void {
+  if (typeof ImageBitmap !== 'undefined' && src instanceof ImageBitmap) {
+    try {
+      src.close()
+    } catch {
+      // Ignore already-closed bitmaps during teardown.
+    }
+  }
+}
+
+/** Dispose cached rasterized mips (safe in DOM-less environments). */
+export function clearSvgAtlasMips(): void {
+  for (const entry of entries.values()) {
+    for (const mip of entry.mips.values()) closeMipSource(mip)
+    entry.mips.clear()
+    entry.pendingBitmaps.clear()
+  }
+}
 
 function scheduleNotify() {
   if (notifyScheduled || listeners.size === 0) return
@@ -53,7 +79,7 @@ function ensureEntry(key: string): Entry | null {
   const raw = getSvgRaw(key)
   if (!raw) return null
 
-  const entry: Entry = { state: 'loading', mips: new Map() }
+  const entry: Entry = { state: 'loading', mips: new Map(), pendingBitmaps: new Set() }
   entries.set(key, entry)
 
   const img = new Image()
@@ -68,6 +94,29 @@ function ensureEntry(key: string): Entry | null {
   }
   img.src = svgToDataUri(raw)
   return entry
+}
+
+function promoteToImageBitmap(entry: Entry, tier: number, canvas: HTMLCanvasElement): void {
+  if (!canUseImageBitmap() || entry.pendingBitmaps.has(tier)) return
+  entry.pendingBitmaps.add(tier)
+  createImageBitmap(canvas)
+    .then((bitmap) => {
+      entry.pendingBitmaps.delete(tier)
+      const prev = entry.mips.get(tier)
+      if (prev && prev !== canvas) {
+        closeMipSource(bitmap)
+        return
+      }
+      if (prev === canvas) {
+        entry.mips.set(tier, bitmap)
+        scheduleNotify()
+      } else {
+        closeMipSource(bitmap)
+      }
+    })
+    .catch(() => {
+      entry.pendingBitmaps.delete(tier)
+    })
 }
 
 function pickBitmap(entry: Entry, key: string, targetPx: number): CanvasImageSource | null {
@@ -94,6 +143,7 @@ function pickBitmap(entry: Entry, key: string, targetPx: number): CanvasImageSou
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(entry.img, 0, 0, canvas.width, canvas.height)
   entry.mips.set(tier, canvas)
+  promoteToImageBitmap(entry, tier, canvas)
   return canvas
 }
 

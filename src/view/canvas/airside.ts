@@ -11,6 +11,7 @@ import { ALDER_GRID, alderToWorld } from '../../model/airports/alder/layout'
 import { dot, line, project, text, type Camera, type Context } from './map'
 import { paintArffTender, paintBaggageTrain, paintFollowMeCar, paintFuelTanker, paintPushbackTug } from './vehicle-models'
 import { drawAlertTriangle, drawClosureSymbol, drawServiceIcon, drawVehicleSilhouette } from './map-symbols'
+import { defaultRoleForCoreGse, GSE_ROLE_SPECS, roleSvgKey } from '../../model/surface/gse-roles'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 
 let airsideWarmed = false
@@ -225,9 +226,9 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
     g.restore()
   }
 
-  // 2. Ground Vehicle Garages (GSE Depots) with concrete aprons, parapet roofs, bay doors & shadows.
-  const hangarRoof = tac ? '#253647' : mixHex('#1e2a36', '#697785', d)
-  const hangarParapet = tac ? '#3b5064' : mixHex('#303d49', '#bfc7cf', d)
+  // 2. Ground Vehicle Garages (4 distinct operational archetypes).
+  const hangarRoof = tac ? '#253647' : mixHex('#1e2a36', '#c8ccd2', d)
+  const hangarParapet = tac ? '#3b5064' : mixHex('#303d49', '#94a3b8', d)
   for (const h of gse.hangars) {
     const p = project(c, h)
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue
@@ -236,14 +237,51 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
     const dep = Math.max(12, h.depth * c.scale)
     const faceNorth = Math.abs(h.heading) > Math.PI * 0.5
     const apronPadH = Math.max(10, 44 * c.scale)
+    const isCater = h.id === 'DEPOT-CATER'
+    const isRemote = h.id === 'DEPOT-REMOTE'
+    const isFuelDepot = h.id === 'FUEL-DEPOT'
+    const padY = faceNorth ? p.y - dep / 2 - apronPadH : p.y + dep / 2
     g.save()
     if (c.scale >= 0.12) {
       g.fillStyle = apronCol
       g.strokeStyle = curbCol
       g.lineWidth = 1
-      const padY = faceNorth ? p.y - dep / 2 - apronPadH : p.y + dep / 2
       g.fillRect(p.x - w * 0.52, padY, w * 1.04, apronPadH)
       g.strokeRect(p.x - w * 0.52, padY, w * 1.04, apronPadH)
+      if (isCater && c.scale >= 0.25) {
+        // Subtle oil-drip stall tint, IN/OUT guidance & yellow pedestrian walkway
+        g.fillStyle = hexRgba('#0f172a', 0.16)
+        for (let i = 0; i < 6; i++) {
+          const sx = p.x - w * 0.45 + (i + 0.5) * (w * 0.9 / 6)
+          g.fillRect(sx - 2.2 * c.scale, padY + apronPadH * 0.28, 4.4 * c.scale, apronPadH * 0.4)
+        }
+        g.fillStyle = '#eab308'
+        g.fillRect(p.x - w * 0.5, faceNorth ? p.y - dep / 2 - 2.2 : p.y + dep / 2 + 0.5, w, 1.8)
+      } else if ((isRemote || !isFuelDepot) && c.scale >= 0.22) {
+        // Painted yellow numbered staging stalls, wheel stops & EV bollards
+        const bays = isRemote ? 5 : 4
+        g.strokeStyle = '#eab308aa'
+        g.lineWidth = 0.85
+        for (let i = 0; i <= bays; i++) {
+          const sx = p.x - w * 0.46 + (i * w * 0.92) / bays
+          line(g, sx, padY + 2, sx, padY + apronPadH - 2, '#eab308aa', 0.85)
+        }
+        if (c.scale >= 0.35) {
+          for (let i = 0; i < bays; i++) {
+            const cx = p.x - w * 0.46 + ((i + 0.5) * w * 0.92) / bays
+            dot(g, cx, faceNorth ? p.y - dep / 2 - 3 : p.y + dep / 2 + 3, 1.2, '#22c55e')
+          }
+        }
+      }
+      if (isFuelDepot && c.scale >= 0.25) {
+        // Two-lane drive-through chevron strip
+        g.strokeStyle = '#f59e0b'
+        g.lineWidth = 1.0
+        for (const lane of [-0.22, 0.22]) {
+          const lx = p.x + w * lane
+          line(g, lx, padY + 2, lx, padY + apronPadH - 2, '#f59e0baa', 1.1)
+        }
+      }
     }
     if (sh.alpha > 0.005) {
       g.fillStyle = hexRgba('#09121a', sh.alpha)
@@ -251,34 +289,55 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
       g.roundRect(p.x - w / 2 + sh.dx * 0.8, p.y - dep / 2 + sh.dy * 0.8, w, dep, 3)
       g.fill()
     }
-    if (!drawSvgAsset(g, 'buildings/hangar-bay-door', p.x, p.y, w, dep, { zoom: c.scale, rotation: faceNorth ? Math.PI : 0 })) {
+    if (isCater) {
+      // Corrugated pale-grey Central Ramp & Catering warehouse with 6 roll-up shutter bays
+      g.fillStyle = hangarParapet
+      g.strokeStyle = tac ? '#38bdf8' : mixHex('#2b4a63', '#64748b', d)
+      g.lineWidth = 1.2
+      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 2.5); g.fill(); g.stroke()
+      g.fillStyle = hangarRoof
+      g.fillRect(p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5))
+      const doorY = faceNorth ? p.y - dep / 2 : p.y + dep / 2 - Math.max(2.2, dep * 0.2)
+      const slotW = (w - 8) / 6
+      for (let i = 0; i < 6; i++) {
+        const bx = p.x - w / 2 + 4 + i * slotW
+        g.fillStyle = i % 2 === 0 ? '#475569' : '#64748b'
+        g.fillRect(bx + 1, doorY, Math.max(2, slotW - 2), Math.max(2.2, dep * 0.2))
+        line(g, bx + slotW * 0.5, p.y - dep / 2 + 3, bx + slotW * 0.5, p.y + dep / 2 - 3, hexRgba('#334155', 0.26), 0.7)
+      }
+    } else if (isFuelDepot) {
+      // Fuel depot bay canopy framing nose-out tankers
+      g.fillStyle = tac ? '#202b36' : mixHex('#1d2732', '#64748b', d)
+      g.strokeStyle = '#f59e0b'
+      g.lineWidth = 1.3
+      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
+      g.fillStyle = tac ? '#1e293b' : mixHex('#273340', '#94a3b8', d)
+      g.fillRect(p.x - w / 2 + 3, p.y - dep / 2 + 3, Math.max(2, w - 6), Math.max(2, dep - 6))
+      line(g, p.x, p.y - dep / 2 + 2, p.x, p.y + dep / 2 - 2, '#f59e0b', 1.1)
+    } else if (isRemote) {
+      // Open-sided Remote Bus & Airstairs steel canopy
+      g.fillStyle = tac ? '#243547' : mixHex('#22303c', '#cbd5e1', d)
+      g.strokeStyle = '#38bdf8'
+      g.lineWidth = 1.1
+      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
+      for (let i = 1; i < 5; i++) {
+        const rx = p.x - w / 2 + (w * i) / 5
+        line(g, rx, p.y - dep / 2 + 2, rx, p.y + dep / 2 - 2, hexRgba('#475569', 0.45), 0.9)
+      }
+    } else if (!drawSvgAsset(g, 'buildings/hangar-bay-door', p.x, p.y, w, dep, { zoom: c.scale, rotation: faceNorth ? Math.PI : 0 })) {
+      // Head-of-Stand Tug & Belt-Loader canopy
       g.fillStyle = hangarParapet
       g.strokeStyle = tac ? '#38bdf8' : mixHex('#2b4a63', '#495a6a', d)
-      g.lineWidth = 1.2
-      g.beginPath()
-      g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3)
-      g.fill()
-      g.stroke()
+      g.lineWidth = 1.1
+      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
       g.fillStyle = hangarRoof
       g.fillRect(p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5))
       if (w > 24) {
-        g.strokeStyle = hexRgba('#101922', 0.45)
-        g.lineWidth = 0.8
         for (let i = 1; i < 4; i++) {
           const rx = p.x - w / 2 + (w * i) / 4
-          g.beginPath(); g.moveTo(rx, p.y - dep / 2 + 2.5); g.lineTo(rx, p.y + dep / 2 - 2.5); g.stroke()
-        }
-        const facadeCanvasY = faceNorth ? p.y - dep / 2 : p.y + dep / 2 - Math.max(2, dep * 0.18)
-        const doorColors = ['#38bdf8', '#eab308', '#eab308', '#ea580c', '#ea580c', '#38bdf8']
-        const slotW = w / doorColors.length
-        for (let i = 0; i < doorColors.length; i++) {
-          g.fillStyle = doorColors[i]
-          g.fillRect(p.x - w / 2 + i * slotW + 2, facadeCanvasY, Math.max(2, slotW - 4), Math.max(2, dep * 0.18))
+          line(g, rx, p.y - dep / 2 + 2.5, rx, p.y + dep / 2 - 2.5, hexRgba('#101922', 0.35), 0.8)
         }
       }
-      g.strokeStyle = '#f8fafc'
-      g.lineWidth = 1.15
-      g.beginPath(); g.moveTo(p.x - 4, p.y + 2); g.lineTo(p.x, p.y - 3); g.lineTo(p.x + 4, p.y + 2); g.stroke()
     }
     g.restore()
   }
@@ -321,32 +380,45 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
       const dep = Math.max(12, f.depth * c.scale)
       const bays = f.bays ?? 4
       g.save()
+      // Red/white hatched KEEP CLEAR crash-response apron directly in front of doors
+      if (c.scale >= 0.16) {
+        const apronH = Math.max(6, 18 * c.scale)
+        const apronY = p.y + dep / 2
+        g.fillStyle = hexRgba('#dc2626', 0.18)
+        g.fillRect(p.x - w / 2, apronY, w, apronH)
+        g.strokeStyle = hexRgba('#fef2f2', 0.55)
+        g.lineWidth = 0.8
+        for (let hx = p.x - w / 2; hx < p.x + w / 2; hx += Math.max(5, 8 * c.scale)) {
+          line(g, hx, apronY, Math.min(p.x + w / 2, hx + apronH * 0.6), apronY + apronH, hexRgba('#fef2f2', 0.45), 0.8)
+        }
+      }
       if (sh.alpha > 0.005) {
         g.fillStyle = hexRgba('#09121a', sh.alpha)
         g.beginPath()
         g.roundRect(p.x - w / 2 + sh.dx * 0.85, p.y - dep / 2 + sh.dy * 0.85, w, dep, 3)
         g.fill()
       }
-      if (!drawSvgAsset(g, 'buildings/fire-station-bay', p.x, p.y, w, dep, { zoom: c.scale })) {
-        g.fillStyle = tac ? '#25151a' : mixHex('#25151a', '#8f2d2d', d)
-        g.strokeStyle = tac ? '#ef4444' : mixHex('#b91c1c', '#f1f5f9', d)
-        g.lineWidth = 1.4
-        g.beginPath()
-        g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3)
-        g.fill()
-        g.stroke()
-        if (w > 28) {
-          for (let i = 1; i < bays; i++) {
-            const dx = p.x - w / 2 + (w * i) / bays
-            line(g, dx, p.y - dep / 2 + 2, dx, p.y + dep / 2 - 2, 'rgba(255,240,240,0.35)', 0.9)
-          }
+      g.fillStyle = tac ? '#25151a' : mixHex('#25151a', '#8f2d2d', d)
+      g.strokeStyle = tac ? '#ef4444' : mixHex('#b91c1c', '#f1f5f9', d)
+      g.lineWidth = 1.4
+      g.beginPath()
+      g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3)
+      g.fill()
+      g.stroke()
+      if (w > 22) {
+        const doorW = (w - 6) / bays
+        for (let i = 0; i < bays; i++) {
+          const dx = p.x - w / 2 + 3 + i * doorW
+          g.fillStyle = '#334155'
+          g.fillRect(dx + 1, p.y + dep / 2 - Math.max(2.5, dep * 0.24), Math.max(2, doorW - 2), Math.max(2.5, dep * 0.22))
+          if (i > 0) line(g, dx, p.y - dep / 2 + 2, dx, p.y + dep / 2 - 2, 'rgba(255,240,240,0.3)', 0.8)
         }
-        const ca = Math.max(3, Math.min(6, dep * 0.28))
-        const ct = Math.max(1.5, ca * 0.45)
-        g.fillStyle = '#fef2f2'
-        g.fillRect(p.x - ct / 2, p.y - ca, ct, ca * 2)
-        g.fillRect(p.x - ca, p.y - ct / 2, ca * 2, ct)
       }
+      const ca = Math.max(3, Math.min(5.5, dep * 0.24))
+      const ct = Math.max(1.4, ca * 0.45)
+      g.fillStyle = '#fef2f2'
+      g.fillRect(p.x - ct / 2, p.y - ca - dep * 0.08, ct, ca * 2)
+      g.fillRect(p.x - ca, p.y - ct / 2 - dep * 0.08, ca * 2, ct)
       g.restore()
     } else if (f.kind === 'FUEL_FARM') {
       const w = Math.max(28, f.width * c.scale)
@@ -391,12 +463,17 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
           }
         }
       }
-      if (dep > 26) {
-        g.fillStyle = '#0f172a'
-        g.strokeStyle = '#fb923c'
-        g.lineWidth = 0.9
-        g.fillRect(p.x - w * 0.2, p.y + dep * 0.34, w * 0.4, Math.max(4, dep * 0.13))
-        g.strokeRect(p.x - w * 0.2, p.y + dep * 0.34, w * 0.4, Math.max(4, dep * 0.13))
+      if (dep > 24) {
+        // 2-lane drive-through nose-out tanker loading gantry inside bund footprint
+        const gantryY = p.y + dep * 0.34
+        g.fillStyle = '#1e293b'
+        g.strokeStyle = '#94a3b8'
+        g.lineWidth = 1.0
+        g.fillRect(p.x - w * 0.32, gantryY, w * 0.64, Math.max(4, dep * 0.14))
+        g.strokeRect(p.x - w * 0.32, gantryY, w * 0.64, Math.max(4, dep * 0.14))
+        line(g, p.x - w * 0.3, gantryY + Math.max(2, dep * 0.07), p.x + w * 0.3, gantryY + Math.max(2, dep * 0.07), '#cbd5e1', 0.9)
+        line(g, p.x - w * 0.15, gantryY, p.x - w * 0.15, gantryY + Math.max(4, dep * 0.14), '#f59e0b', 0.9)
+        line(g, p.x + w * 0.15, gantryY, p.x + w * 0.15, gantryY + Math.max(4, dep * 0.14), '#f59e0b', 0.9)
       }
       g.restore()
     }
@@ -544,34 +621,51 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
       v.state === 'DEBOARDING_BAGS' ||
       v.state === 'LOADING_BAGS' ||
       v.state === 'FUELING' ||
+      v.state === 'SERVICING' ||
+      v.state === 'REFUELING_AT_FARM' ||
       v.state === 'TUG_CONNECTED' ||
       v.state === 'TOWING'
 
+    const role = v.role ?? defaultRoleForCoreGse(v.kind, v.tugClass)
+    const spec = GSE_ROLE_SPECS[role]
     const kindIcon = isTug ? 'TUG' : isFuel ? 'FUEL' : 'BAGGAGE'
     g.save()
     g.translate(p.x, p.y)
     g.rotate(v.heading)
     if (c.scale < 0.36) {
       drawVehicleSilhouette(g, kindIcon, s.time, activeService, isNight)
-    } else if (isTug) {
-      const w = Math.max(4.0, 4.2 * c.scale)
-      const h = Math.max(6.8, 7.6 * c.scale)
-      const key =
-        v.tugClass === 'SUPER'
-          ? 'vehicles/veh-tug-a380'
-          : v.tugClass === 'WIDE'
-            ? 'vehicles/veh-pushback-tug-wide'
-            : 'vehicles/veh-tug-narrow'
-      if (!drawSvgAsset(g, key, 0, 0, w, h, { zoom: c.scale })) {
-        paintPushbackTug(g, w, h, s.time, st, v.heading)
+    } else if (role !== 'BAG_TRAIN' && role !== 'ULD_TRAIN') {
+      const w = Math.max(3.4, spec.widthM * c.scale)
+      const h = Math.max(5.8, spec.lengthM * c.scale)
+      if (!drawSvgAsset(g, roleSvgKey(role, v.tugClass), 0, 0, w, h, { zoom: c.scale })) {
+        if (isTug) paintPushbackTug(g, w, h, s.time, st, v.heading)
+        else if (isFuel) paintFuelTanker(g, Math.max(4.4, w), Math.max(9.5, h), s.time, activeService, st, v.heading)
+        else paintFollowMeCar(g, w, h, s.time, st, v.heading)
       }
-    } else if (isFuel) {
-      paintFuelTanker(g, Math.max(4.4, 4.6 * c.scale), Math.max(9.5, 11.5 * c.scale), s.time, activeService, st, v.heading)
+      // Dynamic pulsing roof beacon & reverse light cone (phase keyed to stable vehicle ID, never pan p.x)
+      const phaseSeed = v.id.charCodeAt(v.id.length - 1) || 0
+      if ((activeService || v.speed > 0.2) && Math.floor(s.time * 4 + phaseSeed) % 2 === 0) {
+        dot(g, 0, -h * 0.14, Math.max(1.1, c.scale * 0.65), spec.roofBeaconColor)
+      }
+      if (v.dockingMode === 'REV' && v.state === 'STAGED_AT_STAND' && v.speed < 0) {
+        dot(g, -w * 0.26, h * 0.5, Math.max(0.9, c.scale * 0.45), '#f8fafc')
+        dot(g, w * 0.26, h * 0.5, Math.max(0.9, c.scale * 0.45), '#f8fafc')
+      }
+    } else if (role === 'ULD_TRAIN') {
+      const w = Math.max(3.4, spec.widthM * c.scale)
+      const h = Math.max(5.8, spec.lengthM * c.scale)
+      if (!drawSvgAsset(g, roleSvgKey(role, v.tugClass), 0, 0, w, h, { zoom: c.scale })) {
+        paintBaggageTrain(g, w, h * 2, s.time, activeService, v.heading, v.dollyHeadings, st)
+      }
+      const dollyKey = spec.dollySvgKey ?? 'ground-equipment/uld-container-ake'
+      for (let di = 1; di <= spec.dollyCount; di++) {
+        drawSvgAsset(g, dollyKey, 0, di * (spec.drawbarLengthM * c.scale), Math.max(2.6, spec.dollyWidthM * c.scale), Math.max(3.8, spec.dollyLengthM * c.scale), { zoom: c.scale })
+      }
     } else {
       paintBaggageTrain(
         g,
-        Math.max(3.4, 3.6 * c.scale),
-        Math.max(6.2, 6.8 * c.scale),
+        Math.max(3.4, spec.widthM * c.scale),
+        Math.max(6.2, spec.lengthM * 2 * c.scale),
         s.time,
         activeService,
         v.heading,

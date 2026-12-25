@@ -61,12 +61,29 @@ export interface Stats {
 }
 export type GseKind = 'BAGGAGE' | 'FUEL' | 'TUG'
 export type TugClass = 'NARROW' | 'WIDE' | 'SUPER'
-export type GseVehicleState = 'PARKED_IN_HANGAR' | 'DISPATCHED' | 'STAGED_AT_STAND' | 'DEBOARDING_BAGS' | 'LOADING_BAGS' | 'FUELING' | 'TUG_CONNECTED' | 'TOWING' | 'RETURNING'
+export type GseVehicleState =
+  | 'PARKED_IN_HANGAR'
+  | 'DISPATCHED'
+  | 'ESA_HOLD'
+  | 'STAGED_AT_STAND'
+  | 'DEBOARDING_BAGS'
+  | 'LOADING_BAGS'
+  | 'FUELING'
+  | 'SERVICING'
+  | 'TUG_CONNECTED'
+  | 'TOWING'
+  | 'RETURNING'
+  | 'REFUELING_AT_FARM'
 export interface GseHangar extends Point {
  id:string; name:string; terminal:string; heading:number; width:number; depth:number
 }
 export interface GseVehicle extends Point {
  id:string; kind:GseKind; tugClass?:TugClass; hangarId:string; state:GseVehicleState; heading:number; speed:number
+ role?:import('./surface/gse-roles').GseVehicleRole
+ fuelPct?:number
+ priority?:number
+ dockingMode?:'FWD'|'REV'|'NOSE_OUT'
+ refilling?:boolean
  dollyHeadings?:[number,number]
  rearAxleX?:number; rearAxleY?:number; steerAngle?:number; cornerFitBlocked?:boolean
  dollyPoses?:{x:number;y:number;heading:number;rearAxleX:number;rearAxleY:number;wheelAngle:number}[]

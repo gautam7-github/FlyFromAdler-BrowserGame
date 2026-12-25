@@ -27,6 +27,10 @@ export function newAirside(runways:Runway[],enabled:boolean,facilities?:{kind:st
   : st.map((p,i)=>[p,at(r,r.length*(i?.68:.29),i?-220:220),at(r,r.length*(i?.60:.38),i?-166:166)])
  return {vehicles:[],roads,stations:st,nextInspection:enabled?260:Infinity,serial:0,responded:[]}
 }
+export function airsideVehiclePriority(kind: 'ARFF' | 'OPS'): number {
+  return kind === 'ARFF' ? 0 : 3
+}
+
 export function opsRunwayBlocked(ops:AirsideState|undefined,r:Runway):boolean{
  return !!ops&&(!!ops.incident&&ops.incident.phase!=='STANDBY'&&strip(r,ops.incident.runway)||ops.vehicles.some(v=>((v.stage==='CROSSING'&&(strip(r,v.runway)||protectedZone(r,v)))||(v.stage==='RESPONDING'&&physical(r,v)))))
 }

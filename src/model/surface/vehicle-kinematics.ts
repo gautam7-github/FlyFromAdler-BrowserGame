@@ -1,5 +1,6 @@
 import type { GseKind, Point, Surface, TugClass } from '../types'
 import { clamp, delta } from '../flight/physics'
+import { GSE_ROLE_SPECS, type GseVehicleRole } from './gse-roles'
 
 export type VehicleKinematicsClass = 'OPS_VAN' | 'APRON_BUS' | 'FUEL' | 'BAGGAGE' | 'TUG_NARROW' | 'TUG_WIDE' | 'TUG_SUPER'
 
@@ -175,6 +176,41 @@ export function getKinematicsProfile(kind: GseKind, tugClass?: TugClass): Vehicl
   if (tugClass === 'SUPER') return VEHICLE_KINEMATICS_PROFILES.TUG_SUPER
   if (tugClass === 'WIDE') return VEHICLE_KINEMATICS_PROFILES.TUG_WIDE
   return VEHICLE_KINEMATICS_PROFILES.TUG_NARROW
+}
+
+const roleProfileCache = new Map<string, VehicleKinematicsProfile>()
+
+/** Kinematics profile for any of the 21 declared GSE roles (cached, zero per-tick allocations). */
+export function getRoleKinematicsProfile(role: GseVehicleRole, tugClass?: TugClass): VehicleKinematicsProfile {
+  if (role === 'TUG_HEAVY' && tugClass === 'SUPER') return VEHICLE_KINEMATICS_PROFILES.TUG_SUPER
+  const cached = roleProfileCache.get(role)
+  if (cached) return cached
+  const spec = GSE_ROLE_SPECS[role]
+  const base =
+    role === 'APRON_BUS' || role === 'ARFF_TENDER' || role === 'DEICE_RIG'
+      ? VEHICLE_KINEMATICS_PROFILES.APRON_BUS
+      : role === 'FOLLOW_ME' || role === 'CREW_VAN' || role === 'CLEANING_VAN' || role === 'GPU_CART' || role === 'ASU_TRUCK'
+        ? VEHICLE_KINEMATICS_PROFILES.OPS_VAN
+        : getKinematicsProfile(spec.coreKind, role === 'TUG_HEAVY' ? 'WIDE' : tugClass)
+  const frontOverhang = Math.max(0.6, (spec.lengthM - spec.wheelbaseM) * 0.44)
+  const rearOverhang = Math.max(0.6, spec.lengthM - spec.wheelbaseM - frontOverhang)
+  const profile: VehicleKinematicsProfile = {
+    ...base,
+    wheelbase: spec.wheelbaseM,
+    frontOverhang,
+    rearOverhang,
+    bodyWidth: spec.widthM,
+    maxAccel: spec.maxAccel,
+    maxBrake: spec.maxBrake,
+    maxSpeed: spec.maxSpeedPerimMps,
+    rearHitchOffset: spec.dollyCount > 0 ? base.rearHitchOffset : 0,
+    dollyCount: spec.dollyCount,
+    dollyLength: spec.dollyLengthM,
+    dollyWidth: spec.dollyWidthM,
+    drawbarLength: spec.drawbarLengthM,
+  }
+  roleProfileCache.set(role, profile)
+  return profile
 }
 
 /** Surface grip multiplier scaling lateral cornering limit and braking deceleration. */

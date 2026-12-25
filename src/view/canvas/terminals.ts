@@ -151,17 +151,23 @@ function paintAlderPiers(
     const margin = Math.max(w, h) * 0.65 * z + 40
     if (scr.x < -margin || scr.x > c.w + margin || scr.y < -margin || scr.y > c.h + margin) continue
 
-    const parapet = tac ? '#4b657a' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, ALDER_ROOF_ACCENTS.parapetDay, d)
-    const hullColor = tac ? style.hullDay : mixHex(mixHex(ALDER_ROOF_ACCENTS.membraneLightNight, ALDER_ROOF_ACCENTS.membraneLightDay, d), '#6a625c', df * 0.16)
-    const roofColor = tac ? style.roofDay : mixHex(mixHex(style.roofNight, mixHex(style.roofDay, '#d6dce2', 0.62), d), '#695f5b', df * 0.15)
+    const parapet = tac ? '#4b657a' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, '#b8bec5', d)
+    const hullColor = tac ? style.hullDay : mixHex(ALDER_ROOF_ACCENTS.membraneLightNight, '#c8ccd2', d)
+    const roofColor = tac ? style.roofDay : mixHex(mixHex(style.roofNight, '#d6d8dc', d), '#695f5b', df * 0.12)
+    const seamAlt = tac ? mixHex(style.roofDay, '#334857', 0.25) : mixHex('#24323f', '#c8ccd2', d)
+    const seamHex = tac ? '#1b2733' : mixHex('#101922', '#9aa3ad', d)
+    const seamLine = hexRgba(seamHex, tac ? 0.5 : 0.34)
+    const seamSub = hexRgba(seamHex, tac ? 0.28 : 0.19)
     const accentBand = tac ? style.accent : mixHex(spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaNight : ALDER_ROOF_ACCENTS.timberNight, spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaDay : ALDER_ROOF_ACCENTS.timberDay, d)
     const solarFill = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, d)
     const solarFrame = tac ? '#3b5875' : mixHex('#1e2d3d', ALDER_ROOF_ACCENTS.solarFrameDay, d)
     const hvacFill = tac ? '#465868' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, d)
+    const mechPit = tac ? '#1c2935' : mixHex('#111821', '#4b5563', d)
     const walkway = tac ? '#364654' : mixHex(ALDER_ROOF_ACCENTS.walkwayNight, ALDER_ROOF_ACCENTS.walkwayDay, d)
-    const borderColor = tac ? '#4b657a' : mixHex(mixHex('#32485a', '#7c8690', d), '#9e7d63', df * 0.25)
+    const borderColor = tac ? '#4b657a' : mixHex(mixHex('#32485a', '#8c949c', d), '#9e7d63', df * 0.22)
     const glassColor = tac ? style.glassDay : mixHex(style.glassDay, style.glassNight, nf * 0.92 + df * 0.28)
-    const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#0f1821', '#7f8b96', d), 0.5)
+    const skylightFill = tac ? '#456a82' : mixHex('#dcebf5', '#e2be8a', nf * 0.72 + df * 0.26)
+    const ribColor = tac ? '#22313d88' : hexRgba(mixHex('#0f1821', '#64748b', d), 0.42)
     const x0 = centre.x - w * 0.5
     const y0 = -centre.y - h * 0.5
     const sh = worldShadowVector(st, 1.35, 22)
@@ -176,19 +182,45 @@ function paintAlderPiers(
     // Structural concourse outer parapet hull
     g.fillStyle = parapet
     g.strokeStyle = borderColor
-    g.lineWidth = 1.6
+    g.lineWidth = 1.2
     g.beginPath()
     g.roundRect(x0, y0, w, h, 8)
     g.fill()
     g.stroke()
 
-    // Recessed main roof membrane & subtle maintenance border
-    fillRect(g, x0 + 7, y0 + 7, w - 14, h - 14, hullColor)
-    fillRect(g, x0 + 13, y0 + 13, w - 26, h - 26, roofColor)
+    // Recessed main standing-seam aluminum/zinc roof deck (16 m modular grid)
+    fillRect(g, x0 + 6, y0 + 6, w - 12, h - 12, hullColor)
+    fillRect(g, x0 + 12, y0 + 12, w - 24, h - 24, roofColor)
+    if (z >= 0.14) {
+      const bayStep = 16
+      for (let py = y0 + 12; py < y0 + h - 12; py += bayStep) {
+        const bandH = Math.min(bayStep, y0 + h - 12 - py)
+        if (Math.floor((py - y0) / bayStep) % 2 === 1) fillRect(g, x0 + 12, py, w - 24, bandH, seamAlt)
+        fillRect(g, x0 + 12, py, w - 24, 1, seamLine)
+      }
+      if (z >= 0.35) {
+        for (let px = x0 + 12; px < x0 + w - 12; px += bayStep) {
+          fillRect(g, px, y0 + 12, 0.8, h - 24, seamSub)
+        }
+      }
+    }
 
-    // Warm terracotta/timber architectural apron band (Airport CEO rooftop warmth)
-    fillRect(g, x0 + 13, y0 + 13, w - 26, 20, accentBand)
-    fillRect(g, x0 + 13, y0 + h - 33, w - 26, 20, accentBand)
+    // Gate rotundas tucked cleanly along west & east airside walls (clear of A321 nose)
+    if (z >= 0.18) {
+      const rotStep = 48
+      for (let py = y0 + 54; py < y0 + h - 42; py += rotStep) {
+        for (const side of [0, 1] as const) {
+          const rx = side === 0 ? x0 + 1.0 : x0 + w - 1.0
+          dot(g, rx, py, 4.2, parapet)
+          dot(g, rx, py, 3.0, roofColor)
+          dot(g, rx, py, 1.5, glassColor)
+        }
+      }
+    }
+
+    // Warm architectural end-cap bands
+    fillRect(g, x0 + 12, y0 + 12, w - 24, 16, accentBand)
+    fillRect(g, x0 + 12, y0 + h - 28, w - 24, 16, accentBand)
 
     // West & east glazed departure-lounge curtain walls facing parked aircraft
     const edgeColor = mixHex('#1d2a34', '#0d151d', nf)
@@ -204,43 +236,58 @@ function paintAlderPiers(
       }
     }
 
-    // Central maintenance walkway spine + reusable SVG solar arrays + HVAC clusters
-    const walkW = 14
-    fillRect(g, x0 + (w - walkW) * 0.5, y0 + 40, walkW, h - 80, walkway)
-    for (let py = y0 + 52; py < y0 + h - 78; py += 68) {
-      const sw = w * 0.34
-      if (!drawSvgAsset(g, 'buildings/solar-panel-array', x0 + 24 + sw * 0.5, py + 12, sw, 24, { zoom: z })) {
-        fillRect(g, x0 + 24, py, sw, 24, solarFrame)
-        for (let sx = 0; sx < 4; sx++) {
-          const cellW = (sw - 10) / 4
-          fillRect(g, x0 + 26 + sx * (cellW + 2), py + 2, cellW, 20, solarFill)
-        }
+    // Central frosted glass skylight spine with 12 m structural mullions
+    const skyW = Math.min(20, Math.max(12, w * 0.22))
+    const skyX = x0 + (w - skyW) * 0.5
+    const skyY = y0 + 32
+    const skyH = Math.max(20, h - 64)
+    fillRect(g, skyX - 1.5, skyY, skyW + 3, skyH, walkway)
+    g.save()
+    g.globalAlpha = tac ? 0.8 : 0.72 + nf * 0.16
+    fillRect(g, skyX, skyY, skyW, skyH, skylightFill)
+    g.restore()
+    if (z >= 0.18) {
+      for (let my = skyY; my <= skyY + skyH; my += 12) {
+        fillRect(g, skyX, my, skyW, 0.9, ribColor)
       }
-      const hx = x0 + w * 0.5 + 16
-      if (!drawSvgAsset(g, 'buildings/t5-roof-hvac', hx + 14, py + 9, 28, 17, { zoom: z })) {
-        if (sh.alpha > 0.005) fillRect(g, hx + sh.dx * 0.22, py + sh.dy * 0.22, 24, 16, hexRgba('#09121a', sh.alpha * 0.8))
-        fillRect(g, hx, py, 24, 16, hvacFill)
-        if (z >= 0.38) {
-          for (const fx of [6, 18]) {
-            dot(g, hx + fx, py + 8, 4, '#1d2732')
-            ring(g, hx + fx, py + 8, 3.2, '#7c8a96', 0.65)
+    }
+
+    // Grouped mechanical wells (2 recessed dark-grey chiller pits per concourse)
+    const wellW = Math.max(18, Math.min(28, (w - skyW) * 0.34))
+    const wellH = 52
+    for (const wy of [y0 + h * 0.26, y0 + h * 0.68]) {
+      const wx = x0 + w - wellW - 14
+      fillRect(g, wx, wy - wellH * 0.5, wellW, wellH, mechPit)
+      g.strokeStyle = borderColor
+      g.lineWidth = 0.8
+      g.strokeRect(wx, wy - wellH * 0.5, wellW, wellH)
+      if (!drawSvgAsset(g, 'buildings/rooftop-duct-bank', wx + wellW * 0.5, wy, wellW - 4, wellH - 8, { zoom: z })) {
+        for (let cy = wy - wellH * 0.36; cy < wy + wellH * 0.32; cy += 15) {
+          fillRect(g, wx + 3, cy, wellW - 6, 11, hvacFill)
+          if (z >= 0.38) {
+            dot(g, wx + wellW * 0.34, cy + 5.5, 3, '#1d2732')
+            dot(g, wx + wellW * 0.68, cy + 5.5, 3, '#1d2732')
           }
         }
       }
-      if (spec.roof === 'northlight') {
-        if (!drawSvgAsset(g, 'buildings/t5-roof-skylight', x0 + w * 0.5, py + 39, w - 52, 10, { zoom: z })) {
-          fillRect(g, x0 + 24, py + 34, w - 48, 5, glassColor)
-          fillRect(g, x0 + 24, py + 40, w - 48, 2, ribColor)
+    }
+
+    // Clean solar array blocks flanking skylight spine (skipping mechanical wells)
+    for (let py = y0 + 52; py < y0 + h - 78; py += 68) {
+      const sw = Math.max(18, (skyX - x0) - 18)
+      if (!drawSvgAsset(g, 'buildings/solar-panel-array', x0 + 14 + sw * 0.5, py + 12, sw, 24, { zoom: z })) {
+        fillRect(g, x0 + 14, py, sw, 24, solarFrame)
+        for (let sx = 0; sx < 4; sx++) {
+          const cellW = (sw - 10) / 4
+          fillRect(g, x0 + 16 + sx * (cellW + 2), py + 2, cellW, 20, solarFill)
         }
-      } else if (spec.roof === 'lantern') {
-        if (!drawSvgAsset(g, 'buildings/rooftop-duct-bank', x0 + w * 0.5, py + 41, 30, 18, { zoom: z })) {
-          fillRect(g, x0 + (w - 28) * 0.5, py + 28, 28, 26, glassColor)
-          fillRect(g, x0 + (w - 28) * 0.5, py + 40, 28, 2, ribColor)
-        }
-      } else {
-        fillRect(g, hx + 28, py + 2, Math.max(12, w * 0.5 - 66), 12, mixHex(roofColor, '#e8eef5', d * 0.24))
-        fillRect(g, hx + 28, py + 2, Math.max(12, w * 0.5 - 66), 2.4, style.accent)
       }
+    }
+
+    // Subtle stenciled concourse end marker (A / B / C) clear of apron stand labels
+    if (z >= 0.25) {
+      const letter = spec.roof === 'northlight' ? 'A' : spec.roof === 'lantern' ? 'B' : 'C'
+      text(g, letter, x0 + w * 0.5, y0 + 20, tac ? '#e2e8f0' : '#f8fafc', Math.min(11, Math.max(7.5, z * 16)), 'center', 700)
     }
 
     // Subtle night apron downlight pools along both airside stand edges (guarded for mock canvases)

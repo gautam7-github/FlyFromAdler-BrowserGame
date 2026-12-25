@@ -73,7 +73,9 @@ export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnfo
           interceptedCount++
           const hangar = gse.hangars.find(h => h.id === v.hangarId) ?? gse.hangars[0]
           if (v.state === 'RETURNING') {
-            v.waypoints = hangar ? routeGseToHangar({ x: v.x, y: v.y }, v.standId, hangar) : []
+            const match = /-(\d+)$/.exec(v.id)
+            const slotIdx = match ? Math.max(1, Number(match[1])) : 1
+            v.waypoints = hangar ? routeGseToHangar({ x: v.x, y: v.y }, v.standId, hangar, undefined, v.kind, slotIdx) : []
           } else {
             v.waypoints = routeGseToStand({ x: v.x, y: v.y }, v.standId, {
               x: v.targetX,
