@@ -17,7 +17,7 @@ export function exitClear(a:Aircraft,r:Runway,e:Runway['exits'][number],traffic:
 // Use identical exit eligibility on short final and after touchdown. A
 // congested last turnoff is not a fallback: it leaves no legal way to vacate.
 export function availableExit(a:Aircraft,r:Runway,traffic:Aircraft[],runways:Runway[],surface:SurfaceIndex,
-                              brake:number,station:number,limit=Infinity,rapidOnly=false,preferred?:string) {
+                              brake:number,station:number,limit=Infinity,rapidOnly=false,preferred?:string,preferLast=false) {
  let selected:Runway['exits'][number]|undefined
  for(const e of r.exits){
   if((preferred&&e.id!==preferred)||(rapidOnly&&!e.rapid)||r.displaced+e.offset>=limit)continue
@@ -26,7 +26,7 @@ export function availableExit(a:Aircraft,r:Runway,traffic:Aircraft[],runways:Run
   if(remaining<=Math.max(0,(a.gs*a.gs-speed*speed)/(2*brake))+8)continue
   if(!exitClear(a,r,e,traffic,runways,surface))continue
   selected=e
-  if(a.emergency!=='Hydraulic fault')break
+  if(!preferLast&&a.emergency!=='Hydraulic fault')break
  }
  return selected
 }

@@ -1,5 +1,5 @@
-import type { Aircraft } from '../types'
-import { FT, NM, perf } from './physics'
+import type { Aircraft, Weather } from '../types'
+import { DEG, FT, G, KT, NM, perf } from './physics'
 
 export interface SpeedEnvelope {
   minKt: number
@@ -72,4 +72,73 @@ export function checkAltitudeFeasibility(a: Aircraft, requestedFt: number): stri
     return 'Unable, maintaining initial climb safety.'
   }
   return ''
+}
+
+export interface VectorLockState {
+  speedLocked: boolean
+  altLocked: boolean
+  altFloorFt: number
+  speedReason: string
+  altReason: string
+}
+
+/** Shared single-source-of-truth UI & ATC lock state matching checkSpeed/checkAltitudeFeasibility. */
+export function getVectorLockState(a: Aircraft): VectorLockState {
+  const onApproach = a.state === 'APPROACH' || a.state === 'FINAL'
+  const altFloorFt = onApproach ? 1500 : 1000
+  if (a.z <= 0 || a.state === 'FLARE') {
+    return { speedLocked: true, altLocked: true, altFloorFt, speedReason: 'On ground', altReason: 'On ground' }
+  }
+  if (onApproach && a.distance < 4 * NM) {
+    return {
+      speedLocked: true,
+      altLocked: true,
+      altFloorFt,
+      speedReason: 'Stabilized < 4 DME',
+      altReason: 'GS locked (< 4 DME)',
+    }
+  }
+  if (onApproach && a.cleared && a.distance < 6 * NM) {
+    return {
+      speedLocked: false,
+      altLocked: true,
+      altFloorFt,
+      speedReason: '',
+      altReason: 'GS locked (cleared)',
+    }
+  }
+  if ((a.state === 'CLIMB_OUT' || a.state === 'GO_AROUND') && a.z < 400 * FT) {
+    return {
+      speedLocked: true,
+      altLocked: false,
+      altFloorFt,
+      speedReason: 'Below 400 ft',
+      altReason: '',
+    }
+  }
+  return { speedLocked: false, altLocked: false, altFloorFt, speedReason: '', altReason: '' }
+}
+
+/** Exact minimum safe approach speed target (kt) matching arrivals-engine.ts. */
+export function computeMinApproachKt(a: Aircraft, weather: Pick<Weather, 'gust' | 'windSpeed'>): number {
+  const p = perf[a.type]
+  const base = p ? p.vapp : 135 * (NM / 3600)
+  const v = base + Math.max(0, weather.gust - weather.windSpeed) * KT * 0.5 + (a.approachMargin ?? 0) * KT
+  return Math.round(v / KT)
+}
+
+/** Exact 360° holding/extend orbit track distance (NM) matching session-engine.ts. */
+export function computeExtendNm(a: Aircraft): number {
+  const radius = Math.max(a.gs, 220 * KT) ** 2 / (G * Math.tan(25 * DEG))
+  return Math.round(((2 * Math.PI * radius) / NM) * 10) / 10
+}
+
+export type FuelTier = 'normal' | 'low' | 'min' | 'mayday'
+
+/** Operational fuel urgency tiers aligned with Minimum fuel (< 600 s) & MAYDAY fuel (< 180 s). */
+export function getFuelTier(fuelSec: number): FuelTier {
+  if (fuelSec < 180) return 'mayday'
+  if (fuelSec < 600) return 'min'
+  if (fuelSec < 1200) return 'low'
+  return 'normal'
 }

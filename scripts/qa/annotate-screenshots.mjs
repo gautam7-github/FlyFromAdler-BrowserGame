@@ -806,7 +806,7 @@ async function main() {
     const fcTabs = [
       ['32-fc-approach-path', 'Approach path', 'Flight control Approach path (3.0°)', 'Airline SVG logo, glideslope & live Radar trace'],
       ['33-fc-telemetry-vectors', 'Telemetry', 'Flight control Telemetry & vectors', 'Editable ALT/SPD/HDG hero cards'],
-      ['34-fc-command-terminal', 'Terminal', 'Flight control Terminal', 'Per-flight radio transcript & CLI input'],
+      ['34-fc-command-terminal', 'Console', 'Flight control Console', 'Per-flight radio transcript & CLI input'],
     ]
     for (const [name, tabText, title, note] of fcTabs) {
       await clickByText(cdp, '.v3-ws-tab', `^${tabText}$`)

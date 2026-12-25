@@ -226,7 +226,7 @@ export const byKey = Object.fromEntries(Object.entries(commands).filter(([, [key
 export function keyAction(key:string,actions:Action[]):Action{
  return key==='Q'||key==='H'&&actions.includes('hold')?'hold':byKey[key]
 }
-const aliases:Record<string,Action>={LAND:'land',CTL:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release'}
+const aliases:Record<string,Action>={LAND:'land',CTL:'land',C2L:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release'}
 export type Parsed = {id:string;action:Action;arg?:string|number}|{error:string}
 export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):Parsed {
  const words=src.trim().toUpperCase().split(/\s+/)
@@ -266,9 +266,12 @@ export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):
  }
  if(cmd==='CROSS'&&words.length!==2)return {error:'Use CROSS <runway>.'}
  if(cmd==='T'&&words.length===1&&['READY_TO_TAXI','HOLD_AFTER_VACATE','HOLD_POSITION'].includes(flight.state))return {id:flight.id,action:'taxi'}
- const match=/^([A-Z]+)(\d{1,3}[LCR]?)?$/.exec(words.shift()??'')
- if(!match)return {error:'Enter a clearance after the callsign.'}
- const [,verb,runway]=match
+ const token=words.shift()??''
+ const directAlias=aliases[token]
+ const match=directAlias?null:/^([A-Z]+)(\d{1,3}[LCR]?)?$/.exec(token)
+ if(!directAlias&&!match)return {error:'Enter a clearance after the callsign.'}
+ const verb=directAlias?token:match![1]
+ const runway=directAlias?undefined:match![2]
  // "L26L" is a landing clearance; L alone is line up and wait.
  const act=verb==='L'&&runway&&flight.kind==='arrival'?'land':aliases[verb]??byKey[verb]
  if(!act)return {error:'Unknown command. Try RWY, PUSH, TAXI, HOLD, CROSS, CTL, LUAW or CTO.'}

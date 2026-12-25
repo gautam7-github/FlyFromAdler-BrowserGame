@@ -123,6 +123,7 @@ export function Game(props: Props) {
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
   const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() => initialUrl.dock ?? 'control')
+  const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
   const [mobileTab, setMobileTabState] = useState<MobileWorkspaceTab>(() => initialUrl.mtab ?? 'field')
 
@@ -140,6 +141,10 @@ export function Game(props: Props) {
   const setDockTab = (tab: 'control' | 'radio' | 'timetable') => {
     setDockTabState(tab)
     syncGameUrl({ dock: tab })
+  }
+  const setDetailTab = (tab: 'approach' | 'vectors' | 'console') => {
+    setDetailTabState(tab)
+    syncGameUrl({ dtab: tab })
   }
   const setMobileTab = (tab: MobileWorkspaceTab) => {
     setMobileTabState(tab)
@@ -969,6 +974,19 @@ export function Game(props: Props) {
                 if (r) notify(r.message)
                 refresh()
               }}
+              standChoices={sim.standChoices?.(flight.id) ?? []}
+              onAssignStand={standId => {
+                const r = sim.assignStand?.(flight.id, standId)
+                if (r) notify(r.message)
+                refresh()
+              }}
+              onSetExitMode={mode => {
+                const r = sim.setExitPreference?.(flight.id, mode)
+                if (r) notify(r.message)
+                refresh()
+              }}
+              detailTab={detailTab}
+              setDetailTab={setDetailTab}
               onOpenComposer={openComposer}
               onOpenCli={radioFocus}
             />

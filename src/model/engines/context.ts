@@ -229,7 +229,7 @@ export interface SurfaceEngine {
   crossingEdge(a: Flight): GraphEdge | undefined
   protectedRail(a: Flight, edge: GraphEdge): string[]
   protectedIls(r: Runway, a: Flight): boolean
-  arrivalExit(a: Flight, r: Runway, station: number, fast?: boolean, name?: string): ReturnType<typeof import('../surface/exit-availability').availableExit>
+  arrivalExit(a: Flight, r: Runway, station: number, fast?: boolean, name?: string, preferLast?: boolean): ReturnType<typeof import('../surface/exit-availability').availableExit>
   canUseExit(a: Flight, r: Runway, name: string): boolean
   exitEdge(r: Runway, id: string): GraphEdge | undefined
   taxiPoints(edges: string[], start: number, aircraft?: Pick<import('../types').Aircraft, 'length' | 'wake' | 'type'>): Point[]

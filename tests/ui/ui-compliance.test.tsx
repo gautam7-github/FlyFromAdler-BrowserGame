@@ -289,7 +289,7 @@ describe('UI compliance regressions', () => {
     const htmlLive = renderToStaticMarkup(
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={unassigned} />,
     )
-    expect(htmlLive).toContain('value="3508"')
+    expect(htmlLive).toContain('3,508 ft')
     expect(htmlLive).toContain('v3-ws-tab-metrics')
     expect(htmlLive).not.toContain('v3-deck-telem-4')
 
@@ -297,7 +297,8 @@ describe('UI compliance regressions', () => {
     const htmlAssigned = renderToStaticMarkup(
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={assigned} />,
     )
+    expect(htmlAssigned).toContain('3,508 ft')
     expect(htmlAssigned).toContain('value="3500"')
-    expect(htmlAssigned).toContain('Live 3,508 ft')
+    expect(htmlAssigned).toContain('Target')
   })
 })

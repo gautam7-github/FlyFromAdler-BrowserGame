@@ -145,7 +145,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     })
   }
 
-  function arrivalExit(a: Flight, r: Runway, station: number, fast = false, name?: string) {
+  function arrivalExit(a: Flight, r: Runway, station: number, fast = false, name?: string, preferLast = false) {
     const s = ctx.s
     return availableExit(
       a,
@@ -157,7 +157,8 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       station,
       a.lahsoLimit,
       fast,
-      name
+      name,
+      preferLast
     )
   }
 

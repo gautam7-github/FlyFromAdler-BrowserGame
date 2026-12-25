@@ -43,7 +43,7 @@ export interface Aircraft extends Point {
  flow?:{required:boolean;slot:number;releaseUntil?:number};
  registration:string; livery:string; sid:string; beacon:boolean; mechanical:Mechanical; mechanicalUntil:number; approachMargin:number
 
- stand:string; movementId?:string; lvpHold?:string;followMe?:Point&{heading:number;waiting:boolean}; taxiTurn?:import('./surface/taxi-turn-fillet').TaxiTurnFillet; recoveryTow?:{blockerId:string;startedAt:number;targetProgress:number;engaged:boolean;tugClass:'NARROW'|'WIDE'|'SUPER';tugId?:string}; authority:Authority; nodeId:string; edgeId:string; edgeProgress:number; parkingBrake:boolean; clearanceLimitNodeId:string
+ stand:string; movementId?:string; lvpHold?:string; exitMode?:'auto'|'early'|'full'; followMe?:Point&{heading:number;waiting:boolean}; taxiTurn?:import('./surface/taxi-turn-fillet').TaxiTurnFillet; recoveryTow?:{blockerId:string;startedAt:number;targetProgress:number;engaged:boolean;tugClass:'NARROW'|'WIDE'|'SUPER';tugId?:string}; authority:Authority; nodeId:string; edgeId:string; edgeProgress:number; parkingBrake:boolean; clearanceLimitNodeId:string
 
  id:string; callsign:string; type:string; wake:Wake; kind:'arrival'|'departure'; state:Phase;
  z:number; heading:number; track:number; ias:number; tas:number; gs:number; bank:number; pitch:number; length:number; span:number;
@@ -243,6 +243,7 @@ export interface Simulation {
  command(id:string,action:Action,argument?:string|number):Result; rewind():boolean; recover():boolean;
  configureWeather(partial:Partial<Weather>):Result; changeConfiguration():Result; setFollowMe(id:string,enabled:boolean):Result;
  setArrivalsEnabled?(enabled:boolean):Result; setRunwayMode?(runwayId:string,mode:Runway['active']):Result; setRunwayDirection?(runwayId:string,targetId:string):Result;
+ assignStand?(id:string,standId:string):Result; setExitPreference?(id:string,mode:'auto'|'early'|'full'):Result; standChoices?(id:string):string[];
  exportSave():SavedSession; loadSave?(saved:SavedSession):boolean;
  cancelTimetableMovement?(movementId:string):Result;
  exportTelemetry():unknown

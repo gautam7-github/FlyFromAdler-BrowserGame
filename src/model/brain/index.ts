@@ -1,11 +1,12 @@
 import { DEFAULT_AIRPORT_ID, getAirport } from '../airports'
 import { createAirportOperationsEngine } from '../realism'
 import { createInitialTimetable, cancelTimetableMovement } from '../ops/timetable'
+import { assignArrivalStand, getStandChoices, setArrivalExitPreference } from '../ops/arrival-prep'
 import { crossingDrillGraph } from '../ops/exercise'
 import { newAirside } from '../surface/airside'
 import { graphIndex } from '../surface/rails'
 import type { Options, ReplayFrame, Result, Simulation, SurfaceGraph } from '../types'
-import { DEG, FT, airports, clamp, makeRunways, weatherDefaults } from '../flight/physics'
+import { DEG, FT, clamp, makeRunways, weatherDefaults } from '../flight/physics'
 import { createBrainEventBus } from './event-bus'
 import { createBrainRealismEnforcer } from './realism-enforcer'
 import { createBrainPhysicsWorld } from './physics-world'
@@ -254,6 +255,9 @@ export function createAirportBrain(
     setRunwayMode: (runwayId, mode) => control.session.record(() => environment.runwayConfig.setRunwayMode(runwayId, mode)),
     setRunwayDirection: (runwayId, targetId) =>
       control.session.record(() => environment.runwayConfig.setRunwayDirection(runwayId, targetId)),
+    assignStand: (id, standId) => control.session.record(() => assignArrivalStand(ctx, id, standId)),
+    setExitPreference: (id, mode) => control.session.record(() => setArrivalExitPreference(ctx, id, mode)),
+    standChoices: id => getStandChoices(ctx, id),
     surfaceClear: id => control.session.record(() => surfaceDomain.airsideEmergency.authorizeCrossing(id)),
     cancelTimetableMovement: movementId => control.session.record(() => cancelTimetableMovement(ctx.s, movementId)),
     command: (id, action, arg) => control.session.record(() => control.session.command(id, action, arg)),

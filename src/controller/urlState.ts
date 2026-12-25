@@ -4,7 +4,7 @@ export type UrlView = 'airport' | 'radar' | 'weather'
 export type UrlDeskScope = 'BOTH' | 'TWR' | 'GND'
 export type UrlDockTab = 'control' | 'radio' | 'timetable'
 export type UrlMobileTab = 'field' | 'strips' | 'timetable' | 'radio' | 'radar'
-export type UrlDetailTab = 'approach' | 'vectors' | 'terminal'
+export type UrlDetailTab = 'approach' | 'vectors' | 'console'
 export type UrlStripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
 export type UrlTimetableKind = 'ALL' | 'arrival' | 'departure'
 export type UrlTimetableWindow = 'NOW' | '15' | '60' | 'ALL'
@@ -130,7 +130,7 @@ const VIEWS: readonly UrlView[] = ['airport', 'radar', 'weather']
 const DESKS: readonly UrlDeskScope[] = ['BOTH', 'TWR', 'GND']
 const DOCKS: readonly UrlDockTab[] = ['control', 'radio', 'timetable']
 const MTABS: readonly UrlMobileTab[] = ['field', 'strips', 'timetable', 'radio', 'radar']
-const DTABS: readonly UrlDetailTab[] = ['approach', 'vectors', 'terminal']
+const DTABS: readonly UrlDetailTab[] = ['approach', 'vectors', 'console']
 const STRIP_FILTERS: readonly UrlStripFilter[] = ['ALL', 'NEEDS', 'ARR', 'DEP', 'GND']
 const TT_KINDS: readonly UrlTimetableKind[] = ['ALL', 'arrival', 'departure']
 const TT_WINDOWS: readonly UrlTimetableWindow[] = ['NOW', '15', '60', 'ALL']
@@ -380,7 +380,8 @@ export function readUrlState(search: string): UrlState {
   assign('desk', parseEnum(m.get('desk'), DESKS))
   assign('dock', parseEnum(m.get('dock'), DOCKS))
   assign('mtab', parseEnum(m.get('mtab'), MTABS))
-  assign('dtab', parseEnum(m.get('dtab'), DTABS))
+  const rawDtab = m.get('dtab')
+  assign('dtab', rawDtab === 'terminal' ? 'console' : parseEnum(rawDtab, DTABS))
   assign('sf', parseEnum(m.get('sf'), STRIP_FILTERS))
   assign('sq', parseQueryText(m.get('sq')))
   assign('ramp', parseBool(m.get('ramp')))

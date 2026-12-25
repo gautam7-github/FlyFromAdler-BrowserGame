@@ -187,6 +187,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.lahsoLimit = undefined
     a.visualTraffic = undefined
     a.requestedExit = undefined
+    a.expedited = false
+    a.exitMode = 'auto'
     a.exitIntentReported = undefined
     a.bank = 0
     a.pitch = -Math.atan(glide(r))
@@ -238,6 +240,10 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
     ctx.engines.surface.releaseToAir(a)
     a.cleared = false
+    a.exitMode = 'auto'
+    a.expedited = false
+    a.requestedExit = undefined
+    a.exitIntentReported = undefined
     clearCommand(a)
     a.attempts++
     a.priority = true
@@ -379,7 +385,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           return
         }
         const touchdown = r.displaced + touchdownSpan(a, r, w)
-        const exit = ctx.engines.surface.arrivalExit(a, r, touchdown)
+        const preferLast = a.exitMode === 'full' && !a.requestedExit && !a.expedited
+        const exit = ctx.engines.surface.arrivalExit(a, r, touchdown, a.exitMode === 'early', undefined, preferLast)
         if (!exit) {
           goAround(a, 'No clear runway exit')
           return
@@ -467,7 +474,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         a.expedited = false
         ctx.engines.comms.log(a.callsign, 'Unable rapid exit. Rolling to the next safe exit.', 'warning')
       }
-      const exit = requested || rapid || ctx.engines.surface.arrivalExit(a, r, a.travel)
+      const preferLast = a.exitMode === 'full' && !a.requestedExit && !a.expedited
+      const exit = requested || rapid || ctx.engines.surface.arrivalExit(a, r, a.travel, false, undefined, preferLast)
       if (!exit) {
         if (!a.warned) {
           ctx.engines.comms.log(a.callsign, 'Runway exits blocked. Braking on runway ' + r.id + '.', 'warning')
