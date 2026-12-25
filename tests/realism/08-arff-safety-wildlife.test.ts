@@ -109,7 +109,7 @@ describe('Realism Domain 8: Emergency Services (ARFF), Safety & Wildlife (Points
   })
 
   it('#154 grounds aircraft and halts adjacent apron ops on emergency evacuation slide deployment', () => {
-    const res = handleEmergencySlideDeployment({ callsign: 'SWA154', location: 'APRON_GATE_9' })
+    const res = handleEmergencySlideDeployment({ callsign: 'CNY154', location: 'APRON_GATE_9' })
     expect(res.aircraftGrounded).toBe(true)
     expect(res.apronFrozenForPaxScatter).toBe(true)
   })
@@ -147,7 +147,7 @@ describe('Realism Domain 8: Emergency Services (ARFF), Safety & Wildlife (Points
 
   it('#160 generates mandatory Safety Management System (SMS) reports and audits on incidents', () => {
     const sms = createSafetyManagementSystem()
-    const report = sms.fileReport({ kind: 'RUNWAY_INCURSION', callsign: 'UAL160', severity: 'HIGH', timeSec: 420 })
+    const report = sms.fileReport({ kind: 'RUNWAY_INCURSION', callsign: 'CRS160', severity: 'HIGH', timeSec: 420 })
     expect(report.auditRequired).toBe(true)
     expect(sms.listReports()).toHaveLength(1)
   })

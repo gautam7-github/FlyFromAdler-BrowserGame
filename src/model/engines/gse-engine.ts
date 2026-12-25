@@ -53,7 +53,12 @@ function parseSlotIndex(vehicleId: string): number {
   return m ? Math.max(1, Number.parseInt(m[1], 10)) : 1
 }
 
-function buildActiveRoute(start: Point, waypoints: Point[]): ActiveRoute {
+function buildActiveRoute(
+  start: Point,
+  waypoints: Point[],
+  isOnApron?: (p: Point, margin?: number) => boolean,
+  roadDist?: (p: Point) => number,
+): ActiveRoute {
   const rawChain: Point[] = [{ x: start.x, y: start.y }, ...waypoints.map(p => ({ x: p.x, y: p.y }))]
   const rawCum: number[] = [0]
   for (let i = 1; i < rawChain.length; i++) {
@@ -80,7 +85,9 @@ function buildActiveRoute(start: Point, waypoints: Point[]): ActiveRoute {
   for (let i = 0; i < n; i++) {
     const p = dense[i]
     const isEndpoint = i < 2 || i >= n - 2
-    if (!isEndpoint && !isPointInHangarApron(p, 2.5) && distanceToServiceRoad(p) <= 4.5) {
+    const onApron = isOnApron ? isOnApron(p, 2.5) : isPointInHangarApron(p, 2.5)
+    const distRoad = roadDist ? roadDist(p) : distanceToServiceRoad(p)
+    if (!isEndpoint && !onApron && distRoad <= 4.5) {
       rawWeight[i] = 1
     }
   }
@@ -262,6 +269,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
   const hangars = airside.hangars.map(h => ({ ...h }))
   const facilities = airside.facilities.map(f => ({ ...f }))
   const roads = airside.serviceRoads.map(seg => seg.points.map(p => ({ ...p })))
+  const baySlot = airside.getHangarBaySlot ?? getHangarBaySlot
   const vehicles: GseVehicle[] = []
   const counts = airside.gseFleetPerHangar ?? {}
   const tugClasses: TugClass[] = ['NARROW', 'WIDE', 'SUPER']
@@ -269,7 +277,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
   for (const h of hangars) {
     const n = counts[h.id] ?? 4
     for (let i = 1; i <= n; i++) {
-      const bagSlot = getHangarBaySlot(h, 'BAGGAGE', i)
+      const bagSlot = baySlot(h, 'BAGGAGE', i)
       vehicles.push({
         id: `BAG-${h.terminal}-${i}`,
         kind: 'BAGGAGE',
@@ -292,7 +300,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
         fuelDeliveredL: 0,
         fuelTargetL: 0,
       })
-      const fuelSlot = getHangarBaySlot(h, 'FUEL', i)
+      const fuelSlot = baySlot(h, 'FUEL', i)
       vehicles.push({
         id: `FUEL-${h.terminal}-${i}`,
         kind: 'FUEL',
@@ -317,7 +325,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
     }
     for (let i = 1; i <= tugClasses.length; i++) {
       const tugClass = tugClasses[i - 1]
-      const tugSlot = getHangarBaySlot(h, 'TUG', i)
+      const tugSlot = baySlot(h, 'TUG', i)
       vehicles.push({
         id: `TUG-${h.terminal}-${i}`,
         kind: 'TUG',
@@ -349,18 +357,22 @@ export function createInitialGseState(airportId?: Airport): GseState {
 export function createGseEngine(ctx: EngineContext): GseEngine {
   const activeRoutes = new Map<string, ActiveRoute>()
   const activeDollies = new Map<string, DollyPose[]>()
-  const apronById = new Map<string, ReturnType<typeof getHangarApron>>()
+  const apronById = new Map<string, { minX: number; maxX: number; minY: number; maxY: number; roadY: number; drivewayX: number } | undefined>()
   const activeVehiclesScratch: GseVehicle[] = []
+  const airsideApron = ctx.airport.airside.getHangarApron ?? getHangarApron
+  const airsideBaySlot = ctx.airport.airside.getHangarBaySlot ?? getHangarBaySlot
+  const airsideOnApron = ctx.airport.airside.isPointInHangarApron ?? isPointInHangarApron
+  const airsideRoadDist = ctx.airport.airside.distanceToServiceRoad ?? distanceToServiceRoad
 
   function cachedApron(hangarId: string) {
     if (apronById.has(hangarId)) return apronById.get(hangarId)
-    const a = getHangarApron(hangarId)
+    const a = airsideApron(hangarId)
     apronById.set(hangarId, a)
     return a
   }
 
   function getVehicleBaySlot(v: GseVehicle, hangar: GseHangar) {
-    return getHangarBaySlot(hangar, v.kind, parseSlotIndex(v.id))
+    return airsideBaySlot(hangar, v.kind, parseSlotIndex(v.id))
   }
 
   function planToStand(from: Point, standId: string, pt: Point, _originHangar?: GseHangar): Point[] {
@@ -453,7 +465,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       if (kind === 'TUG' && minTugWake && !isTugCompatible(v.tugClass, minTugWake)) continue
       const h = gse.hangars.find(x => x.id === v.hangarId)
       const hDist = h ? Math.hypot(target.x - h.x, target.y - h.y) : Math.hypot(target.x - v.x, target.y - v.y)
-      const apron = getHangarApron(v.hangarId)
+      const apron = airsideApron(v.hangarId)
       const exitDist = apron ? Math.abs(v.x - apron.drivewayX) : 0
       const tieBreak =
         Math.abs(hDist - bestHangarDist) <= 1 &&
@@ -517,7 +529,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
   }
 
   function setVehicleRoute(v: GseVehicle, waypoints: Point[]) {
-    const route = buildActiveRoute({ x: v.x, y: v.y }, waypoints)
+    const route = buildActiveRoute({ x: v.x, y: v.y }, waypoints, airsideOnApron, airsideRoadDist)
     v.waypoints = route.rawWaypoints
     activeRoutes.set(v.id, route)
     return route
@@ -543,7 +555,23 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
   function recallVehicle(v: GseVehicle, gse: GseState) {
     const h = gse.hangars.find(x => x.id === v.hangarId) ?? gse.hangars[0]
     const baySlot = h ? getVehicleBaySlot(v, h) : { x: v.x, y: v.y, heading: v.heading }
-    const waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot) : []
+    let waypoints = h ? planToHangar({ x: v.x, y: v.y }, v.standId, h, baySlot) : []
+    // When a tug disconnects ahead of a live aircraft, swing clear laterally off the nose before
+    // passing toward the tail-of-stand spine so it never drives under the fuselage or into rear jet blast.
+    if (v.kind === 'TUG' && v.flightId && h) {
+      const ac = ctx.s.aircraft.find(x => x.id === v.flightId)
+      if (ac) {
+        const fx = Math.sin(ac.heading), fy = Math.cos(ac.heading)
+        const rx = Math.cos(ac.heading), ry = -Math.sin(ac.heading)
+        const sideSign = ((baySlot.x - ac.x) * rx + (baySlot.y - ac.y) * ry) >= 0 ? 1 : -1
+        const clearLat = ac.span * 0.5 + 10
+        const clearPt = { x: ac.x + rx * sideSign * clearLat + fx * (ac.length * 0.5 + 6), y: ac.y + ry * sideSign * clearLat + fy * (ac.length * 0.5 + 6) }
+        const tailClear = { x: ac.x + rx * sideSign * clearLat - fx * (ac.length * 0.5 + 22), y: ac.y + ry * sideSign * clearLat - fy * (ac.length * 0.5 + 22) }
+        const toBayDot = (baySlot.x - ac.x) * fx + (baySlot.y - ac.y) * fy
+        const tailWaypoints = toBayDot < 0 ? [clearPt, tailClear, ...planToHangar(tailClear, v.standId, h, baySlot)] : [clearPt, ...planToHangar(clearPt, v.standId, h, baySlot)]
+        waypoints = tailWaypoints
+      }
+    }
     v.state = 'RETURNING'
     v.flightId = ''
     v.standId = ''
@@ -648,6 +676,51 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         } else {
           const spacingLimit = Math.min(other.speed + (forward - minGap) * 0.45, (forward - minGap) * 0.9)
           targetSpeed = Math.min(targetSpeed, spacingLimit > 0 ? spacingLimit : 0)
+        }
+      }
+    }
+
+    // GSE_YIELD: yield to moving ground aircraft (and active rear jet-blast cones) within 80 m.
+    // Exempt the vehicle's own assigned aircraft only while parked stationary on blocks.
+    for (let i = 0; i < ctx.s.aircraft.length; i++) {
+      const a = ctx.s.aircraft[i]
+      if (a.z !== 0 || a.state === 'HANDED_OFF') continue
+      if (
+        a.id === v.flightId &&
+        ((a.state === 'PARKED_AT_STAND' && a.gs <= 0.1) ||
+          (v.kind === 'TUG' &&
+            (a.rampStage === 'TUG_APPROACH' ||
+              a.rampStage === 'TUG_CONNECT' ||
+              a.rampStage === 'PUSHING_BACK' ||
+              a.rampStage === 'TUG_DISCONNECT')))
+      ) {
+        continue
+      }
+      const ax = a.x - v.x
+      const ay = a.y - v.y
+      const moving = a.gs > 0.3 || a.state === 'PUSHING_BACK'
+      if (moving) {
+        const fwd = ax * curTx + ay * curTy
+        if (fwd > 0 && fwd <= 80) {
+          const lat = Math.abs(ax * curTy - ay * curTx)
+          if (lat <= Math.max(a.span, a.length) * 0.5 + 8) {
+            targetSpeed = 0
+            break
+          }
+        }
+      }
+      // Behind-engine rear jet-blast exclusion cone (45 m at taxi/breakaway/takeoff thrust, 15 m at idle).
+      if (a.beacon) {
+        const bfx = Math.sin(a.heading), bfy = Math.cos(a.heading)
+        const vxRel = v.x - a.x, vyRel = v.y - a.y
+        const aft = -(vxRel * bfx + vyRel * bfy)
+        const blastLen = a.gs > 0.3 || a.state === 'LINE_UP' || a.state === 'TAKEOFF_ROLL' ? 45 : 15
+        if (aft > a.length * 0.4 && aft <= a.length * 0.5 + blastLen) {
+          const blastLat = Math.abs(vxRel * bfy - vyRel * bfx)
+          if (blastLat <= a.span * 0.42 + 6) {
+            targetSpeed = 0
+            break
+          }
         }
       }
     }

@@ -17,8 +17,8 @@ describe('flight board',()=>{
  it('labels the active course until established, including landing clearance',()=>{
   for(const kind of ['PATTERN','SIDESTEP','INTERCEPT'] as const){
    const a:Aircraft={...arr,state:'APPROACH',distance:23.8*1852,fms:{kind}}
-   expect(getPhase(a)).toBe(kind+' · 23.8 NM')
-   expect(getPhase({...a,state:'FINAL',cleared:true})).toBe(kind+' · 23.8 NM · CLEARED')
+   expect(getPhase(a)).toBe(kind+' 23.8 NM')
+   expect(getPhase({...a,state:'FINAL',cleared:true})).toBe(kind+' 23.8 NM, cleared')
   }
   expect(getPhase({...arr,state:'FINAL',fms:undefined})).toMatch(/^FINAL/)
   expect(getPhase({...arr,state:'APPROACH',fms:undefined})).toMatch(/^APPROACH/)

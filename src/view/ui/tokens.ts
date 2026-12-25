@@ -1,5 +1,5 @@
 /**
- * Fly from ALDER — v4.1 Swiss/Editorial Aviation Token Constants
+ * Fly from ALDER — Swiss/Editorial Aviation Token Constants
  * Mirrors `src/view/styles/alder-v3.css` for inline SVG/chart helpers.
  */
 export const V3_COLORS = {
@@ -17,12 +17,27 @@ export const V3_COLORS = {
   restrictionBg: '#FDECEB',
   verified: '#16794B',
   verifiedBg: '#E8F5EE',
+  arrival: '#1D5B8A',
+  arrivalBg: '#EAF2F8',
   preview: '#141413',
   routeActive: '#141413',
 } as const
 
+export const CTRL_HEIGHTS = {
+  sm: 24,
+  md: 28,
+  lg: 36,
+} as const
+
+export const SPACING_RHYTHM = {
+  inner: 4,
+  group: 8,
+  section: 16,
+  panel: 24,
+} as const
+
 export type DockSize = 'hidden' | 'sm' | 'md' | 'lg'
-export type MobileWorkspaceTab = 'field' | 'strips' | 'times' | 'radar'
+export type MobileWorkspaceTab = 'field' | 'strips' | 'timetable' | 'radio' | 'radar'
 export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 
 export const DOCK_HEIGHTS: Record<DockSize, number> = {

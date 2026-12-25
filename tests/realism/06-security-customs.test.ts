@@ -109,7 +109,7 @@ describe('Realism Domain 6: Aviation Security, Customs & Border Control (Points 
   })
 
   it('#115 routes bomb-threatened aircraft to designated remote isolation parking stand', () => {
-    const res = routeBombThreatToIsolationStand({ callsign: 'BAW115', isolationStandId: 'ISO_1' })
+    const res = routeBombThreatToIsolationStand({ callsign: 'ALB115', isolationStandId: 'ISO_1' })
     expect(res.assignedStand).toBe('ISO_1')
     expect(res.distanceFromTerminalSafe).toBe(true)
     expect(res.evacuationPrepared).toBe(true)
@@ -133,7 +133,7 @@ describe('Realism Domain 6: Aviation Security, Customs & Border Control (Points 
   })
 
   it('#119 manages gate-side escort handover for inadmissible passenger return transport', () => {
-    const res = handleInadmissiblePassengerReturn({ airlineCode: 'BAW', escortReady: true })
+    const res = handleInadmissiblePassengerReturn({ airlineCode: 'ALB', escortReady: true })
     expect(res.airlineLiableForReturn).toBe(true)
     expect(res.gateHandoverComplete).toBe(true)
   })

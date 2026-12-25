@@ -58,73 +58,6 @@ function drawTreeCluster(
   g.fill()
 }
 
-function drawWetlandPond(
-  g: Context,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  seed: number,
-  d: number,
-  df: number,
-  tac: boolean,
-) {
-  const bankCol = tac ? '#182421' : mixHex(mixHex('#141f1c', '#6e7652', d), '#3b4232', df * 0.4)
-  const reedCol = tac ? '#1c3326' : mixHex(mixHex('#14281d', '#587842', d), '#36452e', df * 0.42)
-  const shallowCol = tac ? '#113042' : mixHex(mixHex('#0d2433', '#3f96a6', d), '#2a4d5f', df * 0.4)
-  const deepCol = tac ? '#0a2030' : mixHex(mixHex('#071724', '#1d5d7a', d), '#193246', df * 0.42)
-  const glintCol = tac ? 'rgba(148,210,232,0.12)' : d > 0.35 ? 'rgba(220,248,255,0.28)' : 'rgba(140,196,224,0.1)'
-
-  const traceOrganic = (scaleX: number, scaleY: number) => {
-    const pts = 18
-    g.beginPath()
-    for (let i = 0; i <= pts; i++) {
-      const a = (i / pts) * TAU
-      const wobble = 0.88 + hash01(seed + (i % pts) * 19) * 0.24
-      const x = cx + Math.cos(a) * rx * scaleX * wobble
-      const y = cy + Math.sin(a) * ry * scaleY * wobble
-      if (i === 0) g.moveTo(x, y)
-      else g.lineTo(x, y)
-    }
-    g.closePath()
-  }
-
-  // Mud/sedge rim -> shallow shelf -> deep basin -> specular sheen
-  g.fillStyle = bankCol
-  traceOrganic(1.16, 1.18)
-  g.fill()
-  g.fillStyle = shallowCol
-  traceOrganic(1.0, 1.0)
-  g.fill()
-  g.fillStyle = deepCol
-  traceOrganic(0.68, 0.66)
-  g.fill()
-
-  // Subtle surface ripple glint streaks
-  g.strokeStyle = glintCol
-  g.lineWidth = Math.max(2.5, rx * 0.025)
-  for (let i = -2; i <= 2; i++) {
-    const gy = cy + i * ry * 0.22
-    const gw = rx * (0.28 + hash01(seed + 70 + i * 3) * 0.26)
-    g.beginPath()
-    g.moveTo(cx - gw * 0.6 + i * 8, gy)
-    g.lineTo(cx + gw * 0.5 + i * 8, gy)
-    g.stroke()
-  }
-
-  // Reed/marsh clumps ringing edges
-  g.fillStyle = reedCol
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + hash01(seed + 90 + i) * 0.4
-    if (hash01(seed + 110 + i) < 0.35) continue
-    const px = cx + Math.cos(a) * rx * 1.02
-    const py = cy + Math.sin(a) * ry * 1.02
-    g.beginPath()
-    g.arc(px, py, Math.max(10, Math.min(rx, ry) * 0.14), 0, TAU)
-    g.fill()
-  }
-}
-
 function drawOffshoreIslet(
   g: Context,
   cx: number,
@@ -440,54 +373,6 @@ export function paintIslandNatureAndGround(
   g.roundRect(fx + 54, fy + 54, fw - 108, fh - 108, 145)
   g.stroke()
 
-  // Safe stormwater retention ponds in wide grass zones clear of all ALDER runways/taxiways/stands.
-  drawWetlandPond(g, 2940, -560, 210, 140, 501, d, df, tac)
-  drawWetlandPond(g, 2910, 440, 195, 130, 607, d, df, tac)
-  drawWetlandPond(g, -2960, 1460, 185, 86, 709, d, df, tac)
-  drawWetlandPond(g, 2180, -1505, 165, 68, 811, d, df, tac)
-
-  // Lush multi-layer shelterbelt tree groves along safe outer embankments & east meadow.
-  const tShadow = tac ? 'rgba(0,0,0,0.34)' : 'rgba(12,24,14,0.28)'
-  const tDark = tac ? '#0d1a16' : mixHex(mixHex('#07120e', '#2c4a26', d), '#202b1e', df * 0.4)
-  const tMid = tac ? '#142820' : mixHex(mixHex('#0d1c16', '#466f37', d), '#313f29', df * 0.4)
-  const tHi = tac ? '#1c382c' : mixHex(mixHex('#12251d', '#6d9b4f', d), '#4a5a3a', df * 0.38)
-
-  // North seawall shelterbelt (y ∈ -1610..-1490, strictly clear of 08L/26R at -1300)
-  for (let x = -3220; x <= 3180; x += 155) {
-    if (x > 1950 && x < 2400) continue // clear of north-east pond
-    const s = Math.round(x + 9999)
-    if (hash01(s) < 0.18) continue
-    drawTreeCluster(
-      g,
-      x + (hash01(s + 3) - 0.5) * 56,
-      -1545 + (hash01(s + 7) - 0.5) * 62,
-      26 + hash01(s + 11) * 20,
-      s,
-      tShadow, tDark, tMid, tHi,
-    )
-  }
-
-  // South seawall shelterbelt (y ∈ +1395..+1595, strictly clear of 08R/26L at +1200)
-  for (let x = -3220; x <= 3180; x += 150) {
-    if (x > -240 && x < 160) continue // clear of causeway bridge road entry
-    if (x < -2740) continue // clear of south-west pond
-    const s = Math.round(x + 4444)
-    if (hash01(s) < 0.16) continue
-    drawTreeCluster(
-      g,
-      x + (hash01(s + 5) - 0.5) * 52,
-      1495 + (hash01(s + 9) - 0.5) * 78,
-      28 + hash01(s + 13) * 22,
-      s,
-      tShadow, tDark, tMid, tHi,
-    )
-  }
-
-  // East coastal park meadow (x ∈ +2680..+3250, strictly east of N1/S1 at +2470)
-  for (let i = 0; i < 38; i++) {
-    const tx = 2690 + hash01(i * 19 + 901) * 540
-    const ty = -1180 + hash01(i * 23 + 907) * 2360
-    if (Math.hypot(tx - 2940, ty + 560) < 250 || Math.hypot(tx - 2910, ty - 440) < 235) continue
-    drawTreeCluster(g, tx, ty, 24 + hash01(i * 31 + 911) * 24, i * 47 + 900, tShadow, tDark, tMid, tHi)
-  }
+  // Wildlife hazard control (ICAO Annex 14 §9.4): bird-attracting retention ponds and
+  // runway-side tree rows are excluded from RSAs, RESAs, and OFZs around active strips.
 }

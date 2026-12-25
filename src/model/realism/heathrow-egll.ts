@@ -8,7 +8,7 @@ export type HeathrowStack = 'BNN' | 'LAM' | 'BIG' | 'OCK'
 export type HeathrowSid = 'CPT' | 'DET' | 'MID' | 'BPK' | 'WOBUN' | 'UMLAT' | 'GWC'
 export type HeathrowGmcSector = 'GMP' | 'GMC1' | 'GMC2' | 'GMC3'
 export type HeathrowTerminal = 'T2A' | 'T2B' | 'T3' | 'T4' | 'T5A' | 'T5B' | 'T5C' | 'CARGO' | 'BA_ENG' | 'WINDSOR'
-export type HeathrowHandler = 'BA' | 'MENZIES' | 'SWISSPORT' | 'DNATA'
+export type HeathrowHandler = 'BA' | 'MENZIES' | 'AlpineAirPORT' | 'DNATA'
 
 export const HEATHROW_STACKS: readonly HeathrowStack[] = ['BNN', 'LAM', 'BIG', 'OCK'] as const
 export const HEATHROW_SIDS: readonly HeathrowSid[] = ['CPT', 'DET', 'MID', 'BPK', 'WOBUN', 'UMLAT', 'GWC'] as const
@@ -181,9 +181,9 @@ export function resolveHeathrowTerminalAssignment(input: {
   const isA380 = input.aircraftType === 'A388'
   const widebody = ['A388', 'B772', 'B77W', 'B788', 'B789', 'A359', 'A333'].includes(input.aircraftType)
   let terminal: HeathrowTerminal = 'T2A'
-  if (input.airline === 'BAW') terminal = input.domesticUk ? 'T5A' : isA380 ? 'T5C' : widebody ? 'T5B' : 'T5A'
-  else if (['VIR', 'UAE', 'QFA', 'AAL', 'DAL'].includes(input.airline)) terminal = 'T3'
-  else if (['QTR', 'ETD', 'KLM', 'AFR'].includes(input.airline)) terminal = 'T4'
+  if (input.airline === 'ALB') terminal = input.domesticUk ? 'T5A' : isA380 ? 'T5C' : widebody ? 'T5B' : 'T5A'
+  else if (['SCR', 'CRN', 'SXR', 'LBR', 'TRN'].includes(input.airline)) terminal = 'T3'
+  else if (['PRL', 'DZN', 'NLD', 'VLR'].includes(input.airline)) terminal = 'T4'
   else terminal = widebody ? 'T2B' : 'T2A'
   return {
     terminal,

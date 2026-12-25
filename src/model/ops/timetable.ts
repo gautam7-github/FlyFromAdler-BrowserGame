@@ -143,20 +143,19 @@ function nominalTurnSec(type: string, rate: 1 | 2): number {
 }
 
 function pickStandFor(carrier: string, type: string, idx: number): string {
-  if (carrier === 'CLX') return 'F01'
-  if (type === 'A388') return 'C01'
-  if (carrier === 'NJE' || carrier === 'HLI' || carrier === 'CHX' || type === 'H135' || type === 'AW139' || type === 'S92') return 'R01'
+  if (carrier === 'FRT') return type === 'B748' ? 'F01' : 'F02'
+  if (type === 'A388') return idx % 2 === 0 ? 'C06' : 'C10'
+  if (carrier === 'SLV' || carrier === 'HLI' || carrier === 'CHX' || type === 'H135' || type === 'AW139' || type === 'S92') return 'R01'
   const wake = perf[type]?.wake ?? 'M'
   if (wake === 'H' || wake === 'J') {
-    const wide = ['B01', 'B02', 'B03', 'B10', 'B11', 'B12']
+    const wide = ['B08', 'B09', 'B10', 'B11', 'B12', 'C01', 'C02', 'C03', 'C04', 'C05', 'C07', 'C08', 'C09']
     return wide[idx % wide.length]
   }
-  // Small regional jets/turboprops prefer small Pier A stands (A01–A04); medium narrowbodies prefer A05–A14.
   if (['AT76', 'DH8D', 'CRJ9', 'E75L', 'E190'].includes(type)) {
     const small = ['A01', 'A02', 'A03', 'A04']
     return small[idx % small.length]
   }
-  const medium = ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14']
+  const medium = ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07']
   return medium[idx % medium.length]
 }
 
@@ -168,36 +167,36 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
   // Core opening mixed bank covering EVERY core fleet row (brief §2):
   // Narrowbody first at t = 8s so cold start opens briskly on Alder Pier A.
   const bank: SeedLeg[] = [
-    { carrier: 'KLM', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8, plannedTurnSec: nominalTurnSec('A320', rate) },
-    { carrier: 'EIN', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135), plannedTurnSec: nominalTurnSec('AT76', rate) },
+    { carrier: 'NLD', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8, plannedTurnSec: nominalTurnSec('A320', rate) },
+    { carrier: 'CLV', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135), plannedTurnSec: nominalTurnSec('AT76', rate) },
     { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'R01', admitAt: spacing(205), plannedTurnSec: 360, tightTurn: true },
-    { carrier: 'NJE', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'R01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
-    { carrier: 'BAW', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390), plannedTurnSec: nominalTurnSec('E190', rate) },
-    { carrier: 'AFR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A05', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
+    { carrier: 'SLV', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'R01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
+    { carrier: 'ALB', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390), plannedTurnSec: nominalTurnSec('E190', rate) },
+    { carrier: 'VLR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A05', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
     { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(600), plannedTurnSec: 420 },
-    { carrier: 'SAS', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B01', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
-    { carrier: 'DAL', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B02', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
-    { carrier: 'UAE', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C01', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
-    { carrier: 'CLX', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220), plannedTurnSec: nominalTurnSec('B748', rate) },
+    { carrier: 'NRD', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B08', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
+    { carrier: 'TRN', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B09', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
+    { carrier: 'CRN', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C06', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
+    { carrier: 'FRT', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220), plannedTurnSec: nominalTurnSec('B748', rate) },
     { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'R01', admitAt: spacing(1410), plannedTurnSec: 480 },
     { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(1560), plannedTurnSec: 480 },
   ]
 
   // Extend deterministically across a ~150 min bank so night shifts cross midnight (+1D).
   const pool: [string, string][] = [
-    ['KLM', 'E190'],
-    ['KLM', 'B738'],
-    ['BAW', 'A320'],
-    ['BAW', 'B789'],
-    ['DLH', 'A319'],
-    ['DLH', 'A359'],
-    ['EIN', 'AT76'],
-    ['SAS', 'A20N'],
-    ['AFR', 'A320'],
-    ['DAL', 'A339'],
-    ['UAE', 'B77W'],
-    ['CLX', 'B748'],
-    ['NJE', 'C56X'],
+    ['NLD', 'E190'],
+    ['NLD', 'B738'],
+    ['ALB', 'A320'],
+    ['ALB', 'B789'],
+    ['RHD', 'A319'],
+    ['RHD', 'A359'],
+    ['CLV', 'AT76'],
+    ['NRD', 'A20N'],
+    ['VLR', 'A320'],
+    ['TRN', 'A339'],
+    ['CRN', 'B77W'],
+    ['FRT', 'B748'],
+    ['SLV', 'C56X'],
     ['CHX', 'C510'],
     ['HLI', 'H135'],
     ['HLI', 'AW139'],
@@ -210,11 +209,11 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
     const pick = pool[Math.floor(rng() * pool.length)]
     const [rawCarrier, rawType] = pick
     const type = opts.maintenance && (perf[rawType]?.wake === 'H' || perf[rawType]?.wake === 'J') ? 'A320' : rawType
-    const carrier = type !== rawType ? 'KLM' : rawCarrier
+    const carrier = type !== rawType ? 'NLD' : rawCarrier
     const ports =
-      carrier === 'CLX'
+      carrier === 'FRT'
         ? CARGO_PORTS
-        : carrier === 'NJE' || carrier === 'CHX' || carrier === 'HLI'
+        : carrier === 'SLV' || carrier === 'CHX' || carrier === 'HLI'
           ? GA_PORTS
           : perf[type].wake === 'H' || perf[type].wake === 'J'
             ? LONG_HAUL_PORTS

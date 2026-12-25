@@ -8,7 +8,7 @@ type Runway = {
   holds:{id:string;point:Point;offset:number}[]
   exits:{id:string;point:Point;offset:number;rapid:boolean}[]
 }
-type Node = Point & {id:string;kind:string;heading?:number;bridges?:number;remoteOps?:boolean;powerOut?:boolean;terminal?:string;maxCode?:string;runway?:string;hold?:string;stopTurn?:boolean;radius?:number;turnRadius?:number}
+type Node = Point & {id:string;kind:string;heading?:number;bridges?:number;remoteOps?:boolean;powerOut?:boolean;terminal?:string;maxCode?:string;marsGroup?:string;marsConflictIds?:string[];runway?:string;hold?:string;stopTurn?:boolean;radius?:number;turnRadius?:number}
 type Edge = {id:string;source:string;target:string;kind:string;name:string;length:number;maxSpan:number;speedKt:number;oneWay:boolean;control?:Point;runway?:string;radius?:number;turnRadius?:number}
 export type AirportData = {id:string;arp:{lat:number;lon:number};elevationFt:number;variation:number;strips:Runway[][];graph:{nodes:Node[];edges:Edge[]}}
 const classes: Record<string,number> = {C:36,D:52,E:65,F:80}
@@ -68,7 +68,9 @@ function reach(start:Iterable<string>, links:Links, backwards=false, allow:(e:Ed
   for(const id of seen)for(const e of links.get(id)??[])if(allow(e))seen.add(backwards?e.source:e.target)
   return seen
 }
-export function validateAirport(data:AirportData):string[] {
+export type FacilityCheckItem = { id: string; kind: string; x: number; y: number; width: number; depth: number }
+export type ValidateAirportOptions = { facilities?: FacilityCheckItem[] }
+export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):string[] {
   const errors:string[]=[]
   const check=(pass:unknown,msg:string)=>{if(!pass)errors.push(data.id+': '+msg)}
   if(!data.graph || !Array.isArray(data.graph.nodes) || !Array.isArray(data.graph.edges))return [data.id+': missing surface graph']
@@ -93,6 +95,13 @@ export function validateAirport(data:AirportData):string[] {
     if(n.bridges!==undefined)check(n.kind==='STAND'&&(n.bridges===1||n.bridges===2),'invalid contact bridge capacity '+n.id)
     if(n.remoteOps!==undefined)check(n.kind==='REMOTE_BAY'&&typeof n.remoteOps==='boolean','invalid remote stand mode '+n.id)
     if(n.powerOut!==undefined)check(n.kind==='REMOTE_BAY'&&n.remoteOps===true&&typeof n.powerOut==='boolean','invalid remote power-out flag '+n.id)
+    if(n.marsConflictIds?.length){
+      for(const cid of n.marsConflictIds){
+        const peer=byID.get(cid)
+        check(!!peer,'unresolved MARS conflict id '+cid+' on '+n.id)
+        check(!!peer?.marsConflictIds?.includes(n.id),'asymmetric MARS conflict '+n.id+' <-> '+cid)
+      }
+    }
   }
   for(const e of edges){
     const a=byID.get(e.source),b=byID.get(e.target)
@@ -282,6 +291,20 @@ export function validateAirport(data:AirportData):string[] {
       for(const e of r.exits){
         check(e.offset>=0&&e.offset<=r.length-r.displaced,'exit offset outside strip '+r.id+'/'+e.id)
         check(edges.some(x=>x.kind==='RWY_EXIT'&&x.runway===r.id&&endpoints.has(x.source)&&x.target===r.id+':'+e.id+':clear'),'exit not connected to runway rail '+r.id+'/'+e.id)
+      }
+    }
+  }
+  if (opts?.facilities?.length) {
+    for (const f of opts.facilities) {
+      const halfW = f.width / 2
+      const halfD = f.depth / 2
+      for (const [r] of data.strips) {
+        if (!r) continue
+        const c = axis(r, f)
+        // Check closest corner distance against 150 m lateral RSA / ILS protection within +/-300 m longitudinal strip.
+        const alongClear = c.along + halfW >= -300 && c.along - halfW <= r.length + 300
+        const minLat = Math.max(0, Math.abs(c.lateral) - halfD)
+        check(!alongClear || minLat >= 150, `facility ${f.id} infringes ${r.id} RSA/ILS (${minLat.toFixed(1)} m < 150 m)`)
       }
     }
   }

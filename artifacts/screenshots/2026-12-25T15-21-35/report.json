@@ -1,0 +1,4794 @@
+{
+  "generatedAt": "2026-12-25T15:21:35.802Z",
+  "url": "http://127.0.0.1:4173/",
+  "annotations": true,
+  "durationSec": 58.3,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "shots": [
+    {
+      "file": "01-start-menu-top.png",
+      "category": "Launch",
+      "title": "Start Menu (Top / Hero)",
+      "note": "Cold-start default launch screen",
+      "simMeta": {
+        "canvas": "none",
+        "strips": 0,
+        "clock": "",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Launch Shell",
+          "selector": ".ws-launch",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 900
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Start Button",
+          "selector": ".ws-launch button.primary, .ws-launch button[type=\"submit\"], button.start-btn",
+          "rect": {
+            "x": 1314,
+            "y": 848,
+            "w": 102,
+            "h": 36
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "02-start-menu-options.png",
+      "category": "Launch",
+      "title": "Start Menu (Scrolled / Options)",
+      "note": "Mode, difficulty, weather, seed & autosave options",
+      "simMeta": {
+        "canvas": "none",
+        "strips": 0,
+        "clock": "",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Launch Shell",
+          "selector": ".ws-launch",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 900
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "03-cold-start-layout.png",
+      "category": "Layout",
+      "title": "Cold Start (Dock Hidden, Radar Active)",
+      "note": "Empty Flight Control pane stays hidden so map fills center",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "04-paused-state.png",
+      "category": "Layout",
+      "title": "Paused State (Amber Menu Bar Clock)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "05-layout-rail-collapsed.png",
+      "category": "Layout",
+      "title": "Left Tool Rail Collapsed",
+      "note": "",
+      "simMeta": {
+        "canvas": "1064×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 1064,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 0,
+            "y": 664,
+            "w": 1064,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "06-layout-strips-folded.png",
+      "category": "Layout",
+      "title": "Strips Folded (Full-Height Radar)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "07-layout-radar-hidden.png",
+      "category": "Layout",
+      "title": "Radar Hidden (Full-Height Strips)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "08-toolbar-role-menu.png",
+      "category": "Toolbar",
+      "title": "Role Dropdown Open",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 209,
+            "y": 42,
+            "w": 220,
+            "h": 95
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": [
+            "scrollY 136>47"
+          ]
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "09-role-twr.png",
+      "category": "Toolbar",
+      "title": "Role · TWR",
+      "note": "Tower scope filter",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "09-role-gnd.png",
+      "category": "Toolbar",
+      "title": "Role · GND",
+      "note": "Ground scope filter",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "09-role-all.png",
+      "category": "Toolbar",
+      "title": "Role · ALL",
+      "note": "Combined scope",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "10-toolbar-speed-menu.png",
+      "category": "Toolbar",
+      "title": "Speed Multiplier Dropdown Open",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 1136,
+            "y": 42,
+            "w": 220,
+            "h": 151
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": [
+            "scrollY 192>47"
+          ]
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "11-toolbar-more-menu.png",
+      "category": "Toolbar",
+      "title": "Menu Popover",
+      "note": "Session, camera views, display & help",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 1177,
+            "y": 44,
+            "w": 251,
+            "h": 618
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": [
+            "scrollY 661>47"
+          ]
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "12-view-radar.png",
+      "category": "Views",
+      "title": "Display View · RADAR",
+      "note": "Dedicated 15 NM TRACON radar with range rings",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "12-view-wx.png",
+      "category": "Views",
+      "title": "Display View · WX",
+      "note": "Precipitation & weather scope",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "12-view-field.png",
+      "category": "Views",
+      "title": "Display View · FIELD",
+      "note": "Island estuary surface field",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "13-cam-4nm-final.png",
+      "category": "Views",
+      "title": "Camera · 4 NM final",
+      "note": "Approach final corridor close-up",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "13-cam-threshold.png",
+      "category": "Views",
+      "title": "Camera · Active threshold",
+      "note": "Runway end threshold, ALS & markings",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 0,
+        "clock": "06:00Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "13-cam-fit.png",
+      "category": "Views",
+      "title": "Camera · Fit airport",
+      "note": "Full ALDER estuary island overview",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "14-cam-zoomed-apron.png",
+      "category": "Views",
+      "title": "Zoomed Apron · Piers, Stands & Labels",
+      "note": "High-zoom label collision check (Pier A/B/C, East Cargo, R01)",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "15-overlay-weather-card.png",
+      "category": "Overlays",
+      "title": "Floating Weather & ATIS Card ON",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "W",
+          "label": "Weather Card",
+          "selector": ".v3-wx-card",
+          "rect": {
+            "x": 58,
+            "y": 58,
+            "w": 240,
+            "h": 133
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "16-overlay-taxi-labels-off.png",
+      "category": "Overlays",
+      "title": "Taxiway Labels Toggled OFF",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "17-overlay-landside-off.png",
+      "category": "Overlays",
+      "title": "Landside Traffic Toggled OFF",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "18-overlay-rail-tooltip.png",
+      "category": "Overlays",
+      "title": "Left Rail Custom Tooltip",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "T",
+          "label": "Tooltip",
+          "selector": ".v3-tooltip",
+          "rect": {
+            "x": 52,
+            "y": 38,
+            "w": 196,
+            "h": 66
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "20-dialog-runways.png",
+      "category": "Dialogs",
+      "title": "Dialog · Runway Status & Closures",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 440,
+            "y": 313,
+            "w": 560,
+            "h": 274
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "21-dialog-weather.png",
+      "category": "Dialogs",
+      "title": "Dialog · Weather, ATIS & Runways",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 460,
+            "y": 45,
+            "w": 520,
+            "h": 810
+          },
+          "overflow": [
+            "scrollY 816>808"
+          ]
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "22-dialog-settings.png",
+      "category": "Dialogs",
+      "title": "Dialog · Settings",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 460,
+            "y": 45,
+            "w": 520,
+            "h": 810
+          },
+          "overflow": [
+            "scrollY 883>808"
+          ]
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "24-dialog-shift-summary.png",
+      "category": "Dialogs",
+      "title": "Dialog · Shift Summary",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 340,
+            "y": 155,
+            "w": 760,
+            "h": 590
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "25-dialog-find-search.png",
+      "category": "Dialogs",
+      "title": "Find Palette (Live Search \"A0\")",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 1,
+        "clock": "06:00Z",
+        "radioMsgs": 1
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 460,
+            "y": 184,
+            "w": 520,
+            "h": 532
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "26-strips-filter-menu.png",
+      "category": "Strips",
+      "title": "Strip Filter Dropdown Open",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 1174,
+            "y": 86,
+            "w": 220,
+            "h": 151
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "27-strips-live-all.png",
+      "category": "Strips",
+      "title": "Live Strips (All Flights)",
+      "note": "Needs action & Monitoring sorted live",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "28-strips-actions-menu.png",
+      "category": "Strips",
+      "title": "Strips ⋯ Actions Menu",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 1210,
+            "y": 90,
+            "w": 220,
+            "h": 136
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "31-strips-add-picker.png",
+      "category": "Strips",
+      "title": "Strips · Custom Strip Picker",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "32-fc-approach-path.png",
+      "category": "Action",
+      "title": "Flight control Approach path (3.0°)",
+      "note": "Airline SVG logo, glideslope & live Radar trace",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "8",
+          "label": "FC Controls",
+          "selector": ".v3-ws-left",
+          "rect": {
+            "x": 48,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        },
+        {
+          "id": "9",
+          "label": "FC Workspace",
+          "selector": ".v3-ws-right",
+          "rect": {
+            "x": 556,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "33-fc-telemetry-vectors.png",
+      "category": "Action",
+      "title": "Flight control Telemetry & vectors",
+      "note": "Editable ALT/SPD/HDG hero cards",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "8",
+          "label": "FC Controls",
+          "selector": ".v3-ws-left",
+          "rect": {
+            "x": 48,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        },
+        {
+          "id": "9",
+          "label": "FC Workspace",
+          "selector": ".v3-ws-right",
+          "rect": {
+            "x": 556,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "34-fc-command-terminal.png",
+      "category": "Action",
+      "title": "Flight control Terminal",
+      "note": "Per-flight radio transcript & CLI input",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "8",
+          "label": "FC Controls",
+          "selector": ".v3-ws-left",
+          "rect": {
+            "x": 48,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        },
+        {
+          "id": "9",
+          "label": "FC Workspace",
+          "selector": ".v3-ws-right",
+          "rect": {
+            "x": 556,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "35-action-live-clearance.png",
+      "category": "Action",
+      "title": "Live Clearance Transmitted",
+      "note": "Issued: \"CClear to land\" — check receipt & map route",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 3
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "8",
+          "label": "FC Controls",
+          "selector": ".v3-ws-left",
+          "rect": {
+            "x": 48,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        },
+        {
+          "id": "9",
+          "label": "FC Workspace",
+          "selector": ".v3-ws-right",
+          "rect": {
+            "x": 556,
+            "y": 740,
+            "w": 508,
+            "h": 160
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "37-action-details-modal.png",
+      "category": "Action",
+      "title": "Flight details modal (logs & actions)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 3
+      },
+      "metrics": [
+        {
+          "id": "M",
+          "label": "Dialog / Popover",
+          "selector": "dialog[open], .k-dialog, .v3-popover, [role=\"dialog\"], [role=\"listbox\"]",
+          "rect": {
+            "x": 390,
+            "y": 226,
+            "w": 660,
+            "h": 448
+          },
+          "overflow": []
+        },
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "38-action-composer-modal.png",
+      "category": "Action",
+      "title": "Flight command composer",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 3
+      },
+      "metrics": [
+        {
+          "id": "T",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "39-action-cli-command.png",
+      "category": "Action",
+      "title": "Radio Command CLI (/) Active",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 3
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "C",
+          "label": "CLI Composer",
+          "selector": ".v3-composer",
+          "rect": {
+            "x": 58,
+            "y": 450,
+            "w": 500,
+            "h": 82
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "40-action-rewind.png",
+      "category": "Action",
+      "title": "Rewind 30s Executed",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "41-timetable-gantt-on.png",
+      "category": "Timetable",
+      "title": "Timetable inline Gantt ON (UTC)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "42-timetable-filtered-local.png",
+      "category": "Timetable",
+      "title": "Timetable filtered & timeline OFF (UTC+1)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "42b-timetable-show-more.png",
+      "category": "Timetable",
+      "title": "Timetable Show more expanded",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "43-radio-twr-live.png",
+      "category": "Radio",
+      "title": "Radio Dock · TWR Live Transcript",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "44-radio-atis-expanded.png",
+      "category": "Radio",
+      "title": "Radio Dock · ATIS Expanded",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "45-radio-all.png",
+      "category": "Radio",
+      "title": "Radio Dock · ALL Filter",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 2
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "45-radio-ramp.png",
+      "category": "Radio",
+      "title": "Radio Dock · RAMP Filter",
+      "note": "",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "47-theme-night.png",
+      "category": "Themes",
+      "title": "Theme · NIGHT Lighting",
+      "note": "Solar lighting across estuary, wetlands, terminals & runway lights",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "47-theme-dusk.png",
+      "category": "Themes",
+      "title": "Theme · DUSK Lighting",
+      "note": "Solar lighting across estuary, wetlands, terminals & runway lights",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "47-theme-obsidian.png",
+      "category": "Themes",
+      "title": "Theme · OBSIDIAN Lighting",
+      "note": "Solar lighting across estuary, wetlands, terminals & runway lights",
+      "simMeta": {
+        "canvas": "1016×616",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1440,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1221,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 852
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1016,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1064,
+            "y": 48,
+            "w": 376,
+            "h": 616
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1064,
+            "y": 664,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 664,
+            "w": 1016,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "48-responsive-1280x720.png",
+      "category": "Responsive",
+      "title": "Standard Laptop (1280×720)",
+      "note": "",
+      "simMeta": {
+        "canvas": "856×436",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1280,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1061,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 672
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 856,
+            "h": 436
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 904,
+            "y": 48,
+            "w": 376,
+            "h": 436
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 904,
+            "y": 484,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 484,
+            "w": 856,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "49-responsive-1920x1080.png",
+      "category": "Responsive",
+      "title": "Wide Workstation (1920×1080)",
+      "note": "",
+      "simMeta": {
+        "canvas": "1496×796",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 48
+          },
+          "overflow": []
+        },
+        {
+          "id": "2",
+          "label": "Sim Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 1701,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Left Rail",
+          "selector": ".v3-rail",
+          "rect": {
+            "x": 0,
+            "y": 48,
+            "w": 48,
+            "h": 1032
+          },
+          "overflow": [
+            "scrollX 248>47"
+          ]
+        },
+        {
+          "id": "4",
+          "label": "Field Canvas",
+          "selector": ".v3-field",
+          "rect": {
+            "x": 48,
+            "y": 48,
+            "w": 1496,
+            "h": 796
+          },
+          "overflow": []
+        },
+        {
+          "id": "5",
+          "label": "Strips",
+          "selector": ".v3-strips",
+          "rect": {
+            "x": 1544,
+            "y": 48,
+            "w": 376,
+            "h": 796
+          },
+          "overflow": []
+        },
+        {
+          "id": "6",
+          "label": "Radar Pane",
+          "selector": ".v3-radar-pane",
+          "rect": {
+            "x": 1544,
+            "y": 844,
+            "w": 376,
+            "h": 236
+          },
+          "overflow": []
+        },
+        {
+          "id": "7",
+          "label": "Bottom Dock",
+          "selector": ".v3-dock-host",
+          "rect": {
+            "x": 48,
+            "y": 844,
+            "w": 1496,
+            "h": 236
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "50-mobile-1-field.png",
+      "category": "Mobile",
+      "title": "Mobile 390×844 FIELD",
+      "note": "",
+      "simMeta": {
+        "canvas": "780×1496",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": [
+            "scrollX 467>390"
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Speed",
+          "selector": "button.v3-select-trigger[aria-label=\"Simulation speed\"]",
+          "rect": {
+            "x": 372,
+            "y": 10,
+            "w": 55,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 292,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Mobile Tabs",
+          "selector": ".v3-mobile-tabs",
+          "rect": {
+            "x": 0,
+            "y": 796,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "50-mobile-2-strips.png",
+      "category": "Mobile",
+      "title": "Mobile 390×844 STRIPS",
+      "note": "",
+      "simMeta": {
+        "canvas": "780×1496",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": [
+            "scrollX 467>390"
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Speed",
+          "selector": "button.v3-select-trigger[aria-label=\"Simulation speed\"]",
+          "rect": {
+            "x": 372,
+            "y": 10,
+            "w": 55,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 292,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Mobile Tabs",
+          "selector": ".v3-mobile-tabs",
+          "rect": {
+            "x": 0,
+            "y": 796,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "50-mobile-3-timetable.png",
+      "category": "Mobile",
+      "title": "Mobile 390×844 TIMETABLE",
+      "note": "",
+      "simMeta": {
+        "canvas": "780×1496",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": [
+            "scrollX 467>390"
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Speed",
+          "selector": "button.v3-select-trigger[aria-label=\"Simulation speed\"]",
+          "rect": {
+            "x": 372,
+            "y": 10,
+            "w": 55,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 292,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Mobile Tabs",
+          "selector": ".v3-mobile-tabs",
+          "rect": {
+            "x": 0,
+            "y": 796,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "50-mobile-4-radio.png",
+      "category": "Mobile",
+      "title": "Mobile 390×844 RADIO",
+      "note": "",
+      "simMeta": {
+        "canvas": "780×1496",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": [
+            "scrollX 467>390"
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Speed",
+          "selector": "button.v3-select-trigger[aria-label=\"Simulation speed\"]",
+          "rect": {
+            "x": 372,
+            "y": 10,
+            "w": 55,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 292,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Mobile Tabs",
+          "selector": ".v3-mobile-tabs",
+          "rect": {
+            "x": 0,
+            "y": 796,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    },
+    {
+      "file": "50-mobile-5-radar.png",
+      "category": "Mobile",
+      "title": "Mobile 390×844 RADAR",
+      "note": "",
+      "simMeta": {
+        "canvas": "780×1496",
+        "strips": 2,
+        "clock": "06:02Z",
+        "radioMsgs": 0
+      },
+      "metrics": [
+        {
+          "id": "1",
+          "label": "Toolbar",
+          "selector": ".v3-toolbar-host",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": [
+            "scrollX 467>390"
+          ]
+        },
+        {
+          "id": "2",
+          "label": "Speed",
+          "selector": "button.v3-select-trigger[aria-label=\"Simulation speed\"]",
+          "rect": {
+            "x": 372,
+            "y": 10,
+            "w": 55,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "3",
+          "label": "Clock",
+          "selector": ".v3-menu-clock",
+          "rect": {
+            "x": 292,
+            "y": 10,
+            "w": 76,
+            "h": 28
+          },
+          "overflow": []
+        },
+        {
+          "id": "4",
+          "label": "Mobile Tabs",
+          "selector": ".v3-mobile-tabs",
+          "rect": {
+            "x": 0,
+            "y": 796,
+            "w": 390,
+            "h": 48
+          },
+          "overflow": []
+        }
+      ],
+      "newErrors": 0
+    }
+  ]
+}

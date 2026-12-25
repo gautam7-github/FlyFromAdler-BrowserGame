@@ -499,11 +499,14 @@ export function paintTerminalLabels(
   solar?: SolarState
 ) {
   const z = c.scale
-  if (z < 0.42) return
+  if (z < 0.45) return
   const st = solar ?? getSolarState(6 * 3600, prefs.theme)
   const mod = getAirport(airportId)
   const piers = derivePiers(idx, mod.visuals.pierStyles)
   const badgeBg = hexRgba(mixHex('#122230', '#0b1621', st.nightFactor), 0.9)
+  const placed: { x: number; y: number; w: number; h: number }[] = []
+  const collides = (x: number, y: number, w: number, h: number) =>
+    placed.some(b => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + h + 4 > b.y)
 
   g.save()
   if ((airportId ?? '').toUpperCase() === 'ALDER') {
@@ -519,44 +522,54 @@ export function paintTerminalLabels(
       const font = Math.min(13, Math.max(9.5, z * 28))
       const w = style.label.length * font * 0.64 + 16
       const h = font * 1.65
+      const bx = p.x - w * 0.5
+      const by = p.y - h * 0.5
+      if (collides(bx, by, w, h)) continue
+      placed.push({ x: bx, y: by, w, h })
       g.fillStyle = badgeBg
       g.strokeStyle = style.accent + 'cc'
       g.lineWidth = 1
       g.beginPath()
-      g.roundRect(p.x - w * 0.5, p.y - h * 0.5, w, h, 4)
+      g.roundRect(bx, by, w, h, 4)
       g.fill()
       g.stroke()
       text(g, style.label, p.x, p.y + 0.5, '#e6f0f8', font, 'center', 800)
-      if (z >= 0.42 && prefs.taxi) {
+      if (z >= 0.65 && prefs.taxi) {
         text(g, style.subtitle, p.x, p.y + h * 0.5 + 8, style.accent, 8.5, 'center', 700)
       }
     }
-    // Distinct Private Charter & Helipad Terminal (FBO) badge + painted H circle at West Remote.
+    // Reserve the helipad circle before placing the FBO badge so "CHARTER & HELI" never covers R01 / H.
+    const padP = project(c, alderToWorld(1320, 2480))
+    const padR = Math.max(7, 22 * z)
+    if (padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
+      placed.push({ x: padP.x - padR - 4, y: padP.y - padR - 4, w: (padR + 4) * 2, h: (padR + 4) * 2 })
+      g.strokeStyle = 'rgba(250, 204, 21, 0.85)'
+      g.lineWidth = Math.max(1.2, 2.2 * z)
+      g.beginPath()
+      g.arc(padP.x, padP.y, padR, 0, Math.PI * 2)
+      g.stroke()
+      text(g, 'H', padP.x, padP.y + 0.5, 'rgba(250, 204, 21, 0.92)', Math.max(8, padR * 1.05), 'center', 900)
+    }
     const fboBox = ALDER_GRID.westRemote
-    const fboP = project(c, alderToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 120))
+    const fboP = project(c, alderToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 42))
     if (fboP.x >= -140 && fboP.x <= c.w + 140 && fboP.y >= -60 && fboP.y <= c.h + 60) {
       const fboLabel = 'CHARTER & HELI'
       const fboFont = Math.min(12, Math.max(9, z * 24))
       const fboW = fboLabel.length * fboFont * 0.64 + 16
       const fboH = fboFont * 1.65
-      g.fillStyle = badgeBg
-      g.strokeStyle = '#f59e0bcc'
-      g.lineWidth = 1.2
-      g.beginPath()
-      g.roundRect(fboP.x - fboW * 0.5, fboP.y - fboH * 0.5, fboW, fboH, 4)
-      g.fill()
-      g.stroke()
-      text(g, fboLabel, fboP.x, fboP.y + 0.5, '#fef3c7', fboFont, 'center', 800)
-    }
-    const padP = project(c, alderToWorld(1320, 2480))
-    if (z >= 0.2 && padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
-      const r = Math.max(7, 22 * z)
-      g.strokeStyle = 'rgba(250, 204, 21, 0.85)'
-      g.lineWidth = Math.max(1.2, 2.2 * z)
-      g.beginPath()
-      g.arc(padP.x, padP.y, r, 0, Math.PI * 2)
-      g.stroke()
-      text(g, 'H', padP.x, padP.y + 0.5, 'rgba(250, 204, 21, 0.92)', Math.max(8, r * 1.05), 'center', 900)
+      const bx = fboP.x - fboW * 0.5
+      const by = fboP.y - fboH * 0.5
+      if (!collides(bx, by, fboW, fboH)) {
+        placed.push({ x: bx, y: by, w: fboW, h: fboH })
+        g.fillStyle = badgeBg
+        g.strokeStyle = '#f59e0bcc'
+        g.lineWidth = 1.2
+        g.beginPath()
+        g.roundRect(bx, by, fboW, fboH, 4)
+        g.fill()
+        g.stroke()
+        text(g, fboLabel, fboP.x, fboP.y + 0.5, '#fef3c7', fboFont, 'center', 800)
+      }
     }
   } else for (const pier of piers) {
     if (!pierVisible(c, pier)) continue
@@ -585,15 +598,19 @@ export function paintTerminalLabels(
     }
   }
 
-  // Labels for airside support buildings
-  if (z >= 0.14) {
+  // Labels for airside support buildings (high-zoom only + collision-checked to avoid ghost overlaps)
+  if (z >= 0.45) {
     for (const b of mod.airside.supportBuildings) {
       const p = project(c, b)
       if (p.x < -80 || p.x > c.w + 80 || p.y < -50 || p.y > c.h + 50) continue
       const font = Math.min(11, Math.max(8.5, z * 22))
+      const bw = b.label.length * font * 0.62 + 8
+      const bh = font + (z >= 0.65 ? 10 : 4)
+      if (collides(p.x - bw * 0.5, p.y - bh * 0.5, bw, bh)) continue
+      placed.push({ x: p.x - bw * 0.5, y: p.y - bh * 0.5, w: bw, h: bh })
       const labelInk = st.tacticalDark ? '#dbe8f4' : mixHex('#18242e', '#dbe8f4', st.nightFactor)
       text(g, b.label, p.x, p.y - 1, labelInk, font, 'center', 800)
-      if (z >= 0.34) {
+      if (z >= 0.65) {
         text(g, b.subtitle, p.x, p.y + font + 1, b.accent, 8, 'center', 700)
       }
     }

@@ -1,4 +1,7 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
+import { getAirlineLivery } from '../../model/data/airlines'
+import { getAirlineTailDataUri } from '../../model/engines/flight-trace-engine'
+import { getSvgRaw } from '../assets/registry'
 
 export interface SortDescriptor {
   field: string
@@ -20,6 +23,61 @@ export interface GridRowClickEvent {
 
 export interface GridSortChangeEvent {
   sort: SortDescriptor[]
+}
+
+const tailUriCache = new Map<string, string | null>()
+
+function resolveAirlineTailUri(callsignOrIcao: string): string | undefined {
+  const key = callsignOrIcao.slice(0, 3).toUpperCase()
+  if (tailUriCache.has(key)) return tailUriCache.get(key) ?? undefined
+  const uri = getAirlineTailDataUri(getSvgRaw, callsignOrIcao)
+  tailUriCache.set(key, uri ?? null)
+  return uri
+}
+
+export function AirlineLogo({
+  callsign,
+  name,
+  size = 20,
+  className = '',
+}: {
+  callsign: string
+  name?: string
+  size?: number
+  className?: string
+}) {
+  const uri = resolveAirlineTailUri(callsign)
+  const label = name ?? getAirlineLivery(callsign).name
+  if (uri) {
+    return (
+      <img
+        src={uri}
+        alt={label}
+        title={label}
+        width={size}
+        height={size}
+        className={`v3-airline-logo${className ? ' ' + className : ''}`}
+        draggable={false}
+      />
+    )
+  }
+  const code = callsign.slice(0, 3).toUpperCase() || '—'
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      role="img"
+      aria-label={label}
+      className={`v3-airline-logo v3-airline-logo-fallback${className ? ' ' + className : ''}`}
+    >
+      <rect x="2" y="2" width="36" height="36" rx="4" fill="#ECEAE4" stroke="#D6D4CC" strokeWidth="1.5" />
+      <polygon points="9,30 25,7 31,7 22,30" fill="#8A8881" opacity="0.85" />
+      <text x="20" y="36" fontFamily="system-ui, sans-serif" fontSize="8" fontWeight="600" fill="#5C5B57" textAnchor="middle">
+        {code}
+      </text>
+    </svg>
+  )
 }
 
 export function Button({
@@ -120,51 +178,109 @@ export function Slider({
   )
 }
 
+export function Toggle({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+  className = '',
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+  className?: string
+}) {
+  return (
+    <label className={`toggle v3-toggle${className ? ' ' + className : ''}`}>
+      <span>{label}</span>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={e => onChange(e.target.checked)}
+      />
+    </label>
+  )
+}
+
+export function Tooltip({
+  title,
+  description,
+  className = '',
+}: {
+  title: string
+  description?: string
+  className?: string
+}) {
+  return (
+    <span className={`v3-tooltip${className ? ' ' + className : ''}`} role="tooltip">
+      <b>{title}</b>
+      {description && <span>{description}</span>}
+    </span>
+  )
+}
+
 export function Dialog({
   title,
   onClose,
   width = 520,
+  wide = false,
+  className = '',
   children,
 }: {
   title?: string
   onClose?: () => void
   width?: number
+  wide?: boolean
+  className?: string
   children?: React.ReactNode
 }) {
+  const ref = useRef<HTMLDialogElement>(null)
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose?.()
+    const d = ref.current
+    if (!d) return
+    if (typeof d.showModal === 'function' && !d.open) {
+      d.showModal()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      if (typeof d.close === 'function' && d.open) {
+        d.close()
+      }
+    }
+  }, [])
+
+  const targetWidth = wide ? 750 : width
 
   return (
-    <div
-      className="v3-modal-backdrop"
-      role="presentation"
-      onMouseDown={e => {
-        if (e.target === e.currentTarget) onClose?.()
+    <dialog
+      ref={ref}
+      className={`v3-modal-dialog${wide ? ' wide' : ''}${className ? ' ' + className : ''}`}
+      aria-label={title}
+      style={{ width: `min(${targetWidth}px, 94vw)` }}
+      onCancel={e => {
+        e.preventDefault()
+        onClose?.()
+      }}
+      onPointerDown={e => {
+        if (e.target === ref.current) onClose?.()
       }}
     >
-      <div
-        className="v3-modal-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={{ width: `min(${width}px, 94vw)` }}
-      >
-        <header className="v3-modal-head">
-          <h2>{title}</h2>
-          {onClose && (
-            <button type="button" className="v3-modal-close" aria-label="Close" onClick={onClose}>
-              ×
-            </button>
-          )}
-        </header>
+      <section className="dialog-box">
+        {(title || onClose) && (
+          <header className="v3-modal-head">
+            <h2>{title}</h2>
+            {onClose && (
+              <button type="button" className="v3-modal-close" aria-label="Close" onClick={onClose}>
+                ×
+              </button>
+            )}
+          </header>
+        )}
         <div className="v3-modal-body">{children}</div>
-      </div>
-    </div>
+      </section>
+    </dialog>
   )
 }
 
@@ -196,6 +312,7 @@ export function Grid<T extends object>({
   onSortChange,
   onPageChange,
   onRowClick,
+  footer,
   style,
   children,
 }: {
@@ -212,6 +329,7 @@ export function Grid<T extends object>({
   onSortChange?: (e: GridSortChangeEvent) => void
   onPageChange?: (e: GridPageChangeEvent) => void
   onRowClick?: (e: GridRowClickEvent) => void
+  footer?: React.ReactNode
   style?: React.CSSProperties
   children: React.ReactNode
 }) {
@@ -253,14 +371,16 @@ export function Grid<T extends object>({
                   <th
                     key={`${col.field}-${idx}`}
                     className={`k-header${col.sortable === false ? '' : ' sortable'}`}
+                    aria-sort={col.sortable === false ? undefined : dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
                     style={col.width ? { width: col.width, minWidth: col.width } : undefined}
                     onClick={() => toggleSort(col.field, col.sortable)}
                   >
                     {col.title ?? col.field}
-                    {dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : ''}
+                    {dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : ''}
                   </th>
                 )
               })}
+              {onRowClick && <th className="k-header v3-row-cue-th" aria-hidden="true" style={{ width: 22 }} />}
             </tr>
           </thead>
           <tbody>
@@ -271,8 +391,16 @@ export function Grid<T extends object>({
               return (
                 <tr
                   key={id}
-                  className={`k-table-row${isSel ? ' k-selected v3-row-selected' : ''}`}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  className={`k-table-row${onRowClick ? ' v3-row-clickable' : ''}${isSel ? ' k-selected v3-row-selected' : ''}`}
                   onClick={() => onRowClick?.({ dataItem: item })}
+                  onKeyDown={e => {
+                    if (!onRowClick) return
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onRowClick({ dataItem: item })
+                    }
+                  }}
                 >
                   {cols.map((col, idx) => {
                     if (col.cells?.data) {
@@ -284,13 +412,19 @@ export function Grid<T extends object>({
                       </td>
                     )
                   })}
+                  {onRowClick && (
+                    <td className="v3-row-cue-cell" aria-hidden="true">
+                      <span className="v3-row-cue">›</span>
+                    </td>
+                  )}
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-      {pageable && totalCount > take && (
+      {footer}
+      {!footer && pageable && totalCount > take && (
         <div className="k-pager v3-native-pager">
           <button
             type="button"
@@ -298,7 +432,7 @@ export function Grid<T extends object>({
             aria-label="Previous page"
             onClick={() => onPageChange?.({ page: { skip: Math.max(0, (curPage - 1) * take), take } })}
           >
-            ‹
+            Previous
           </button>
           <span className="v3-num">
             {skip + 1}–{Math.min(totalCount, skip + data.length)} of {totalCount}
@@ -309,7 +443,7 @@ export function Grid<T extends object>({
             aria-label="Next page"
             onClick={() => onPageChange?.({ page: { skip: (curPage + 1) * take, take } })}
           >
-            ›
+            Next
           </button>
         </div>
       )}

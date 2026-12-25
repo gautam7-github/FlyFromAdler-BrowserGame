@@ -1,10 +1,8 @@
 import type { Point, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
 import {
-  EGLL_HANGAR_APRONS,
   GSE_ROAD_HALF_WIDTH,
   GSE_ROAD_WIDTH,
-  type HangarApronSpec,
   type ServiceRoadSegment,
 } from '../../model/data/egll-airfield-map'
 import { dot, line, project, text, type Camera, type Context } from './map'
@@ -101,89 +99,6 @@ function paintCornerFillet(g: Context, c: Camera, w: CornerWedge, hw: number, fl
   g.fill()
 }
 
-function paintHangarApronPad(g: Context, c: Camera, apron: HangarApronSpec, hangarWidth: number) {
-  const pTL = project(c, { x: apron.minX, y: apron.maxY })
-  const pBR = project(c, { x: apron.maxX, y: apron.minY })
-  const x = Math.min(pTL.x, pBR.x)
-  const y = Math.min(pTL.y, pBR.y)
-  const w = Math.abs(pBR.x - pTL.x)
-  const h = Math.abs(pBR.y - pTL.y)
-  if (!Number.isFinite(x) || !Number.isFinite(y) || w < 2 || h < 2) return
-  if (x > c.w + 40 || x + w < -40 || y > c.h + 40 || y + h < -40) return
-
-  g.save()
-  // Concrete apron slab seamlessly meeting service road curb
-  g.fillStyle = '#293847'
-  g.strokeStyle = '#6b8ba6'
-  g.lineWidth = Math.max(0.8, Math.min(1.6, c.scale * 1.1))
-  g.fillRect(x, y, w, h)
-  // Draw curb on left, right, and hangar sides only (road-facing side blends straight into road asphalt)
-  const roadEdgeY = project(c, { x: apron.drivewayX, y: apron.roadY }).y
-  const topIsHangar = Math.abs(y - roadEdgeY) > Math.abs(y + h - roadEdgeY)
-  g.beginPath()
-  g.moveTo(x, y)
-  g.lineTo(x, y + h)
-  g.moveTo(x + w, y)
-  g.lineTo(x + w, y + h)
-  if (topIsHangar) {
-    g.moveTo(x, y)
-    g.lineTo(x + w, y)
-  } else {
-    g.moveTo(x, y + h)
-    g.lineTo(x + w, y + h)
-  }
-  g.stroke()
-
-  if (c.scale >= 0.22) {
-    // Concrete expansion joints
-    g.strokeStyle = 'rgba(148, 163, 184, 0.14)'
-    g.lineWidth = 0.7
-    const cols = 6
-    for (let i = 1; i < cols; i++) {
-      const gx = x + (w * i) / cols
-      line(g, gx, y, gx, y + h, 'rgba(148, 163, 184, 0.14)', 0.7)
-    }
-
-    // Crisp yellow maneuvering lane connecting all bays perpendicularly to drivewayX -> roadY
-    const pLaneL = project(c, { x: apron.laneMinX, y: apron.laneY })
-    const pLaneR = project(c, { x: apron.laneMaxX, y: apron.laneY })
-    const pDrvLane = project(c, { x: apron.drivewayX, y: apron.laneY })
-    const pDrvRoad = project(c, { x: apron.drivewayX, y: apron.roadY - apron.faceDir * GSE_ROAD_HALF_WIDTH })
-    const laneLineW = Math.max(0.85, Math.min(2.2, c.scale * 1.1))
-    g.strokeStyle = '#eab308cc'
-    g.lineWidth = laneLineW
-    g.beginPath()
-    g.moveTo(pLaneL.x, pLaneL.y)
-    g.lineTo(pLaneR.x, pLaneR.y)
-    g.moveTo(pDrvLane.x, pDrvLane.y)
-    g.lineTo(pDrvRoad.x, pDrvRoad.y)
-    g.stroke()
-
-    // Bay stall guide lines from facade onto the forecourt lane (West: BAGGAGE, East: FUEL)
-    const halfW = hangarWidth * 0.5
-    const maxOff = Math.max(12, halfW - 6)
-    const step = Math.max(4.5, (maxOff - 6) / 4)
-    for (let i = 0; i < 5; i++) {
-      const bx = apron.drivewayX - maxOff + i * step
-      const fx = apron.drivewayX + 6 + i * step
-      const pb0 = project(c, { x: bx, y: apron.facadeY })
-      const pb1 = project(c, { x: bx, y: apron.laneY })
-      const pf0 = project(c, { x: fx, y: apron.facadeY })
-      const pf1 = project(c, { x: fx, y: apron.laneY })
-      line(g, pb0.x, pb0.y, pb1.x, pb1.y, '#eab308aa', Math.max(0.7, c.scale * 0.85))
-      line(g, pf0.x, pf0.y, pf1.x, pf1.y, '#f59e0baa', Math.max(0.7, c.scale * 0.85))
-    }
-
-    // Crisp white yield bar at driveway mouth onto the service road
-    const pYieldL = project(c, { x: apron.drivewayX - 5.2, y: apron.roadY - apron.faceDir * (GSE_ROAD_HALF_WIDTH + 0.8) })
-    const pYieldR = project(c, { x: apron.drivewayX + 5.2, y: apron.roadY - apron.faceDir * (GSE_ROAD_HALF_WIDTH + 0.8) })
-    g.setLineDash([Math.max(2, c.scale * 2), Math.max(1.5, c.scale * 1.4)])
-    line(g, pYieldL.x, pYieldL.y, pYieldR.x, pYieldR.y, '#e2e8f0cc', Math.max(0.9, c.scale * 1.2))
-    g.setLineDash([])
-  }
-  g.restore()
-}
-
 export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true) {
   const ops = s.airside
   if (ops && c.scale >= 0.1) {
@@ -249,9 +164,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
     const roadWidth = Math.max(4, c.scale * GSE_ROAD_WIDTH)
     const roadSegments = getAirport(s.airport).airside.serviceRoads
     const surfaceSegs = roadSegments.filter(seg => seg.kind !== 'TUNNEL' && !seg.id.startsWith('FORECOURT_'))
-    const tunnelSegs = roadSegments.filter(seg => seg.kind === 'TUNNEL')
     const wedges = c.scale >= 0.16 ? findCornerWedges(surfaceSegs) : []
-    const isEgll = false
 
     g.save()
     g.lineCap = 'round'
@@ -295,15 +208,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
       paintCornerFillet(g, c, w, GSE_ROAD_HALF_WIDTH - 0.1, 8.6, '#1f3040')
     }
 
-    // Pass 3: Paved concrete hangar forecourt aprons seamlessly joining garage bays to the T-junctions
-    if (isEgll) {
-      for (const apron of EGLL_HANGAR_APRONS) {
-        const hangar = gse.hangars.find(h => h.id === apron.hangarId)
-        paintHangarApronPad(g, c, apron, hangar?.width ?? 72)
-      }
-    }
-
-    // Pass 4: Crisp dashed centerlines (amber on Head-of-Stand apron lanes, crisp white on spine/connectors)
+    // Pass 3: Crisp dashed centerlines (amber on Head-of-Stand apron lanes, crisp white on spine/connectors)
     if (c.scale >= 0.16) {
       g.setLineDash([Math.max(4, c.scale * 9), Math.max(4, c.scale * 9)])
       g.lineWidth = Math.max(0.85, Math.min(2.2, c.scale * 1.15))
@@ -324,7 +229,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
       g.setLineDash([])
     }
 
-    // Underground Cargo Tunnel stays hidden beneath Runway 27L (surface portals remain connected via road graph)
+    // Underground tunnel segments stay hidden beneath the airfield surface
     g.restore()
   }
 
@@ -390,7 +295,7 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
       const titleY = faceNorth ? p.y + d / 2 + 8 : p.y - d / 2 - 7
       const subY = faceNorth ? p.y + d / 2 + 18 : p.y - d / 2 - 17
       text(g, h.id, p.x, titleY, '#bae6fd', 9, 'center', 800)
-      if (c.scale >= 0.42) text(g, `${bagParked}B · ${fuelParked}F · ${tugParked}T`, p.x, subY, '#93c5fd', 8.5, 'center', 600)
+      if (c.scale >= 0.42) text(g, `${bagParked}B ${fuelParked}F ${tugParked}T`, p.x, subY, '#93c5fd', 8.5, 'center', 600)
     }
     // Suppress unused local warning while documenting facing direction
     void dirY
@@ -551,8 +456,8 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true)
         g.strokeRect(p.x - w * 0.2, p.y + d * 0.34, w * 0.4, Math.max(4, d * 0.13))
       }
       if (c.scale >= 0.42) {
-        text(g, 'JET-A1', p.x, p.y - d / 2 - 7, '#fde68a', 9, 'center', 800)
-        if (c.scale >= 0.55) text(g, `${tanks} TANKS · FUEL FARM`, p.x, p.y + d / 2 + 9, '#fb923c', 8, 'center', 600)
+        text(g, 'Jet-A1', p.x, p.y - d / 2 - 7, '#fde68a', 9, 'center', 800)
+        if (c.scale >= 0.55) text(g, `${tanks} tanks Fuel farm`, p.x, p.y + d / 2 + 9, '#fb923c', 8, 'center', 600)
       }
       g.restore()
     }

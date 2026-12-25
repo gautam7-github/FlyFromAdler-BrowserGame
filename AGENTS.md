@@ -37,3 +37,17 @@ Before concluding any code or airport data change:
 1. Run `npm run guardrails` and ensure **0 hard failures**.
 2. Run `npm run typecheck`, `npm run validate:airports`, and `npm test`.
 3. For any non-trivial simulation, physics, airport chart, or Airport CEO change, invoke the **Guardrails Reviewer** (`.agents/skills/realism-guardrails/SKILL.md` / `.agents/agents/guardrails.md`).
+
+## 4. Operating Modes: Plan & Build
+
+This workspace operates in two explicit modes (full runbook: `.agents/skills/plan-build-modes/SKILL.md`):
+
+1. **`PLAN` Mode (strictly read-only)**
+   - Triggered when the user asks for `plan mode`, `plan:`, "plan first", or starts a non-trivial multi-file simulation, physics, airport-data, canvas, or UI redesign without explicitly asking to build immediately.
+   - Make **zero** edits to source code, tests, configs, assets, or airport data.
+   - Invoke the dedicated **MECE Planner** (`.agents/agents/mece-planner.md`, read-only) to decompose the task across Axes A–F (Mutually Exclusive, Collectively Exhaustive), audit all 7 edge-case buckets, verify every `file:line` target, and output a build-ready plan artifact (`RequestFeedback: true`) using `.agents/skills/plan-build-modes/references/mece-plan-template.md`.
+   - Wait for explicit user approval before switching to `BUILD` mode.
+2. **`BUILD` Mode (scoped execution + verification)**
+   - Triggered when the user says `build mode`, `build:`, `proceed`, approves a plan, or requests a small, unambiguous single-file fix.
+   - Execute only the approved plan's ordered atomic steps; pause and switch back to `PLAN` mode if a blocker, broken invariant, or scope expansion appears.
+   - Complete the mandatory verification gate in Section 3 (plus `npm run build && npm run verify:build` when assets/bundle/build config change, and `realism-guardrails` when simulation/geometry/canvas change).

@@ -85,8 +85,8 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
     expect(sim.state.aircraft.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('allows a Super/Heavy departure from East Cargo to taxi and queue even when 08R:SW1 is already occupied', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'QTR380T4', mode: 'sandbox', traffic: 1, weather: { windDir: 80, windSpeed: 6 } })
+  it('allows a Super/Heavy departure from East Cargo to taxi and queue even when 08R:D1 is already occupied', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'PRL380T4', mode: 'sandbox', traffic: 1, weather: { windDir: 80, windSpeed: 6 } })
     const departures = sim.state.aircraft.filter(a => a.kind === 'departure')
     expect(departures.length).toBeGreaterThanOrEqual(2)
 
@@ -94,10 +94,10 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
     const heavyDep = departures[1]
 
     lead.state = 'HOLD_SHORT'
-    lead.nodeId = '08R:SW1'
-    lead.clearanceLimitNodeId = '08R:SW1'
+    lead.nodeId = '08R:D1'
+    lead.clearanceLimitNodeId = '08R:D1'
     lead.runway = '08R'
-    lead.hold = 'SW1'
+    lead.hold = 'D1'
     lead.z = 0
 
     heavyDep.type = 'A388'
@@ -105,7 +105,7 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
     heavyDep.span = 79.8
     heavyDep.length = 72.7
     heavyDep.state = 'READY_TO_TAXI'
-    heavyDep.nodeId = 'LF_E:2442'
+    heavyDep.nodeId = 'LF_E:2477'
     heavyDep.stand = ''
     heavyDep.runway = '08R'
     heavyDep.frequency = 'GND'

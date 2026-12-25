@@ -16,7 +16,7 @@ for (const airport of ['ALDER'] as const) {
  it(airport+' keeps the live queue, cancel and shift report consistent',()=>{
   vi.stubGlobal('innerWidth',1440)
   const sim=createSimulation({...defaults,airport,seed:'GXREADY1'})
-  const hud=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} panel={null}
+  const hud=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} modal={null} openModal={noop}
     open={noop} setPrefs={noop} notify={noop} end={noop}/>)
   const command='pushback'
   const flight=sim.state.aircraft.find(a=>sim.actions(a.id).includes(command))!
@@ -24,14 +24,14 @@ for (const airport of ['ALDER'] as const) {
   expect(start).not.toContain('data-flight="'+flight.id+'"')
   expect(start).toContain('aria-label="Radio transcript"')
   expect(start).toContain('v3-radio-docked')
-  expect(start).toContain('aria-label="Radar and flight path tracing"')
+  expect(start).toContain('aria-label="Radar"')
   expect(start).toContain('v3-radar-pane')
   expect(start).toContain('aria-label="Live timetable"')
   expect(start).toContain('k-toolbar')
   expect(start).not.toContain('aria-label="Radio aircraft"')
   expect(sim.command(flight.id,command).ok).toBe(true)
   const queued=hud()
-  expect(queued).toContain('QUEUED')
+  expect(queued).toContain('Queued')
   expect(queued).toContain('data-flight="'+flight.id+'"')
   expect(sim.state.time).toBe(0)
   expect(flight.gs).toBe(0)
@@ -63,12 +63,12 @@ it.each(['practice','ranked','hardcore'] as const)('respects %s controls on a na
  vi.stubGlobal('innerWidth',390)
  const sim=createSimulation({...defaults,airport:'ALDER',seed:'GXREADY1',difficulty})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,tutorial:false}}
-  panel={null} open={noop} setPrefs={noop} notify={noop} end={noop}/>)
+  modal={null} openModal={noop} open={noop} setPrefs={noop} notify={noop} end={noop}/>)
  const pause=html.match(/<button[^>]*aria-label="(Resume|Pause|Start)"[^>]*>/)?.[0]
  expect(pause).toBeDefined()
  expect(pause).toMatch(difficulty==="practice"?/aria-label="(Resume|Start)"/:/aria-label="Pause"/)
  expect(pause?.includes('disabled')).toBe(difficulty==='hardcore')
- for(const label of ['More','Zoom in','Zoom out','Toggle flight strips','Workspace tabs'])
+ for(const label of ['Menu','Zoom in','Zoom out','Toggle flight strips','Workspace tabs'])
   expect(html).toContain('aria-label="'+label+'"')
  expect(html).toContain('aria-label="Weather and runways"')
  expect(html).toContain('>ALDER</b>')

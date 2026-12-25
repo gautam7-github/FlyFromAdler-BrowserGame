@@ -146,7 +146,7 @@ function getBayBounds(idx: SurfaceIndex, n: GraphNode): BayBounds {
       let nearestL = Infinity
       let nearestR = Infinity
       for (const other of idx.stands) {
-        if (other.id === s.id) continue
+        if (other.id === s.id || s.marsConflictIds?.includes(other.id)) continue
         // Project neighbor delta into stand `s`'s local canvas frame (rotate(h) after y-flip).
         const dx = other.x - s.x
         const dyCanvas = -(other.y - s.y)
@@ -345,6 +345,25 @@ function paintStandConcrete(
     line(g, stbdX + stbdW * 0.5, stbdY, stbdX + stbdW * 0.5, stbdY + stbdH, hexRgba(pal.white, 0.36), 0.5)
     line(g, stbdX, stbdY + 12, stbdX + stbdW, stbdY + 12, hexRgba(pal.white, 0.36), 0.5)
     line(g, stbdX, stbdY + 23, stbdX + stbdW, stbdY + 23, hexRgba(pal.white, 0.36), 0.5)
+
+    // MARS dual lead-in fork markings aligned with child bay offsets (±30 m) & Code F nose-wheel stop-bar tick
+    if (n.marsGroup && n.maxCode === 'E') {
+      g.save()
+      g.strokeStyle = hexRgba(pal.yellow, 0.85)
+      g.lineWidth = 0.72
+      g.setLineDash([2.2, 1.8])
+      for (const side of [-1, 1] as const) {
+        g.beginPath()
+        g.moveTo(0, 42)
+        g.lineTo(side * 30, 8)
+        g.lineTo(side * 30, -18)
+        g.stroke()
+      }
+      g.setLineDash([])
+      g.restore()
+    } else if (n.maxCode === 'F' && z > 0.32) {
+      line(g, -6.5, -24.5, 6.5, -24.5, pal.yellow, 1.0)
+    }
 
     // Side wingtip clearance chevron bars at high zoom
     if (z > 0.62) {
@@ -596,7 +615,7 @@ export function paintStands(
   g.save()
 
   for (const n of idx.stands) {
-    if (!visible(c, n)) continue
+    if (!visible(c, n) || (n.marsGroup && n.maxCode === 'C')) continue
     const b = getBayBounds(idx, n)
     g.save()
     g.translate(n.x, -n.y)
@@ -1199,8 +1218,9 @@ export function paintStandState(
       g.scale(z, z)
       if (s.weather.lvp) g.globalAlpha = 0.64
 
+      const isMarsChild = !!n.marsGroup && n.maxCode === 'C'
       // Night/dusk apron floodlight ground cone cast from head-of-stand mast onto the stand
-      if (st.nightFactor > 0.14 && !n.remoteOps) {
+      if (!isMarsChild && st.nightFactor > 0.14 && !n.remoteOps) {
         const coneAlpha = clamp(st.nightFactor * (parked ? 0.85 : 0.42), 0, 0.82)
         drawSvgAsset(g, 'lighting/floodlight-beam-cone', b.right - 2.6, -41.5, 34, 48, {
           rotation: 0.36,
@@ -1210,14 +1230,14 @@ export function paintStandState(
       }
 
       // Live Safedock VDGS active LED glow when occupied or at night
-      if (z > 0.56 && (parked || state === 'IN' || st.nightFactor > 0.4)) {
+      if (!isMarsChild && z > 0.56 && (parked || state === 'IN' || st.nightFactor > 0.4)) {
         drawSvgAsset(g, 'stands/safedock-vdgs-glow', 0, -35.4, 10.6, 4.0, {
           zoom: z,
           alpha: parked ? 0.95 : 0.65,
         })
       }
 
-      if (!n.remoteOps) bridge(g, n, b, parked ? a : undefined, progress, s, z)
+      if (!n.remoteOps && !isMarsChild) bridge(g, n, b, parked ? a : undefined, progress, s, z)
       if (parked && a) standVehicles(g, n, b, a, progress, s.time, z)
       if (parked && st.isNight) {
         for (let i = -3; i <= 3; i++) box(g, i * 6.5, -62, 3.6, 2.2, '#ffe0a4')
@@ -1247,8 +1267,8 @@ export function paintStandState(
       continue
     }
     const stage = parked && a?.rampStage ? captions[a.rampStage] ?? state : state
-    const status = a?.pending === 'pushback' ? 'QUEUED' : stage
-    const label = z > 1.25 ? status + ' · ' + n.maxCode + ' / ' + spanLimit(n) + 'm' : status
+    const status = a?.pending === 'pushback' ? 'Queued' : stage.charAt(0) + stage.slice(1).toLowerCase()
+    const label = z > 1.25 ? `${status} ${n.maxCode} ${spanLimit(n)}m` : status
     if (z > 1.15 || picked) sign(g, label, q.x, q.y, color, 10, z)
     if (state === 'TURN' && z > 1.15) {
       box(g, q.x - 27, q.y + 8, 54, 2, '#162322')
@@ -1274,7 +1294,7 @@ export function paintStandState(
           paintFollowMeCar(g, 3.5, 5.8, s.time)
         )
         g.restore()
-        if (a.id === selected) sign(g, f.waiting ? 'FOLLOW-ME · WAIT' : 'FOLLOW-ME · ESCORT', p.x, p.y - 13, '#ffdb79', 10, z)
+        if (a.id === selected) sign(g, f.waiting ? 'Follow-me wait' : 'Follow-me escort', p.x, p.y - 13, '#ffdb79', 10, z)
       }
     }
   }

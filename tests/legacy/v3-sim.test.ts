@@ -51,18 +51,18 @@ it('reuses a retired callsign without aliasing the old airframe, including after
  const sim=createSimulation({airport:'EGLL',seed:'TWR0001Y',mode:'sandbox',preset:'front',traffic:1})
  const state=sim.state as typeof sim.state & {rng:number;serial:number;nextArrival:number}
  const retired=state.aircraft.find(a=>a.registration==='N30008')!
- expect(retired.id).toBe('UAL2047')
+ expect(retired.id).toBe('CRS2047')
  expect(state.aircraft.every(a=>a.id===a.callsign)).toBe(true)
- // Compact fixture for the observed second UAL2047 at t=3166: skip the
+ // Compact fixture for the observed second CRS2047 at t=3166: skip the
  // intervening handoffs and advance the serial and xorshift stream to
- // the next UAL2047 draw. The real approach scheduler admits the flight.
+ // the next CRS2047 draw. The real approach scheduler admits the flight.
  state.aircraft.splice(0);state.serial=48;state.rng=4027;state.nextArrival=4
  const check=()=>{
   const a=sim.state.aircraft[0]
-  expect(a).toMatchObject({callsign:'UAL2047',registration:'N30049',id:'UAL2047-49',state:'APPROACH'})
+  expect(a).toMatchObject({callsign:'CRS2047',registration:'N30049',id:'CRS2047-49',state:'APPROACH'})
   expect(a.z).toBeGreaterThan(0)
   const trace=sim.exportTelemetry() as {positions: {aircraft:{id:string;registration:string}[]}[]}
-  expect(trace.positions[0].aircraft).toContainEqual(expect.objectContaining({id:'UAL2047',registration:'N30008'}))
+  expect(trace.positions[0].aircraft).toContainEqual(expect.objectContaining({id:'CRS2047',registration:'N30008'}))
   expect(trace.positions.at(-1)!.aircraft[0]).toMatchObject({id:a.id,registration:a.registration})
  }
  sim.step(5);check()

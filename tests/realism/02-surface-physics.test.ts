@@ -127,9 +127,9 @@ describe('Realism Domain 2: Runway, Taxiway & Apron Physics (Points 21-40)', () 
   })
 
   it('#29 computes deterministic Touchdown Zone (TDZ) dispersion across 1000-2000 ft based on gusts & technique', () => {
-    const d1 = computeTdzDispersionM({ seed: 'BAW123', gustKt: 18, approachSpeedExcessKt: 8 })
-    const d2 = computeTdzDispersionM({ seed: 'BAW123', gustKt: 18, approachSpeedExcessKt: 8 })
-    const calm = computeTdzDispersionM({ seed: 'BAW123', gustKt: 0, approachSpeedExcessKt: 0 })
+    const d1 = computeTdzDispersionM({ seed: 'ALB123', gustKt: 18, approachSpeedExcessKt: 8 })
+    const d2 = computeTdzDispersionM({ seed: 'ALB123', gustKt: 18, approachSpeedExcessKt: 8 })
+    const calm = computeTdzDispersionM({ seed: 'ALB123', gustKt: 0, approachSpeedExcessKt: 0 })
     expect(d1).toBe(d2)
     expect(d1).toBeGreaterThan(calm)
     expect(d1).toBeGreaterThanOrEqual(300)

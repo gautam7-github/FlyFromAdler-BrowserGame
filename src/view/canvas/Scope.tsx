@@ -259,16 +259,16 @@ export function Scope(props:Props){
     bg.width=root.width=Math.round(c.w*density);bg.height=root.height=Math.round(c.h*density)
     g.setTransform(density,0,0,density,0,0);b.setTransform(density,0,0,density,0,0)
     min=Math.min(c.w,c.h)/(NM*32);max=view==='airport'?4:Math.max(c.w,c.h)/(NM*.5)
-    const us=false,r=s.runways.find(r=>r.active==='ARR'||r.active==='MIX')??s.runways[0]
+    const r=s.runways.find(r=>r.active==='ARR'||r.active==='MIX')??s.runways[0]
     preset=camera?.preset??0
     if(mini||view!=='airport'||preset===1){
-     c.scale=mini?Math.min(c.w/(NM*19),c.h/(NM*(us?11:5))):Math.min(c.w,c.h)*.465/(NM*15)
+     c.scale=mini?Math.min(c.w/(NM*19),c.h/(NM*5)):Math.min(c.w,c.h)*.465/(NM*15)
      if(mini){c.x=-Math.sin(r.heading)*NM*6.5;c.y=-Math.cos(r.heading)*NM*6.5}
     }else if(camera?.center&&camera.scale&&!mini){
      c.x=camera.center.x;c.y=camera.center.y;c.scale=clamp(camera.scale,min,max)
     }else if(preset===3){c.scale=Math.min(c.w,c.h)/(NM*1.12);c.x=r.threshold.x;c.y=r.threshold.y}
-    else if(preset===2){c.x=-Math.sin(r.heading)*NM*1.62;c.y=-Math.cos(r.heading)*NM*1.62;c.scale=Math.min(c.w/(NM*6.7),c.h/(NM*(us?4.85:3)))}
-    else c.scale=Math.min(c.w/(preview?4270:4650),c.h/(us?(preview?3880:5050):preview?3160:3900))
+    else if(preset===2){c.x=-Math.sin(r.heading)*NM*1.62;c.y=-Math.cos(r.heading)*NM*1.62;c.scale=Math.min(c.w/(NM*6.7),c.h/(NM*3))}
+    else c.scale=Math.min(c.w/(preview?6800:7400),c.h/(preview?3900:4200))
     if(camera?.focus&&!mini){
      const a=s.aircraft.find(a=>a.id===camera.focus)
      if(a){
@@ -317,7 +317,6 @@ export function Scope(props:Props){
     const q=project(c,r.threshold),start=project(c,r.start),end=project(c,r.end)
     const closed=r.active==='CLOSED'
     if(!radar){
-     const us=false,side=r.id==='08L'||r.id==='26R'?-1:1
      if(closed){
       const mid=project(c,{x:(r.start.x+r.end.x)*0.5,y:(r.start.y+r.end.y)*0.5})
       if(mid.x>=0&&mid.x<c.w&&mid.y>=0&&mid.y<c.h)drawClosureSymbol(g,mid.x,mid.y,11,solar.isNight)
@@ -326,13 +325,13 @@ export function Scope(props:Props){
       const blocked=closed||r.wake>0||r.status!=='FREE'
       const chipCol=closed?'#fca5a5':blocked?amber:prefs.contrast?active:'#87f1c6'
       const chipBg=closed?'#3d1016f2':blocked?'#382a13f5':'#0e3c35f5'
-      runwayChip(g,c,start,us?side:1,r.id,r.active,chipCol,chipBg,avoid)
+      runwayChip(g,c,start,1,r.id,r.active,chipCol,chipBg,avoid)
      }
      if(end.x>=0&&end.x<c.w&&end.y>=0&&end.y<c.h){
-      const x=clamp(end.x,25,c.w-25),y=clamp(end.y+(us?side*27:32),15,c.h-15)
+      const x=clamp(end.x,25,c.w-25),y=clamp(end.y+32,15,c.h-15)
       if(!avoid.some(q=>overlap(q,{x:x-20,y:y-10,w:40,h:20})))avoid.push(tag(g,x,y,r.reciprocal,closed?'#fca5a5':'#cbdae6',11))
      }
-     if(!closed&&solar.isNight&&(r.active==='ARR'||r.active==='MIX')){const d=850*(1-(now%1550)/1550);dot(g,start.x-d*Math.sin(r.heading)*c.scale,start.y+d*Math.cos(r.heading)*c.scale,2.2,'#f6f8ff')}
+     if(!closed&&(solar.isNight||s.weather.lvp)&&(r.active==='ARR'||r.active==='MIX')){const d=850*(1-(now%500)/500);dot(g,q.x-d*Math.sin(r.heading)*c.scale,q.y+d*Math.cos(r.heading)*c.scale,2.2,'#f6f8ff')}
     }
     if(!closed&&r.wake>0){
      const emphasized=latest.current.previewAction==='takeoff'&&s.aircraft.some(a=>a.id===selected&&a.runway===r.id)
@@ -425,15 +424,17 @@ export function Scope(props:Props){
      const name=route.limit===route.nodeId?route.destination:'HOLD '+(idx.nodes.get(route.limit)?.hold??route.limit)
      ring(g,dest.x,dest.y,10,color,2);dot(g,dest.x,dest.y,2.5,color)
      const x=clamp(dest.x,65,c.w-65),y=dest.y<55?dest.y+29:dest.y-29
-     const label=tag(g,x,y,'TAXI · '+name,color,12)
+     const label=tag(g,x,y,'Taxi '+name,color,12)
      taxiFlight=selected;taxiHit.push({x:dest.x-13,y:dest.y-13,w:26,h:26},label)
     }
-    paintSelectedRouteLabels(g,c,idx,route.via,route.nodeId,avoid)
+    const routeDest=route.nodeId?idx.nodes.get(route.nodeId):undefined
+    const routeLabelDest=routeDest&&(routeDest.kind==='STAND'||routeDest.kind==='REMOTE_BAY')?undefined:route.nodeId
+    paintSelectedRouteLabels(g,c,idx,route.via,routeLabelDest,avoid)
     avoid.push(...taxiHit)
    }
    const selFlight=s.aircraft.find(a=>a.id===selected)
-   if(!radar&&selFlight&&!route?.points.length&&(selFlight.stand||selFlight.nodeId)){
-    paintSelectedRouteLabels(g,c,idx,[],selFlight.stand||selFlight.nodeId,avoid)
+   if(!radar&&selFlight&&!route?.points.length&&selFlight.nodeId&&!selFlight.stand){
+    paintSelectedRouteLabels(g,c,idx,[],selFlight.nodeId,avoid)
    }
    const solve=now-lastSolve>=1000/15||!!transition||!!drag
    if(solve)lastSolve=now
@@ -568,7 +569,7 @@ export function Scope(props:Props){
     const {a,b}=ruler,d=Math.hypot(b.x-a.x,b.y-a.y)/c.scale/NM
     const bearing=(Math.atan2(b.x-a.x,a.y-b.y)*360/TAU-s.variation+360)%360
     line(g,a.x,a.y,b.x,b.y,'#b8f8ff',1.5);ring(g,a.x,a.y,5,'#b8f8ff');ring(g,b.x,b.y,5,'#b8f8ff')
-    tag(g,clamp((a.x+b.x)/2,99,c.w-99),(a.y+b.y)/2-19,d.toFixed(2)+' NM · '+deg(bearing)+' · '+time(d/140*3600),'#b8f8ff',12)
+    tag(g,clamp((a.x+b.x)/2,99,c.w-99),(a.y+b.y)/2-19,d.toFixed(2)+' NM '+deg(bearing)+' '+time(d/140*3600),'#b8f8ff',12)
    }
    if(preview){
     const units=[1000,500,200,100,50,25,10].find(m=>m*c.scale<Math.min(140,c.w*.3))??10
@@ -582,6 +583,6 @@ export function Scope(props:Props){
   frame=requestAnimationFrame(draw)
   return ()=>{offSvgReady();cancelAnimationFrame(frame);observer.disconnect();root.removeEventListener('pointerleave',leave);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);root.removeEventListener('wheel',wheel);root.removeEventListener('contextmenu',context);root.removeEventListener('dblclick',dblclick)}
  },[])
- return <canvas ref={el} className={props.mini?'mini-scope':'scope'} aria-label={(props.mini?'Arrival radar':props.view+' view')+' · '+props.sim.state.airport}/>
+ return <canvas ref={el} className={props.mini?'mini-scope':'scope'} aria-label={(props.mini?'Arrival radar':props.view+' view')+', '+props.sim.state.airport}/>
 }
 

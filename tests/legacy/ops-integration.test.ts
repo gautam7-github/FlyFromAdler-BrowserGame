@@ -123,7 +123,7 @@ it('allows a stationary lineup under the departure wake timer but refuses takeof
 it('completes the fictional Gatwick conditional crossing via the actual ground rail',()=>{
  const options={airport:'EGLL',mode:'sandbox',conditionalDrill:true,seed:'CROSS101'} as const
  const sim=createSimulation(options)
- const lead=sim.state.aircraft.find(a=>a.callsign==='RYR1550')!,cross=sim.state.aircraft.find(a=>a.callsign==='BAW2598')!
+ const lead=sim.state.aircraft.find(a=>a.callsign==='HRP1550')!,cross=sim.state.aircraft.find(a=>a.callsign==='ALB2598')!
  expect(cross).toMatchObject({state:'HOLD_SHORT',nodeId:'26L:DRILL:CROSS',gs:0})
  expect(sim.command(lead.id,'land').ok).toBe(true)
  until(sim,()=>lead.cleared,18)

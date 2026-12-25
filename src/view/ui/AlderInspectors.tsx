@@ -1,46 +1,53 @@
-import React from 'react'
-import { Dialog } from './primitives'
-import { getAirport } from '../../model/airports'
+import React, { useState } from 'react'
+import { AirlineLogo, Dialog } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
-import { getAirlineLivery } from '../../model/data/airlines'
-import { ft, getPhase, kt, runwayName, time } from '../../controller/core'
+import { formatAuthority, formatRadioStage, ft, getPhase, kt, runwayName, time } from '../../controller/core'
 import { V3_COLORS } from './tokens'
+
+const LOG_PAGE_SIZE = 10
+
+function humanizeEnum(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replaceAll('_', ' ')
+    .replace(/^./, ch => ch.toUpperCase())
+}
 
 export function LegendDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="Map symbols & route key" onClose={onClose} width={540}>
+    <Dialog title="Map symbols" onClose={onClose} width={540}>
       <div className="v3-legend-grid">
         <div className="v3-legend-row">
           <span className="v3-swatch-line" style={{ borderTop: `3px dashed ${V3_COLORS.preview}` }} />
-          <span>Preview / proposed route</span>
+          <span>Proposed route</span>
         </div>
         <div className="v3-legend-row">
           <span className="v3-swatch-line" style={{ borderTop: `3px solid ${V3_COLORS.routeActive}` }} />
-          <span>Active cleared route</span>
+          <span>Cleared route</span>
         </div>
         <div className="v3-legend-row">
           <span className="v3-swatch-line" style={{ borderTop: `4px solid ${V3_COLORS.restriction}` }} />
-          <span>Hold-short / stop bar</span>
+          <span>Hold-short stop bar</span>
         </div>
         <div className="v3-legend-row">
           <strong style={{ color: V3_COLORS.restriction }}>⊗</strong>
-          <span>Closure / works restriction</span>
+          <span>Closure or works</span>
         </div>
         <div className="v3-legend-row">
           <strong style={{ color: V3_COLORS.attention }}>▲</strong>
-          <span>Emergency / urgent alert</span>
+          <span>Emergency or urgent alert</span>
         </div>
         <div className="v3-legend-row">
           <strong>○ / ● / ◌</strong>
-          <span>Stand: Open / Occupied / Turn</span>
+          <span>Stand open, occupied or turning</span>
         </div>
         <div className="v3-legend-row">
-          <strong style={{ color: V3_COLORS.action }}>TUG / FUEL</strong>
-          <span>Distinct GSE silhouettes on zoom</span>
+          <strong style={{ color: V3_COLORS.ink }}>GSE</strong>
+          <span>Ground service vehicles on zoom</span>
         </div>
         <div className="v3-legend-row">
           <strong>◆</strong>
-          <span>Unselected aircraft needing action</span>
+          <span>Aircraft needing action</span>
         </div>
       </div>
     </Dialog>
@@ -57,28 +64,27 @@ export function RunwayInspectorDialog({
   onOpenWeather: () => void
 }) {
   return (
-    <Dialog title="Runway status & operations" onClose={onClose} width={560}>
-      <p style={{ margin: '0 0 10px', fontSize: 12, color: V3_COLORS.inkSecondary }}>
-        Active configuration: <strong>{s.config}</strong>. “Physically clear” does not imply takeoff or crossing permission.
+    <Dialog title="Runway status" onClose={onClose} width={560}>
+      <p style={{ margin: '0 0 12px', fontSize: 13, color: V3_COLORS.inkSecondary }}>
+        Active configuration: <strong>{s.config}</strong>
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {s.runways.map(r => (
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {s.runways.map((r, i) => (
           <div
             key={r.id}
             style={{
               display: 'grid',
-              gridTemplateColumns: '76px 76px 104px 1fr',
-              gap: 8,
+              gridTemplateColumns: '72px 72px 92px 1fr',
+              gap: 12,
               alignItems: 'center',
-              padding: '8px 10px',
-              border: `1px solid ${V3_COLORS.hairline}`,
-              borderRadius: 4,
-              background: r.active === 'CLOSED' ? V3_COLORS.restrictionBg : V3_COLORS.panel,
+              padding: '10px 8px',
+              borderBottom: i === s.runways.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}`,
+              background: r.active === 'CLOSED' ? V3_COLORS.restrictionBg : 'transparent',
               fontSize: 13,
             }}
           >
             <strong className="v3-num">{r.id}</strong>
-            <span>{r.active}</span>
+            <span>{humanizeEnum(r.active)}</span>
             <span
               style={{
                 fontWeight: 600,
@@ -90,52 +96,21 @@ export function RunwayInspectorDialog({
                       : V3_COLORS.attention,
               }}
             >
-              {r.status === 'FREE' ? 'Physically clear' : r.status}
+              {r.status === 'FREE' ? 'Clear' : humanizeEnum(r.status)}
             </span>
             <span className="v3-num" style={{ fontSize: 12, color: V3_COLORS.inkSecondary }}>
-              HW {Math.round(r.headwind)} kt · XW {Math.round(Math.abs(r.crosswind))} kt · TORA {Math.round(r.tora)} m
+              HW {Math.round(r.headwind)} kt  XW {Math.round(Math.abs(r.crosswind))} kt  TORA {Math.round(r.tora)} m
             </span>
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
         <button type="button" className="v3-btn" onClick={onOpenWeather}>
-          Configure weather &amp; runways
+          Configure weather
         </button>
         <button type="button" className="v3-btn primary" onClick={onClose}>
           Close
         </button>
-      </div>
-    </Dialog>
-  )
-}
-
-export function AirportSummaryDialog({ s, onClose }: { s: SimState; onClose: () => void }) {
-  const meta = getAirport(s.airport).meta
-  const st = s.stats
-  return (
-    <Dialog title={`${meta.name} (${s.airport})`} onClose={onClose} width={480}>
-      <p style={{ margin: '0 0 10px', fontSize: 13, color: V3_COLORS.inkSecondary }}>
-        Prebuilt Tower &amp; Ground shift · Seed <strong className="v3-num">{s.seed}</strong> · Clock{' '}
-        <strong className="v3-num">{time(s.zulu % 86400, true)}Z</strong>
-      </p>
-      <div className="v3-legend-grid">
-        <div className="v3-legend-row">
-          <span>Movements</span>
-          <strong className="v3-num" style={{ marginLeft: 'auto' }}>{st.movements}</strong>
-        </div>
-        <div className="v3-legend-row">
-          <span>Safety rating</span>
-          <strong className="v3-num" style={{ marginLeft: 'auto' }}>{st.safety.toFixed(0)}%</strong>
-        </div>
-        <div className="v3-legend-row">
-          <span>Go-arounds</span>
-          <strong className="v3-num" style={{ marginLeft: 'auto' }}>{st.goArounds}</strong>
-        </div>
-        <div className="v3-legend-row">
-          <span>Avg ROT</span>
-          <strong className="v3-num" style={{ marginLeft: 'auto' }}>{st.avgRot.toFixed(0)} s</strong>
-        </div>
       </div>
     </Dialog>
   )
@@ -152,7 +127,9 @@ export function EntityInspectorDialog({
   onClose: () => void
   onLocate: () => void
 }) {
-  const livery = getAirlineLivery(flight.callsign)
+  const [cmdLimit, setCmdLimit] = useState(LOG_PAGE_SIZE)
+  const [radioLimit, setRadioLimit] = useState(LOG_PAGE_SIZE)
+
   const linked = flight.movementId ? s.timetable?.find(m => m.movementId === flight.movementId) : undefined
   const gate = flight.stand ? s.gates?.gates[flight.stand] : undefined
 
@@ -162,63 +139,80 @@ export function EntityInspectorDialog({
   const incidents = s.stats.incidents.filter(inc => inc.callsign === flight.callsign)
   const fmtZ = (simTime: number) => time((s.zulu - s.time + simTime + 86400) % 86400, true) + 'Z'
 
+  const shownCmds = commandsPassed.slice(0, cmdLimit)
+  const hiddenCmds = commandsPassed.length - shownCmds.length
+  const shownLogs = flightLogs.slice(0, radioLimit)
+  const hiddenLogs = flightLogs.length - shownLogs.length
+
   return (
-    <Dialog title={`${flight.callsign} · Flight details & history`} onClose={onClose} width={660}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '72vh', overflowY: 'auto', paddingRight: 4 }}>
-        {/* Summary */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '4px 16px', fontSize: 12, padding: '8px 10px', border: `1px solid ${V3_COLORS.hairline}`, borderRadius: 4, background: V3_COLORS.chrome }}>
-          <div className="v3-strip-kv"><span>Operator / Type</span><strong>{livery.name} · {flight.type}/{flight.wake}</strong></div>
-          <div className="v3-strip-kv"><span>Registration</span><strong className="v3-num">{flight.registration}</strong></div>
-          <div className="v3-strip-kv"><span>Phase</span><strong>{getPhase(flight)}</strong></div>
-          <div className="v3-strip-kv"><span>Runway</span><strong className="v3-num">{runwayName(flight) || '—'}</strong></div>
-          <div className="v3-strip-kv"><span>Stand</span><strong className="v3-num">{flight.stand || '—'}</strong></div>
-          {gate && (
-            <div className="v3-strip-kv">
-              <span>Gate</span>
-              <strong>{gate.status} · {gate.installedBridges} bridge{gate.installedBridges === 1 ? '' : 's'}</strong>
-            </div>
-          )}
-          <div className="v3-strip-kv"><span>Speed / Altitude</span><strong className="v3-num">{kt(flight.gs)} kt · {ft(flight.z)} ft</strong></div>
-          <div className="v3-strip-kv"><span>Authority</span><strong>{flight.authority ?? 'None'}</strong></div>
-          {flight.clearanceLimitNodeId && (
-            <div className="v3-strip-kv"><span>Clearance limit</span><strong className="v3-num">{flight.clearanceLimitNodeId}</strong></div>
-          )}
-          {linked && (
-            <div className="v3-strip-kv"><span>Rotation ID</span><strong className="v3-num">{linked.rotationId}</strong></div>
-          )}
+    <Dialog title={`${flight.callsign} details`} onClose={onClose} width={660}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '72vh', overflowY: 'auto', paddingRight: 4 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'auto 1fr',
+            gap: 12,
+            alignItems: 'center',
+            padding: '10px 12px',
+            background: V3_COLORS.chrome,
+            borderRadius: 4,
+          }}
+        >
+          <AirlineLogo callsign={flight.callsign} size={28} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '6px 16px', fontSize: 12 }}>
+            <div className="v3-strip-kv"><span>Type</span><strong>{flight.type}/{flight.wake}</strong></div>
+            <div className="v3-strip-kv"><span>Registration</span><strong className="v3-num">{flight.registration}</strong></div>
+            <div className="v3-strip-kv"><span>Phase</span><strong>{getPhase(flight)}</strong></div>
+            <div className="v3-strip-kv"><span>Runway</span><strong className="v3-num">{runwayName(flight) || '—'}</strong></div>
+            <div className="v3-strip-kv"><span>Stand</span><strong className="v3-num">{flight.stand || '—'}</strong></div>
+            {gate && (
+              <div className="v3-strip-kv">
+                <span>Gate</span>
+                <strong>{humanizeEnum(gate.status)} ({gate.installedBridges} {gate.installedBridges === 1 ? 'bridge' : 'bridges'})</strong>
+              </div>
+            )}
+            <div className="v3-strip-kv"><span>Speed</span><strong className="v3-num">{kt(flight.gs)} kt</strong></div>
+            <div className="v3-strip-kv"><span>Altitude</span><strong className="v3-num">{ft(flight.z)} ft</strong></div>
+            <div className="v3-strip-kv"><span>Clearance</span><strong>{flight.authority ? formatAuthority(flight.authority) : 'None'}</strong></div>
+            {flight.clearanceLimitNodeId && (
+              <div className="v3-strip-kv"><span>Limit</span><strong className="v3-num">{flight.clearanceLimitNodeId}</strong></div>
+            )}
+            {linked && (
+              <div className="v3-strip-kv"><span>Rotation</span><strong className="v3-num">{linked.rotationId}</strong></div>
+            )}
+          </div>
         </div>
 
-        {/* Commands & Actions Taken */}
-        <section aria-label="Commands and actions taken">
-          <h4 style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: V3_COLORS.inkSecondary }}>
-            Commands &amp; actions ({commandsPassed.length + movements.length + incidents.length + (flight.pending ? 1 : 0)})
+        <section aria-label="Commands and actions">
+          <h4 style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 600, color: V3_COLORS.inkSecondary }}>
+            Commands and actions
           </h4>
-          <div style={{ border: `1px solid ${V3_COLORS.hairline}`, borderRadius: 4, background: V3_COLORS.panel, fontSize: 12 }}>
+          <div style={{ fontSize: 12 }}>
             {flight.pending && (
-              <div style={{ display: 'flex', gap: 8, padding: '5px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.selection }}>
-                <span className="v3-num" style={{ color: V3_COLORS.action, fontWeight: 700 }}>PENDING</span>
-                <span><strong>{flight.pending.toUpperCase()}</strong> · stage {flight.radioStage ?? 'QUEUED'}</span>
+              <div style={{ display: 'flex', gap: 10, padding: '6px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.selection }}>
+                <span style={{ fontWeight: 600, color: V3_COLORS.ink }}>Pending</span>
+                <span>{humanizeEnum(flight.pending)} ({flight.radioStage ? formatRadioStage(flight.radioStage) : 'Queued'})</span>
               </div>
             )}
             {incidents.map((inc, i) => (
-              <div key={'inc' + i} style={{ display: 'flex', gap: 8, padding: '5px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.restrictionBg, color: V3_COLORS.restriction }}>
+              <div key={'inc' + i} style={{ display: 'flex', gap: 10, padding: '6px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.restrictionBg, color: V3_COLORS.restriction }}>
                 <span className="v3-num">{fmtZ(inc.time)}</span>
                 <span><strong>Incident:</strong> {inc.text} (−{inc.penalty})</span>
               </div>
             ))}
             {movements.map((mv, i) => (
-              <div key={'mv' + i} style={{ display: 'flex', gap: 8, padding: '5px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.verifiedBg, color: V3_COLORS.verified }}>
+              <div key={'mv' + i} style={{ display: 'flex', gap: 10, padding: '6px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, background: V3_COLORS.verifiedBg, color: V3_COLORS.verified }}>
                 <span className="v3-num">{fmtZ(mv.time)}</span>
-                <span><strong>{mv.kind.toUpperCase()}</strong> runway {mv.runway} · ROT {mv.rot.toFixed(0)} s</span>
+                <span><strong>{humanizeEnum(mv.kind)}</strong> runway {mv.runway} (ROT {mv.rot.toFixed(0)} s)</span>
               </div>
             ))}
-            {commandsPassed.length === 0 && movements.length === 0 && incidents.length === 0 && !flight.pending ? (
-              <div style={{ padding: '8px 10px', color: V3_COLORS.inkSecondary }}>No commands issued to this flight yet.</div>
+            {shownCmds.length === 0 && movements.length === 0 && incidents.length === 0 && !flight.pending ? (
+              <div style={{ padding: '8px 0', color: V3_COLORS.inkSecondary }}>No commands issued yet.</div>
             ) : (
-              commandsPassed.map((m, i) => (
-                <div key={'cmd' + i} style={{ display: 'flex', gap: 8, padding: '5px 8px', borderBottom: i === commandsPassed.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}` }}>
+              shownCmds.map((m, i) => (
+                <div key={'cmd' + i} style={{ display: 'flex', gap: 10, padding: '6px 8px', borderBottom: i === shownCmds.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}` }}>
                   <span className="v3-num" style={{ color: V3_COLORS.inkMuted, flexShrink: 0 }}>{fmtZ(m.time)}</span>
-                  <strong style={{ color: m.channel === 'INTPH' ? V3_COLORS.verified : V3_COLORS.action, flexShrink: 0 }}>
+                  <strong style={{ color: m.channel === 'INTPH' ? V3_COLORS.verified : V3_COLORS.ink, flexShrink: 0 }}>
                     {m.channel === 'INTPH' ? 'INTPH' : m.from}
                   </strong>
                   <span>{m.text}</span>
@@ -226,25 +220,29 @@ export function EntityInspectorDialog({
               ))
             )}
           </div>
+          {hiddenCmds > 0 && (
+            <button type="button" className="v3-show-more" onClick={() => setCmdLimit(n => n + LOG_PAGE_SIZE)}>
+              Show more ({hiddenCmds})
+            </button>
+          )}
         </section>
 
-        {/* Full Radio Log */}
-        <section aria-label="Radio logs for flight">
-          <h4 style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: V3_COLORS.inkSecondary }}>
-            Radio log ({flightLogs.length})
+        <section aria-label="Radio log">
+          <h4 style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 600, color: V3_COLORS.inkSecondary }}>
+            Radio log
           </h4>
-          <div style={{ border: `1px solid ${V3_COLORS.hairline}`, borderRadius: 4, background: V3_COLORS.panel, maxHeight: 220, overflowY: 'auto', fontSize: 12 }}>
-            {flightLogs.length === 0 ? (
-              <div style={{ padding: '8px 10px', color: V3_COLORS.inkSecondary }}>No radio transmissions logged for this flight.</div>
+          <div style={{ maxHeight: 220, overflowY: 'auto', fontSize: 12 }}>
+            {shownLogs.length === 0 ? (
+              <div style={{ padding: '8px 0', color: V3_COLORS.inkSecondary }}>No radio transmissions yet.</div>
             ) : (
-              flightLogs.map((m, i) => (
+              shownLogs.map((m, i) => (
                 <div
                   key={'rad' + i}
                   style={{
                     display: 'flex',
-                    gap: 8,
-                    padding: '5px 8px',
-                    borderBottom: i === flightLogs.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}`,
+                    gap: 10,
+                    padding: '6px 8px',
+                    borderBottom: i === shownLogs.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}`,
                     background:
                       m.level === 'alert'
                         ? V3_COLORS.restrictionBg
@@ -256,17 +254,22 @@ export function EntityInspectorDialog({
                   }}
                 >
                   <span className="v3-num" style={{ color: V3_COLORS.inkMuted, flexShrink: 0 }}>{fmtZ(m.time)}</span>
-                  <span style={{ fontSize: 10, fontWeight: 700, color: V3_COLORS.inkSecondary, flexShrink: 0 }}>{m.channel}</span>
-                  <strong style={{ flexShrink: 0, color: m.from === 'TOWER' ? V3_COLORS.action : V3_COLORS.ink }}>{m.from}</strong>
+                  <span style={{ fontSize: 11, color: V3_COLORS.inkSecondary, flexShrink: 0 }}>{m.channel}</span>
+                  <strong style={{ flexShrink: 0, color: V3_COLORS.ink }}>{m.from}</strong>
                   <span>{m.text}</span>
                 </div>
               ))
             )}
           </div>
+          {hiddenLogs > 0 && (
+            <button type="button" className="v3-show-more" onClick={() => setRadioLimit(n => n + LOG_PAGE_SIZE)}>
+              Show more ({hiddenLogs})
+            </button>
+          )}
         </section>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
         <button type="button" className="v3-btn" onClick={onLocate}>Locate on field</button>
         <button type="button" className="v3-btn primary" onClick={onClose}>Close</button>
       </div>

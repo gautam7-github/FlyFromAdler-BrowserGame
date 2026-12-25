@@ -80,6 +80,22 @@ export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,pre
  const crownOuter=tac?(wet?'#273234':'#303a3e'):mixHex('#1f2a2e',wet?'#232c33':'#2c343b',d)
  const crownRamp=tac?'#3b4547':mixHex('#273135',wet?'#434e56':'#57636b',d)
  g.save();g.lineJoin=g.lineCap='round'
+ // Continuous light-grey jointed concrete midfield apron slab for ALDER (under taxiways/stands).
+ if((s.airport??'').toUpperCase()==='ALDER'){
+  const ax=-2980,ay=-880,aw=5260,ah=1640
+  g.fillStyle=tac?'#222d37':mixHex(mixHex('#2d3740',wet?'#6c767e':'#8a939a',d),'#5b5c62',df*0.25)
+  g.beginPath();g.roundRect(ax,ay,aw,ah,26);g.fill()
+  if(z>0.22){
+   g.strokeStyle=tac?'rgba(20,30,38,0.28)':'rgba(40,48,54,0.16)'
+   g.lineWidth=Math.max(0.5,0.65/Math.min(2,z))
+   g.beginPath()
+   for(let x=ax+80;x<ax+aw;x+=80){g.moveTo(x,ay);g.lineTo(x,ay+ah)}
+   for(let y=ay+80;y<ay+ah;y+=80){g.moveTo(ax,y);g.lineTo(ax+aw,y)}
+   g.stroke()
+  }
+  g.strokeStyle=edge;g.lineWidth=Math.max(1.2,1.6/z)
+  g.beginPath();g.roundRect(ax+4,ay+4,aw-8,ah-8,22);g.stroke()
+ }
  function coat(w:number,color:string,other=color,broken=false){
   g.strokeStyle=color;g.lineWidth=Math.max(w,3/z);g.stroke(lane)
   if(broken){g.setLineDash([6,5]);g.lineCap='butt'}

@@ -193,7 +193,7 @@ describe('Icon-first Alder map symbology', () => {
     expect(headwind.state.runways[0].id).toBe('08L')
   })
 
-  it('includes grounded GSE garages (DEPOT-W/E) and Jet-A1 FUEL-FARM connected via driveways', () => {
+  it('includes grounded 9 midfield GSE depots, 2 ARFF stations, and Jet-A1 FUEL-FARM connected via driveways', () => {
     const sim = createPreStagedTestSimulation({
       airport: 'ALDER',
       mode: 'sandbox',
@@ -201,7 +201,8 @@ describe('Icon-first Alder map symbology', () => {
       traffic: 0,
       seed: 'DEPOTS01',
     })
-    expect(sim.state.gse?.hangars.map(h => h.id)).toEqual(['DEPOT-W', 'DEPOT-E'])
+    expect(sim.state.gse?.hangars.length).toBe(9)
+    expect(sim.state.gse?.facilities.filter(f => f.kind === 'FIRE_GARAGE').length).toBe(2)
     const fuelFarm = sim.state.gse?.facilities.find(f => f.kind === 'FUEL_FARM')
     expect(fuelFarm).toBeDefined()
     expect(fuelFarm!.tanks).toBe(4)
@@ -221,7 +222,7 @@ describe('Icon-first Alder map symbology', () => {
       frame(500)
       frame(1000)
       const texts = root.rec.ops.filter(o => o.name === 'fillText').map(o => String(o.args[0]))
-      expect(texts).toContain('JET-A1')
+      expect(texts).toContain('Jet-A1')
     } finally {
       cleanup()
     }

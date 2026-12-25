@@ -15,14 +15,14 @@ it('prioritizes readback and safety actions and defers advanced commands',()=>{
 it.each(['ALDER'] as const)('starts %s with coexisting timetable, docked radio, radar scope and Needs action strip rail, not a second command dock',airport=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport,seed:'OPSHUD1'})
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  expect(html).toContain('aria-label="Radio transcript"')
- expect(html).toContain('aria-label="Radio / Communications"')
+ expect(html).toContain('aria-label="Radio"')
  expect(html).toContain('v3-radio-docked')
- expect(html).toContain('aria-label="Radar and flight path tracing"')
+ expect(html).toContain('aria-label="Radar"')
  expect(html).toContain('v3-radar-pane')
  expect(html).toContain('aria-label="Live timetable"')
- expect(html).toContain('aria-label="More"')
+ expect(html).toContain('aria-label="Menu"')
  expect(html).toContain('aria-label="Flight strip actions"')
  expect(html).not.toContain('aria-label="Show ramp traffic"')
  expect(html).toContain('Needs action')
@@ -35,18 +35,17 @@ it.each(['ALDER'] as const)('starts %s with coexisting timetable, docked radio, 
  for(const a of parked)expect(html).not.toContain('data-flight="'+a.id+'"')
 })
 
-it('keeps the Flight Control dock mounted in standby while Radar remains a separate view',()=>{
+it('reserves the Flight Control bottom dock height on desktop without standby filler while Radar remains a separate view',()=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport:'ALDER',seed:'OPSHUD1'})
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
- expect(html).toContain('aria-label="Flight control standby"')
- expect(html).toContain('Awaiting selection')
- expect(html).toContain('Select an aircraft on the field or a flight strip')
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+ expect(html).not.toContain('dock-hidden')
+ expect(html).not.toContain('aria-label="Flight control standby"')
+ expect(html).not.toContain('Awaiting selection')
+ expect(html).not.toContain('Select an aircraft on the field or a flight strip')
  expect(html).toContain('aria-label="Display view"')
  expect(html).toContain('aria-label="Radar"')
- expect(html).toContain('aria-label="Radar and flight path tracing"')
  expect(html).toContain('v3-radar-pane')
- expect(html).not.toContain('dock-hidden')
  expect(html).not.toContain('aria-label="Deselect"')
  expect(html).not.toContain('aria-label="Request altitude (ft)"')
  expect(html).not.toContain('Radar View')
@@ -60,7 +59,7 @@ it('keeps the Flight Control dock mounted in standby while Radar remains a separ
 it.each(['ALDER'] as const)('explains the opening at %s before any aircraft are admitted',airport=>{
  vi.stubGlobal('innerWidth',390)
  const sim=cold({airport,seed:'OPSHUD1',emptyStart:true})
- const render=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
+ const render=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  const initial=render()
  expect(initial).toContain('Airport clear')
  expect(initial).toContain('Start traffic')
@@ -81,12 +80,13 @@ it('surfaces a time-sensitive readback even with no flight selected',()=>{
  flight.radioUntil=16
  flight.pending='land'
  flight.readbackError='wrong runway'
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
- expect(html).toContain(flight.callsign+' · Verify readback')
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+ expect(html).toContain(flight.callsign)
+ expect(html).toContain('Verify readback')
  expect(html).toContain('>16s</strong>')
 })
 
 it('uses runway digit words and phonetic target identifiers in optional synthesized voice',async()=>{
  const {phraseForSpeech}=await import('../../src/controller/audio/audio')
- expect(phraseForSpeech('EZY295, runway 9L, heading 35, taxi via A3.')).toBe('Echo Zulu Yankee two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.')
+ expect(phraseForSpeech('TNG295, runway 9L, heading 35, taxi via A3.')).toBe('Tango November Golf two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.')
 })

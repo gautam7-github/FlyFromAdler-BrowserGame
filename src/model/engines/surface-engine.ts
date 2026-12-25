@@ -451,7 +451,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
             : ['C172', 'C510', 'C56X', 'AT76', 'DH8D', 'CRJ9', 'E75L', 'E190'].includes(a.type)
               ? 'SMALL'
               : 'MEDIUM'
-      const isCharter = a.livery === 'NJE' || a.livery === 'HLI' || a.livery === 'CHX' || desiredSize === 'HELI'
+      const isCharter = a.livery === 'SLV' || a.livery === 'HLI' || a.livery === 'CHX' || desiredSize === 'HELI'
       const sizePenalty = (n: GraphNode): number => {
         if (!n.standSize) return 0
         if (n.standSize === desiredSize) return 0
@@ -727,7 +727,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         ahead = dx * Math.sin(a.track) + dy * Math.cos(a.track)
       if (ahead <= 0.001) continue
       // E09 fix: if our next route edge turns away at e.target and `b` sits beyond that junction
-      // (e.g. VIR1560 turning north onto N at A@12 while THY2896 waits east at A@11), don't project
+      // (e.g. SCR1560 turning north onto N at A@12 while BSP2896 waits east at A@11), don't project
       // a straight-ahead blocking cylinder straight through the turn-off into unrelated traffic!
       if (next && b.edgeId && b.edgeId !== next.id && b.edgeId !== e.id) {
         const turnNode = surface.nodes.get(e.target)

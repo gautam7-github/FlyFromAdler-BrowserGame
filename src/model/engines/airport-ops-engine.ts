@@ -38,6 +38,15 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     const s = ctx.s
     if ((s.standBuffers?.[id] ?? 0) > s.time) return false
     const node = ctx.surface.nodes.get(id)!
+    const conflictIds = node.marsConflictIds
+    if (conflictIds?.length) {
+      for (const cid of conflictIds) {
+        if ((s.standBuffers?.[cid] ?? 0) > s.time) return false
+        if (s.aircraft.some(b => b !== own && b.state !== 'HANDED_OFF' && (b.stand === cid || b.nodeId === cid || b.reservedStand === cid || b.routeDestination === cid))) {
+          return false
+        }
+      }
+    }
     const releases = ctx.surface.outgoing.get(id)?.filter(e => e.kind === 'PUSHBACK_ARC') ?? []
     return !s.aircraft.some(
       b =>

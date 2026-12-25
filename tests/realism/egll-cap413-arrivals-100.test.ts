@@ -91,9 +91,9 @@ import {
 describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => {
   describe('Section I: UK CAP 413 & Heathrow Radio Phraseology (1-10)', () => {
     it('#1 distinguishes Monitor vs Contact hand-offs for busy queues', () => {
-      expect(formatHandoffInstruction({ callsign: 'BAW42', unit: 'Heathrow Tower', frequency: '118.505', busyQueue: true }))
+      expect(formatHandoffInstruction({ callsign: 'ALB42', unit: 'Heathrow Tower', frequency: '118.505', busyQueue: true }))
         .toContain('Monitor Heathrow Tower 118.505')
-      expect(formatHandoffInstruction({ callsign: 'BAW42', unit: 'Heathrow Tower', frequency: '118.505', busyQueue: false }))
+      expect(formatHandoffInstruction({ callsign: 'ALB42', unit: 'Heathrow Tower', frequency: '118.505', busyQueue: false }))
         .toContain('Contact Heathrow Tower 118.505')
     })
 
@@ -105,10 +105,10 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
     })
 
     it('#3 normalizes UK alphanumeric callsigns and forbids pilot-initiated abbreviation', () => {
-      const s = normalizeUkCallsign({ callsign: 'SHT2L', controllerAbbreviated: false })
-      expect(s.spoken).toBe('Shuttle 2 Lima')
+      const s = normalizeUkCallsign({ callsign: 'ALX2L', controllerAbbreviated: false })
+      expect(s.spoken).toBe('Albion Shuttle 2 Lima')
       expect(s.abbreviationAllowed).toBe(false)
-      expect(normalizeUkCallsign({ callsign: 'BAW473', controllerAbbreviated: true }).abbreviationAllowed).toBe(true)
+      expect(normalizeUkCallsign({ callsign: 'ALB473', controllerAbbreviated: true }).abbreviationAllowed).toBe(true)
     })
 
     it('#4 pronounces UK frequencies with "decimal" and ICAO phonetics', () => {
@@ -118,13 +118,13 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
 
     it('#5 enforces 4-part CAP 413 conditional clearance syntax with trailing "behind"', () => {
       const msg = formatCap413ConditionalClearance({
-        callsign: 'Speedbird 247',
-        leadDescription: 'the landing Emirates A380',
+        callsign: 'Albion 247',
+        leadDescription: 'the landing Crown Gulf A380',
         clearance: 'line up and wait Runway 27L'
       })
-      expect(msg).toBe('Speedbird 247, behind the landing Emirates A380, line up and wait Runway 27L behind.')
+      expect(msg).toBe('Albion 247, behind the landing Crown Gulf A380, line up and wait Runway 27L behind.')
       expect(validateCap413ConditionalReadback(msg).valid).toBe(true)
-      expect(validateCap413ConditionalReadback('Behind the Emirates A380, line up 27L.').valid).toBe(false)
+      expect(validateCap413ConditionalReadback('Behind the Crown Gulf A380, line up 27L.').valid).toBe(false)
     })
 
     it('#6 & #7 uses Continue Approach while occupied and handles short-final 200 ft landing clearance query', () => {
@@ -141,8 +141,8 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
     })
 
     it('#9 & #10 supports Break, Break rapid dispatch and UK vacate-before-frequency-switch', () => {
-      expect(chainBreakBreakDispatch('BAW12 cleared to land 27L', 'VIR44 continue approach')).toContain('Break, break')
-      const v = formatUkVacateInstruction({ callsign: 'Speedbird 42', direction: 'left', exit: 'November 4', groundFreq: '121.905' })
+      expect(chainBreakBreakDispatch('ALB12 cleared to land 27L', 'SCR44 continue approach')).toContain('Break, break')
+      const v = formatUkVacateInstruction({ callsign: 'Albion 42', direction: 'left', exit: 'November 4', groundFreq: '121.905' })
       expect(v.phraseology).toContain('vacate left at November 4, when vacated contact Ground 121.905')
       expect(v.switchPermittedBeforeTailClear).toBe(false)
     })
@@ -152,7 +152,7 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
     it('#11-#15 models half-duplex blocking, stuck mic, PTT clipping, VHF attenuation, and 8.33 kHz bandpass', () => {
       expect(simulateHalfDuplexTx({ activeTransmitters: 2 }).blocked).toBe(true)
       expect(evaluateStuckMicEvent({ stuckDurationSec: 18 }).switchToBackupFreq).toBe(true)
-      expect(applyPttClipping('Speedbird 42, established 27L', true).requiresSayAgain).toBe(true)
+      expect(applyPttClipping('Albion 42, established 27L', true).requiresSayAgain).toBe(true)
       expect(computeVhfSignalQuality({ behindT5Satellites: true, altitudeFt: 0, distanceNm: 1 }).staticLevel).toBeGreaterThan(0.3)
       const ch = getChannel833Profile('118.505')
       expect(ch.spacingKhz).toBe(8.33)
@@ -162,7 +162,7 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
     it('#16-#20 models TX latency, readback errors, similar callsigns, speech rate overload, and 121.5 Guard', () => {
       expect(computeControllerToExecutionLatencySec({ txDurationSec: 3.5, reactionSec: 1.8, readbackSec: 2.4 })).toBeCloseTo(7.7)
       expect(simulateReadbackError({ seed: 'RB01', issuedExit: 'N4', errorRate: 1 }).wrongExit).toBe('N5')
-      expect(detectSimilarCallsignTrap(['BAW451', 'BAW457']).warningRequired).toBe(true)
+      expect(detectSimilarCallsignTrap(['ALB451', 'ALB457']).warningRequired).toBe(true)
       expect(evaluateSpeechRateOverload({ instructionsChained: 4 }).requestSpeakSlower).toBe(true)
       expect(triggerGuardOverride({ maydayDeclared: true }).allStationsSilence).toBe(true)
     })
@@ -170,11 +170,11 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
 
   describe('Section III: Initial Arrival Contact & Director Hand-off (21-30)', () => {
     it('#21-#30 handles FIN hand-off, 160-to-4 continuity, ATIS check, stand pre-brief, wrong-runway trap, TEAM freq & Stand By', () => {
-      const ho = createDirectorHandoff({ callsign: 'BAW112', distanceNm: 5.5, lateHandoff: true })
+      const ho = createDirectorHandoff({ callsign: 'ALB112', distanceNm: 5.5, lateHandoff: true })
       expect(ho.fromFreq).toBe('120.400')
       expect(ho.tightMargin).toBe(true)
-      expect(formatInitialTowerCheckIn({ callsign: 'Speedbird 112', runway: '27L', speedKt: 160 }))
-        .toBe('Heathrow Tower, Speedbird 112, established ILS Runway 27L, 160 knots')
+      expect(formatInitialTowerCheckIn({ callsign: 'Albion 112', runway: '27L', speedKt: 160 }))
+        .toBe('Heathrow Tower, Albion 112, established ILS Runway 27L, 160 knots')
       expect(evaluateSpeedRestrictionContinuity({ cancelledEarly: true, gapAheadNm: 3.0 }).compressionRisk).toBe(true)
       expect(checkAtisUpdateOnContact({ pilotAtis: 'B', currentAtis: 'C' }).updateRequired).toBe(true)
       expect(preBriefArrivalStand({ stand: '512', preferredExit: 'November 4' }).phraseology).toContain('Expect Stand 512')
@@ -231,7 +231,7 @@ describe('UK CAP 413 & Heathrow Arrival Operations Realism (100 Points)', () => 
 
   describe('Section VI: Go-Arounds & Missed Approach Choreography (61-75)', () => {
     it('#61-#75 models controller/pilot GA, 27L/27R parallel trap, balked landing, 2nd GA diversion, TEAM dual GA & RIMCAS', () => {
-      expect(issueControllerGoAround('Speedbird 42')).toBe('Speedbird 42, go around, I say again, go around, acknowledge.')
+      expect(issueControllerGoAround('Albion 42')).toBe('Albion 42, go around, I say again, go around, acknowledge.')
       expect(evaluateAutonomousGoAround({ windshear: true, unstabilized: false, noClearanceAt200Ft: false, incursion: false }).triggered).toBe(true)
       const conflict = computeParallelGoAroundConflict({ gaRunway: '27L', parallelDepartureAirborne: true })
       expect(conflict.divergingHeadingDeg).toBe(240)

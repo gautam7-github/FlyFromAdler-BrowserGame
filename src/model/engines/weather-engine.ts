@@ -3,6 +3,21 @@ import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flig
 import { significantAtis, weatherSensors } from '../flight/arrival'
 import { crossing, fail, inbound, occupying, ok, type EngineContext, type WeatherEngine } from './context'
 
+export const WEATHER_DRIFT_BOUNDS = {
+  windMinKt: 2,
+  windMaxKt: 32,
+  qnhMinHpa: 990,
+  qnhMaxHpa: 1034,
+  ceilingMinFt: 90,
+  ceilingMaxFt: 8500,
+  visMinM: 220,
+  visMaxM: 16093,
+} as const
+
+export function frontTargetDir(isUk: boolean, reverse: boolean): number {
+  return isUk ? (reverse ? 250 : 83) : reverse ? 276 : 132
+}
+
 export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean): WeatherEngine {
   // Reciprocal directions share a physical strip even when not part of
   // the preferred traffic flow. The weather vector is always live.
@@ -101,7 +116,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const rand = ctx.engines.session.rand
     if (ctx.o.preset === 'front' && !s.front && s.time >= (s.duration || 1800) * 0.4) {
       s.front = true
-      s.targetDir = ctx.uk ? (s.reverse ? 250 : 83) : s.reverse ? 276 : 132
+      s.targetDir = frontTargetDir(ctx.uk, s.reverse)
       s.targetWind = 19
       s.targetCeiling = 1700
       s.targetVisibility = 4800
@@ -111,10 +126,10 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     }
     if (s.time >= s.nextWeather && ctx.o.mode !== 'sandbox' && (ctx.o.mode === 'endless' || ctx.o.duration >= 30)) {
       s.targetDir = norm(s.targetDir + rand() * 22 - 11)
-      s.targetWind = clamp(s.targetWind + rand() * 8 - 4, 2, 32)
-      s.targetPressure = clamp(s.targetPressure + rand() * 4 - 2, 990, 1034)
-      s.targetCeiling = clamp(s.targetCeiling + (rand() - 0.5) * 1550, 90, 8500)
-      s.targetVisibility = clamp(s.targetVisibility + (rand() - 0.5) * 1600, 220, 16093)
+      s.targetWind = clamp(s.targetWind + rand() * 8 - 4, WEATHER_DRIFT_BOUNDS.windMinKt, WEATHER_DRIFT_BOUNDS.windMaxKt)
+      s.targetPressure = clamp(s.targetPressure + rand() * 4 - 2, WEATHER_DRIFT_BOUNDS.qnhMinHpa, WEATHER_DRIFT_BOUNDS.qnhMaxHpa)
+      s.targetCeiling = clamp(s.targetCeiling + (rand() - 0.5) * 1550, WEATHER_DRIFT_BOUNDS.ceilingMinFt, WEATHER_DRIFT_BOUNDS.ceilingMaxFt)
+      s.targetVisibility = clamp(s.targetVisibility + (rand() - 0.5) * 1600, WEATHER_DRIFT_BOUNDS.visMinM, WEATHER_DRIFT_BOUNDS.visMaxM)
       s.nextWeather = s.time + 180 + 150 * rand()
       if (!s.front && !w.lvp && rand() < 0.18) w.surface = w.surface === 'WET' ? 'DAMP' : 'WET'
       refreshWeather()

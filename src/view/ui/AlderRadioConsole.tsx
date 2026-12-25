@@ -13,6 +13,8 @@ const RADIO_CHANNEL_OPTIONS: readonly AlderSelectOption<RadioChannel>[] = [
   { value: 'RAMP', label: 'RAMP' },
 ]
 
+const RADIO_PAGE_SIZE = 25
+
 export interface AlderRadioConsoleProps {
   s: SimState
   selected: string
@@ -26,7 +28,6 @@ export interface AlderRadioConsoleProps {
   onSelectFlight: (id: string) => void
   onNotify: (msg: string) => void
   onOpenCli: () => void
-  onCollapse?: () => void
   docked?: boolean
 }
 
@@ -43,29 +44,29 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
     onSelectFlight,
     onNotify,
     onOpenCli,
-    onCollapse,
     docked = false,
   } = props
 
   const logRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef(true)
   const [unseenCount, setUnseenCount] = useState(0)
+  const [visibleLimit, setVisibleLimit] = useState(RADIO_PAGE_SIZE)
   const prevLenRef = useRef(0)
   const [vol, setVol] = useState(() => Math.round(getMasterVolume() * 100))
   const [atisExpanded, setAtisExpanded] = useState(false)
 
-  const rows = s.radio
-    .filter(
-      m =>
-        (m.channel === 'INTPH' ? channel !== 'TWR' && !!selected && m.aircraftId === selected : channel !== 'RAMP') &&
-        m.from !== 'ATIS',
-    )
-    .slice(-80)
+  const matchingRows = s.radio.filter(
+    m =>
+      (m.channel === 'INTPH' ? channel !== 'TWR' && !!selected && m.aircraftId === selected : channel !== 'RAMP') &&
+      m.from !== 'ATIS',
+  )
+  const hiddenEarlier = Math.max(0, matchingRows.length - visibleLimit)
+  const rows = hiddenEarlier > 0 ? matchingRows.slice(hiddenEarlier) : matchingRows
 
-  const activeRunways = s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id).join('/') || 'CLOSED'
-  const atisSummary = `ATIS ${s.weather.atis}, ${activeRunways}, ${Math.round(s.weather.windDir)}/${Math.round(s.weather.windSpeed)}`
+  const activeRunways = s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id).join('/') || 'Closed'
+  const atisSummary = `ATIS ${s.weather.atis} ${activeRunways} ${Math.round(s.weather.windDir)}/${Math.round(s.weather.windSpeed)}`
   const latestAtis = s.radio.findLast(m => m.from === 'ATIS' && m.channel === 'TWR')
-  const atisDetail = latestAtis?.text ?? `Information ${atisWord(s.weather.atis)} · ${s.weather.metar}`
+  const atisDetail = latestAtis?.text ?? `Information ${atisWord(s.weather.atis)} ${s.weather.metar}`
 
   useEffect(() => {
     const el = logRef.current
@@ -73,11 +74,11 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
     if (stickyRef.current) {
       el.scrollTop = el.scrollHeight
       setUnseenCount(0)
-    } else if (rows.length > prevLenRef.current) {
-      setUnseenCount(c => c + (rows.length - prevLenRef.current))
+    } else if (matchingRows.length > prevLenRef.current) {
+      setUnseenCount(c => c + (matchingRows.length - prevLenRef.current))
     }
-    prevLenRef.current = rows.length
-  }, [rows.length, channel, selected])
+    prevLenRef.current = matchingRows.length
+  }, [matchingRows.length, channel, selected])
 
   const onVolumeChange = (nextVal: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(nextVal)))
@@ -88,9 +89,8 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
   }
 
   return (
-    <section className={'v3-radio-pane' + (docked ? ' v3-radio-docked' : '')} aria-label="Radio / Communications">
+    <section className={'v3-radio-pane' + (docked ? ' v3-radio-docked' : '')} aria-label="Radio">
       <div className="v3-radio-head">
-        <Icon name="radio" size={13} />
         <strong className="v3-hide-narrow">Radio</strong>
         <AlderSelect<RadioChannel>
           className="v3-radio-channel"
@@ -101,6 +101,7 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
           onChange={next => {
             stickyRef.current = true
             setUnseenCount(0)
+            setVisibleLimit(RADIO_PAGE_SIZE)
             setChannel(next)
           }}
         />
@@ -108,15 +109,15 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
           {channel === 'RAMP'
             ? flight?.callsign ?? 'No aircraft'
             : s.vhfBusyUntil > s.time
-              ? `TX${waitingCount ? ' · ' + waitingCount : ''}`
+              ? waitingCount ? `TX ${waitingCount} waiting` : 'TX'
               : '118.505'}
         </span>
+        <div className="v3-toolbar-grow" />
         <button
           type="button"
           className="v3-toolbar-icon-btn"
-          style={{ width: 24, height: 24 }}
           aria-label={prefs.muted ? 'Unmute radio' : 'Mute radio'}
-          title={prefs.muted ? 'Unmute audio' : 'Mute audio'}
+          title={prefs.muted ? 'Unmute radio' : 'Mute radio'}
           onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
         >
           <Icon name={prefs.muted ? 'muted' : 'sound'} size={13} />
@@ -134,25 +135,12 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
         <button
           type="button"
           className="v3-toolbar-icon-btn"
-          style={{ width: 24, height: 24 }}
-          aria-label="Open command CLI"
-          title="Radio command bar (/)"
+          aria-label="Open command bar"
+          title="Open command bar (/)"
           onClick={onOpenCli}
         >
           <Icon name="keyboard" size={13} />
         </button>
-        {onCollapse && (
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn"
-            style={{ width: 24, height: 24 }}
-            aria-label="Hide radio panel"
-            title="Collapse radio panel"
-            onClick={onCollapse}
-          >
-            <Icon name="close" size={12} />
-          </button>
-        )}
       </div>
 
       <div className="v3-atis-bar">
@@ -160,7 +148,7 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
           type="button"
           className="v3-atis-chip"
           aria-expanded={atisExpanded}
-          title="Show ATIS information"
+          title="Toggle ATIS broadcast text"
           onClick={() => setAtisExpanded(v => !v)}
         >
           <span className="v3-num">{atisSummary}</span>
@@ -182,6 +170,15 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
             if (atBottom && unseenCount > 0) setUnseenCount(0)
           }}
         >
+          {hiddenEarlier > 0 && (
+            <button
+              type="button"
+              className="v3-show-more"
+              onClick={() => setVisibleLimit(n => n + RADIO_PAGE_SIZE)}
+            >
+              Show earlier ({hiddenEarlier})
+            </button>
+          )}
           {rows.map((m, i) => {
             const liveSpeaker = s.aircraft.find(
               a => a.id === m.aircraftId && a.state !== 'HANDED_OFF' && a.callsign === m.from,
@@ -191,9 +188,9 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
               (m.level === 'alert' ? ' alert' : m.level === 'warning' ? ' warning' : '') +
               (m.aircraftId && m.aircraftId === selected ? ' selected' : '')
             return (
-              <p key={m.time + ':' + i} className={msgCls}>
+              <p key={m.time + ':' + (hiddenEarlier + i)} className={msgCls}>
                 <time>{time((s.zulu - s.time + m.time + 86400) % 86400, true)}Z</time>
-                {m.channel === 'INTPH' && <span>[INTPH]</span>}
+                {m.channel === 'INTPH' && <span>INTPH</span>}
                 {liveSpeaker ? (
                   <button
                     type="button"
@@ -227,18 +224,16 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
       {unseenCount > 0 && (
         <button
           type="button"
-          className="v3-btn primary"
-          style={{ margin: '0 8px 4px', alignSelf: 'flex-end', height: 24, fontSize: 11 }}
+          className="v3-btn v3-show-more"
           onClick={() => {
             stickyRef.current = true
             setUnseenCount(0)
             if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
           }}
         >
-          {unseenCount} new ↓
+          Jump to latest ({unseenCount} new)
         </button>
       )}
-
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Icon, type IconName } from '../components/Chrome'
+import { Tooltip } from './primitives'
 import type { Preferences } from '../../controller/core'
 import type { DockSize } from './tokens'
 
@@ -17,8 +18,27 @@ export interface AlderLeftRailProps {
   onOpenLegend: () => void
 }
 
+function LegendGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 6h3M10 6h10M4 12h3M10 12h10M4 18h3M10 18h10" />
+    </svg>
+  )
+}
+
 interface RailButtonProps {
-  icon: IconName
+  icon?: IconName
+  customGlyph?: React.ReactNode
   label: string
   title: string
   description: string
@@ -26,7 +46,7 @@ interface RailButtonProps {
   onClick: () => void
 }
 
-function RailButton({ icon, label, title, description, pressed, onClick }: RailButtonProps) {
+function RailButton({ icon, customGlyph, label, title, description, pressed, onClick }: RailButtonProps) {
   return (
     <button
       type="button"
@@ -35,20 +55,15 @@ function RailButton({ icon, label, title, description, pressed, onClick }: RailB
       aria-pressed={pressed}
       onClick={onClick}
     >
-      <Icon name={icon} size={16} />
-      <span className="v3-tooltip" role="tooltip">
-        <b>{title}</b>
-        <span>{description}</span>
-      </span>
+      {customGlyph ?? (icon ? <Icon name={icon} size={16} /> : null)}
+      <Tooltip title={title} description={description} />
     </button>
   )
 }
 
 /**
- * Left utility rail: icon-first with custom hover/focus tooltips.
- *   Tools  — Weather card & map legend
- *   Layers — Taxiway and landside display layers
- *   Panels — Workspace pane toggles (Strips / Timetable / Radar)
+ * Left utility rail: icon-first with shared hover/focus tooltips.
+ * Grouped by Tools, Layers, and Panels without uppercase eyebrows.
  */
 export function AlderLeftRail(props: AlderLeftRailProps) {
   const {
@@ -69,18 +84,18 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
     <aside className="v3-rail" aria-label="Map tools, layers and panels">
       <div className="v3-rail-group" role="group" aria-label="Tools">
         <RailButton
-          icon="wind"
+          icon="weather"
           label="Toggle weather card"
-          title="Weather & ATIS"
-          description="Show or hide the live weather, wind and ATIS card."
+          title="Weather and ATIS"
+          description="Show or hide live weather, wind and ATIS."
           pressed={wx}
           onClick={toggleWx}
         />
         <RailButton
-          icon="shield"
-          label="Map legend"
+          customGlyph={<LegendGlyph size={16} />}
+          label="Map symbols"
           title="Map symbols"
-          description="Open the key for routes, labels and airfield markings."
+          description="Open key for routes, labels and markings."
           onClick={onOpenLegend}
         />
       </div>
@@ -92,7 +107,7 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
           icon="taxi"
           label="Toggle taxiway labels"
           title="Taxiway labels"
-          description="Show or hide taxiway identifiers on the airfield surface."
+          description="Show or hide taxiway identifiers on the airfield."
           pressed={prefs.taxi}
           onClick={() => setPrefs({ ...prefs, taxi: !prefs.taxi })}
         />
@@ -100,7 +115,7 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
           icon="landside"
           label="Toggle landside traffic"
           title="Landside traffic"
-          description="Toggle roads, vehicles and people around the terminal."
+          description="Show or hide roads, vehicles and pedestrians."
           pressed={prefs.landside !== false}
           onClick={() => setPrefs({ ...prefs, landside: prefs.landside === false })}
         />
@@ -114,23 +129,23 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
           icon="strips"
           label="Toggle flight strips"
           title="Flight strips"
-          description="Show or hide the live flight strip rail on the right."
+          description="Show or hide the flight strip rail."
           pressed={stripsOpen}
           onClick={toggleStrips}
         />
         <RailButton
           icon="clock"
           label="Toggle timetable"
-          title="Timetable board"
-          description="Open the live movement board and inline Gantt timeline."
+          title="Timetable"
+          description="Show or hide the movement board and timeline."
           pressed={dockSize !== 'hidden'}
           onClick={toggleDock}
         />
         <RailButton
           icon="radar"
           label="Toggle radar panel"
-          title="Radar & flight path traces"
-          description="Show or hide the 15 NM radar scope and recorded flight paths."
+          title="Radar"
+          description="Show or hide the radar scope and flight paths."
           pressed={radarOpen}
           onClick={toggleRadar}
         />

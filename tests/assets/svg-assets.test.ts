@@ -77,15 +77,15 @@ describe('SVG gameplay asset library', () => {
   it('preserves non-overlapping stand pitch geometry across all ALDER stands', () => {
     const sim = createSimulation({ airport: 'ALDER', seed: 'SVGSTANDS' })
     const idx = graphIndex(getAirport(sim.state.airport).data.graph as SurfaceGraph)
-    expect(idx.stands.length).toBe(22)
+    expect(idx.stands.length).toBe(50)
 
-    // Verify every same-pier same-orientation neighbor pair stays cleanly separated (>= 47m pitch)
+    // Verify every non-MARS-conflicting same-pier neighbor pair stays cleanly separated (>= 47m pitch)
     for (const s of idx.stands) {
       const h = s.heading ?? 0
       const ch = Math.cos(h)
       const sh = Math.sin(h)
       for (const other of idx.stands) {
-        if (other.id === s.id) continue
+        if (other.id === s.id || s.marsConflictIds?.includes(other.id)) continue
         const dx = other.x - s.x
         const dyCanvas = -(other.y - s.y)
         const lx = dx * ch + dyCanvas * sh

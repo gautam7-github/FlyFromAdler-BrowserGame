@@ -1,5 +1,6 @@
 import { airportNamesMap, DEFAULT_AIRPORT_ID } from '../model/airports'
-import type { Action, Aircraft, Options, SavedSession, SimState, Simulation, Weather, Mode, Difficulty, Preset } from '../model/types'
+import type { Action, Aircraft, Authority, Mechanical, Options, Phase, RadioStage, RampStage, SavedSession, SimState, Simulation, Weather, Mode, Difficulty, Preset } from '../model/types'
+import type { TimetableStatus } from '../model/ops/timetable'
 
 export const AUTOSAVE_INTERVAL_MS = 5 * 60 * 1000 // 5 minutes real-world time
 export interface SavedShiftRecord {
@@ -25,7 +26,98 @@ export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',diffic
 export const airports: Record<string, string> = airportNamesMap()
 export const modes:Record<Mode,string> = {shift:'Shift',endless:'Endless',sandbox:'Sandbox'}
 export const difficulties:Record<Difficulty,string> = {practice:'Practice',ranked:'Ranked',hardcore:'Hardcore'}
-export const presets:Record<Preset,string> = {calm:'CAVOK · Calm',crosswind:'Gusty crosswind',front:'Passing front',fog:'Marine fog · LVP'}
+export const presets:Record<Preset,string> = {calm:'CAVOK calm',crosswind:'Gusty crosswind',front:'Passing front',fog:'Marine fog, LVP'}
+
+export const radioStageLabels: Record<Exclude<RadioStage, null>, string> = {
+ QUEUED:'Queued',
+ ATC_TX:'Transmitting',
+ PILOT_PAUSE:'Crew pausing',
+ PILOT_READBACK:'Readback',
+ CREW_PREP:'Crew preparing',
+ READBACK_CHECK:'Verify readback',
+}
+export const authorityLabels: Record<Exclude<Authority, null>, string> = {
+ PUSHBACK:'Pushback',
+ TAXI_ROUTE:'Taxi route',
+ CROSS_RWY:'Runway crossing',
+ LINE_UP:'Line up',
+ TAKEOFF:'Takeoff',
+ LAND:'Landing',
+}
+export const rampStageLabels: Record<Exclude<RampStage, null>, string> = {
+ PARKING_SHUTDOWN:'Chocks on',
+ DEBOARDING:'Deboarding',
+ GROUND_SERVICING:'Servicing',
+ DISPATCH_WAIT:'Awaiting dispatch',
+ BOARDING_AND_LOAD:'Boarding',
+ BRIDGE_EXTENDING:'Bridge docking',
+ BRIDGE_RETRACTING:'Bridge clearing',
+ STAIRS_APPROACHING:'Stairs arriving',
+ PAX_BUS_ARRIVAL:'Bus deboarding',
+ PAX_BUS_DEPARTURE:'Bus boarding',
+ STAIRS_CLEAR:'Stairs clearing',
+ SERVICE_CLEAR:'Vehicles clearing',
+ FUEL_DELAY:'Boarding held, fuel',
+ FUEL_SPILL:'Boarding held, fire cover',
+ READY_FOR_PUSHBACK:'Ready for pushback',
+ TUG_APPROACH:'Tug en route',
+ TUG_CONNECT:'Tug connecting',
+ PUSHING_BACK:'Pushing back',
+ ENGINE_START:'Engine start',
+ TUG_DISCONNECT:'Tug clearing',
+}
+export const mechanicalLabels: Record<Exclude<Mechanical, ''>, string> = {
+ BRAKE_RELEASE:'Releasing brakes',
+ CROSS_BREAKAWAY:'Breakaway for crossing',
+ LINEUP_RELEASE:'Releasing for line-up',
+ STABILISING:'Stabilising',
+ TOGA:'Go-around power',
+ GA_SPOOL:'Engines spooling',
+}
+export const flightStateLabels: Record<Phase, string> = {
+ PARKED_AT_STAND:'Parked at stand',
+ PUSHING_BACK:'Pushing back',
+ READY_TO_TAXI:'Ready to taxi',
+ HOLD_AFTER_VACATE:'Vacated runway',
+ HOLD_POSITION:'Holding position',
+ SPAWNED:'Spawned',
+ TAXI_OUT:'Taxi out',
+ HOLD_SHORT:'Hold short',
+ CROSSING_RWY:'Crossing runway',
+ LINE_UP:'Line up',
+ TAKEOFF_ROLL:'Takeoff roll',
+ RTO:'Rejected takeoff',
+ CLIMB_OUT:'Climb out',
+ APPROACH:'Approach',
+ FINAL:'Final',
+ FLARE:'Flare',
+ ROLLOUT:'Rollout',
+ VACATING:'Vacating',
+ TAXI_IN:'Taxi in',
+ GO_AROUND:'Go-around',
+ HANDED_OFF:'Handed off',
+}
+export const timetableStatusLabels: Record<TimetableStatus, string> = {
+ SCHEDULED:'Scheduled',
+ ADMITTED:'Admitted',
+ AIRBORNE:'Airborne',
+ GO_AROUND:'Go-around',
+ LANDED:'Landed',
+ IN_BLOCK:'At stand',
+ TURNING:'Turnaround',
+ OFF_BLOCK:'Off block',
+ TAXI_OUT:'Taxi out',
+ AIRBORNE_DEP:'Departed',
+ DELAYED:'Delayed',
+ DIVERTED:'Diverted',
+ CANCELLED:'Cancelled',
+}
+export const formatRadioStage = (stage: RadioStage): string => (stage ? radioStageLabels[stage] ?? stage.replaceAll('_', ' ') : 'None')
+export const formatAuthority = (authority: Authority): string => (authority ? authorityLabels[authority] ?? authority.replaceAll('_', ' ') : 'None')
+export const formatRampStage = (stage: RampStage): string => (stage ? rampStageLabels[stage] ?? stage.replaceAll('_', ' ') : 'None')
+export const formatMechanical = (m: Mechanical): string => (m ? mechanicalLabels[m] ?? m.replaceAll('_', ' ') : '')
+export const formatFlightState = (state: Phase): string => flightStateLabels[state] ?? state.replaceAll('_', ' ')
+export const formatTimetableStatus = (status: TimetableStatus): string => timetableStatusLabels[status] ?? status.replaceAll('_', ' ')
 export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
 export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
@@ -95,32 +187,31 @@ export const deg=(d:number)=>pad(Math.round(d),3)+'°'
 export const kt=(v:number)=>Math.round(v*3600/1852)
 export const ft=(v:number)=>Math.round(v/.3048)
 export const nm=(v:number)=>(Math.max(0,v)/1852).toFixed(1)
-export const wind=(w:Weather)=>deg(w.windDir)+' / '+Math.round(w.windSpeed)+' KT'
+export const wind=(w:Weather)=>deg(w.windDir)+' '+Math.round(w.windSpeed)+' KT'
 export const irange=(v:number,range:number)=>Math.round(v/range)*range
 export const runwayName=(a:Aircraft)=>a.crossRunway && a.state==='HOLD_SHORT'?a.crossRunway:a.runway
 export function getPhase(a:Aircraft) {
  if(a.emergency)return a.emergency
- if(a.radioStage)return {QUEUED:'QUEUED',ATC_TX:'TX',PILOT_PAUSE:'PTT PAUSE',PILOT_READBACK:'READBACK',CREW_PREP:'PREP',READBACK_CHECK:'VERIFY READBACK'}[a.radioStage]
- if(a.pending)return 'QUEUED'
- if(a.mechanical)return a.mechanical.replaceAll('_',' ')
+ if(a.radioStage)return formatRadioStage(a.radioStage)
+ if(a.pending)return 'Queued'
+ if(a.mechanical)return formatMechanical(a.mechanical)
  if(a.rampStage&&a.rampStage!=='READY_FOR_PUSHBACK'){
-  const stage={PARKING_SHUTDOWN:'CHOCKS ON',BRIDGE_EXTENDING:'BRIDGE DOCKING',BRIDGE_RETRACTING:'BRIDGE CLEARING',STAIRS_APPROACHING:'STAIRS ARRIVING',STAIRS_CLEAR:'STAIRS CLEARING',PAX_BUS_ARRIVAL:'BUS DEBOARD',PAX_BUS_DEPARTURE:'BUS BOARDING',SERVICE_CLEAR:'FUEL AND GSE CLEARING',FUEL_DELAY:'BOARDING HELD · FUEL',FUEL_SPILL:'BOARDING HELD · FIRE COVER',DEBOARDING:'DEBOARD',GROUND_SERVICING:'SERVICE',BOARDING_AND_LOAD:'BOARDING',DISPATCH_WAIT:'DISPATCH',TUG_APPROACH:'TUG EN ROUTE',TUG_CONNECT:'TUG CONNECT',PUSHING_BACK:'PUSH',ENGINE_START:'ENG START',TUG_DISCONNECT:'TUG CLEAR'}[a.rampStage]
-  return stage+(a.stand?' · '+a.stand:'')
+  return formatRampStage(a.rampStage)+(a.stand?' '+a.stand:'')
  }
- if(a.nodeId?.startsWith('BAY')&&a.parkingBrake)return 'REMOTE '+a.nodeId
- if(a.state==='HOLD_SHORT'&&a.conditional?.ready)return 'HOLD FOR '+a.conditional.callsign
- if(a.state==='HOLD_SHORT')return a.lvpHold?'CAT II/III '+(a.crossRunway?'CROSS '+a.crossRunway:a.hold):a.crossRunway?'CROSS '+a.crossRunway:'HOLD '+a.hold+(a.towerContactDue?' · CONTACT TOWER':'')
+ if(a.nodeId?.startsWith('BAY')&&a.parkingBrake)return 'Remote '+a.nodeId
+ if(a.state==='HOLD_SHORT'&&a.conditional?.ready)return 'Hold for '+a.conditional.callsign
+ if(a.state==='HOLD_SHORT')return a.lvpHold?'CAT II/III '+(a.crossRunway?'cross '+a.crossRunway:a.hold):a.crossRunway?'Cross '+a.crossRunway:'Hold '+a.hold+(a.towerContactDue?', contact TWR':'')
  if(a.state==='FINAL'||a.state==='APPROACH'){
   const phase=a.fms?.kind??a.state
-  return phase+' · '+nm(a.distance)+' NM'+(a.cleared?' · CLEARED':'')
+  return phase+' '+nm(a.distance)+' NM'+(a.cleared?', cleared':'')
  }
  if(a.state==='PARKED_AT_STAND')return 'STAND '+a.stand
- if(a.state==='PUSHING_BACK')return 'PUSH · '+a.stand
- if(a.state==='HOLD_AFTER_VACATE')return 'VACATED '+a.exit+(a.groundContactDue?' · CONTACT GROUND':a.frequency==='GND'?' · GND':'')
- if(a.state==='TAXI_IN'||a.state==='TAXI_OUT')return 'TAXI → '+(a.clearanceLimitNodeId?.split(':')[1]||a.clearanceLimitNodeId||a.hold||a.stand)
- if(a.state==='VACATING')return 'EXIT '+a.exit
- if(a.state==='LINE_UP')return 'LINE UP'
- return a.state.replaceAll('_',' ')
+ if(a.state==='PUSHING_BACK')return 'Push '+a.stand
+ if(a.state==='HOLD_AFTER_VACATE')return 'Vacated '+a.exit+(a.groundContactDue?', contact GND':a.frequency==='GND'?' GND':'')
+ if(a.state==='TAXI_IN'||a.state==='TAXI_OUT')return 'Taxi to '+(a.clearanceLimitNodeId?.split(':')[1]||a.clearanceLimitNodeId||a.hold||a.stand)
+ if(a.state==='VACATING')return 'Exit '+a.exit
+ if(a.state==='LINE_UP')return 'Line up'
+ return formatFlightState(a.state)
 }
 export function stripGroup(a:Aircraft) {
  if(['READY_TO_TAXI','PUSHING_BACK','HOLD_POSITION','HOLD_AFTER_VACATE','TAXI_IN','TAXI_OUT','VACATING','CROSSING_RWY'].includes(a.state))return 1
@@ -140,7 +231,7 @@ export type Parsed = {id:string;action:Action;arg?:string|number}|{error:string}
 export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):Parsed {
  const words=src.trim().toUpperCase().split(/\s+/)
  const flight=aircraft.find(a=>a.callsign===words[0]) ?? selected
- if(!flight)return {error:'Use a callsign on the board, e.g. '+(aircraft[0]?.callsign??'EZY42A')+' GA.'}
+ if(!flight)return {error:'Use a callsign on the board, e.g. '+(aircraft[0]?.callsign??'ALB42A')+' GA.'}
  if(words[0]===flight.callsign)words.shift()
  const cmd=words[0]
  if(cmd==='PUSH'&&words[1]==='FACE'&&words.length>=3&&words.length<=4)return {id:flight.id,action:'pushback',arg:words.slice(2).join('-')}
@@ -152,7 +243,7 @@ export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):
  if(cmd==='H'&&words.length===1&&['TAXI_IN','TAXI_OUT'].includes(flight.state))return {id:flight.id,action:'hold'}
  if(cmd==='ORBIT'&&words.length===2&&['LEFT','RIGHT'].includes(words[1]))return {id:flight.id,action:'extend',arg:words[1].toLowerCase()}
  if(cmd==='RWY'){
-  if(words.length!==2||!/^\d{1,2}[LCR]?$/.test(words[1]))return {error:'Use RWY <runway>, e.g. RWY 28L.'}
+  if(words.length!==2||!/^\d{1,2}[LCR]?$/.test(words[1]))return {error:'Use RWY <runway>, e.g. RWY 08L.'}
   return {id:flight.id,action:'assign',arg:words[1].padStart(/[LCR]$/.test(words[1])?3:2,'0')}
  }
  if(cmd==='TAXI'){

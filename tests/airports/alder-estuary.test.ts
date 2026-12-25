@@ -103,20 +103,38 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(alderSave.schemaVersion).toBe(ALDER_SCHEMA_VERSION)
     expect(alderSave.layoutHash).toBe(b1.layoutHash)
     expect(alderSim.loadSave!(foreignSave)).toBe(false)
+    expect(alderSim.loadSave!({ ...alderSave, schemaVersion: 'alder-v1.0.0' })).toBe(false)
     expect(alderSim.loadSave!({ ...alderSave, layoutHash: '00000000' })).toBe(false)
     expect(alderSim.loadSave!(alderSave)).toBe(true)
   })
 
-  it('M09–M21: passes independent airport validator with full 72-stand masterplan inventory & crossing-free circulation', () => {
-    const problems = validateAirport(alderAirport.data as unknown as AirportData)
+  it('M09–M21: passes independent airport validator with 44 midfield stands + 5 MARS + R01 annex & crossing-free 30° RET circulation', () => {
+    const problems = validateAirport(alderAirport.data as unknown as AirportData, {
+      facilities: alderAirport.airside.facilities,
+    })
     expect(problems).toEqual([])
 
-    // Inventory audit: 52 contact + 12 remote + 8 cargo = 72 authored positions (M21).
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(52)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(12)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(8)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(72)
-    expect(ALDER_INVENTORY_COUNTS.enabledInGreybox).toBe(23)
+    // Inventory audit: 38 contact + 4 east remote + 2 cargo = 44 primary spec stands (+ R01 Charter/Heli = 45; + 10 MARS child bays = 55).
+    expect(ALDER_INVENTORY_COUNTS.contact).toBe(38)
+    expect(ALDER_INVENTORY_COUNTS.eastRemote).toBe(4)
+    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(2)
+    expect(ALDER_INVENTORY_COUNTS.remote).toBe(5)
+    expect(ALDER_INVENTORY_COUNTS.marsParents).toBe(5)
+    expect(ALDER_INVENTORY_COUNTS.marsChildren).toBe(10)
+    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(45)
+    expect(ALDER_INVENTORY_COUNTS.total).toBe(55)
+    expect(ALDER_INVENTORY_COUNTS.enabledInGreybox).toBe(45)
+
+    // Both runways are symmetric 3800 x 60 m for full heavy wet/tailwind margin.
+    for (const [r] of alderAirport.data.strips) {
+      expect(r.length).toBe(3800)
+      expect(r.width).toBe(60)
+      expect(r.tora - 70).toBeGreaterThanOrEqual(3518)
+    }
+
+    // Two ARFF stations exist, both strictly outside 150 m RSA / ILS areas.
+    const rffs = alderAirport.airside.facilities.filter(f => f.kind === 'FIRE_GARAGE')
+    expect(rffs.map(f => f.id)).toEqual(['ALDER-RFFS-N', 'ALDER-RFFS-S'])
 
     // Underground shuttle is isolated on zLayer -1 with zero graph node joins (M20 / M37).
     expect(ALDER_UNDERGROUND_SHUTTLE.zLayer).toBe(-1)
@@ -125,29 +143,37 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
       expect(graphNodeIds.has(st.id)).toBe(false)
     }
 
-    // Crossing-free routes in BOTH 08 and 26 flows (M16).
+    // Crossing-free routes in BOTH 08 and 26 flows via 30° RETs + TWY A/B/C/D + dual alleys L1–L6.
     const edges = alderAirport.data.graph.edges
     const noRwyOrCross = (e: (typeof edges)[number]) => e.kind === 'RUNWAY' || e.kind === 'RWY_CROSSING'
     const a07 = 'A07'
-    const arrToA07 = bfsPath(edges, '08L:X2:clear', a07, noRwyOrCross)
-    const a07To08R = bfsPath(edges, a07, '08R:SW1', noRwyOrCross)
-    const a07To26L = bfsPath(edges, a07, '26L:SE1', noRwyOrCross)
+    const arrToA07 = bfsPath(edges, '08L:A5:clear', a07, noRwyOrCross)
+    const a07To08R = bfsPath(edges, a07, '08R:D1', noRwyOrCross)
+    const a07To26L = bfsPath(edges, a07, '26L:D8', noRwyOrCross)
     expect(arrToA07 && arrToA07.every(e => e.kind !== 'RWY_CROSSING')).toBe(true)
     expect(a07To08R && a07To08R.every(e => e.kind !== 'RWY_CROSSING')).toBe(true)
     expect(a07To26L && a07To26L.every(e => e.kind !== 'RWY_CROSSING')).toBe(true)
 
-    // Closing West Link still connects North & South via East Link, and vice versa (M12).
+    // Closing West Link still connects North & South via East Link / L1–L6, and vice versa.
     const noWest = (e: (typeof edges)[number]) => noRwyOrCross(e) || e.name === 'WEST'
     const noEast = (e: (typeof edges)[number]) => noRwyOrCross(e) || e.name === 'EAST'
-    expect(bfsPath(edges, '08L:X2:clear', '08R:SW1', noWest)).not.toBeNull()
-    expect(bfsPath(edges, '08L:X2:clear', '08R:SW1', noEast)).not.toBeNull()
-    // Also verify East Cargo F01 connects without crossing a runway.
-    expect(bfsPath(edges, '08L:X3:clear', 'F01', noRwyOrCross)).not.toBeNull()
-    expect(bfsPath(edges, 'F01', '08R:SW1', noRwyOrCross)).not.toBeNull()
+    expect(bfsPath(edges, '08L:A5:clear', '08R:D1', noWest)).not.toBeNull()
+    expect(bfsPath(edges, '08L:A5:clear', '08R:D1', noEast)).not.toBeNull()
+    expect(bfsPath(edges, '08L:A6:clear', 'F01', noRwyOrCross)).not.toBeNull()
+    expect(bfsPath(edges, 'F01', '08R:D1', noRwyOrCross)).not.toBeNull()
 
-    // Ensure graphIndex builds cleanly with zero missing references.
+    // Verify MARS conflict symmetry on all 5 Pier B East MARS groups (B08–B12 <-> A/B child bays).
+    const nodeById = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
+    for (const parentId of ['B08', 'B09', 'B10', 'B11', 'B12']) {
+      const parent = nodeById.get(parentId)!
+      expect(parent.marsConflictIds).toEqual([`${parentId}A`, `${parentId}B`])
+      expect(nodeById.get(`${parentId}A`)?.marsConflictIds).toEqual([parentId])
+      expect(nodeById.get(`${parentId}B`)?.marsConflictIds).toEqual([parentId])
+    }
+
+    // Ensure graphIndex builds cleanly with all active stands + MARS nodes.
     const idx = graphIndex(alderAirport.data.graph)
-    expect(idx.stands.length).toBeGreaterThanOrEqual(21)
+    expect(idx.stands.length).toBe(50)
   })
 
   it('M04/M24: default ALDER shift starts cold, brings first arrival airborne, and completes same-airframe turnaround back to Tower with zero crossings', () => {

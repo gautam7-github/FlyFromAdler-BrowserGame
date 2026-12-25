@@ -309,7 +309,12 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         const peer = ctx.engines.surface.pushEdge(b)
         if (!peer) return false
         const theirEnd = ctx.surface.nodes.get(peer.target)!
-        return range(end, theirEnd) < separation(a, b) + 10
+        const ownNode = ctx.surface.nodes.get(a.stand)
+        const peerNode = ctx.surface.nodes.get(b.stand)
+        const isSuperOrMars =
+          a.wake === 'J' || b.wake === 'J' || a.span > 65 || b.span > 65 || !!ownNode?.marsGroup || !!peerNode?.marsGroup
+        const lockRadius = isSuperOrMars ? 150 : Math.min(150, separation(a, b) + 15)
+        return range(end, theirEnd) < lockRadius
       })
       if (otherPush) return 'Hold position. Adjacent pushback still owns the release.'
       const sweep = ctx.surface.releaseClearance.get(end.id)
@@ -1128,9 +1133,10 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       // M06: Strict airport & layout-hash isolation (an EGLL save can never load into ALDER or vice versa).
       const savedAirport = typeof raw.airport === 'string' ? raw.airport.toUpperCase() : saved.options?.airport?.toUpperCase()
       if (savedAirport && savedAirport !== ctx.s.airport.toUpperCase()) return false
+      const expectedSchema = typeof ctx.airport.data.schemaVersion === 'string' ? ctx.airport.data.schemaVersion : undefined
       const expectedHash = typeof ctx.airport.data.layoutHash === 'string' ? ctx.airport.data.layoutHash : undefined
-      if (expectedHash && saved.layoutHash && saved.layoutHash !== expectedHash) return false
-      if (expectedHash && saved.options?.airport?.toUpperCase() === 'ALDER' && saved.layoutHash !== expectedHash) return false
+      if (expectedSchema && saved.schemaVersion !== expectedSchema) return false
+      if (expectedHash && saved.layoutHash !== expectedHash) return false
       const ids = Array.isArray(raw.issuedIds) ? (raw.issuedIds as string[]) : []
       raw.issuedIds = new Set<string>(ids)
       ctx.s = raw as unknown as State
@@ -1213,7 +1219,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         s.runways.some(r => r.id === '27L') &&
         ctx.surface.nodes.has('27L:DRILL:CROSS')
       spawn(true, (drill ? 2.42 : 4.55) * NM, [heavyCarrier, 'B772'])
-      spawn(true, (s.weather.lvp ? 11.8 : 10.3) * NM, ['DLH', 'A320'])
+      spawn(true, (s.weather.lvp ? 11.8 : 10.3) * NM, ['RHD', 'A320'])
       if (drill) {
         const a = spawn(true, 0, [defaultCarrier, 'A320']),
           n = ctx.surface.nodes.get('27L:DRILL:CROSS')!
@@ -1242,7 +1248,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         const forced = initTrafficConfig.featuredParked[i]
         const before = s.aircraft.length
         spawn(false, 0, forced)
-        if (s.aircraft.length === before) spawn(false, 0, ['BAW', 'A320'])
+        if (s.aircraft.length === before) spawn(false, 0, ['ALB', 'A320'])
       }
       for (const distNm of initTrafficConfig.initialArrivalsNm) {
         spawn(true, distNm * NM)

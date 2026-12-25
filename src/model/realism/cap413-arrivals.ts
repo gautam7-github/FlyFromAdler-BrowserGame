@@ -10,7 +10,7 @@ const ICAO_DIGITS: Record<string, string> = {
   '.': 'decimal'
 }
 const NATO_LETTERS: Record<string, string> = {
-  A: 'Alfa', B: 'Bravo', C: 'Charlie', D: 'Delta', E: 'Echo', F: 'Foxtrot',
+  A: 'Alfa', B: 'Bravo', C: 'Charlie', D: 'Meridian', E: 'Echo', F: 'Foxtrot',
   G: 'Golf', H: 'Hotel', I: 'India', J: 'Juliett', K: 'Kilo', L: 'Lima',
   M: 'Mike', N: 'November', O: 'Oscar', P: 'Papa', Q: 'Quebec', R: 'Romeo',
   S: 'Sierra', T: 'Tango', U: 'Uniform', V: 'Victor', W: 'Whiskey', X: 'X-ray',
@@ -45,7 +45,7 @@ export function requiresMandatoryReadback(item: string): boolean {
 export function normalizeUkCallsign(input: { callsign: string; controllerAbbreviated: boolean }) {
   const prefix = input.callsign.slice(0, 3).toUpperCase()
   const rest = input.callsign.slice(3).toUpperCase()
-  const carrier = prefix === 'SHT' ? 'Shuttle' : prefix === 'BAW' ? 'Speedbird' : prefix === 'VIR' ? 'Virgin' : prefix
+  const carrier = prefix === 'ALX' ? 'Albion Shuttle' : prefix === 'ALB' ? 'Albion' : prefix === 'SCR' ? 'Scarlet' : prefix
   const parts = rest.split('').map(ch => (/[A-Z]/.test(ch) ? (NATO_LETTERS[ch] ?? ch) : ch))
   const spoken = `${carrier} ${/[A-Z]/.test(rest) ? parts.join(' ') : rest}`.trim()
   return { spoken, abbreviationAllowed: input.controllerAbbreviated }

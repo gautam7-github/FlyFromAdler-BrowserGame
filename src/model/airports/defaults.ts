@@ -9,13 +9,13 @@ import type {
 } from './types'
 
 export const DEFAULT_CARRIERS: CarrierSpec[] = [
-  { icao: 'BAW', name: 'British Airways', terminal: 'T1', alliance: 'oneworld', shortHaul: ['A320', 'A321'], longHaul: ['B789', 'B77W'], weight: 8 },
-  { icao: 'DLH', name: 'Lufthansa', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['A320', 'A319'], longHaul: ['A359', 'B748'], weight: 6 },
-  { icao: 'AFR', name: 'Air France', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['A320', 'A321'], longHaul: ['B77W', 'A359'], weight: 5 },
-  { icao: 'UAL', name: 'United Airlines', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['B738'], longHaul: ['B789', 'B772'], weight: 5 },
-  { icao: 'DAL', name: 'Delta Air Lines', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738'], longHaul: ['A339', 'A359'], weight: 5 },
-  { icao: 'KLM', name: 'KLM Royal Dutch Airlines', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738', 'E190'], longHaul: ['B789'], weight: 4 },
-  { icao: 'UAE', name: 'Emirates', terminal: 'T1', alliance: 'Independent', shortHaul: [], longHaul: ['B77W', 'A388'], weight: 3 },
+  { icao: 'ALB', name: 'Albion Airways', terminal: 'T1', alliance: 'oneworld', shortHaul: ['A320', 'A321'], longHaul: ['B789', 'B77W'], weight: 8 },
+  { icao: 'RHD', name: 'RheinAir', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['A320', 'A319'], longHaul: ['A359', 'B748'], weight: 6 },
+  { icao: 'VLR', name: 'Valoire Air', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['A320', 'A321'], longHaul: ['B77W', 'A359'], weight: 5 },
+  { icao: 'CRS', name: 'Crestline Air', terminal: 'T1', alliance: 'Star Alliance', shortHaul: ['B738'], longHaul: ['B789', 'B772'], weight: 5 },
+  { icao: 'TRN', name: 'TransMeridian', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738'], longHaul: ['A339', 'A359'], weight: 5 },
+  { icao: 'NLD', name: 'NorthSea Air', terminal: 'T1', alliance: 'SkyTeam', shortHaul: ['B738', 'E190'], longHaul: ['B789'], weight: 4 },
+  { icao: 'CRN', name: 'Crown Gulf', terminal: 'T1', alliance: 'Independent', shortHaul: [], longHaul: ['B77W', 'A388'], weight: 3 },
 ]
 
 /**
@@ -125,7 +125,7 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
   const defaultCarrier =
     input.traffic?.defaultNarrowbodyCarrier ??
     carriers.find(c => c.shortHaul.length > 0)?.icao ??
-    'BAW'
+    'ALB'
 
   const runwayLabels = input.data.strips
     .map(pair => pair.map(r => r.id).join(' / '))

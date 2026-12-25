@@ -10,63 +10,63 @@ import {
 describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#1 synchronizes A-CDM milestones (TOBT, TSAT, TTOT) between airline, handler, and ATC', () => {
     const engine = createAtcAirspaceEngine('SEED0001')
-    const m = engine.setAcdmMilestone('BAW101', { tobt: 600, variableTaxiTimeSec: 420, startupLeadSec: 120 })
+    const m = engine.setAcdmMilestone('ALB101', { tobt: 600, variableTaxiTimeSec: 420, startupLeadSec: 120 })
     expect(m.tobt).toBe(600)
     expect(m.tsat).toBe(600)
     expect(m.ttot).toBe(1020)
 
     // Delay TOBT by 300s -> TSAT and TTOT shift forward deterministically
-    const updated = engine.updateTobt('BAW101', 900)
+    const updated = engine.updateTobt('ALB101', 900)
     expect(updated.tsat).toBeGreaterThanOrEqual(900)
     expect(updated.ttot).toBe(updated.tsat + 420)
   })
 
   it('#2 enforces Clearance Delivery (CD) IFR route, squawk, and PDC/DCL workflow before pushback', () => {
     const engine = createAtcAirspaceEngine('SEED0002')
-    expect(engine.canRequestPushback('EZY202')).toBe(false)
-    const clx = engine.issueClearanceDelivery('EZY202', {
+    expect(engine.canRequestPushback('TNG202')).toBe(false)
+    const clx = engine.issueClearanceDelivery('TNG202', {
       route: 'BOGNA1M',
       initialAltitudeFt: 6000,
       viaDatalink: true
     })
     expect(clx.squawk).toMatch(/^[0-7]{4}$/)
     expect(clx.dclAcked).toBe(false)
-    expect(engine.canRequestPushback('EZY202')).toBe(false)
+    expect(engine.canRequestPushback('TNG202')).toBe(false)
 
-    engine.acknowledgePdc('EZY202')
-    expect(engine.canRequestPushback('EZY202')).toBe(true)
+    engine.acknowledgePdc('TNG202')
+    expect(engine.canRequestPushback('TNG202')).toBe(true)
   })
 
   it('#3 separates split Ground (North/South) and Local (East/West) VHF frequencies independently', () => {
     const engine = createAtcAirspaceEngine('SEED0003')
-    const tx1 = engine.transmitOnSector('GND_N', 'BAW1', 4, 100)
-    const tx2 = engine.transmitOnSector('GND_S', 'UAL2', 4, 100)
-    const tx3 = engine.transmitOnSector('TWR_E', 'SWA3', 4, 100)
+    const tx1 = engine.transmitOnSector('GND_N', 'ALB1', 4, 100)
+    const tx2 = engine.transmitOnSector('GND_S', 'CRS2', 4, 100)
+    const tx3 = engine.transmitOnSector('TWR_E', 'CNY3', 4, 100)
     expect(tx1.blocked).toBe(false)
     expect(tx2.blocked).toBe(false)
     expect(tx3.blocked).toBe(false)
 
     // Same sector overlap blocks
-    const overlap = engine.transmitOnSector('GND_N', 'DLH4', 3, 102)
+    const overlap = engine.transmitOnSector('GND_N', 'RHD4', 3, 102)
     expect(overlap.blocked).toBe(true)
   })
 
   it('#4 requires Ramp Control / AMU handoff at designated Spot before Ground assumes control', () => {
     const engine = createAtcAirspaceEngine('SEED0004')
-    engine.registerApronAircraft('UAL44', 'STAND_12', 'SPOT_3')
-    expect(engine.getController('UAL44')).toBe('AMU')
-    expect(engine.transferToGround('UAL44', 'STAND_12').ok).toBe(false)
-    expect(engine.transferToGround('UAL44', 'SPOT_3').ok).toBe(true)
-    expect(engine.getController('UAL44')).toBe('GND_N')
+    engine.registerApronAircraft('CRS44', 'STAND_12', 'SPOT_3')
+    expect(engine.getController('CRS44')).toBe('AMU')
+    expect(engine.transferToGround('CRS44', 'STAND_12').ok).toBe(false)
+    expect(engine.transferToGround('CRS44', 'SPOT_3').ok).toBe(true)
+    expect(engine.getController('CRS44')).toBe('GND_N')
   })
 
   it('#5 enforces CTOT / EDCT departure slot windows (-5/+10 min) and penalty box holds', () => {
     const engine = createAtcAirspaceEngine('SEED0005')
-    engine.assignCtot('AFR88', 3600)
-    expect(engine.evaluateCtotRelease('AFR88', 3000).allowed).toBe(false)
-    expect(engine.evaluateCtotRelease('AFR88', 3400).allowed).toBe(true)
-    expect(engine.evaluateCtotRelease('AFR88', 4300).allowed).toBe(false)
-    expect(engine.evaluateCtotRelease('AFR88', 4300).missedSlot).toBe(true)
+    engine.assignCtot('VLR88', 3600)
+    expect(engine.evaluateCtotRelease('VLR88', 3000).allowed).toBe(false)
+    expect(engine.evaluateCtotRelease('VLR88', 3400).allowed).toBe(true)
+    expect(engine.evaluateCtotRelease('VLR88', 4300).allowed).toBe(false)
+    expect(engine.evaluateCtotRelease('VLR88', 4300).missedSlot).toBe(true)
   })
 
   it('#6 enforces dynamic Minimum Departure Intervals (MDI) and Miles-in-Trail (MIT) per fix', () => {
@@ -93,18 +93,18 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#8 validates conditional clearances strictly in VMC with visual sighting of lead traffic', () => {
     const engine = createAtcAirspaceEngine('SEED0008')
     const deniedImc = engine.issueConditionalClearance({
-      callsign: 'BAW55',
+      callsign: 'ALB55',
       action: 'LINE_UP',
-      leadCallsign: 'EZY12',
+      leadCallsign: 'TNG12',
       vmc: false,
       pilotHasTrafficInSight: true
     })
     expect(deniedImc.ok).toBe(false)
 
     const grantedVmc = engine.issueConditionalClearance({
-      callsign: 'BAW55',
+      callsign: 'ALB55',
       action: 'LINE_UP',
-      leadCallsign: 'EZY12',
+      leadCallsign: 'TNG12',
       vmc: true,
       pilotHasTrafficInSight: true
     })
@@ -115,26 +115,26 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#9 generates and catches readback/hearback errors requiring controller correction', () => {
     const engine = createAtcAirspaceEngine('SEED0009')
     const rb = engine.evaluateReadback({
-      callsign: 'SWA91',
+      callsign: 'CNY91',
       issued: { holdShortRunway: '28L', altitudeFt: 5000, frequency: '120.50' },
       readback: { holdShortRunway: '28R', altitudeFt: 5000, frequency: '120.50' }
     })
     expect(rb.hasError).toBe(true)
     expect(rb.mismatches).toContain('holdShortRunway')
-    const fixed = engine.correctReadback('SWA91')
+    const fixed = engine.correctReadback('CNY91')
     expect(fixed.corrected).toBe(true)
   })
 
   it('#10 detects similar callsign confusion risks on the same frequency', () => {
-    const warnings = detectSimilarCallsigns(['UAL259', 'UAL2595', 'BAW100', 'BAW108'])
-    expect(warnings.some(w => w.pair.includes('UAL259') && w.pair.includes('UAL2595'))).toBe(true)
-    expect(warnings.some(w => w.pair.includes('BAW100') && w.pair.includes('BAW108'))).toBe(true)
+    const warnings = detectSimilarCallsigns(['CRS259', 'CRS2595', 'ALB100', 'ALB108'])
+    expect(warnings.some(w => w.pair.includes('CRS259') && w.pair.includes('CRS2595'))).toBe(true)
+    expect(warnings.some(w => w.pair.includes('ALB100') && w.pair.includes('ALB108'))).toBe(true)
   })
 
   it('#11 detects simultaneous frequency blocking ("stepped on") and logs heterodyne interference', () => {
     const engine = createAtcAirspaceEngine('SEED0011')
-    engine.transmitOnSector('TWR_E', 'DAL10', 5, 50)
-    const steppedOn = engine.transmitOnSector('TWR_E', 'AAL20', 4, 52)
+    engine.transmitOnSector('TWR_E', 'TRN10', 5, 50)
+    const steppedOn = engine.transmitOnSector('TWR_E', 'LBR20', 4, 52)
     expect(steppedOn.blocked).toBe(true)
     expect(steppedOn.reason).toBe('STEPPED_ON')
   })
@@ -166,8 +166,8 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#13 delegates visual separation to pilots only when traffic is in sight in VMC', () => {
     const engine = createAtcAirspaceEngine('SEED0013')
     const res = engine.delegateVisualSeparation({
-      follower: 'AAL401',
-      leader: 'UAL302',
+      follower: 'LBR401',
+      leader: 'CRS302',
       vmc: true,
       trafficInSight: true
     })
@@ -178,7 +178,7 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#14 validates Land and Hold Short Operations (LAHSO) with dry runway and pilot acceptance', () => {
     const engine = createAtcAirspaceEngine('SEED0014')
     const wet = engine.issueLahso({
-      callsign: 'SWA14',
+      callsign: 'CNY14',
       runway: '28R',
       holdShortRunway: '01L',
       availableDistanceM: 2100,
@@ -189,7 +189,7 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
     expect(wet.approved).toBe(false)
 
     const dry = engine.issueLahso({
-      callsign: 'SWA14',
+      callsign: 'CNY14',
       runway: '28R',
       holdShortRunway: '01L',
       availableDistanceM: 2100,
@@ -229,11 +229,11 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
 
   it('#18 supports flight strip cocking (warning offset), annotations, and inter-sector transfers', () => {
     const engine = createAtcAirspaceEngine('SEED0018')
-    engine.createFlightStrip('BAW99', 'CD')
-    engine.cockStrip('BAW99', 'CTOT_HOLD')
-    expect(engine.getStrip('BAW99')?.cocked).toBe(true)
-    engine.transferStrip('BAW99', 'GND_N')
-    expect(engine.getStrip('BAW99')?.sector).toBe('GND_N')
+    engine.createFlightStrip('ALB99', 'CD')
+    engine.cockStrip('ALB99', 'CTOT_HOLD')
+    expect(engine.getStrip('ALB99')?.cocked).toBe(true)
+    engine.transferStrip('ALB99', 'GND_N')
+    expect(engine.getStrip('ALB99')?.sector).toBe('GND_N')
   })
 
   it('#19 enforces NADP 1/2 climb thrust-cutback profiles and nighttime preferential runway curfew', () => {
@@ -252,7 +252,7 @@ describe('Realism Domain 1: ATC & Airspace Management (Points 1-20)', () => {
   it('#20 coordinates missed approaches back into TRACON arrival sequence with departure de-confliction', () => {
     const engine = createAtcAirspaceEngine('SEED0020')
     const ma = engine.coordinateMissedApproach({
-      callsign: 'EZY77',
+      callsign: 'TNG77',
       runwayHeadingDeg: 260,
       departureHeadingDeg: 260,
       activeDeparturesAhead: true,

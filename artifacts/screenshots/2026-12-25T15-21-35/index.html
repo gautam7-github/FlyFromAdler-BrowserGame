@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Fly from ALDER — Comprehensive In-Action QA Gallery</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; margin: 0; padding: 24px; background: #f4f3ef; color: #141413; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 16px; }
+  .kpi { background: #faf9f6; border: 1px solid #d6d4cc; border-radius: 5px; padding: 6px 12px; font-size: 11px; }
+  .kpi strong { font-size: 14px; display: block; }
+  .kpi.bad strong { color: #dc2626; }
+  .kpi.good strong { color: #16794b; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; }
+  .pill { border: 1px solid #d6d4cc; background: #faf9f6; color: #141413; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .pill.active { background: #141413; color: #faf9f6; border-color: #141413; }
+  #search { margin-left: auto; padding: 5px 9px; border: 1px solid #d6d4cc; border-radius: 4px; background: #faf9f6; font-size: 12px; min-width: 210px; }
+  .errbox { background: #fdeceb; border: 1px solid #f04e45; border-radius: 6px; padding: 10px 14px; margin-bottom: 18px; font-size: 11.5px; }
+  .errbox h3 { margin: 0 0 6px; color: #b91c1c; font-size: 12.5px; }
+  .errbox ul { margin: 0; padding-left: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .card { background: #faf9f6; border: 1px solid #d6d4cc; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .card h2 { margin: 0; padding: 8px 12px; font-size: 12.5px; background: #eceae4; border-bottom: 1px solid #d6d4cc; display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 em { font-style: normal; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #5c5b57; }
+  .thumb { border: 0; padding: 0; margin: 0; background: #000; cursor: zoom-in; display: block; width: 100%; }
+  .thumb img { width: 100%; display: block; border-bottom: 1px solid #d6d4cc; }
+  .note { margin: 0; padding: 6px 12px 0; font-size: 11px; color: #141413; }
+  .submeta { padding: 4px 12px; font-size: 10px; font-family: ui-monospace, monospace; color: #5c5b57; border-bottom: 1px solid #eceae4; }
+  .card ul { margin: 0; padding: 8px 12px 10px; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 10.5px; }
+  code { color: #5c5b57; }
+  .ok { color: #16794b; font-weight: 700; }
+  .warn { color: #dc2626; font-weight: 700; }
+  .lightbox { position: fixed; inset: 0; background: rgba(10,12,14,0.92); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 20px; z-index: 100; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 96vw; max-height: 86vh; border: 1px solid #555; border-radius: 4px; background: #111; }
+  .lightbox p { color: #faf9f6; font-size: 13px; margin: 10px 0 0; }
+  .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.16); color: #fff; border: 0; width: 42px; height: 42px; border-radius: 999px; font-size: 20px; cursor: pointer; }
+  #lbPrev { left: 16px; } #lbNext { right: 16px; } #lbClose { position: fixed; top: 14px; right: 16px; background: rgba(255,255,255,0.18); color: #fff; border: 0; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+  <h1>Fly from ALDER — Comprehensive In-Action QA Gallery</h1>
+  <div class="kpis">
+    <div class="kpi"><strong>58</strong>Captures</div>
+    <div class="kpi bad"><strong>31</strong>Overflow warnings</div>
+    <div class="kpi good"><strong>0</strong>Runtime/console errors</div>
+    <div class="kpi"><strong>58.3s</strong>Elapsed</div>
+    <div class="kpi"><strong>http://127.0.0.1:4173/</strong>Target URL</div>
+  </div>
+  
+  <div class="controls">
+    <button type="button" class="pill active" data-cat="All">All</button><button type="button" class="pill" data-cat="Launch">Launch</button><button type="button" class="pill" data-cat="Layout">Layout</button><button type="button" class="pill" data-cat="Toolbar">Toolbar</button><button type="button" class="pill" data-cat="Views">Views</button><button type="button" class="pill" data-cat="Overlays">Overlays</button><button type="button" class="pill" data-cat="Dialogs">Dialogs</button><button type="button" class="pill" data-cat="Strips">Strips</button><button type="button" class="pill" data-cat="Action">Action</button><button type="button" class="pill" data-cat="Timetable">Timetable</button><button type="button" class="pill" data-cat="Radio">Radio</button><button type="button" class="pill" data-cat="Themes">Themes</button><button type="button" class="pill" data-cat="Responsive">Responsive</button><button type="button" class="pill" data-cat="Mobile">Mobile</button>
+    <button type="button" class="pill" id="onlyWarn">Overflows only</button>
+    <input id="search" type="search" placeholder="Search screenshots…" />
+  </div>
+  <div class="grid"><section class="card" data-idx="0" data-cat="Launch" data-warn="0" data-search="start menu (top / hero) launch 01-start-menu-top.png cold-start default launch screen">
+  <h2><span>Start Menu (Top / Hero)</span><em>Launch</em></h2>
+  <button type="button" class="thumb" data-open="0"><img src="01-start-menu-top.png" alt="Start Menu (Top / Hero)" loading="lazy" /></button>
+  <p class="note">Cold-start default launch screen</p>
+  <div class="submeta">strips:0 · radio:0 · canvas:none</div>
+  <ul><li><b>1</b> Launch Shell <code>1440×900</code> <span class="ok">OK</span></li><li><b>2</b> Start Button <code>102×36</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="1" data-cat="Launch" data-warn="0" data-search="start menu (scrolled / options) launch 02-start-menu-options.png mode, difficulty, weather, seed &amp; autosave options">
+  <h2><span>Start Menu (Scrolled / Options)</span><em>Launch</em></h2>
+  <button type="button" class="thumb" data-open="1"><img src="02-start-menu-options.png" alt="Start Menu (Scrolled / Options)" loading="lazy" /></button>
+  <p class="note">Mode, difficulty, weather, seed &amp; autosave options</p>
+  <div class="submeta">strips:0 · radio:0 · canvas:none</div>
+  <ul><li><b>1</b> Launch Shell <code>1440×900</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="2" data-cat="Layout" data-warn="0" data-search="cold start (dock hidden, radar active) layout 03-cold-start-layout.png empty flight control pane stays hidden so map fills center">
+  <h2><span>Cold Start (Dock Hidden, Radar Active)</span><em>Layout</em></h2>
+  <button type="button" class="thumb" data-open="2"><img src="03-cold-start-layout.png" alt="Cold Start (Dock Hidden, Radar Active)" loading="lazy" /></button>
+  <p class="note">Empty Flight Control pane stays hidden so map fills center</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="3" data-cat="Layout" data-warn="0" data-search="paused state (amber menu bar clock) layout 04-paused-state.png ">
+  <h2><span>Paused State (Amber Menu Bar Clock)</span><em>Layout</em></h2>
+  <button type="button" class="thumb" data-open="3"><img src="04-paused-state.png" alt="Paused State (Amber Menu Bar Clock)" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="4" data-cat="Layout" data-warn="0" data-search="left tool rail collapsed layout 05-layout-rail-collapsed.png ">
+  <h2><span>Left Tool Rail Collapsed</span><em>Layout</em></h2>
+  <button type="button" class="thumb" data-open="4"><img src="05-layout-rail-collapsed.png" alt="Left Tool Rail Collapsed" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1064×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1064×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1064×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="5" data-cat="Layout" data-warn="0" data-search="strips folded (full-height radar) layout 06-layout-strips-folded.png ">
+  <h2><span>Strips Folded (Full-Height Radar)</span><em>Layout</em></h2>
+  <button type="button" class="thumb" data-open="5"><img src="06-layout-strips-folded.png" alt="Strips Folded (Full-Height Radar)" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×852</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="6" data-cat="Layout" data-warn="0" data-search="radar hidden (full-height strips) layout 07-layout-radar-hidden.png ">
+  <h2><span>Radar Hidden (Full-Height Strips)</span><em>Layout</em></h2>
+  <button type="button" class="thumb" data-open="6"><img src="07-layout-radar-hidden.png" alt="Radar Hidden (Full-Height Strips)" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×852</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="7" data-cat="Toolbar" data-warn="1" data-search="role dropdown open toolbar 08-toolbar-role-menu.png ">
+  <h2><span>Role Dropdown Open</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="7"><img src="08-toolbar-role-menu.png" alt="Role Dropdown Open" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>220×95</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="warn">scrollY 136&gt;47</span></li></ul>
+</section>
+<section class="card" data-idx="8" data-cat="Toolbar" data-warn="0" data-search="role · twr toolbar 09-role-twr.png tower scope filter">
+  <h2><span>Role · TWR</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="8"><img src="09-role-twr.png" alt="Role · TWR" loading="lazy" /></button>
+  <p class="note">Tower scope filter</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="9" data-cat="Toolbar" data-warn="0" data-search="role · gnd toolbar 09-role-gnd.png ground scope filter">
+  <h2><span>Role · GND</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="9"><img src="09-role-gnd.png" alt="Role · GND" loading="lazy" /></button>
+  <p class="note">Ground scope filter</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="10" data-cat="Toolbar" data-warn="0" data-search="role · all toolbar 09-role-all.png combined scope">
+  <h2><span>Role · ALL</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="10"><img src="09-role-all.png" alt="Role · ALL" loading="lazy" /></button>
+  <p class="note">Combined scope</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="11" data-cat="Toolbar" data-warn="1" data-search="speed multiplier dropdown open toolbar 10-toolbar-speed-menu.png ">
+  <h2><span>Speed Multiplier Dropdown Open</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="11"><img src="10-toolbar-speed-menu.png" alt="Speed Multiplier Dropdown Open" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>220×151</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="warn">scrollY 192&gt;47</span></li></ul>
+</section>
+<section class="card" data-idx="12" data-cat="Toolbar" data-warn="1" data-search="menu popover toolbar 11-toolbar-more-menu.png session, camera views, display &amp; help">
+  <h2><span>Menu Popover</span><em>Toolbar</em></h2>
+  <button type="button" class="thumb" data-open="12"><img src="11-toolbar-more-menu.png" alt="Menu Popover" loading="lazy" /></button>
+  <p class="note">Session, camera views, display &amp; help</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>251×618</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="warn">scrollY 661&gt;47</span></li></ul>
+</section>
+<section class="card" data-idx="13" data-cat="Views" data-warn="0" data-search="display view · radar views 12-view-radar.png dedicated 15 nm tracon radar with range rings">
+  <h2><span>Display View · RADAR</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="13"><img src="12-view-radar.png" alt="Display View · RADAR" loading="lazy" /></button>
+  <p class="note">Dedicated 15 NM TRACON radar with range rings</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="14" data-cat="Views" data-warn="0" data-search="display view · wx views 12-view-wx.png precipitation &amp; weather scope">
+  <h2><span>Display View · WX</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="14"><img src="12-view-wx.png" alt="Display View · WX" loading="lazy" /></button>
+  <p class="note">Precipitation &amp; weather scope</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="15" data-cat="Views" data-warn="0" data-search="display view · field views 12-view-field.png island estuary surface field">
+  <h2><span>Display View · FIELD</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="15"><img src="12-view-field.png" alt="Display View · FIELD" loading="lazy" /></button>
+  <p class="note">Island estuary surface field</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="16" data-cat="Views" data-warn="0" data-search="camera · 4 nm final views 13-cam-4nm-final.png approach final corridor close-up">
+  <h2><span>Camera · 4 NM final</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="16"><img src="13-cam-4nm-final.png" alt="Camera · 4 NM final" loading="lazy" /></button>
+  <p class="note">Approach final corridor close-up</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="17" data-cat="Views" data-warn="0" data-search="camera · active threshold views 13-cam-threshold.png runway end threshold, als &amp; markings">
+  <h2><span>Camera · Active threshold</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="17"><img src="13-cam-threshold.png" alt="Camera · Active threshold" loading="lazy" /></button>
+  <p class="note">Runway end threshold, ALS &amp; markings</p>
+  <div class="submeta">06:00Z · strips:0 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="18" data-cat="Views" data-warn="0" data-search="camera · fit airport views 13-cam-fit.png full alder estuary island overview">
+  <h2><span>Camera · Fit airport</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="18"><img src="13-cam-fit.png" alt="Camera · Fit airport" loading="lazy" /></button>
+  <p class="note">Full ALDER estuary island overview</p>
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="19" data-cat="Views" data-warn="0" data-search="zoomed apron · piers, stands &amp; labels views 14-cam-zoomed-apron.png high-zoom label collision check (pier a/b/c, east cargo, r01)">
+  <h2><span>Zoomed Apron · Piers, Stands &amp; Labels</span><em>Views</em></h2>
+  <button type="button" class="thumb" data-open="19"><img src="14-cam-zoomed-apron.png" alt="Zoomed Apron · Piers, Stands &amp; Labels" loading="lazy" /></button>
+  <p class="note">High-zoom label collision check (Pier A/B/C, East Cargo, R01)</p>
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="20" data-cat="Overlays" data-warn="0" data-search="floating weather &amp; atis card on overlays 15-overlay-weather-card.png ">
+  <h2><span>Floating Weather &amp; ATIS Card ON</span><em>Overlays</em></h2>
+  <button type="button" class="thumb" data-open="20"><img src="15-overlay-weather-card.png" alt="Floating Weather &amp; ATIS Card ON" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>W</b> Weather Card <code>240×133</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="21" data-cat="Overlays" data-warn="0" data-search="taxiway labels toggled off overlays 16-overlay-taxi-labels-off.png ">
+  <h2><span>Taxiway Labels Toggled OFF</span><em>Overlays</em></h2>
+  <button type="button" class="thumb" data-open="21"><img src="16-overlay-taxi-labels-off.png" alt="Taxiway Labels Toggled OFF" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="22" data-cat="Overlays" data-warn="0" data-search="landside traffic toggled off overlays 17-overlay-landside-off.png ">
+  <h2><span>Landside Traffic Toggled OFF</span><em>Overlays</em></h2>
+  <button type="button" class="thumb" data-open="22"><img src="17-overlay-landside-off.png" alt="Landside Traffic Toggled OFF" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="ok">OK</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="23" data-cat="Overlays" data-warn="1" data-search="left rail custom tooltip overlays 18-overlay-rail-tooltip.png ">
+  <h2><span>Left Rail Custom Tooltip</span><em>Overlays</em></h2>
+  <button type="button" class="thumb" data-open="23"><img src="18-overlay-rail-tooltip.png" alt="Left Rail Custom Tooltip" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>T</b> Tooltip <code>196×66</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="24" data-cat="Dialogs" data-warn="0" data-search="dialog · runway status &amp; closures dialogs 20-dialog-runways.png ">
+  <h2><span>Dialog · Runway Status &amp; Closures</span><em>Dialogs</em></h2>
+  <button type="button" class="thumb" data-open="24"><img src="20-dialog-runways.png" alt="Dialog · Runway Status &amp; Closures" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>560×274</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="25" data-cat="Dialogs" data-warn="1" data-search="dialog · weather, atis &amp; runways dialogs 21-dialog-weather.png ">
+  <h2><span>Dialog · Weather, ATIS &amp; Runways</span><em>Dialogs</em></h2>
+  <button type="button" class="thumb" data-open="25"><img src="21-dialog-weather.png" alt="Dialog · Weather, ATIS &amp; Runways" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>520×810</code> <span class="warn">scrollY 816&gt;808</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="26" data-cat="Dialogs" data-warn="1" data-search="dialog · settings dialogs 22-dialog-settings.png ">
+  <h2><span>Dialog · Settings</span><em>Dialogs</em></h2>
+  <button type="button" class="thumb" data-open="26"><img src="22-dialog-settings.png" alt="Dialog · Settings" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>520×810</code> <span class="warn">scrollY 883&gt;808</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="27" data-cat="Dialogs" data-warn="0" data-search="dialog · shift summary dialogs 24-dialog-shift-summary.png ">
+  <h2><span>Dialog · Shift Summary</span><em>Dialogs</em></h2>
+  <button type="button" class="thumb" data-open="27"><img src="24-dialog-shift-summary.png" alt="Dialog · Shift Summary" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>760×590</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="28" data-cat="Dialogs" data-warn="0" data-search="find palette (live search &quot;a0&quot;) dialogs 25-dialog-find-search.png ">
+  <h2><span>Find Palette (Live Search &quot;A0&quot;)</span><em>Dialogs</em></h2>
+  <button type="button" class="thumb" data-open="28"><img src="25-dialog-find-search.png" alt="Find Palette (Live Search &quot;A0&quot;)" loading="lazy" /></button>
+  
+  <div class="submeta">06:00Z · strips:1 · radio:1 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>520×532</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="29" data-cat="Strips" data-warn="0" data-search="strip filter dropdown open strips 26-strips-filter-menu.png ">
+  <h2><span>Strip Filter Dropdown Open</span><em>Strips</em></h2>
+  <button type="button" class="thumb" data-open="29"><img src="26-strips-filter-menu.png" alt="Strip Filter Dropdown Open" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>220×151</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="30" data-cat="Strips" data-warn="1" data-search="live strips (all flights) strips 27-strips-live-all.png needs action &amp; monitoring sorted live">
+  <h2><span>Live Strips (All Flights)</span><em>Strips</em></h2>
+  <button type="button" class="thumb" data-open="30"><img src="27-strips-live-all.png" alt="Live Strips (All Flights)" loading="lazy" /></button>
+  <p class="note">Needs action &amp; Monitoring sorted live</p>
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="31" data-cat="Strips" data-warn="0" data-search="strips ⋯ actions menu strips 28-strips-actions-menu.png ">
+  <h2><span>Strips ⋯ Actions Menu</span><em>Strips</em></h2>
+  <button type="button" class="thumb" data-open="31"><img src="28-strips-actions-menu.png" alt="Strips ⋯ Actions Menu" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>220×136</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="32" data-cat="Strips" data-warn="1" data-search="strips · custom strip picker strips 31-strips-add-picker.png ">
+  <h2><span>Strips · Custom Strip Picker</span><em>Strips</em></h2>
+  <button type="button" class="thumb" data-open="32"><img src="31-strips-add-picker.png" alt="Strips · Custom Strip Picker" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="33" data-cat="Action" data-warn="1" data-search="flight control approach path (3.0°) action 32-fc-approach-path.png airline svg logo, glideslope &amp; live radar trace">
+  <h2><span>Flight control Approach path (3.0°)</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="33"><img src="32-fc-approach-path.png" alt="Flight control Approach path (3.0°)" loading="lazy" /></button>
+  <p class="note">Airline SVG logo, glideslope &amp; live Radar trace</p>
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>8</b> FC Controls <code>508×160</code> <span class="ok">OK</span></li><li><b>9</b> FC Workspace <code>508×160</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="34" data-cat="Action" data-warn="1" data-search="flight control telemetry &amp; vectors action 33-fc-telemetry-vectors.png editable alt/spd/hdg hero cards">
+  <h2><span>Flight control Telemetry &amp; vectors</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="34"><img src="33-fc-telemetry-vectors.png" alt="Flight control Telemetry &amp; vectors" loading="lazy" /></button>
+  <p class="note">Editable ALT/SPD/HDG hero cards</p>
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>8</b> FC Controls <code>508×160</code> <span class="ok">OK</span></li><li><b>9</b> FC Workspace <code>508×160</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="35" data-cat="Action" data-warn="1" data-search="flight control terminal action 34-fc-command-terminal.png per-flight radio transcript &amp; cli input">
+  <h2><span>Flight control Terminal</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="35"><img src="34-fc-command-terminal.png" alt="Flight control Terminal" loading="lazy" /></button>
+  <p class="note">Per-flight radio transcript &amp; CLI input</p>
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>8</b> FC Controls <code>508×160</code> <span class="ok">OK</span></li><li><b>9</b> FC Workspace <code>508×160</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="36" data-cat="Action" data-warn="1" data-search="live clearance transmitted action 35-action-live-clearance.png issued: &quot;cclear to land&quot; — check receipt &amp; map route">
+  <h2><span>Live Clearance Transmitted</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="36"><img src="35-action-live-clearance.png" alt="Live Clearance Transmitted" loading="lazy" /></button>
+  <p class="note">Issued: &quot;CClear to land&quot; — check receipt &amp; map route</p>
+  <div class="submeta">06:02Z · strips:2 · radio:3 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>8</b> FC Controls <code>508×160</code> <span class="ok">OK</span></li><li><b>9</b> FC Workspace <code>508×160</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="37" data-cat="Action" data-warn="0" data-search="flight details modal (logs &amp; actions) action 37-action-details-modal.png ">
+  <h2><span>Flight details modal (logs &amp; actions)</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="37"><img src="37-action-details-modal.png" alt="Flight details modal (logs &amp; actions)" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:3 · canvas:1016×616</div>
+  <ul><li><b>M</b> Dialog / Popover <code>660×448</code> <span class="ok">OK</span></li><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="38" data-cat="Action" data-warn="0" data-search="flight command composer action 38-action-composer-modal.png ">
+  <h2><span>Flight command composer</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="38"><img src="38-action-composer-modal.png" alt="Flight command composer" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:3 · canvas:1016×616</div>
+  <ul><li><b>T</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="39" data-cat="Action" data-warn="1" data-search="radio command cli (/) active action 39-action-cli-command.png ">
+  <h2><span>Radio Command CLI (/) Active</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="39"><img src="39-action-cli-command.png" alt="Radio Command CLI (/) Active" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:3 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li><li><b>C</b> CLI Composer <code>500×82</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="40" data-cat="Action" data-warn="1" data-search="rewind 30s executed action 40-action-rewind.png ">
+  <h2><span>Rewind 30s Executed</span><em>Action</em></h2>
+  <button type="button" class="thumb" data-open="40"><img src="40-action-rewind.png" alt="Rewind 30s Executed" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="41" data-cat="Timetable" data-warn="1" data-search="timetable inline gantt on (utc) timetable 41-timetable-gantt-on.png ">
+  <h2><span>Timetable inline Gantt ON (UTC)</span><em>Timetable</em></h2>
+  <button type="button" class="thumb" data-open="41"><img src="41-timetable-gantt-on.png" alt="Timetable inline Gantt ON (UTC)" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="42" data-cat="Timetable" data-warn="1" data-search="timetable filtered &amp; timeline off (utc+1) timetable 42-timetable-filtered-local.png ">
+  <h2><span>Timetable filtered &amp; timeline OFF (UTC+1)</span><em>Timetable</em></h2>
+  <button type="button" class="thumb" data-open="42"><img src="42-timetable-filtered-local.png" alt="Timetable filtered &amp; timeline OFF (UTC+1)" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="43" data-cat="Timetable" data-warn="1" data-search="timetable show more expanded timetable 42b-timetable-show-more.png ">
+  <h2><span>Timetable Show more expanded</span><em>Timetable</em></h2>
+  <button type="button" class="thumb" data-open="43"><img src="42b-timetable-show-more.png" alt="Timetable Show more expanded" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="44" data-cat="Radio" data-warn="1" data-search="radio dock · twr live transcript radio 43-radio-twr-live.png ">
+  <h2><span>Radio Dock · TWR Live Transcript</span><em>Radio</em></h2>
+  <button type="button" class="thumb" data-open="44"><img src="43-radio-twr-live.png" alt="Radio Dock · TWR Live Transcript" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="45" data-cat="Radio" data-warn="1" data-search="radio dock · atis expanded radio 44-radio-atis-expanded.png ">
+  <h2><span>Radio Dock · ATIS Expanded</span><em>Radio</em></h2>
+  <button type="button" class="thumb" data-open="45"><img src="44-radio-atis-expanded.png" alt="Radio Dock · ATIS Expanded" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="46" data-cat="Radio" data-warn="1" data-search="radio dock · all filter radio 45-radio-all.png ">
+  <h2><span>Radio Dock · ALL Filter</span><em>Radio</em></h2>
+  <button type="button" class="thumb" data-open="46"><img src="45-radio-all.png" alt="Radio Dock · ALL Filter" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:2 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="47" data-cat="Radio" data-warn="1" data-search="radio dock · ramp filter radio 45-radio-ramp.png ">
+  <h2><span>Radio Dock · RAMP Filter</span><em>Radio</em></h2>
+  <button type="button" class="thumb" data-open="47"><img src="45-radio-ramp.png" alt="Radio Dock · RAMP Filter" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="48" data-cat="Themes" data-warn="1" data-search="theme · night lighting themes 47-theme-night.png solar lighting across estuary, wetlands, terminals &amp; runway lights">
+  <h2><span>Theme · NIGHT Lighting</span><em>Themes</em></h2>
+  <button type="button" class="thumb" data-open="48"><img src="47-theme-night.png" alt="Theme · NIGHT Lighting" loading="lazy" /></button>
+  <p class="note">Solar lighting across estuary, wetlands, terminals &amp; runway lights</p>
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="49" data-cat="Themes" data-warn="1" data-search="theme · dusk lighting themes 47-theme-dusk.png solar lighting across estuary, wetlands, terminals &amp; runway lights">
+  <h2><span>Theme · DUSK Lighting</span><em>Themes</em></h2>
+  <button type="button" class="thumb" data-open="49"><img src="47-theme-dusk.png" alt="Theme · DUSK Lighting" loading="lazy" /></button>
+  <p class="note">Solar lighting across estuary, wetlands, terminals &amp; runway lights</p>
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="50" data-cat="Themes" data-warn="1" data-search="theme · obsidian lighting themes 47-theme-obsidian.png solar lighting across estuary, wetlands, terminals &amp; runway lights">
+  <h2><span>Theme · OBSIDIAN Lighting</span><em>Themes</em></h2>
+  <button type="button" class="thumb" data-open="50"><img src="47-theme-obsidian.png" alt="Theme · OBSIDIAN Lighting" loading="lazy" /></button>
+  <p class="note">Solar lighting across estuary, wetlands, terminals &amp; runway lights</p>
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:1016×616</div>
+  <ul><li><b>1</b> Toolbar <code>1440×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×852</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1016×616</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×616</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1016×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="51" data-cat="Responsive" data-warn="1" data-search="standard laptop (1280×720) responsive 48-responsive-1280x720.png ">
+  <h2><span>Standard Laptop (1280×720)</span><em>Responsive</em></h2>
+  <button type="button" class="thumb" data-open="51"><img src="48-responsive-1280x720.png" alt="Standard Laptop (1280×720)" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:856×436</div>
+  <ul><li><b>1</b> Toolbar <code>1280×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×672</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>856×436</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×436</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>856×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="52" data-cat="Responsive" data-warn="1" data-search="wide workstation (1920×1080) responsive 49-responsive-1920x1080.png ">
+  <h2><span>Wide Workstation (1920×1080)</span><em>Responsive</em></h2>
+  <button type="button" class="thumb" data-open="52"><img src="49-responsive-1920x1080.png" alt="Wide Workstation (1920×1080)" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:1496×796</div>
+  <ul><li><b>1</b> Toolbar <code>1920×48</code> <span class="ok">OK</span></li><li><b>2</b> Sim Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>3</b> Left Rail <code>48×1032</code> <span class="warn">scrollX 248&gt;47</span></li><li><b>4</b> Field Canvas <code>1496×796</code> <span class="ok">OK</span></li><li><b>5</b> Strips <code>376×796</code> <span class="ok">OK</span></li><li><b>6</b> Radar Pane <code>376×236</code> <span class="ok">OK</span></li><li><b>7</b> Bottom Dock <code>1496×236</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="53" data-cat="Mobile" data-warn="1" data-search="mobile 390×844 field mobile 50-mobile-1-field.png ">
+  <h2><span>Mobile 390×844 FIELD</span><em>Mobile</em></h2>
+  <button type="button" class="thumb" data-open="53"><img src="50-mobile-1-field.png" alt="Mobile 390×844 FIELD" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:780×1496</div>
+  <ul><li><b>1</b> Toolbar <code>390×48</code> <span class="warn">scrollX 467&gt;390</span></li><li><b>2</b> Speed <code>55×28</code> <span class="ok">OK</span></li><li><b>3</b> Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Mobile Tabs <code>390×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="54" data-cat="Mobile" data-warn="1" data-search="mobile 390×844 strips mobile 50-mobile-2-strips.png ">
+  <h2><span>Mobile 390×844 STRIPS</span><em>Mobile</em></h2>
+  <button type="button" class="thumb" data-open="54"><img src="50-mobile-2-strips.png" alt="Mobile 390×844 STRIPS" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:780×1496</div>
+  <ul><li><b>1</b> Toolbar <code>390×48</code> <span class="warn">scrollX 467&gt;390</span></li><li><b>2</b> Speed <code>55×28</code> <span class="ok">OK</span></li><li><b>3</b> Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Mobile Tabs <code>390×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="55" data-cat="Mobile" data-warn="1" data-search="mobile 390×844 timetable mobile 50-mobile-3-timetable.png ">
+  <h2><span>Mobile 390×844 TIMETABLE</span><em>Mobile</em></h2>
+  <button type="button" class="thumb" data-open="55"><img src="50-mobile-3-timetable.png" alt="Mobile 390×844 TIMETABLE" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:780×1496</div>
+  <ul><li><b>1</b> Toolbar <code>390×48</code> <span class="warn">scrollX 467&gt;390</span></li><li><b>2</b> Speed <code>55×28</code> <span class="ok">OK</span></li><li><b>3</b> Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Mobile Tabs <code>390×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="56" data-cat="Mobile" data-warn="1" data-search="mobile 390×844 radio mobile 50-mobile-4-radio.png ">
+  <h2><span>Mobile 390×844 RADIO</span><em>Mobile</em></h2>
+  <button type="button" class="thumb" data-open="56"><img src="50-mobile-4-radio.png" alt="Mobile 390×844 RADIO" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:780×1496</div>
+  <ul><li><b>1</b> Toolbar <code>390×48</code> <span class="warn">scrollX 467&gt;390</span></li><li><b>2</b> Speed <code>55×28</code> <span class="ok">OK</span></li><li><b>3</b> Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Mobile Tabs <code>390×48</code> <span class="ok">OK</span></li></ul>
+</section>
+<section class="card" data-idx="57" data-cat="Mobile" data-warn="1" data-search="mobile 390×844 radar mobile 50-mobile-5-radar.png ">
+  <h2><span>Mobile 390×844 RADAR</span><em>Mobile</em></h2>
+  <button type="button" class="thumb" data-open="57"><img src="50-mobile-5-radar.png" alt="Mobile 390×844 RADAR" loading="lazy" /></button>
+  
+  <div class="submeta">06:02Z · strips:2 · radio:0 · canvas:780×1496</div>
+  <ul><li><b>1</b> Toolbar <code>390×48</code> <span class="warn">scrollX 467&gt;390</span></li><li><b>2</b> Speed <code>55×28</code> <span class="ok">OK</span></li><li><b>3</b> Clock <code>76×28</code> <span class="ok">OK</span></li><li><b>4</b> Mobile Tabs <code>390×48</code> <span class="ok">OK</span></li></ul>
+</section></div>
+  <div class="lightbox" id="lb">
+    <button id="lbClose" type="button">Close (Esc)</button>
+    <button id="lbPrev" class="lb-nav" type="button">‹</button>
+    <img id="lbImg" src="" alt="" />
+    <p id="lbCap"></p>
+    <button id="lbNext" class="lb-nav" type="button">›</button>
+  </div>
+  <script>
+    const data = [{"file":"01-start-menu-top.png","title":"Start Menu (Top / Hero)","category":"Launch"},{"file":"02-start-menu-options.png","title":"Start Menu (Scrolled / Options)","category":"Launch"},{"file":"03-cold-start-layout.png","title":"Cold Start (Dock Hidden, Radar Active)","category":"Layout"},{"file":"04-paused-state.png","title":"Paused State (Amber Menu Bar Clock)","category":"Layout"},{"file":"05-layout-rail-collapsed.png","title":"Left Tool Rail Collapsed","category":"Layout"},{"file":"06-layout-strips-folded.png","title":"Strips Folded (Full-Height Radar)","category":"Layout"},{"file":"07-layout-radar-hidden.png","title":"Radar Hidden (Full-Height Strips)","category":"Layout"},{"file":"08-toolbar-role-menu.png","title":"Role Dropdown Open","category":"Toolbar"},{"file":"09-role-twr.png","title":"Role · TWR","category":"Toolbar"},{"file":"09-role-gnd.png","title":"Role · GND","category":"Toolbar"},{"file":"09-role-all.png","title":"Role · ALL","category":"Toolbar"},{"file":"10-toolbar-speed-menu.png","title":"Speed Multiplier Dropdown Open","category":"Toolbar"},{"file":"11-toolbar-more-menu.png","title":"Menu Popover","category":"Toolbar"},{"file":"12-view-radar.png","title":"Display View · RADAR","category":"Views"},{"file":"12-view-wx.png","title":"Display View · WX","category":"Views"},{"file":"12-view-field.png","title":"Display View · FIELD","category":"Views"},{"file":"13-cam-4nm-final.png","title":"Camera · 4 NM final","category":"Views"},{"file":"13-cam-threshold.png","title":"Camera · Active threshold","category":"Views"},{"file":"13-cam-fit.png","title":"Camera · Fit airport","category":"Views"},{"file":"14-cam-zoomed-apron.png","title":"Zoomed Apron · Piers, Stands & Labels","category":"Views"},{"file":"15-overlay-weather-card.png","title":"Floating Weather & ATIS Card ON","category":"Overlays"},{"file":"16-overlay-taxi-labels-off.png","title":"Taxiway Labels Toggled OFF","category":"Overlays"},{"file":"17-overlay-landside-off.png","title":"Landside Traffic Toggled OFF","category":"Overlays"},{"file":"18-overlay-rail-tooltip.png","title":"Left Rail Custom Tooltip","category":"Overlays"},{"file":"20-dialog-runways.png","title":"Dialog · Runway Status & Closures","category":"Dialogs"},{"file":"21-dialog-weather.png","title":"Dialog · Weather, ATIS & Runways","category":"Dialogs"},{"file":"22-dialog-settings.png","title":"Dialog · Settings","category":"Dialogs"},{"file":"24-dialog-shift-summary.png","title":"Dialog · Shift Summary","category":"Dialogs"},{"file":"25-dialog-find-search.png","title":"Find Palette (Live Search \"A0\")","category":"Dialogs"},{"file":"26-strips-filter-menu.png","title":"Strip Filter Dropdown Open","category":"Strips"},{"file":"27-strips-live-all.png","title":"Live Strips (All Flights)","category":"Strips"},{"file":"28-strips-actions-menu.png","title":"Strips ⋯ Actions Menu","category":"Strips"},{"file":"31-strips-add-picker.png","title":"Strips · Custom Strip Picker","category":"Strips"},{"file":"32-fc-approach-path.png","title":"Flight control Approach path (3.0°)","category":"Action"},{"file":"33-fc-telemetry-vectors.png","title":"Flight control Telemetry & vectors","category":"Action"},{"file":"34-fc-command-terminal.png","title":"Flight control Terminal","category":"Action"},{"file":"35-action-live-clearance.png","title":"Live Clearance Transmitted","category":"Action"},{"file":"37-action-details-modal.png","title":"Flight details modal (logs & actions)","category":"Action"},{"file":"38-action-composer-modal.png","title":"Flight command composer","category":"Action"},{"file":"39-action-cli-command.png","title":"Radio Command CLI (/) Active","category":"Action"},{"file":"40-action-rewind.png","title":"Rewind 30s Executed","category":"Action"},{"file":"41-timetable-gantt-on.png","title":"Timetable inline Gantt ON (UTC)","category":"Timetable"},{"file":"42-timetable-filtered-local.png","title":"Timetable filtered & timeline OFF (UTC+1)","category":"Timetable"},{"file":"42b-timetable-show-more.png","title":"Timetable Show more expanded","category":"Timetable"},{"file":"43-radio-twr-live.png","title":"Radio Dock · TWR Live Transcript","category":"Radio"},{"file":"44-radio-atis-expanded.png","title":"Radio Dock · ATIS Expanded","category":"Radio"},{"file":"45-radio-all.png","title":"Radio Dock · ALL Filter","category":"Radio"},{"file":"45-radio-ramp.png","title":"Radio Dock · RAMP Filter","category":"Radio"},{"file":"47-theme-night.png","title":"Theme · NIGHT Lighting","category":"Themes"},{"file":"47-theme-dusk.png","title":"Theme · DUSK Lighting","category":"Themes"},{"file":"47-theme-obsidian.png","title":"Theme · OBSIDIAN Lighting","category":"Themes"},{"file":"48-responsive-1280x720.png","title":"Standard Laptop (1280×720)","category":"Responsive"},{"file":"49-responsive-1920x1080.png","title":"Wide Workstation (1920×1080)","category":"Responsive"},{"file":"50-mobile-1-field.png","title":"Mobile 390×844 FIELD","category":"Mobile"},{"file":"50-mobile-2-strips.png","title":"Mobile 390×844 STRIPS","category":"Mobile"},{"file":"50-mobile-3-timetable.png","title":"Mobile 390×844 TIMETABLE","category":"Mobile"},{"file":"50-mobile-4-radio.png","title":"Mobile 390×844 RADIO","category":"Mobile"},{"file":"50-mobile-5-radar.png","title":"Mobile 390×844 RADAR","category":"Mobile"}]
+    let activeCat = 'All', warnOnly = false, query = '', curIdx = 0
+    const pills = [...document.querySelectorAll('.pill[data-cat]')]
+    const cards = [...document.querySelectorAll('.card')]
+    const apply = () => cards.forEach(c => {
+      const okCat = activeCat === 'All' || c.dataset.cat === activeCat
+      const okWarn = !warnOnly || c.dataset.warn === '1'
+      const okQ = !query || c.dataset.search.includes(query)
+      c.style.display = (okCat && okWarn && okQ) ? '' : 'none'
+    })
+    pills.forEach(p => p.addEventListener('click', () => {
+      activeCat = p.dataset.cat
+      pills.forEach(x => x.classList.toggle('active', x === p))
+      apply()
+    }))
+    document.getElementById('onlyWarn').addEventListener('click', e => {
+      warnOnly = !warnOnly
+      e.currentTarget.classList.toggle('active', warnOnly)
+      apply()
+    })
+    document.getElementById('search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); apply() })
+    const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap')
+    const showIdx = i => {
+      curIdx = (i + data.length) % data.length
+      lbImg.src = data[curIdx].file
+      lbCap.textContent = (curIdx + 1) + '/' + data.length + ' · [' + data[curIdx].category + '] ' + data[curIdx].title
+      lb.classList.add('open')
+    }
+    document.querySelectorAll('.thumb').forEach(b => b.addEventListener('click', () => showIdx(Number(b.dataset.open))))
+    document.getElementById('lbClose').addEventListener('click', () => lb.classList.remove('open'))
+    document.getElementById('lbPrev').addEventListener('click', () => showIdx(curIdx - 1))
+    document.getElementById('lbNext').addEventListener('click', () => showIdx(curIdx + 1))
+    document.addEventListener('keydown', e => {
+      if (!lb.classList.contains('open')) return
+      if (e.key === 'Escape') lb.classList.remove('open')
+      if (e.key === 'ArrowLeft') showIdx(curIdx - 1)
+      if (e.key === 'ArrowRight') showIdx(curIdx + 1)
+    })
+  </script>
+</body>
+</html>

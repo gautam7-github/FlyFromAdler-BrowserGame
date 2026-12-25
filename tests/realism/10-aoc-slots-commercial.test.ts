@@ -36,7 +36,7 @@ describe('Realism Domain 10: Airport Operations Center (AOC), Slots & Commercial
 
   it('#182 enforces Level 3 15-minute slot windows and 80/20 "use it or lose it" historic slot retention', () => {
     const slots = createSlotCoordinator({ maxMovementsPer15Min: 12 })
-    expect(slots.allocateSlot('UAL', '08:00').granted).toBe(true)
+    expect(slots.allocateSlot('CRS', '08:00').granted).toBe(true)
     expect(slots.evaluateHistoricRetention({ operatedPct: 74 }).retained).toBe(false)
     expect(slots.evaluateHistoricRetention({ operatedPct: 86 }).retained).toBe(true)
   })
@@ -66,9 +66,9 @@ describe('Realism Domain 10: Airport Operations Center (AOC), Slots & Commercial
 
   it('#185 differentiates Preferential leased gates vs Common Use (CUTE) dynamic gate allocation', () => {
     const res = assignLeasedOrCuteGate({
-      airline: 'DAL',
+      airline: 'TRN',
       gates: [
-        { id: 'G1', leaseType: 'PREFERENTIAL', lessee: 'UAL', occupied: false },
+        { id: 'G1', leaseType: 'PREFERENTIAL', lessee: 'CRS', occupied: false },
         { id: 'G2', leaseType: 'COMMON_USE_CUTE', occupied: false }
       ]
     })
@@ -88,8 +88,8 @@ describe('Realism Domain 10: Airport Operations Center (AOC), Slots & Commercial
 
   it('#187 executes airline tail swaps reassigning healthy aircraft to high-priority international departures', () => {
     const res = executeAirlineTailSwap({
-      brokenFlight: 'UAL1_INTL',
-      donorFlight: 'UAL200_DOM',
+      brokenFlight: 'CRS1_INTL',
+      donorFlight: 'CRS200_DOM',
       donorRegistration: 'N77012'
     })
     expect(res.swapped).toBe(true)
@@ -104,7 +104,7 @@ describe('Realism Domain 10: Airport Operations Center (AOC), Slots & Commercial
   })
 
   it('#189 processes airline dispatch pre-pushback flight plan route amendments', () => {
-    const res = applyDispatchFlightPlanAmendment({ callsign: 'BAW189', oldRoute: 'LAM1M', newRoute: 'CLN4M', pushedBack: false })
+    const res = applyDispatchFlightPlanAmendment({ callsign: 'ALB189', oldRoute: 'LAM1M', newRoute: 'CLN4M', pushedBack: false })
     expect(res.amended).toBe(true)
     expect(res.newRoute).toBe('CLN4M')
   })
@@ -129,8 +129,8 @@ describe('Realism Domain 10: Airport Operations Center (AOC), Slots & Commercial
 
   it('#193 synchronizes FIDS status across terminal screens, airline apps, and ATC flight strips', () => {
     const fids = createFidsSynchronizer()
-    fids.updateFlight('EZY193', { gate: 'G14', status: 'BOARDING', etdMin: 45 })
-    const snap = fids.getSnapshot('EZY193')
+    fids.updateFlight('TNG193', { gate: 'G14', status: 'BOARDING', etdMin: 45 })
+    const snap = fids.getSnapshot('TNG193')
     expect(snap?.terminalScreens.gate).toBe('G14')
     expect(snap?.airlineApp.status).toBe('BOARDING')
     expect(snap?.atcStrip.etdMin).toBe(45)

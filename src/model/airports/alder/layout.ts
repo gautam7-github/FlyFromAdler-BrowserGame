@@ -6,7 +6,7 @@ import type { Point } from '../../types'
  * +Y grid north (350° mag). World origin sits at grid centre (4200, 2800) so the
  * simulator camera centres naturally while preserving exact reversible transforms.
  */
-export const ALDER_SCHEMA_VERSION = 'alder-v1.0.0' as const
+export const ALDER_SCHEMA_VERSION = 'alder-v2.0.0' as const
 export const ALDER_GRID_WIDTH_M = 8400
 export const ALDER_GRID_HEIGHT_M = 5600
 export const ALDER_ORIGIN_X = 4200
@@ -27,17 +27,18 @@ export function worldToAlder(wx: number, wy: number): Point {
 /** Nominal layout coordinates in Alder local grid metres (before origin shift). */
 export const ALDER_GRID = {
   northStrip: { startX: 1400, endX: 5200, y: 4100, width: 60, id08: '08L', id26: '26R' },
-  southStrip: { startX: 1860, endX: 5210, y: 1600, width: 45, id08: '08R', id26: '26L' },
-  n1Y: 3830,
-  n2Y: 3590,
-  s1Y: 1860,
-  s2Y: 2100,
+  southStrip: { startX: 1400, endX: 5200, y: 1600, width: 60, id08: '08R', id26: '26L' },
+  n1Y: 3860,
+  n2Y: 3760,
+  s1Y: 1840,
+  s2Y: 1940,
+  holdSetbackM: 110,
   westLinkX: 1000,
   eastLinkX: 6670,
-  feedersX: [2740, 4130, 5230] as readonly number[],
-  pierA: { minX: 2160, maxX: 2370, minY: 2300, maxY: 3340 },
-  pierB: { minX: 3390, maxX: 3600, minY: 2290, maxY: 3370 },
-  pierC: { minX: 4640, maxX: 4890, minY: 2280, maxY: 3390 },
+  feedersX: [2780, 2900, 4060, 4180, 5280, 5400] as readonly number[],
+  pierA: { minX: 2160, maxX: 2370, minY: 2290, maxY: 3410 },
+  pierB: { minX: 3390, maxX: 3600, minY: 2290, maxY: 3410 },
+  pierC: { minX: 4640, maxX: 4890, minY: 2290, maxY: 3410 },
   westRemote: { minX: 1240, maxX: 1800, minY: 2370, maxY: 3220 },
   eastCargo: { minX: 5535, maxX: 6320, minY: 2370, maxY: 3160 },
   headhouse: { minX: 3300, maxX: 4510, minY: 740, maxY: 1110 },
@@ -45,7 +46,8 @@ export const ALDER_GRID = {
   eastDeice: { minX: 5480, maxX: 6020, minY: 3310, maxY: 3510 },
   tower: { x: 5100, y: 2265 },
   westOps: { x: 1680, y: 2265 },
-  eastRffs: { x: 5940, y: 3380 },
+  northRffs: { x: 3495, y: 4310 },
+  southRffs: { x: 3495, y: 1390 },
   fuelFarm: { x: 6360, y: 2340 },
   logistics: { minX: 6885, maxX: 7260, minY: 2390, maxY: 3140 },
   estuaryMinY: 4530,

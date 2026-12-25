@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import type { Aircraft, Action, Runway, SimState } from '../../model/types'
 import { FT, NM, glide } from '../../model/flight/physics'
 import { parseCommand } from '../../controller/core'
@@ -38,6 +38,7 @@ export function GlideSlopeIndicator({
   const pillY = Math.max(4, acY - 19)
   const altTicks = [0, 1500, 3000, 4500, 6000]
   const distTicks = [20, 10, 0]
+  const showPoint = flight.z > 0 || flight.distance > 0
 
   return (
     <svg
@@ -46,13 +47,12 @@ export function GlideSlopeIndicator({
       role="img"
       aria-label={`Glideslope profile ${curAltFt} ft at ${curDistNm.toFixed(1)} NM`}
     >
-      {/* Subtle horizontal & vertical grid */}
       {altTicks.map(t => {
         const y = pxY(t)
         return (
           <g key={t}>
             <line x1={x0} x2={x1} y1={y} y2={y} stroke="var(--border-hairline)" strokeWidth="0.7" />
-            <text x={x0 - 4} y={y + 2.5} textAnchor="end" fontSize="7.5" fill="var(--ink-secondary)" fontFamily="var(--font-mono)">
+            <text x={x0 - 4} y={y + 2.5} textAnchor="end" fontSize="7.5" fill="var(--ink-secondary)" fontFamily="var(--font-sans)">
               {t === 0 ? '0' : `${t / 1000}K`}
             </text>
           </g>
@@ -63,27 +63,36 @@ export function GlideSlopeIndicator({
         return (
           <g key={d}>
             <line x1={x} x2={x} y1={y0} y2={y1} stroke="var(--border-hairline)" strokeWidth="0.7" strokeDasharray={d === 0 ? undefined : '2 2'} />
-            <text x={x} y={y1 + 11} textAnchor={d === 0 ? 'end' : d === 20 ? 'start' : 'middle'} fontSize="7.5" fill="var(--ink-secondary)" fontFamily="var(--font-mono)">
+            <text x={x} y={y1 + 11} textAnchor={d === 0 ? 'end' : d === 20 ? 'start' : 'middle'} fontSize="7.5" fill="var(--ink-secondary)" fontFamily="var(--font-sans)">
               {d === 0 ? 'TDZ' : `${d} NM`}
             </text>
           </g>
         )
       })}
-      {/* 3.0° shaded approach wedge & centerline */}
-      <polygon points={`${gsX0},${gsY0} ${tdX},${tdY} ${tdX},${y1} ${gsX0},${y1}`} fill="var(--accent-emerald-tint)" opacity="0.55" />
+      {/* 3.0° approach slope */}
+      <polygon points={`${gsX0},${gsY0} ${tdX},${tdY} ${tdX},${y1} ${gsX0},${y1}`} fill="var(--accent-emerald-tint)" opacity="0.45" />
       <line x1={gsX0} y1={gsY0} x2={tdX} y2={tdY} stroke="var(--accent-emerald)" strokeWidth="1.6" />
-      <text x={(gsX0 + tdX) / 2 + 8} y={(gsY0 + tdY) / 2 - 4} fontSize="7.5" fontWeight="700" fill="var(--accent-emerald)" fontFamily="var(--font-mono)">
+      <text x={(gsX0 + tdX) / 2 + 8} y={(gsY0 + tdY) / 2 - 4} fontSize="7.5" fontWeight="600" fill="var(--accent-emerald)" fontFamily="var(--font-sans)">
         3.0°
       </text>
-      {/* Runway threshold bar */}
-      <rect x={tdX - 10} y={y1 - 2} width="11" height="4" rx="1" fill="var(--ink-primary)" />
-      {/* Live aircraft marker & vertical drop */}
-      {flight.z > 0 && (
+      {/* Square runway threshold bar */}
+      <rect x={tdX - 10} y={y1 - 2} width="11" height="4" rx="0" fill="var(--ink-primary)" />
+      {/* Square live aircraft marker (always shown for isolated points) */}
+      {showPoint && (
         <>
           <line x1={acX} y1={acY} x2={acX} y2={y1} stroke={onSlope ? 'var(--accent-emerald)' : 'var(--ink-tertiary)'} strokeWidth="0.9" strokeDasharray="2 2" />
-          <circle cx={acX} cy={acY} r="3.8" fill={onSlope ? 'var(--accent-emerald)' : 'var(--accent-amber)'} stroke="var(--ink-primary)" strokeWidth="1" />
-          <rect x={pillX} y={pillY} width="44" height="13" rx="2" fill="var(--ink-primary)" />
-          <text x={pillX + 22} y={pillY + 9} textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--bg-surface)" fontFamily="var(--font-mono)">
+          <rect
+            x={acX - 3.5}
+            y={acY - 3.5}
+            width="7"
+            height="7"
+            rx="0"
+            fill={onSlope ? 'var(--accent-emerald)' : 'var(--accent-amber)'}
+            stroke="var(--ink-primary)"
+            strokeWidth="1"
+          />
+          <rect x={pillX} y={pillY} width="44" height="13" rx="0" fill="var(--ink-primary)" />
+          <text x={pillX + 22} y={pillY + 9} textAnchor="middle" fontSize="7.5" fontWeight="600" fill="var(--bg-surface)" fontFamily="var(--font-sans)">
             {curAltFt.toLocaleString()} ft
           </text>
         </>
@@ -103,6 +112,7 @@ export function InlineCommandInput({
   onIssue: (a: Action, arg?: string | number) => void
   onOpenCli: () => void
 }) {
+  const inputId = useId()
   const [cmd, setCmd] = useState('')
   const [err, setErr] = useState('')
 
@@ -124,19 +134,20 @@ export function InlineCommandInput({
   }
 
   return (
-    <form className="v3-fc-cli" onSubmit={submit} aria-label="Inline flight command terminal">
+    <form className="v3-fc-cli" onSubmit={submit} aria-label="Command terminal">
+      <label htmlFor={inputId} className="v3-fc-cli-lbl">Command</label>
       <input
+        id={inputId}
         type="text"
         value={cmd}
         onChange={e => {
           setCmd(e.target.value)
           if (err) setErr('')
         }}
-        placeholder="Enter Command… (e.g. SPD 180, LAND, GA)"
-        aria-label="Enter command"
+        placeholder="Command"
       />
-      <button type="submit" title="Transmit command" aria-label="Transmit command">
-        ↗
+      <button type="submit" className="v3-btn" aria-label="Send command">
+        Send
       </button>
       {err && <span className="v3-fc-cli-err" role="alert">{err}</span>}
     </form>

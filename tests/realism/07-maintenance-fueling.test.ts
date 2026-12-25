@@ -59,7 +59,7 @@ describe('Realism Domain 7: Aircraft Maintenance, Engineering & Fueling (Points 
   })
 
   it('#126 flags AOG technical delays blocking prime gates and forcing inbound gate reassignments', () => {
-    const res = handleAogTechnicalDelay({ callsign: 'DLH126', standId: 'G12', estimatedFixMin: 180 })
+    const res = handleAogTechnicalDelay({ callsign: 'RHD126', standId: 'G12', estimatedFixMin: 180 })
     expect(res.gateBlocked).toBe(true)
     expect(res.inboundReassignmentRequired).toBe(true)
   })

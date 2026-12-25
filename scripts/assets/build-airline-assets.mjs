@@ -3,7 +3,7 @@
  * Deterministic generator for reusable offline SVG airline assets under
  * `src/view/assets/svgs/airlines/` + auto-syncs `src/view/assets/manifest.ts`.
  *
- * Generates (preserving any existing handcrafted `tail-*.svg` files):
+ * Generates (emitting pure geometric fictional marks):
  *   - `tail-<code>.svg`   (40x40 tailfin emblem)
  *   - `livery-<code>.svg` (96x32 side-profile fuselage livery card)
  *   - `top-<code>.svg`    (64x64 top-down twin-jet livery silhouette)
@@ -17,18 +17,18 @@ const AIRLINES_DIR = path.join(ROOT, 'src', 'view', 'assets', 'svgs', 'airlines'
 const MANIFEST_PATH = path.join(ROOT, 'src', 'view', 'assets', 'manifest.ts')
 
 const EXTRA_CARRIERS = [
-  { icao: 'RYR', name: 'Ryanair', fuselage: '#f8fafc', belly: '#073590', wing: '#cbd5e1', tail: '#073590', tailAccent: '#f1c933', engine: '#073590', engineLip: '#f1c933', wingtip: '#073590', cheatline: '#f1c933' },
-  { icao: 'EZY', name: 'easyJet', fuselage: '#f8fafc', belly: '#ff6600', wing: '#cbd5e1', tail: '#ff6600', tailAccent: '#ffffff', engine: '#ff6600', engineLip: '#ffffff', wingtip: '#ff6600', aftWrap: '#ff6600' },
-  { icao: 'WZZ', name: 'Wizz Air', fuselage: '#f8fafc', belly: '#c6007e', wing: '#cbd5e1', tail: '#06038d', tailAccent: '#c6007e', engine: '#c6007e', engineLip: '#f8fafc', wingtip: '#c6007e', cheatline: '#c6007e' },
-  { icao: 'BEL', name: 'Brussels Airlines', fuselage: '#f8fafc', belly: '#0b2265', wing: '#cbd5e1', tail: '#0b2265', tailAccent: '#dc2626', engine: '#0b2265', engineLip: '#f8fafc', wingtip: '#dc2626', cheatline: '#dc2626' },
-  { icao: 'NOZ', name: 'Norwegian', fuselage: '#f8fafc', belly: '#d81939', wing: '#cbd5e1', tail: '#d81939', tailAccent: '#ffffff', engine: '#d81939', engineLip: '#cbd5e1', wingtip: '#d81939', cheatline: '#003a70' },
-  { icao: 'NJE', name: 'NetJets Europe', fuselage: '#f8fafc', belly: '#1e293b', wing: '#cbd5e1', tail: '#1e293b', tailAccent: '#94a3b8', engine: '#334155', engineLip: '#cbd5e1', wingtip: '#1e293b', cheatline: '#64748b' },
-  { icao: 'FDX', name: 'FedEx Express', fuselage: '#f8fafc', belly: '#4d148c', wing: '#cbd5e1', tail: '#4d148c', tailAccent: '#ff6600', engine: '#4d148c', engineLip: '#ff6600', wingtip: '#ff6600', cheatline: '#ff6600' },
-  { icao: 'UPS', name: 'UPS Airlines', fuselage: '#f8fafc', belly: '#351c15', wing: '#cbd5e1', tail: '#351c15', tailAccent: '#ffb500', engine: '#351c15', engineLip: '#ffb500', wingtip: '#ffb500', cheatline: '#ffb500' },
-  { icao: 'CLX', name: 'Cargolux', fuselage: '#f8fafc', belly: '#0033a0', wing: '#cbd5e1', tail: '#da291c', tailAccent: '#ffffff', engine: '#0033a0', engineLip: '#e2e8f0', wingtip: '#da291c', cheatline: '#da291c' },
-  { icao: 'DHL', name: 'DHL Air', fuselage: '#ffcc00', belly: '#d40511', wing: '#d1d5db', tail: '#ffcc00', tailAccent: '#d40511', engine: '#ffcc00', engineLip: '#d40511', wingtip: '#d40511', cheatline: '#d40511' },
-  { icao: 'EXS', name: 'Jet2', fuselage: '#d1d5db', belly: '#dc2626', wing: '#cbd5e1', tail: '#dc2626', tailAccent: '#f8fafc', engine: '#dc2626', engineLip: '#f8fafc', wingtip: '#dc2626', cheatline: '#dc2626' },
-  { icao: 'VEX', name: 'Aer Lingus UK', fuselage: '#f8fafc', belly: '#006259', wing: '#d0dae3', tail: '#006259', tailAccent: '#e2e8f0', engine: '#006259', engineLip: '#e2e8f0', wingtip: '#006259', aftWrap: '#006259' },
+  { icao: 'HRP', name: 'HarpJet', fuselage: '#f8fafc', belly: '#073590', wing: '#cbd5e1', tail: '#073590', tailAccent: '#f1c933', engine: '#073590', engineLip: '#f1c933', wingtip: '#073590', cheatline: '#f1c933' },
+  { icao: 'TNG', name: 'Tangerine Air', fuselage: '#f8fafc', belly: '#ff6600', wing: '#cbd5e1', tail: '#ff6600', tailAccent: '#ffffff', engine: '#ff6600', engineLip: '#ffffff', wingtip: '#ff6600', aftWrap: '#ff6600' },
+  { icao: 'MGT', name: 'MagentaJet', fuselage: '#f8fafc', belly: '#c6007e', wing: '#cbd5e1', tail: '#06038d', tailAccent: '#c6007e', engine: '#c6007e', engineLip: '#f8fafc', wingtip: '#c6007e', cheatline: '#c6007e' },
+  { icao: 'BRX', name: 'Brabant Air', fuselage: '#f8fafc', belly: '#0b2265', wing: '#cbd5e1', tail: '#0b2265', tailAccent: '#dc2626', engine: '#0b2265', engineLip: '#f8fafc', wingtip: '#dc2626', cheatline: '#dc2626' },
+  { icao: 'FJD', name: 'FjordJet', fuselage: '#f8fafc', belly: '#d81939', wing: '#cbd5e1', tail: '#d81939', tailAccent: '#ffffff', engine: '#d81939', engineLip: '#cbd5e1', wingtip: '#d81939', cheatline: '#003a70' },
+  { icao: 'SLV', name: 'SilverWing Jets', fuselage: '#f8fafc', belly: '#1e293b', wing: '#cbd5e1', tail: '#1e293b', tailAccent: '#94a3b8', engine: '#334155', engineLip: '#cbd5e1', wingtip: '#1e293b', cheatline: '#64748b' },
+  { icao: 'PCL', name: 'ParcelJet', fuselage: '#f8fafc', belly: '#4d148c', wing: '#cbd5e1', tail: '#4d148c', tailAccent: '#ff6600', engine: '#4d148c', engineLip: '#ff6600', wingtip: '#ff6600', cheatline: '#ff6600' },
+  { icao: 'AMB', name: 'AmberCargo', fuselage: '#f8fafc', belly: '#351c15', wing: '#cbd5e1', tail: '#351c15', tailAccent: '#ffb500', engine: '#351c15', engineLip: '#ffb500', wingtip: '#ffb500', cheatline: '#ffb500' },
+  { icao: 'FRT', name: 'FreightLine', fuselage: '#f8fafc', belly: '#0033a0', wing: '#cbd5e1', tail: '#da291c', tailAccent: '#ffffff', engine: '#0033a0', engineLip: '#e2e8f0', wingtip: '#da291c', cheatline: '#da291c' },
+  { icao: 'RPD', name: 'RapidPost Air', fuselage: '#ffcc00', belly: '#d40511', wing: '#d1d5db', tail: '#ffcc00', tailAccent: '#d40511', engine: '#ffcc00', engineLip: '#d40511', wingtip: '#d40511', cheatline: '#d40511' },
+  { icao: 'VLC', name: 'SunBreak Air', fuselage: '#d1d5db', belly: '#dc2626', wing: '#cbd5e1', tail: '#dc2626', tailAccent: '#f8fafc', engine: '#dc2626', engineLip: '#f8fafc', wingtip: '#dc2626', cheatline: '#dc2626' },
+  { icao: 'CLI', name: 'Clover UK', fuselage: '#f8fafc', belly: '#006259', wing: '#d0dae3', tail: '#006259', tailAccent: '#e2e8f0', engine: '#006259', engineLip: '#e2e8f0', wingtip: '#006259', aftWrap: '#006259' },
 ]
 
 function hexLum(hex) {
@@ -69,7 +69,7 @@ async function main() {
 
     const tailKey = `airlines/tail-${code}`
     const tailFile = path.join(AIRLINES_DIR, `tail-${code}.svg`)
-    if (!fs.existsSync(tailFile)) {
+    if (true) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect x="2" y="2" width="36" height="36" rx="8" fill="${c.tail}" stroke="#0f172a" stroke-width="1.4"/><polygon points="8,34 26,6 34,6 24,34" fill="${c.tailAccent}" opacity="0.9"/><rect x="3" y="25" width="34" height="12" rx="3" fill="${c.tail}" opacity="0.72"/><text x="20" y="34" font-family="Arial,sans-serif" font-size="8.5" font-weight="800" fill="${ink}" text-anchor="middle">${c.icao}</text></svg>\n`
       fs.writeFileSync(tailFile, svg)
       created++

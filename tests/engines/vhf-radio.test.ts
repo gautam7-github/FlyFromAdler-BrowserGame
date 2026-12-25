@@ -3,26 +3,26 @@ import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue } from '..
 
 describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
   it('speaks Heathrow airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
-    expect(formatCap413Speech('BAW247, cleared to land runway 27L, QNH 1013.')).toBe(
-      'Speedbird two four seven, cleared to land runway two seven left, Q N H one zero one tree.'
+    expect(formatCap413Speech('ALB247, cleared to land runway 27L, QNH 1013.')).toBe(
+      'Albion two four seven, cleared to land runway two seven left, Q N H one zero one tree.'
     )
-    expect(formatCap413Speech('SHT2L, monitor Heathrow Tower 118.505.')).toBe(
-      'Shuttle two Lima, monitor Heathrow Tower one one eight decimal fife zero fife.'
+    expect(formatCap413Speech('ALX2L, monitor Heathrow Tower 118.505.')).toBe(
+      'Albion Shuttle two Lima, monitor Heathrow Tower one one eight decimal fife zero fife.'
     )
-    expect(formatCap413Speech('UAE4, vacate via A3, contact Ground 121.905.')).toBe(
-      'Emirates four, vacate via Alfa tree, contact Ground one two one decimal niner zero fife.'
+    expect(formatCap413Speech('CRN4, vacate via A3, contact Ground 121.905.')).toBe(
+      'Crown Gulf four, vacate via Alfa tree, contact Ground one two one decimal niner zero fife.'
     )
     // Unknown 3-letter prefix falls back to NATO letters cleanly
-    expect(formatCap413Speech('EZY295, runway 9L, heading 35, taxi via A3.')).toBe(
-      'Echo Zulu Yankee two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.'
+    expect(formatCap413Speech('TNG295, runway 9L, heading 35, taxi via A3.')).toBe(
+      'Tango November Golf two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.'
     )
   })
 
   it('assigns distinct deterministic vocal personas to Tower vs individual pilot callsigns', () => {
     const tower = resolveVoiceProfile('TOWER')
-    const baw = resolveVoiceProfile('BAW42')
-    const ual = resolveVoiceProfile('UAL901')
-    const bawRepeat = resolveVoiceProfile('BAW42')
+    const baw = resolveVoiceProfile('ALB42')
+    const ual = resolveVoiceProfile('CRS901')
+    const bawRepeat = resolveVoiceProfile('ALB42')
 
     expect(tower.role).toBe('CONTROLLER')
     expect(tower.lang).toBe('en-GB')

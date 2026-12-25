@@ -9,7 +9,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const errors: string[] = []
   for (const mod of listAirports()) {
     const data = mod.data as unknown as AirportData
-    const problems = validateAirport(data)
+    const problems = validateAirport(data, { facilities: mod.airside.facilities })
     if (!problems.length) {
       console.log(
         `${data.id}: ${data.strips.flat().length} runway ends, ${data.graph.nodes.length} graph nodes, ${data.graph.edges.length} directed edges validated.`

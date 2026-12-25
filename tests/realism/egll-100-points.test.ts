@@ -110,23 +110,23 @@ describe('London Heathrow (EGLL) 100-Point Realism Specification', () => {
   })
 
   it('Section IV (41-55): Terminal 5A/5C, T2A/2B, T3 A380, T4 crossings, World Cargo, BA Engineering & Windsor Suite', () => {
-    const baDom = resolveHeathrowTerminalAssignment({ airline: 'BAW', aircraftType: 'A320', domesticUk: true })
+    const baDom = resolveHeathrowTerminalAssignment({ airline: 'ALB', aircraftType: 'A320', domesticUk: true })
     expect(baDom.terminal).toBe('T5A')
     expect(baDom.domesticCorridorRequired).toBe(true)
 
-    const ba380 = resolveHeathrowTerminalAssignment({ airline: 'BAW', aircraftType: 'A388', domesticUk: false })
+    const ba380 = resolveHeathrowTerminalAssignment({ airline: 'ALB', aircraftType: 'A388', domesticUk: false })
     expect(ba380.terminal).toBe('T5C')
     expect(ba380.requiresTripleBridge).toBe(true)
     expect(ba380.requiresTtsTransit).toBe(true)
 
-    const qtr = resolveHeathrowTerminalAssignment({ airline: 'QTR', aircraftType: 'B77W', domesticUk: false })
+    const qtr = resolveHeathrowTerminalAssignment({ airline: 'PRL', aircraftType: 'B77W', domesticUk: false })
     expect(qtr.terminal).toBe('T4')
     expect(qtr.requiresT4RunwayCrossing).toBe(true)
 
-    expect(resolveHeathrowTerminalAssignment({ airline: 'UAE', aircraftType: 'A388', domesticUk: false }).terminal).toBe('T3')
-    expect(resolveHeathrowTerminalAssignment({ airline: 'BAW', aircraftType: 'B772', domesticUk: false, vipWindsor: true }).terminal).toBe('WINDSOR')
-    expect(resolveHeathrowTerminalAssignment({ airline: 'FDX', aircraftType: 'B77F', domesticUk: false, freighter: true }).terminal).toBe('CARGO')
-    expect(resolveHeathrowTerminalAssignment({ airline: 'BAW', aircraftType: 'B772', domesticUk: false, maintenanceTow: true }).terminal).toBe('BA_ENG')
+    expect(resolveHeathrowTerminalAssignment({ airline: 'CRN', aircraftType: 'A388', domesticUk: false }).terminal).toBe('T3')
+    expect(resolveHeathrowTerminalAssignment({ airline: 'ALB', aircraftType: 'B772', domesticUk: false, vipWindsor: true }).terminal).toBe('WINDSOR')
+    expect(resolveHeathrowTerminalAssignment({ airline: 'PCL', aircraftType: 'B77F', domesticUk: false, freighter: true }).terminal).toBe('CARGO')
+    expect(resolveHeathrowTerminalAssignment({ airline: 'ALB', aircraftType: 'B772', domesticUk: false, maintenanceTow: true }).terminal).toBe('BA_ENG')
   })
 
   it('Section V-VIII (56-100): A-CDM TSAT, handlers, T5 TTS/Border/PPBM, Thames Valley fog, HFRS, RIMCAS & Rate Zero', () => {

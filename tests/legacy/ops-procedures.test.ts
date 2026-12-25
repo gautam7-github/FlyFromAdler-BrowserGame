@@ -48,7 +48,7 @@ it('requires manual contact Departure in practice inside the tower area',()=>{
 })
 it('seeded readback rate is approximately four percent without consuming the dynamics RNG',()=>{
  const samples=10000
- const positives=Array.from({length:samples},(_,i)=>badReadback('FIXED123','EZY123',i+1)).filter(Boolean).length
+ const positives=Array.from({length:samples},(_,i)=>badReadback('FIXED123','TNG123',i+1)).filter(Boolean).length
  expect(positives/samples).toBeGreaterThan(.03)
  expect(positives/samples).toBeLessThan(.05)
 })

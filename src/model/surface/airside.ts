@@ -17,10 +17,14 @@ const protectedZone=(r:Runway,p:Point)=>onStrip(r,p,115)
 const physical=(r:Runway,p:Point)=>onStrip(r,p,15)
 const inbound=(a:Aircraft)=>['APPROACH','FINAL','FLARE'].includes(a.state)
 const airportRunway=(r:Runway[])=>r.find(r=>r.active==='MIX'||r.active==='ARR')??r[0]
-export function newAirside(runways:Runway[],enabled:boolean):AirsideState{
- const r=airportRunway(runways),st=[at(r,r.length*.25,305),at(r,r.length*.72,-305)]
- // Schematic perimeter/service segments, separate from aircraft rail authority.
- const roads=st.map((p,i)=>[p,at(r,r.length*(i?.68:.29),i?-220:220),at(r,r.length*(i?.60:.38),i?-166:166)])
+export function newAirside(runways:Runway[],enabled:boolean,facilities?:{kind:string;x:number;y:number}[]):AirsideState{
+ const r=airportRunway(runways)
+ const fireStations=facilities?.filter(f=>f.kind==='FIRE_GARAGE').map(f=>({x:f.x,y:f.y}))??[]
+ const st=fireStations.length>=2?fireStations:[at(r,r.length*.25,305),at(r,r.length*.72,-305)]
+ // Keep each station's perimeter patrol road strictly on its own side of its runway (zero runway/pier cuts).
+ const roads=fireStations.length>=2
+  ? st.map(p=>[{x:p.x-260,y:p.y},p,{x:p.x+260,y:p.y}])
+  : st.map((p,i)=>[p,at(r,r.length*(i?.68:.29),i?-220:220),at(r,r.length*(i?.60:.38),i?-166:166)])
  return {vehicles:[],roads,stations:st,nextInspection:enabled?260:Infinity,serial:0,responded:[]}
 }
 export function opsRunwayBlocked(ops:AirsideState|undefined,r:Runway):boolean{

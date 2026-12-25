@@ -251,7 +251,7 @@ describe('FRAGO-01 authority and rails',()=>{
     })
   }
   it('resolves Gatwick N/L opposing traffic and still permits the arriving flight to reach ST2',()=>{
-    // TWR00000 originally left the departing EZY14 and arriving RYR2718
+    // TWR00000 originally left the departing TNG14 and arriving HRP2718
     // facing each other indefinitely on different but only 22 m apart roads.
     const sim=createSimulation({airport:'EGLL',mode:'shift',duration:30,difficulty:'ranked',seed:'TWR00000'})
     const [first,second,,inbound]=sim.state.aircraft

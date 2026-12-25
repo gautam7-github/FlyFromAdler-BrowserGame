@@ -12,14 +12,32 @@ import { ALDER_PIER_STYLES } from './surfaceMaterials'
 const p = (gx: number, gy: number) => alderToWorld(gx, gy)
 const data = buildAlderDataset()
 
+const NORTH_SVC_Y = 3540
+const SOUTH_SVC_Y = 2160
+
+/**
+ * 9 Midfield GSE depots:
+ * - 6 head-of-stand tug & belt-loader pockets recessed at Pier A/B/C north & south tips
+ * - 1 Central Catering & Cabin Service Garage (west of Pier A north edge)
+ * - 1 Remote Bus & Airstairs Depot (east edge of Pier C south)
+ * - 1 Fuel Farm & Tanker Depot (isolated east utility apron)
+ */
 export const ALDER_HANGARS: GseHangar[] = [
-  { id: 'DEPOT-W', name: 'West Apron GSE Garage', terminal: 'A', ...p(1880, 2320), heading: 0, width: 112, depth: 44 },
-  { id: 'DEPOT-E', name: 'East Cargo GSE Garage', terminal: 'F', ...p(6240, 3360), heading: Math.PI, width: 112, depth: 44 },
+  { id: 'DEPOT-AN', name: 'Pier A North Tug Pocket', terminal: 'AN', ...p(2265, 3442), heading: 0, width: 96, depth: 36 },
+  { id: 'DEPOT-AS', name: 'Pier A South Tug Pocket', terminal: 'AS', ...p(2265, 2258), heading: Math.PI, width: 96, depth: 36 },
+  { id: 'DEPOT-BN', name: 'Pier B North Tug Pocket', terminal: 'BN', ...p(3495, 3442), heading: 0, width: 96, depth: 36 },
+  { id: 'DEPOT-BS', name: 'Pier B South Tug Pocket', terminal: 'BS', ...p(3495, 2258), heading: Math.PI, width: 96, depth: 36 },
+  { id: 'DEPOT-CN', name: 'Pier C North Tug Pocket', terminal: 'CN', ...p(4765, 3442), heading: 0, width: 96, depth: 36 },
+  { id: 'DEPOT-CS', name: 'Pier C South Tug Pocket', terminal: 'CS', ...p(4765, 2258), heading: Math.PI, width: 96, depth: 36 },
+  { id: 'DEPOT-CATER', name: 'Central Catering & Cabin Garage', terminal: 'CA', ...p(1920, 3442), heading: 0, width: 112, depth: 42 },
+  { id: 'DEPOT-REMOTE', name: 'Remote Bus & Airstairs Depot', terminal: 'RM', ...p(5120, 2258), heading: Math.PI, width: 112, depth: 42 },
+  { id: 'FUEL-DEPOT', name: 'Fuel Farm & Tanker Depot', terminal: 'FF', ...p(6360, 2258), heading: Math.PI, width: 112, depth: 42 },
 ]
 
 export const ALDER_FACILITIES: AirfieldFacility[] = [
   { id: 'ALDER-TWR', name: 'Beacon Tower', kind: 'TOWER', ...p(ALDER_GRID.tower.x, ALDER_GRID.tower.y), width: 38, depth: 38 },
-  { id: 'ALDER-RFFS', name: 'East RFFS Fire Station', kind: 'FIRE_GARAGE', ...p(ALDER_GRID.eastRffs.x, ALDER_GRID.eastRffs.y), width: 76, depth: 36, bays: 4 },
+  { id: 'ALDER-RFFS-N', name: 'North RFFS Fire Station', kind: 'FIRE_GARAGE', ...p(ALDER_GRID.northRffs.x, ALDER_GRID.northRffs.y), width: 76, depth: 36, bays: 4 },
+  { id: 'ALDER-RFFS-S', name: 'South RFFS Fire Station', kind: 'FIRE_GARAGE', ...p(ALDER_GRID.southRffs.x, ALDER_GRID.southRffs.y), width: 76, depth: 36, bays: 4 },
   { id: 'FUEL-FARM', name: 'Jet-A1 Fuel Tank Farm', kind: 'FUEL_FARM', ...p(ALDER_GRID.fuelFarm.x, ALDER_GRID.fuelFarm.y), width: 144, depth: 96, tanks: 4 },
 ]
 
@@ -29,39 +47,114 @@ export const ALDER_SUPPORT_BUILDINGS: SupportBuilding[] = [
 ]
 
 export const ALDER_SERVICE_ROADS: ServiceRoadSegment[] = [
-  { id: 'ALDER_NORTH_SVC', kind: 'SPINE', points: [p(1160, 3470), p(6520, 3470)] },
-  { id: 'ALDER_SOUTH_SVC', kind: 'SPINE', points: [p(1160, 2180), p(6520, 2180)] },
-  { id: 'ALDER_WEST_SVC', kind: 'CONNECTOR', points: [p(1160, 2180), p(1160, 3470)] },
-  { id: 'ALDER_EAST_SVC', kind: 'CONNECTOR', points: [p(6520, 2180), p(6520, 3470)] },
-  { id: 'DRV_DEPOT_W', kind: 'CONNECTOR', points: [p(1880, 2298), p(1880, 2180)] },
-  { id: 'DRV_DEPOT_E', kind: 'CONNECTOR', points: [p(6240, 3382), p(6240, 3470)] },
-  { id: 'DRV_RFFS_E', kind: 'CONNECTOR', points: [p(5940, 3398), p(5940, 3470)] },
-  { id: 'DRV_FUEL_FARM', kind: 'CONNECTOR', points: [p(6360, 2292), p(6360, 2180)] },
+  // Tail-of-stand north & south perimeter service road spines (strictly clear of piers & depots)
+  { id: 'ALDER_NORTH_SVC', kind: 'SPINE', points: [p(1160, NORTH_SVC_Y), p(6520, NORTH_SVC_Y)] },
+  { id: 'ALDER_SOUTH_SVC', kind: 'SPINE', points: [p(1160, SOUTH_SVC_Y), p(6520, SOUTH_SVC_Y)] },
+  { id: 'ALDER_WEST_SVC', kind: 'CONNECTOR', points: [p(1160, SOUTH_SVC_Y), p(1160, NORTH_SVC_Y)] },
+  { id: 'ALDER_EAST_SVC', kind: 'CONNECTOR', points: [p(6520, SOUTH_SVC_Y), p(6520, NORTH_SVC_Y)] },
+  // Driveways linking GSE depots, Fuel Farm (offset east clear of FUEL-DEPOT), and RFFS hold pads (outside 150 m RSA)
+  { id: 'DRV_CATER', kind: 'CONNECTOR', points: [p(1920, 3463), p(1920, NORTH_SVC_Y)] },
+  { id: 'DRV_REMOTE', kind: 'CONNECTOR', points: [p(5120, 2237), p(5120, SOUTH_SVC_Y)] },
+  { id: 'DRV_FUEL_DEPOT', kind: 'CONNECTOR', points: [p(6360, 2237), p(6360, SOUTH_SVC_Y)] },
+  { id: 'DRV_FUEL_FARM', kind: 'CONNECTOR', points: [p(6448, 2340), p(6448, SOUTH_SVC_Y)] },
+  { id: 'DRV_RFFS_N', kind: 'CONNECTOR', points: [p(ALDER_GRID.northRffs.x, ALDER_GRID.northRffs.y - 18), p(ALDER_GRID.northRffs.x, ALDER_GRID.northStrip.y + 165)] },
+  { id: 'DRV_RFFS_S', kind: 'CONNECTOR', points: [p(ALDER_GRID.southRffs.x, ALDER_GRID.southRffs.y + 18), p(ALDER_GRID.southRffs.x, ALDER_GRID.southStrip.y - 165)] },
 ]
 
 export const ALDER_EXCLUSION_ZONES: ExclusionBox[] = [
   { id: 'RUNWAY_08L_26R', kind: 'RUNWAY_SURFACE', minX: -2840, maxX: 1040, minY: 1265, maxY: 1335 },
-  { id: 'RUNWAY_08R_26L', kind: 'RUNWAY_SURFACE', minX: -2380, maxX: 1050, minY: -1230, maxY: -1170 },
+  { id: 'RUNWAY_08R_26L', kind: 'RUNWAY_SURFACE', minX: -2840, maxX: 1040, minY: -1235, maxY: -1165 },
   { id: 'TIDE_HALL', kind: 'TERMINAL', minX: 3300 - 4200, maxX: 4510 - 4200, minY: 740 - 2800, maxY: 1110 - 2800 },
+  { id: 'PIER_A', kind: 'TERMINAL', minX: ALDER_GRID.pierA.minX - 4200, maxX: ALDER_GRID.pierA.maxX - 4200, minY: ALDER_GRID.pierA.minY - 2800, maxY: ALDER_GRID.pierA.maxY - 2800 },
+  { id: 'PIER_B', kind: 'TERMINAL', minX: ALDER_GRID.pierB.minX - 4200, maxX: ALDER_GRID.pierB.maxX - 4200, minY: ALDER_GRID.pierB.minY - 2800, maxY: ALDER_GRID.pierB.maxY - 2800 },
+  { id: 'PIER_C', kind: 'TERMINAL', minX: ALDER_GRID.pierC.minX - 4200, maxX: ALDER_GRID.pierC.maxX - 4200, minY: ALDER_GRID.pierC.minY - 2800, maxY: ALDER_GRID.pierC.maxY - 2800 },
 ]
 
+const northSpineWorldY = NORTH_SVC_Y - 2800
+const southSpineWorldY = SOUTH_SVC_Y - 2800
+
+function alderHangarApron(hangarOrId: GseHangar | string) {
+  const h = typeof hangarOrId === 'string' ? ALDER_HANGARS.find(x => x.id === hangarOrId) : hangarOrId
+  if (!h) return undefined
+  const isNorth = h.y > 0
+  const roadY = isNorth ? northSpineWorldY : southSpineWorldY
+  const minY = Math.min(h.y - h.depth * 0.5 - 12, roadY)
+  const maxY = Math.max(h.y + h.depth * 0.5 + 12, roadY)
+  return {
+    minX: h.x - h.width * 0.5 - 6,
+    maxX: h.x + h.width * 0.5 + 6,
+    minY,
+    maxY,
+    roadY,
+    drivewayX: h.x,
+  }
+}
+
+function alderHangarBaySlot(hangar: GseHangar, kind: 'BAGGAGE' | 'FUEL' | 'TUG', slotIdx: number) {
+  const col = (kind === 'BAGGAGE' ? -1 : kind === 'FUEL' ? 0 : 1) * 30
+  const dir = hangar.y > 0 ? 1 : -1
+  return {
+    x: hangar.x + col + ((slotIdx - 1) % 2 === 0 ? -6 : 6),
+    y: hangar.y + dir * (hangar.depth * 0.5 + 8 + Math.floor((slotIdx - 1) / 2) * 14),
+    heading: hangar.heading,
+  }
+}
+
+function distToSeg(pt: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lenSq = dx * dx + dy * dy
+  const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq)) : 0
+  return Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy))
+}
+
+function alderDistanceToServiceRoad(pt: Point): number {
+  let best = Infinity
+  for (const seg of ALDER_SERVICE_ROADS) {
+    for (let i = 1; i < seg.points.length; i++) {
+      const d = distToSeg(pt, seg.points[i - 1], seg.points[i])
+      if (d < best) best = d
+    }
+  }
+  return best
+}
+
+function alderIsPointInHangarApron(pt: Point, margin = 2): boolean {
+  for (const h of ALDER_HANGARS) {
+    const a = alderHangarApron(h)!
+    if (pt.x >= a.minX - margin && pt.x <= a.maxX + margin && pt.y >= a.minY - margin && pt.y <= a.maxY + margin) {
+      return true
+    }
+  }
+  return false
+}
+
 function routeAlderGse(start: Point, target: Point): Point[] {
-  const southY = 2180 - 2800
-  const northY = 3470 - 2800
-  const spineY = Math.abs(start.y - northY) + Math.abs(target.y - northY) < Math.abs(start.y - southY) + Math.abs(target.y - southY)
-    ? northY
-    : southY
-  return [
-    { x: start.x, y: spineY },
-    { x: target.x, y: spineY },
-    { x: target.x, y: target.y },
-  ]
+  const spineY =
+    Math.abs(start.y - northSpineWorldY) + Math.abs(target.y - northSpineWorldY) <
+    Math.abs(start.y - southSpineWorldY) + Math.abs(target.y - southSpineWorldY)
+      ? northSpineWorldY
+      : southSpineWorldY
+  const pts: Point[] = []
+  const r = 10
+  // Smooth corner fillets along the north/south tail-of-stand service spine clear of piers.
+  const sx = start.x, tx = target.x
+  const dirX = tx >= sx ? 1 : -1
+  if (Math.abs(tx - sx) > 24) {
+    const sy1 = start.y <= spineY ? spineY - r : spineY + r
+    const sy2 = target.y <= spineY ? spineY - r : spineY + r
+    pts.push({ x: sx, y: sy1 }, { x: sx + dirX * r, y: spineY }, { x: tx - dirX * r, y: spineY }, { x: tx, y: sy2 })
+  } else {
+    pts.push({ x: sx, y: spineY }, { x: tx, y: spineY })
+  }
+  pts.push({ x: target.x, y: target.y })
+  return pts
 }
 
 export const alderAirport = defineAirport({
   meta: {
     id: 'ALDER',
-    name: 'Alder Estuary International',
+    name: 'Adler Island International Airport',
     shortName: 'Alder',
     country: 'Fictional Coastal Hub',
     phraseology: 'ICAO',
@@ -69,8 +162,8 @@ export const alderAirport = defineAirport({
     workspaceSubtitle: 'ALDER TOWER · ESTUARY INFIELD · FICTIONAL GAME',
     elevationFt: data.elevationFt,
     description:
-      'Purpose-built fictional two-strip coastal transfer hub with crossing-free infield collector rings (N1/N2/S1/S2), underground shuttle, West Remote, and East Cargo.',
-    highlights: ['08L / 08R · 26R / 26L', 'Piers A · B · C', 'Crossing-Free Infield', 'Cold Start'],
+      'Purpose-built fictional two-strip coastal midfield hub with 30° RETs, one-way parallel taxiways (A/B/C/D), dual alleys (L1–L6), MARS stands, Charter & Heli annex, and 9 GSE depots.',
+    highlights: ['08L / 08R · 26R / 26L', 'Piers A · B · C · MARS', '30° RETs · L1–L6', 'Cold Start'],
     defaultSeed: 'ALDER08L',
     primaryFlowHeadingDeg: 80,
   },
@@ -82,9 +175,26 @@ export const alderAirport = defineAirport({
     supportBuildings: ALDER_SUPPORT_BUILDINGS,
     serviceRoads: ALDER_SERVICE_ROADS,
     exclusionZones: ALDER_EXCLUSION_ZONES,
-    gseFleetPerHangar: { 'DEPOT-W': 4, 'DEPOT-E': 4 },
+    gseFleetPerHangar: {
+      'DEPOT-AN': 2,
+      'DEPOT-AS': 2,
+      'DEPOT-BN': 2,
+      'DEPOT-BS': 2,
+      'DEPOT-CN': 2,
+      'DEPOT-CS': 2,
+      'DEPOT-CATER': 4,
+      'DEPOT-REMOTE': 4,
+      'FUEL-DEPOT': 4,
+    },
+    getHangarApron: alderHangarApron,
+    getHangarBaySlot: alderHangarBaySlot,
+    distanceToServiceRoad: alderDistanceToServiceRoad,
+    isPointInHangarApron: alderIsPointInHangarApron,
     routeGseToStand: (start, _standId, target) => routeAlderGse(start, target),
-    routeGseToHangar: (start, _standId, hangar) => routeAlderGse(start, { x: hangar.x, y: hangar.y }),
+    routeGseToHangar: (start, _standId, hangar) => {
+      const slot = alderHangarBaySlot(hangar, 'BAGGAGE', 1)
+      return routeAlderGse(start, { x: slot.x, y: slot.y })
+    },
     nearestSafeY(pt, box) {
       if (box.id === 'RUNWAY_08L_26R') return pt.y >= 1300 ? 1380 : 670
       if (box.id === 'RUNWAY_08R_26L') return pt.y >= -1200 ? -620 : -1300
@@ -136,7 +246,7 @@ export const alderAirport = defineAirport({
     carriers: ALDER_CARRIERS,
     pickFlight: pickAlderFlight,
     standAffinityRank: alderStandAffinityRank,
-    defaultNarrowbodyCarrier: 'KLM',
+    defaultNarrowbodyCarrier: 'NLD',
   },
 })
 

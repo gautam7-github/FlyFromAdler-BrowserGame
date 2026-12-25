@@ -114,6 +114,11 @@ export interface AirportAirsidePack {
   exclusionZones: ExclusionBox[]
   /** Optional number of baggage + fuel trucks spawned per hangar id (defaults to 4). */
   gseFleetPerHangar?: Record<string, number>
+  /** Optional airport-specific hangar apron geometry & service-road helpers (avoids EGLL fallback). */
+  getHangarApron?: (hangarOrId: GseHangar | string) => { minX: number; maxX: number; minY: number; maxY: number; roadY: number; drivewayX: number } | undefined
+  getHangarBaySlot?: (hangar: GseHangar, kind: 'BAGGAGE' | 'FUEL' | 'TUG', slotIdx: number) => { x: number; y: number; heading: number }
+  distanceToServiceRoad?: (p: Point) => number
+  isPointInHangarApron?: (p: Point, margin?: number) => boolean
   /** Routes a GSE vehicle from its current point to a stand target avoiding buildings & runways. */
   routeGseToStand: (start: Point, standId: string, standTarget: Point) => Point[]
   /** Routes a GSE vehicle from its current point back to its home hangar. */

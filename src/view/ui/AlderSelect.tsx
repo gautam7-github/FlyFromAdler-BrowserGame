@@ -13,7 +13,7 @@ export interface AlderSelectProps<T extends string | number = string> {
   onChange: (value: T) => void
   ariaLabel: string
   title?: string
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
   align?: 'left' | 'right'
   className?: string
 }
@@ -85,7 +85,7 @@ export function AlderSelect<T extends string | number = string>({
         type="button"
         className={
           'v3-select-trigger' +
-          (size === 'sm' ? ' v3-select-sm' : '') +
+          (size === 'sm' ? ' v3-select-sm' : size === 'lg' ? ' v3-select-lg' : '') +
           (className ? ' ' + className : '')
         }
         aria-label={ariaLabel}

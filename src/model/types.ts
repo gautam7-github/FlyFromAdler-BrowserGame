@@ -27,7 +27,7 @@ export interface Runway {
  displaced:number; tora:number; lda:number; holds:{id:string;point:Point;offset:number}[]; exits:{id:string;point:Point;offset:number;rapid:boolean}[]
 }
 export interface GraphNode extends Point {
- id:string; kind:string; bridges?:number; remoteOps?:boolean; powerOut?:boolean; stopTurn?:boolean; heading?:number; terminal?:string; terminalKind?:'COMMERCIAL'|'CHARTER'|'CARGO'; standSize?:'SMALL'|'MEDIUM'|'LARGE'|'HELI'; helipad?:boolean; maxCode?:string; runway?:string; label?:string; hold?:string; exit?:string
+ id:string; kind:string; bridges?:number; remoteOps?:boolean; powerOut?:boolean; stopTurn?:boolean; heading?:number; terminal?:string; terminalKind?:'COMMERCIAL'|'CHARTER'|'CARGO'; standSize?:'SMALL'|'MEDIUM'|'LARGE'|'HELI'; helipad?:boolean; maxCode?:string; marsGroup?:string; marsConflictIds?:string[]; runway?:string; label?:string; hold?:string; exit?:string
 }
 export interface GraphEdge {
  id:string; source:string; target:string; kind:string; name:string; length:number; maxSpan:number; speedKt:number; oneWay:boolean; control?:Point; runway?:string

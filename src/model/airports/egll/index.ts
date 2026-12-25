@@ -185,6 +185,6 @@ export const egllAirport = defineAirport({
     carriers: HEATHROW_CARRIERS,
     pickFlight: pickHeathrowFlight,
     standAffinityRank,
-    defaultNarrowbodyCarrier: 'BAW',
+    defaultNarrowbodyCarrier: 'ALB',
   },
 })

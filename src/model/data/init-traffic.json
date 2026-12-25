@@ -5,11 +5,11 @@
   "readyForPushback": 4,
   "initialArrivalsNm": [5.5, 11.2],
   "featuredParked": [
-    ["BAW", "A320"],
-    ["BAW", "B77W"],
-    ["VIR", "A359"],
-    ["DLH", "A320"],
-    ["QTR", "A388"],
-    ["UAL", "B789"]
+    ["ALB", "A320"],
+    ["ALB", "B77W"],
+    ["SCR", "A359"],
+    ["RHD", "A320"],
+    ["PRL", "A388"],
+    ["CRS", "B789"]
   ]
 }

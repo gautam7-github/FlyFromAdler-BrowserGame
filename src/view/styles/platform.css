@@ -1,8 +1,15 @@
-.mod-drop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;font-size:.85rem;color:#b5c4c1;}
+.mod-drop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;font-size:.85rem;color:#5c5b57;}
 .mod-drop label{cursor:pointer;position:relative;}
 .mod-drop label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
-.mod-drop strong,.mod-drop button{color:#5ce0b1;background:none;border:none;font-weight:550;}
-.mod-drop label:focus-within,.mod-drop.dragging{outline:1px dashed #5ce0b1;outline-offset:4px;}
+.mod-drop strong,.mod-drop button{color:#16794b;background:none;border:none;font-weight:600;}
+.mod-drop label:focus-within,.mod-drop.dragging{outline:1px dashed #16794b;outline-offset:4px;}
 .mod-drop small{flex-basis:100%;overflow-wrap:anywhere;}
-.budget-panel{position:fixed;right:16px;top:118px;z-index:30;font:12px/1.6 monospace;letter-spacing:0;background:rgba(9,12,11,.92);color:#f1f5f9;padding:10px 14px;border:0;border-radius:10px;text-align:right;}
+.budget-panel{position:fixed;right:16px;top:118px;z-index:30;display:flex;flex-direction:column;gap:4px;font:12px/1.4 var(--font-sans,system-ui,-apple-system,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:0;background:#141413;color:#faf9f6;padding:10px 14px;border:0;border-radius:4px;text-align:right;}
 .rot-values{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;padding-block:10px;line-height:1.6;font-variant-numeric:tabular-nums}
+.debrief-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;color:var(--ink-secondary,#5c5b57);font-variant-numeric:tabular-nums}
+.boot-skeleton{display:grid;grid-template-rows:44px 1fr;width:100%;height:100%;background:var(--bg-canvas,#f4f3ef)}
+.boot-skeleton-bar{background:var(--bg-surface,#faf9f6);border-bottom:1px solid var(--border-hairline,#d6d4cc)}
+.boot-skeleton-body{display:grid;grid-template-columns:48px 1fr 320px;min-height:0}
+.boot-skeleton-rail{background:var(--bg-surface,#faf9f6);border-right:1px solid var(--border-hairline,#d6d4cc)}
+.boot-skeleton-rail:last-child{border-right:0;border-left:1px solid var(--border-hairline,#d6d4cc)}
+@media(max-width:900px){.boot-skeleton-body{grid-template-columns:1fr}.boot-skeleton-rail{display:none}}

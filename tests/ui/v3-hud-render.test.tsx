@@ -11,8 +11,8 @@ it.each(['ALDER'] as const)('mounts the live %s v3.0 workstation with Toolbar, S
  try{
   const sim=createSimulation({airport,seed:'HUDCHECK'})
   const noop=()=>{}
-  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
-  for(const text of ['Needs action','Live timetable','Radio transcript','v3-radio-docked','Radar and flight path tracing','More','Weather and runways','Skip to field','data-flight=','k-toolbar'])expect(html).toContain(text)
+  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+  for(const text of ['Needs action','Live timetable','Radio transcript','v3-radio-docked','aria-label="Radar"','Menu','Weather and runways','Skip to field','data-flight=','k-toolbar'])expect(html).toContain(text)
  }finally{vi.unstubAllGlobals()}
 })
 
@@ -21,7 +21,7 @@ it('renders the KendoReact Free Grid timetable on cold start with zero live airc
  try{
   const sim=createColdSimulation({airport:'ALDER',mode:'endless',difficulty:'practice',duration:60,seed:'V3COLD01',preset:'calm',traffic:1})
   const noop=()=>{}
-  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} panel={null} open={noop} notify={noop} end={noop}/>)
+  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
   expect(sim.state.aircraft.length).toBe(0)
   expect(html).toContain('Airport clear')
   expect(html).toContain('k-grid')

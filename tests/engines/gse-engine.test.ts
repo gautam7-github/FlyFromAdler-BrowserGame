@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
 
 describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
-  it('initializes ALDER GSE depots (DEPOT-W, DEPOT-E) with conserved baggage, fuel, and tug fleet', () => {
+  it('initializes 9 ALDER midfield GSE depots with conserved baggage, fuel, and tug fleet', () => {
     const sim = createSimulation({ airport: 'ALDER', seed: 'GSECON01', mode: 'sandbox' })
     const gse = sim.state.gse!
-    expect(gse.hangars.map(h => h.id)).toEqual(['DEPOT-W', 'DEPOT-E'])
-    expect(gse.roads.length).toBeGreaterThanOrEqual(4)
-    expect(gse.vehicles.filter(v => v.kind === 'BAGGAGE').length).toBe(8)
-    expect(gse.vehicles.filter(v => v.kind === 'FUEL').length).toBe(8)
-    expect(gse.vehicles.filter(v => v.kind === 'TUG').length).toBe(6)
+    expect(gse.hangars.map(h => h.id)).toEqual([
+      'DEPOT-AN', 'DEPOT-AS', 'DEPOT-BN', 'DEPOT-BS', 'DEPOT-CN', 'DEPOT-CS',
+      'DEPOT-CATER', 'DEPOT-REMOTE', 'FUEL-DEPOT',
+    ])
+    expect(gse.roads.length).toBeGreaterThanOrEqual(10)
+    expect(gse.vehicles.filter(v => v.kind === 'BAGGAGE').length).toBe(24)
+    expect(gse.vehicles.filter(v => v.kind === 'FUEL').length).toBe(24)
+    expect(gse.vehicles.filter(v => v.kind === 'TUG').length).toBe(27)
     expect(gse.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
   })
 
@@ -21,8 +24,10 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     arr.state = 'TAXI_IN'
     arr.z = 0
     arr.distance = 0
-    arr.x = -1900
-    arr.y = 50
+    // Place arrival near its assigned Pier B midfield stand so it enters the nearby depot's pre-stage window.
+    const standNode = sim.state.gse ? { x: -576, y: 200 } : { x: -1900, y: 50 }
+    arr.x = standNode.x - 140
+    arr.y = standNode.y
     arr.gs = 8
 
     for (let i = 0; i < 45; i++) sim.step(1)
@@ -50,7 +55,7 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(bagTruck!.state) || bagTruck!.flightId !== arr.id).toBe(true)
     expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(fuelTruck!.state) || fuelTruck!.flightId !== arr.id).toBe(true)
 
-    expect(gse.vehicles.length).toBe(22)
+    expect(gse.vehicles.length).toBe(75)
   }, 15000)
 
   it('routes T4 GSE strictly on the T4 south service loop without ever crossing Runway 27L', async () => {

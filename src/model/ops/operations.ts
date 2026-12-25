@@ -110,7 +110,7 @@ export function radioTick<T extends OpsFlight>(o:OpsState&{aircraft:T[]},rand:()
 // Seat load determines service proportions. Heavy dispatch/slot time is
 // extra: the four individual stage maxima together total only 50.5 minutes.
 export function turnaround(a:OpsFlight,rand:()=>number,rate:number){
- const low=['RYR','EZY','VLG','WZZ','SWA'].includes(a.livery),big=wide(a)
+ const low=['HRP','TNG','SLG','MGT','CNY'].includes(a.livery),big=wide(a)
  const total=60*(big?60+30*rand():low?25+10*rand():35+15*rand())
  const shutdown=20+rand()*10
  const work=total-shutdown

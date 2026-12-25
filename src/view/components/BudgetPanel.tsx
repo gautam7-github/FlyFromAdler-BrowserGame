@@ -1,26 +1,64 @@
-import {useState,useEffect} from 'react'
-import {reportBudget,resetBudget} from '../../controller/telemetry/frameBudget'
-export let showBudget=false
-export function toggleBudget(){window.dispatchEvent(new Event('twr:toggle-budget'))}
-export function enableBudget(next:boolean){showBudget=next}
-export function BudgetPanel(){
- const [visible,toggle]=useState(()=>showBudget||new URLSearchParams(location.search).has('performance'))
- const [sample,setSample]=useState(reportBudget)
- useEffect(()=>{
-  const key=(e:KeyboardEvent)=>{if(e.key==='F8'&&!e.repeat){e.preventDefault();toggle(x=>!x)}}
-  const change=()=>toggle(x=>!x);window.addEventListener('twr:toggle-budget',change);window.addEventListener('keydown',key)
-  return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('twr:toggle-budget',change)}
- },[])
- useEffect(()=>{
-  if(!visible)return
-  resetBudget()
-  const task=setInterval(()=>setSample(reportBudget()),750)
-  return ()=>clearInterval(task)
- },[visible])
- if(!visible)return null
- return <button className="budget-panel" title="Hide frame telemetry (F8)" onClick={()=>toggle(false)}>
- {sample.aircraft} aircraft · {sample.fps} fps · {sample.samples} frames<br/>
- p95 · interval {sample.intervalP95} ms · sim + draw {sample.cpuP95} ms
- {sample.heapMB!==null&&<><br/>JS heap {sample.heapMB} MiB</>}
- </button>
+import { useEffect, useState } from 'react'
+import { reportBudget, resetBudget } from '../../controller/telemetry/frameBudget'
+
+const hasPerformanceFlag = () =>
+  typeof location !== 'undefined' && new URLSearchParams(location.search).has('performance')
+
+export let showBudget = false
+export function enableBudget(next: boolean) {
+  showBudget = next
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('twr:budget-visibility', { detail: next }))
+}
+
+export function BudgetPanel() {
+  const perfEnabled = hasPerformanceFlag()
+  const [visible, setVisible] = useState(() => perfEnabled)
+  const [sample, setSample] = useState(reportBudget)
+
+  useEffect(() => {
+    if (!perfEnabled) {
+      setVisible(false)
+      return
+    }
+    const onVisibility = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail
+      if (typeof detail === 'boolean') setVisible(detail)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F8' && !e.repeat) {
+        e.preventDefault()
+        setVisible(x => !x)
+      }
+    }
+    window.addEventListener('twr:budget-visibility', onVisibility)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('twr:budget-visibility', onVisibility)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [perfEnabled])
+
+  useEffect(() => {
+    if (!perfEnabled || !visible) return
+    resetBudget()
+    const task = setInterval(() => setSample(reportBudget()), 750)
+    return () => clearInterval(task)
+  }, [perfEnabled, visible])
+
+  if (!perfEnabled || !visible) return null
+
+  return (
+    <button
+      type="button"
+      className="budget-panel"
+      title="Hide performance monitor (F8)"
+      onClick={() => setVisible(false)}
+    >
+      <span>{sample.aircraft} aircraft</span>
+      <span>{sample.fps} fps</span>
+      <span>{sample.intervalP95} ms frame</span>
+      <span>{sample.cpuP95} ms work</span>
+      {sample.heapMB !== null && <span>{sample.heapMB} MB memory</span>}
+    </button>
+  )
 }

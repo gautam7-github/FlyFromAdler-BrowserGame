@@ -11,7 +11,7 @@ function vacate(rate:1|2,type?:'B738'|'B77W'){
  const sim=createSimulation({mode:'sandbox',airport:'EGLL',weather:{windSpeed:0},seed,turnaroundRate:rate})
  const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
- if(type)Object.assign(a,{type,livery:'BAW',wake:perf[type].wake,length:perf[type].length,span:perf[type].span})
+ if(type)Object.assign(a,{type,livery:'ALB',wake:perf[type].wake,length:perf[type].length,span:perf[type].span})
  expect(sim.command(a.id,'land').ok).toBe(true)
  wait(sim,a,()=>a.state==='HOLD_AFTER_VACATE',400,.5)
  expect(a.groundContactDue).toBe(true)

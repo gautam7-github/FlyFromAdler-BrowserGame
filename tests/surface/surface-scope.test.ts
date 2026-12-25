@@ -46,14 +46,14 @@ for(const airport of ['ALDER'] as const)for(const theme of ['Obsidian','Dusk','N
     vi.stubGlobal('cancelAnimationFrame',()=>{})
     const sim=createSimulation({airport,seed:'SURFTEST'})
     const nodes=[...surface(sim.state).nodes.values()]
-    expect(nodes.filter(n=>n.kind==='STAND')).toHaveLength(22)
-    expect(nodes.filter(n=>n.kind==='REMOTE_BAY')).toHaveLength(1)
+    expect(nodes.filter(n=>n.kind==='STAND')).toHaveLength(50)
+    expect(nodes.filter(n=>n.kind==='REMOTE_BAY')).toHaveLength(5)
     const control=createSimulation({airport,seed:'SURFTEST'})
     const ready=sim.state.aircraft.find(a=>a.rampStage==='READY_FOR_PUSHBACK')!
     const push=sim.command(ready.id,'pushback')
     expect(push.ok).toBe(true)
     expect(control.command(ready.id,'pushback')).toEqual(push)
-    for(const id of ['A07','R01','26L:SE1']){
+    for(const id of ['A07','R01','26L:D8']){
       const before=JSON.stringify(sim.state.aircraft)
       const n=nodes.find(n=>n.id===id)!
       const props:Parameters<typeof Scope>[0]={sim,prefs:{...prefDefaults,theme},selected:'',onSelect(){},view:'airport'}
@@ -64,7 +64,7 @@ for(const airport of ['ALDER'] as const)for(const theme of ['Obsidian','Dusk','N
       const draw=()=>{labels=[];frame(now+=500);expect(stacks.every(x=>x===0)).toBe(true)}
       try{
         draw();draw()
-        const k=Math.min(1440/4650,780/3900)
+        const k=Math.min(1440/7400,780/4200)
         detailScale=false
         root.handlers.wheel({clientX:720+n.x*k,clientY:780*.512-n.y*k,deltaY:-2200,preventDefault(){}})
         draw()
@@ -102,7 +102,8 @@ it('distinguishes a touch tap from pan, pinch and cancellation and prioritises a
   Scope(props)
   try{
     frame(100);frame(600)
-    const x=720+a.x*.2,y=780*.512-a.y*.2
+    const k=Math.min(1440/7400,780/4200)
+    const x=720+a.x*k,y=780*.512-a.y*k
     const finger=(type:string,id=1,dx=0)=>{
       const e={type,pointerType:'touch',pointerId:id,button:0,clientX:x+dx,clientY:y}
       root.handlers[type](e)
@@ -115,7 +116,7 @@ it('distinguishes a touch tap from pan, pinch and cancellation and prioritises a
     finger('pointerdown');expect(onSelect).not.toHaveBeenCalled()
     finger('pointerup');expect(onSelect).toHaveBeenCalledWith(a.id);expect(onTaxi).not.toHaveBeenCalled()
     const camera=props.camera!
-    detailScale=false;camera.change++;Object.assign(camera,{zoom:20})
+    detailScale=false;camera.change++;Object.assign(camera,{zoom:25})
     frame(1100);expect(detailScale).toBe(true)
     const paints=basePaints;Object.assign(camera,{zoom:1.5});frame(1600)
     expect(basePaints).toBe(paints) // no repeated camera reset

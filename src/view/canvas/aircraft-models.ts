@@ -711,7 +711,7 @@ export function paintAircraftModel(
     g.stroke()
   }
 
-  // Distinctive aft fuselage wrap / sweep / chevron / Etihad geometric facets
+  // Distinctive aft fuselage wrap / sweep / chevron / faceted geometric tail
   if (livery.aftWrap && len >= 18) {
     g.fillStyle = livery.aftWrap
     if (livery.aftStyle === 'CHEVRON') {

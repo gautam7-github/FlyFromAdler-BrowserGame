@@ -314,6 +314,19 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
  const shoulder=dark
   ? (tac?'#475a68':mixHex('#3f5160','#6d7982',d))
   : (tac?'#a4b6c2':mixHex('#8fa2b0','#bcc8ce',d))
+ // Painted stopway / blast-pad chevrons extending 150 m beyond both runway ends (unpaved RESA sits beyond).
+ if(!dark){
+  const padColor=tac?'#1d2730':mixHex('#1e262e','#5c666e',d)
+  for(const [bx,dir] of [[-150,1],[L,-1]] as const){
+   g.fillStyle=padColor;g.fillRect(bx,-W/2,150,W)
+   g.strokeStyle=shoulder;g.lineWidth=.8/z;g.strokeRect(bx,-W/2,150,W)
+   for(let x=25;x<135;x+=36){
+    const cx=dir===1?bx+x:bx+150-x
+    line(g,cx-dir*16,-W*0.36,cx,0,'rgba(234,179,8,0.52)',1.1/z)
+    line(g,cx-dir*16,W*0.36,cx,0,'rgba(234,179,8,0.52)',1.1/z)
+   }
+  }
+ }
  g.fillStyle=asphalt;g.fillRect(0,-W/2,L,W)
  g.strokeStyle=shoulder;g.lineWidth=.9/z;g.strokeRect(0,-W/2,L,W)
  if(dark){
@@ -325,6 +338,11 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
   for(const start of [true,false]){
    g.save();if(!start){g.translate(L,0);g.rotate(Math.PI)}
    const t=start?r.displaced:10
+   // Rubber touchdown skid smears in all four TDZ zones.
+   g.fillStyle=tac?'rgba(6,10,14,0.34)':'rgba(12,16,20,0.30)'
+   for(const [ox,len,hw] of [[155,340,W*0.18],[225,440,W*0.11],[310,360,W*0.06]] as const){
+    g.fillRect(t+ox,-hw,len,hw*2)
+   }
    for(let i=-4;i<4;i++){g.fillStyle=stripeWhite;g.fillRect(t+6,(i+.1)*W/9,38,W*.073)}
    for(let k=0;k<3;k++)for(const side of [-1,1]){g.fillStyle=mixHex('#b9c4c2','#d5dcdf',d);g.fillRect(t+185+162*k,side*W*.31,49,side*W*.098)}
    for(let x=21;x<t-45;x+=64){line(g,x,-W*.2,x+18,0,'#b2bdb7',1/z);line(g,x,W*.2,x+18,0,'#b2bdb7',1/z)}

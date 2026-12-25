@@ -5,7 +5,7 @@ import type { Aircraft } from '../../src/model/types'
 function mockAc(overrides: Partial<Aircraft> = {}): Aircraft {
   return {
     id: 'ac-1',
-    callsign: 'KLM1625',
+    callsign: 'NLD1625',
     x: 20000,
     y: 0,
     z: 1200,
@@ -43,7 +43,7 @@ describe('flight trace engine', () => {
   })
 
   it('builds safe data URIs for airline tailfin SVGs', () => {
-    const uri = getAirlineTailDataUri(k => (k === 'airlines/tail-klm' ? '<svg/>' : undefined), 'KLM1625')
+    const uri = getAirlineTailDataUri(k => (k === 'airlines/tail-nld' ? '<svg/>' : undefined), 'NLD1625')
     expect(uri).toBe('data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E')
     expect(getAirlineTailDataUri(() => undefined, 'ZZZ999')).toBeUndefined()
   })

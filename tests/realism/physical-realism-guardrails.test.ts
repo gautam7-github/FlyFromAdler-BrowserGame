@@ -309,7 +309,7 @@ describe('Physical & Aviation Realism Guardrails (EGLL)', () => {
         expect(onNorth || onSouth).toBe(false)
       }
     }
-    expect(sim.state.gse?.vehicles.length).toBe(22)
+    expect(sim.state.gse?.vehicles.length).toBe(75)
   })
 
   it('keeps ALDER GSE vehicles finite, on non-runway coordinates, and conserved (WITH Rapier2D WASM)', async () => {
@@ -334,6 +334,6 @@ describe('Physical & Aviation Realism Guardrails (EGLL)', () => {
         expect(onNorth || onSouth).toBe(false)
       }
     }
-    expect(sim.state.gse?.vehicles.length).toBe(22)
+    expect(sim.state.gse?.vehicles.length).toBe(75)
   })
 })

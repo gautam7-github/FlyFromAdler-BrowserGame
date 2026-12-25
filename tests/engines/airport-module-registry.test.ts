@@ -130,7 +130,7 @@ describe('Modular Airport Pack & Registry', () => {
     expect(hasAirport('EGLL')).toBe(false)
     const alder = getAirport('ALDER')
     expect(alder.meta.id).toBe('ALDER')
-    expect(alder.meta.name).toBe('Alder Estuary International')
+    expect(alder.meta.name).toBe('Adler Island International Airport')
     expect(alder.airside.hangars.length).toBeGreaterThanOrEqual(2)
     expect(alder.airside.serviceRoads.length).toBeGreaterThan(0)
     expect(alder.airside.exclusionZones.length).toBeGreaterThanOrEqual(3)

@@ -161,7 +161,7 @@ export function createAirportBrain(
     stateChange: 0,
     lastLanding: 0,
     normalRate: 0,
-    airside: newAirside(makeRunways(o.airport, initialReverse, maintenance), !!o.emergencies),
+    airside: newAirside(makeRunways(o.airport, initialReverse, maintenance), !!o.emergencies, getAirport(o.airport).airside.facilities),
     gse: createInitialGseState(o.airport),
     gates: { gates: {} },
     landside: createInitialLandsideState(o.airport, o.seed),

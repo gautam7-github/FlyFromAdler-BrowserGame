@@ -5,18 +5,23 @@ import { ALDER_AUTHORED_STANDS, ALDER_INVENTORY_COUNTS } from '../../src/model/a
 
 describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traffic', () => {
   it('assigns SMALL, MEDIUM, LARGE, and HELI stand classes across COMMERCIAL, CHARTER, and CARGO terminals', () => {
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(52)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(12)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(8)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(72)
+    expect(ALDER_INVENTORY_COUNTS.contact).toBe(38)
+    expect(ALDER_INVENTORY_COUNTS.remote).toBe(5)
+    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(2)
+    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(45)
+    expect(ALDER_INVENTORY_COUNTS.total).toBe(55)
 
     const nodes = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
     expect(nodes.get('A01')?.standSize).toBe('SMALL')
     expect(nodes.get('A01')?.terminalKind).toBe('COMMERCIAL')
     expect(nodes.get('A05')?.standSize).toBe('MEDIUM')
     expect(nodes.get('A05')?.terminalKind).toBe('COMMERCIAL')
-    expect(nodes.get('B01')?.standSize).toBe('LARGE')
+    expect(nodes.get('B01')?.standSize).toBe('MEDIUM')
     expect(nodes.get('B01')?.terminalKind).toBe('COMMERCIAL')
+    expect(nodes.get('B08')?.standSize).toBe('LARGE')
+    expect(nodes.get('B08')?.marsGroup).toBe('MARS_B08')
+    expect(nodes.get('C06')?.maxCode).toBe('F')
+    expect(nodes.get('C10')?.maxCode).toBe('F')
     expect(nodes.get('C01')?.standSize).toBe('LARGE')
     expect(nodes.get('R01')?.terminalKind).toBe('CHARTER')
     expect(nodes.get('R01')?.helipad).toBe(true)

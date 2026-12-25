@@ -1,10 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { Aircraft, SimState } from '../../model/types'
-import { getAirlineLivery } from '../../model/data/airlines'
 import { getAirport } from '../../model/airports'
 import { Icon } from '../components/Chrome'
-import { commands, getPhase, kt, nm, runwayName, time } from '../../controller/core'
+import {
+  commands,
+  formatAuthority,
+  formatRadioStage,
+  getPhase,
+  kt,
+  nm,
+  runwayName,
+  time,
+} from '../../controller/core'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
+import { AirlineLogo } from './primitives'
 import type { DeskScope } from './tokens'
 
 type StripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
@@ -16,6 +25,8 @@ const FILTER_OPTIONS: readonly AlderSelectOption<StripFilter>[] = [
   { value: 'DEP', label: 'Departures' },
   { value: 'GND', label: 'Ground' },
 ]
+
+const GROUP_PAGE_SIZE = 8
 
 export interface AlderStripRailProps {
   s: SimState
@@ -35,7 +46,6 @@ export interface AlderStripRailProps {
   addingStrip?: boolean
   picker?: React.ReactNode
   extraStrips?: React.ReactNode
-  controlPane?: React.ReactNode
   feed?: { nextAt: number | null; pending: number; admitted: number }
   paused?: boolean
   hard?: boolean
@@ -56,12 +66,29 @@ function ownerOf(a: Aircraft): 'TWR' | 'GND' | 'DEP' {
 
 function receiptText(a: Aircraft): string {
   if (a.readbackError && a.radioStage === 'READBACK_CHECK') return 'Readback mismatch — verify'
-  if (a.radioStage === 'QUEUED') return `QUEUED · ${a.pending ? commands[a.pending][1] : ''}`
-  if (a.radioStage === 'ATC_TX') return `Transmitting · ${a.pending ? commands[a.pending][1] : ''}`
-  if (a.radioStage === 'PILOT_PAUSE' || a.radioStage === 'PILOT_READBACK') return 'Pilot readback'
-  if (a.radioStage === 'CREW_PREP') return 'Crew preparing'
-  if (a.authority) return `Active: ${a.authority.replaceAll('_', ' ')}`
+  if (a.radioStage) {
+    const stage = formatRadioStage(a.radioStage)
+    const cmd = a.pending ? commands[a.pending][1] : ''
+    return cmd && (a.radioStage === 'QUEUED' || a.radioStage === 'ATC_TX') ? `${stage}: ${cmd}` : stage
+  }
+  if (a.authority) return formatAuthority(a.authority)
   return 'Monitoring'
+}
+
+function capWithPinned(
+  list: Aircraft[],
+  cap: number,
+  isPinned: (a: Aircraft) => boolean,
+): { shown: Aircraft[]; remaining: number } {
+  if (list.length <= cap) return { shown: list, remaining: 0 }
+  const pinnedIds = new Set(list.filter(isPinned).map(a => a.id))
+  const chosenIds = new Set(pinnedIds)
+  for (const a of list) {
+    if (chosenIds.size >= cap) break
+    chosenIds.add(a.id)
+  }
+  const shown = list.filter(a => chosenIds.has(a.id))
+  return { shown, remaining: Math.max(0, list.length - shown.length) }
 }
 
 export function AlderStripRail(props: AlderStripRailProps) {
@@ -77,13 +104,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
     choose,
     onLocate,
     onNext,
-    onInspect,
     onCollapse,
     onAddStrip,
     addingStrip,
     picker,
     extraStrips,
-    controlPane,
     feed,
     paused = false,
     hard = false,
@@ -96,15 +121,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const [query, setQuery] = useState('')
   const [showCompleted, setShowCompleted] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [deckH, setDeckH] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem('alder.deckH'))
-      return Number.isFinite(saved) && saved >= 240 && saved <= 760 ? saved : 440
-    } catch {
-      return 440
-    }
+  const [limits, setLimits] = useState({
+    needs: GROUP_PAGE_SIZE,
+    monitoring: GROUP_PAGE_SIZE,
+    completed: GROUP_PAGE_SIZE,
   })
-  const railRef = useRef<HTMLElement>(null)
   const stableOrderRef = useRef<string[]>([])
   const listRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -125,28 +146,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
     }
   }, [menuOpen])
 
-  const startDeckResize = (e: React.PointerEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    const startY = e.clientY
-    const startH = deckH
-    const maxH = Math.max(300, (railRef.current?.clientHeight ?? 760) - 170)
-    const onMove = (ev: PointerEvent) => {
-      const next = Math.round(Math.min(maxH, Math.max(240, startH + (startY - ev.clientY))))
-      setDeckH(next)
-      try {
-        localStorage.setItem('alder.deckH', String(next))
-      } catch {
-        /* ignore storage errors */
-      }
-    }
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-  }
-
   const liveAll = s.aircraft.filter(
     a =>
       a.state !== 'HANDED_OFF' &&
@@ -155,7 +154,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const rampCount = s.aircraft.filter(a => a.state === 'PARKED_AT_STAND').length
   const completedRows = s.aircraft.filter(a => a.state === 'HANDED_OFF')
 
-  // Queue stability (P08): when pinned, preserve existing strip order while new flights append at bottom.
+  // Queue stability: when pinned, preserve existing strip order while new flights append at bottom.
   const sortedLive = (() => {
     const base = liveAll.slice().sort((a, b) => {
       const ur = Number(ready.has(b.id)) - Number(ready.has(a.id))
@@ -199,6 +198,19 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const monitoring = filtered.filter(a => !needsAction.includes(a))
   const selectedHidden = !!selected && liveAll.some(a => a.id === selected) && !filtered.some(a => a.id === selected)
 
+  const needsCap = capWithPinned(
+    needsAction,
+    limits.needs,
+    a => a.id === selected || !!a.emergency || a.radioStage === 'READBACK_CHECK' || !!a.priority,
+  )
+  const monitoringCap = capWithPinned(
+    monitoring,
+    limits.monitoring,
+    a => a.id === selected || !!a.emergency || !!a.priority,
+  )
+  const shownCompleted = completedRows.slice(0, limits.completed)
+  const remainingCompleted = Math.max(0, completedRows.length - shownCompleted.length)
+
   useEffect(() => {
     if (!selected) return
     const raf = requestAnimationFrame(() => {
@@ -214,8 +226,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
     const owner = ownerOf(a)
     const otherDesk = desk !== 'BOTH' && owner !== desk
     const isCross = a.state === 'HOLD_SHORT' && !!a.crossRunway
-    const rwyTag = isCross ? `X ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : ''
-    const livery = getAirlineLivery(a.callsign)
+    const rwyTag = isCross ? `Cross ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : ''
     const alt = a.z > 0 ? `${Math.round(a.z * 3.28084).toLocaleString()} ft` : '0 ft'
     const dist = a.z > 0 && a.distance > 0 ? `${nm(a.distance)} NM` : a.stand || 'GND'
 
@@ -235,7 +246,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
           type="button"
           className="v3-strip-trigger"
           aria-pressed={isSel}
-          title="Click to select · Double-click to locate"
+          title="Click to select, double-click to locate"
           onClick={() => choose(a.id)}
           onDoubleClick={() => {
             choose(a.id)
@@ -243,19 +254,16 @@ export function AlderStripRail(props: AlderStripRailProps) {
           }}
         >
           <div className="v3-strip-line1">
-            <span
-              className="v3-livery-swatch"
-              style={{ background: livery.tail, border: '1px solid ' + livery.tailAccent }}
-              aria-hidden="true"
-            />
+            <AirlineLogo callsign={a.callsign} size={18} />
             <span className="v3-strip-cs">{a.callsign}</span>
             <span className="v3-strip-type">
               {a.type}/{a.wake}
             </span>
-            <span className={'v3-kind-tag ' + (a.kind === 'arrival' ? 'arr' : 'dep')}>
-              {a.kind === 'arrival' ? 'ARR' : 'DEP'}
-            </span>
+            {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
+            {!a.emergency && a.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
+            {isErr && <span className="v3-deck-badge danger">VERIFY</span>}
             {rwyTag && <span className="v3-strip-rwy">{rwyTag}</span>}
+            <span className="v3-row-cue" aria-hidden="true">›</span>
           </div>
           <div className="v3-strip-line2">
             <span>{dist}</span>
@@ -273,7 +281,13 @@ export function AlderStripRail(props: AlderStripRailProps) {
                       : '')
               }
             >
-              {isErr ? 'Verify readback' : a.radioStage ? receiptText(a) : getPhase(a)}
+              {isErr
+                ? 'Verify readback'
+                : a.radioStage
+                  ? receiptText(a)
+                  : a.z > 0 && a.distance > 0
+                    ? getPhase(a).replace(/\s+\d+(?:\.\d+)?\s+NM\b/i, '')
+                    : getPhase(a)}
             </span>
           </div>
         </button>
@@ -281,13 +295,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
     )
   }
 
+  const hasFeed = liveAll.length > 0 && feed && (feed.nextAt !== null || feed.pending > 0)
+
   return (
-    <section id="v3-strips-region" ref={railRef} className="v3-strips" aria-label="Flight strips">
+    <section id="v3-strips-region" className="v3-strips" aria-label="Flight strips">
       <header className="v3-strips-head">
         <h2>Strips</h2>
-        <span className="v3-count">({liveAll.length})</span>
         {desk !== 'BOTH' && (
-          <span className="v3-owner-tag" title="Desk focus filter — pending clearances remain preserved">
+          <span className="v3-owner-tag" title="Desk focus filter">
             {desk}
           </span>
         )}
@@ -305,7 +320,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
           <button
             type="button"
             className="v3-toolbar-icon-btn"
-            style={{ width: 26, height: 26 }}
             aria-label="Flight strip actions"
             aria-expanded={menuOpen}
             title="Strip actions"
@@ -326,10 +340,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
                     toggleRamp()
                   }}
                 >
-                  <Icon name="radar" size={14} />
-                  <span>
-                    {(parked ? 'Hide' : 'Show')} ramp traffic ({rampCount})
-                  </span>
+                  <Icon name="airport" size={14} />
+                  <span>{parked ? 'Hide ramp traffic' : 'Show ramp traffic'}</span>
                 </button>
               )}
               <button
@@ -345,7 +357,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
                 }}
               >
                 <Icon name="focus" size={14} />
-                <span>Search flight strips</span>
+                <span>{searching ? 'Hide search' : 'Search strips'}</span>
               </button>
               {onAddStrip && (
                 <button
@@ -399,7 +411,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
             type="search"
             className="v3-strips-search"
             value={query}
-            placeholder="Filter callsign, type, stand…"
+            placeholder="Filter strips"
             aria-label="Filter strips"
             onChange={e => setQuery(e.target.value)}
           />
@@ -408,7 +420,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
 
       {selectedHidden && (
         <div className="v3-tt-offfilter">
-          Selected flight is hidden by active filters.{' '}
+          Selected flight is hidden by filters.{' '}
           <button
             type="button"
             className="v3-radio-speaker"
@@ -422,13 +434,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
         </div>
       )}
 
-      {liveAll.length > 0 && feed && (feed.nextAt !== null || feed.pending > 0) && (
-        <div className="v3-strips-feed">
-          <Icon name="radar" size={13} />
-          <span>{feed.pending ? 'Approach holding inbound' : 'Next inbound'}</span>
-          {!feed.pending && feed.nextAt !== null && <b>{time(Math.max(0, Math.ceil(feed.nextAt - s.time)))}</b>}
-        </div>
-      )}
+      <div className="v3-strips-feed-slot">
+        {hasFeed && (
+          <div className="v3-strips-feed">
+            <span>{feed.pending ? 'Approach holding inbound' : 'Next inbound'}</span>
+            {!feed.pending && feed.nextAt !== null && <b>{time(Math.max(0, Math.ceil(feed.nextAt - s.time)))}</b>}
+          </div>
+        )}
+      </div>
 
       <div className="v3-strips-scroll" ref={listRef}>
         {liveAll.length === 0 ? (
@@ -444,7 +457,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
                     : 'Awaiting first inbound from Approach.'}
             </span>
             {!hard && paused && s.options.traffic > 0 && onTogglePause && (
-              <button type="button" className="v3-btn primary" onClick={onTogglePause}>
+              <button type="button" className="v3-btn" onClick={onTogglePause}>
                 <Icon name="play" size={12} />
                 Start traffic
               </button>
@@ -474,9 +487,22 @@ export function AlderStripRail(props: AlderStripRailProps) {
                   aria-expanded={!collapsed.needs}
                   onClick={() => setCollapsed(c => ({ ...c, needs: !c.needs }))}
                 >
-                  <span>Needs action ({needsAction.length})</span>
+                  <span>Needs action</span>
                 </button>
-                {!collapsed.needs && needsAction.map(renderRow)}
+                {!collapsed.needs && (
+                  <>
+                    {needsCap.shown.map(renderRow)}
+                    {needsCap.remaining > 0 && (
+                      <button
+                        type="button"
+                        className="v3-show-more"
+                        onClick={() => setLimits(l => ({ ...l, needs: l.needs + GROUP_PAGE_SIZE }))}
+                      >
+                        Show more ({needsCap.remaining})
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             )}
             {monitoring.length > 0 && (
@@ -487,9 +513,22 @@ export function AlderStripRail(props: AlderStripRailProps) {
                   aria-expanded={!collapsed.monitoring}
                   onClick={() => setCollapsed(c => ({ ...c, monitoring: !c.monitoring }))}
                 >
-                  <span>Monitoring ({monitoring.length})</span>
+                  <span>Monitoring</span>
                 </button>
-                {!collapsed.monitoring && monitoring.map(renderRow)}
+                {!collapsed.monitoring && (
+                  <>
+                    {monitoringCap.shown.map(renderRow)}
+                    {monitoringCap.remaining > 0 && (
+                      <button
+                        type="button"
+                        className="v3-show-more"
+                        onClick={() => setLimits(l => ({ ...l, monitoring: l.monitoring + GROUP_PAGE_SIZE }))}
+                      >
+                        Show more ({monitoringCap.remaining})
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             )}
           </>
@@ -503,69 +542,48 @@ export function AlderStripRail(props: AlderStripRailProps) {
               aria-expanded={showCompleted}
               onClick={() => setShowCompleted(v => !v)}
             >
-              <span>Completed ({completedRows.length})</span>
+              <span>Completed</span>
             </button>
-            {showCompleted &&
-              completedRows.map(a => (
-                <div key={a.id} className="v3-strip-row" style={{ opacity: 0.65, padding: '6px 10px', fontSize: 12 }}>
-                  <b>{a.callsign}</b> · {a.type} · Handed off
-                </div>
-              ))}
+            {showCompleted && (
+              <>
+                {shownCompleted.map(a => (
+                  <div
+                    key={a.id}
+                    className="v3-strip-row"
+                    style={{ opacity: 0.7, padding: '6px 10px', fontSize: 12, display: 'flex', gap: 8 }}
+                  >
+                    <b>{a.callsign}</b>
+                    <span>{a.type}</span>
+                    <span>Handed off</span>
+                  </div>
+                ))}
+                {remainingCompleted > 0 && (
+                  <button
+                    type="button"
+                    className="v3-show-more"
+                    onClick={() => setLimits(l => ({ ...l, completed: l.completed + GROUP_PAGE_SIZE }))}
+                  >
+                    Show more ({remainingCompleted})
+                  </button>
+                )}
+              </>
+            )}
           </div>
         )}
 
         {extraStrips}
       </div>
 
-      {controlPane && selected && (
-        <button
-          type="button"
-          className="v3-deck-splitter"
-          aria-label="Resize control pane"
-          title="Drag or press ↑/↓ to resize control pane · Double-click to reset"
-          onPointerDown={startDeckResize}
-          onDoubleClick={() => {
-            setDeckH(440)
-            try {
-              localStorage.setItem('alder.deckH', '440')
-            } catch {
-              /* ignore */
-            }
-          }}
-          onKeyDown={e => {
-            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-              e.preventDefault()
-              const maxH = Math.max(300, (railRef.current?.clientHeight ?? 760) - 170)
-              const delta = e.key === 'ArrowUp' ? 24 : -24
-              const next = Math.min(maxH, Math.max(240, deckH + delta))
-              setDeckH(next)
-              try {
-                localStorage.setItem('alder.deckH', String(next))
-              } catch {
-                /* ignore */
-              }
-            }
-          }}
-        />
-      )}
-
-      {controlPane && selected && (
-        <div
-          className={'v3-deck-slot' + (selected ? ' expanded' : '')}
-          style={selected ? { height: `min(${deckH}px, 66%)` } : undefined}
-        >
-          {controlPane}
-        </div>
-      )}
-
-      {ready.size > 0 && (
-        <footer className="v3-strip-foot">
-          <span className="v3-count">{ready.size} awaiting clearance</span>
-          <button type="button" className="v3-btn primary" onClick={onNext}>
-            Next <kbd>Tab</kbd>
-          </button>
-        </footer>
-      )}
+      <div className="v3-strip-foot-slot">
+        {ready.size > 0 && (
+          <footer className="v3-strip-foot">
+            <span className="v3-count">{ready.size} awaiting clearance</span>
+            <button type="button" className="v3-btn" onClick={onNext}>
+              Next waiting <kbd>Tab</kbd>
+            </button>
+          </footer>
+        )}
+      </div>
     </section>
   )
 }

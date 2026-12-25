@@ -96,7 +96,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
       id: 'UNLINKED-OCCUPANT',
       callsign: 'TST99',
       registration: 'G-TEST',
-      livery: 'BAW',
+      livery: 'ALB',
       sid: '',
       type: 'A320',
       wake: 'M',
@@ -169,9 +169,9 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const veh: GseVehicle = gse.vehicles[0]
     const ac: Aircraft = {
       id: 'REASSIGN-1',
-      callsign: 'BAW77',
+      callsign: 'ALB77',
       registration: 'G-REAS',
-      livery: 'BAW',
+      livery: 'ALB',
       sid: '',
       type: 'A320',
       wake: 'M',
@@ -242,9 +242,9 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const surface = graphIndex(airports.ALDER.graph)
     const a: Aircraft = {
       id: 'WAIT-1',
-      callsign: 'BAW101',
+      callsign: 'ALB101',
       registration: 'G-WAIT',
-      livery: 'BAW',
+      livery: 'ALB',
       sid: '',
       type: 'A320',
       wake: 'M',
@@ -304,7 +304,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const lead: Aircraft = {
       ...structuredClone(a),
       id: 'LEAD-2',
-      callsign: 'UAE202',
+      callsign: 'CRN202',
       x: 50,
       y: 0,
       edgeId: 'EDGE-B',
@@ -314,7 +314,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const leadDiag = diagnoseSurfaceBlocker(sim.state, 'WAIT-1', surface)
     expect(leadDiag?.reason).toBe('LEAD_GAP')
     expect(leadDiag?.blockerId).toBe('LEAD-2')
-    expect(leadDiag?.summary).toContain('UAE202')
+    expect(leadDiag?.summary).toContain('CRN202')
 
     a.lvpHold = 'N4E'
     a.crossRunway = '27L'
@@ -348,9 +348,9 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
 
     const a: Aircraft = {
       id: 'TOW-A',
-      callsign: 'BAW10',
+      callsign: 'ALB10',
       registration: 'G-TOWA',
-      livery: 'BAW',
+      livery: 'ALB',
       sid: '',
       type: 'A320',
       wake: 'M',
@@ -410,7 +410,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const heavyBlocker: Aircraft = {
       ...structuredClone(a),
       id: 'TOW-H',
-      callsign: 'UAE99',
+      callsign: 'CRN99',
       type: 'A388',
       wake: 'J',
       length: 72.7,
@@ -427,7 +427,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const rearBlocker: Aircraft = {
       ...structuredClone(a),
       id: 'TOW-REAR',
-      callsign: 'BAW11',
+      callsign: 'ALB11',
       x: mid.x - Math.sin(mid.heading) * 52,
       y: mid.y - Math.cos(mid.heading) * 52,
       edgeId: otherEdge.id,
@@ -467,9 +467,9 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
 
     const a: Aircraft = {
       id: 'TOW-A',
-      callsign: 'BAW10',
+      callsign: 'ALB10',
       registration: 'G-TOWA',
-      livery: 'BAW',
+      livery: 'ALB',
       sid: '',
       type: 'A320',
       wake: 'M',
@@ -529,7 +529,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
     const heavyBlocker: Aircraft = {
       ...structuredClone(a),
       id: 'TOW-H',
-      callsign: 'UAE99',
+      callsign: 'CRN99',
       type: 'A388',
       wake: 'J',
       length: 72.7,

@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import type { Aircraft, SimState } from '../../model/types'
 import { Icon, atisWord, type IconName } from './Chrome'
-import { kt, nm, time, wind } from '../../controller/core'
+import { kt, nm, wind } from '../../controller/core'
 
 export type WorkspaceStripKind = 'runways' | 'atis' | 'approach' | 'note' | 'cli'
 
@@ -17,11 +17,11 @@ export const STRIP_CATALOG: {
   desc: string
   icon: IconName
 }[] = [
-  { kind: 'runways', title: 'Runways & Wind', desc: 'Live active runway status, headwind, crosswind, and wake timers', icon: 'airport' },
-  { kind: 'atis', title: 'ATIS & Weather', desc: 'Current ATIS letter, QNH, visibility, and live METAR', icon: 'weather' },
-  { kind: 'approach', title: 'Approach Watch', desc: 'Arrivals on final with distance, speed, and quick select', icon: 'radar' },
-  { kind: 'note', title: 'Scratchpad', desc: 'Jot down reminders like hold restrictions or runway swaps', icon: 'strips' },
-  { kind: 'cli', title: 'Quick Radio Bar', desc: 'Type fast clearances right here (e.g. KLM142 L08L)', icon: 'keyboard' },
+  { kind: 'runways', title: 'Runways and wind', desc: 'Active runway status, headwind, crosswind, and wake timers', icon: 'airport' },
+  { kind: 'atis', title: 'ATIS and weather', desc: 'Current ATIS letter, QNH, visibility, and METAR', icon: 'weather' },
+  { kind: 'approach', title: 'Approach watch', desc: 'Arrivals on final with distance, speed, and quick select', icon: 'radar' },
+  { kind: 'note', title: 'Scratchpad', desc: 'Operational reminders such as hold restrictions or runway changes', icon: 'strips' },
+  { kind: 'cli', title: 'Quick radio bar', desc: 'Type clearances directly into the workspace', icon: 'keyboard' },
 ]
 
 export function AddStripPicker({
@@ -34,7 +34,7 @@ export function AddStripPicker({
   return (
     <div className="ws-strip-picker" role="region" aria-label="Add workspace strip">
       <div className="ws-picker-head">
-        <span>Add to Controller Workspace</span>
+        <span>Add strip</span>
         <button type="button" className="ws-mini-icon" aria-label="Close strip picker" onClick={onClose}>
           <Icon name="close" size={12} />
         </button>
@@ -45,16 +45,14 @@ export function AddStripPicker({
             key={item.kind}
             type="button"
             className="ws-picker-item"
+            title={item.desc}
             onClick={() => {
               onAdd(item.kind)
               onClose()
             }}
           >
             <Icon name={item.icon} size={14} />
-            <div>
-              <strong>{item.title}</strong>
-              <small>{item.desc}</small>
-            </div>
+            <span>{item.title}</span>
           </button>
         ))}
       </div>
@@ -104,6 +102,7 @@ export function WorkspaceStripStack({
                 type="button"
                 className="ws-custom-toggle"
                 aria-expanded={!isClosed}
+                title={meta.desc}
                 onClick={() => setCollapsed(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
               >
                 <Icon name={meta.icon} size={13} />
@@ -139,12 +138,14 @@ export function WorkspaceStripStack({
                             <span>{r.active}</span>
                           </div>
                           <div className="ws-rwy-strip-wind">
-                            <span>{r.headwind >= 0 ? 'HW' : 'TW'} {Math.abs(Math.round(r.headwind))}kt</span>
-                            <span>XW {Math.abs(Math.round(r.crosswind))}kt</span>
+                            <span>{r.headwind >= 0 ? 'HW' : 'TW'} {Math.abs(Math.round(r.headwind))} KT</span>
+                            <span>XW {Math.abs(Math.round(r.crosswind))} KT</span>
                           </div>
-                          <em className={'ws-rwy-pill ' + (busy ? 'amber' : 'emerald')}>
-                            {r.wake > 0 ? 'WAKE ' + Math.ceil(r.wake) + 's' : r.status}
-                          </em>
+                          {busy && (
+                            <em className="ws-rwy-pill amber">
+                              {r.wake > 0 ? 'Wake ' + Math.ceil(r.wake) + 's' : r.status}
+                            </em>
+                          )}
                         </div>
                       )
                     })}
@@ -154,15 +155,18 @@ export function WorkspaceStripStack({
                 {item.kind === 'atis' && (
                   <div className="ws-atis-strip">
                     <div className="ws-atis-top">
-                      <b>INFO {atisWord(s.weather.atis)}</b>
+                      <b>ATIS {atisWord(s.weather.atis)}</b>
                       <span>QNH {Math.round(s.weather.pressure)} hPa</span>
-                      <em className={'ws-rwy-pill ' + (s.weather.lvp ? 'amber' : 'emerald')}>
-                        {s.weather.lvp ? 'LVP' : s.weather.vmc ? 'VMC' : 'IMC'}
-                      </em>
+                      {(s.weather.lvp || !s.weather.vmc) && (
+                        <em className="ws-rwy-pill amber">
+                          {s.weather.lvp ? 'LVP' : 'IMC'}
+                        </em>
+                      )}
                     </div>
                     <div className="ws-atis-meta">
                       <span>{wind(s.weather)}</span>
-                      <span>VIS {Math.round(s.weather.visibility)}m · CEIL {Math.round(s.weather.ceiling)}ft</span>
+                      <span>Visibility {Math.round(s.weather.visibility)} m</span>
+                      <span>Ceiling {Math.round(s.weather.ceiling)} ft</span>
                     </div>
                     <code className="ws-atis-metar">{s.weather.metar}</code>
                   </div>
@@ -174,7 +178,7 @@ export function WorkspaceStripStack({
                       <p className="ws-empty-strip">
                         {s.arrivalFeed?.nextAt != null
                           ? 'Next inbound in ' + Math.max(0, Math.ceil(s.arrivalFeed.nextAt - s.time)) + 's'
-                          : 'No active arrivals on final.'}
+                          : 'No arrivals on final.'}
                       </p>
                     ) : (
                       inbounds.map(a => (
@@ -199,7 +203,7 @@ export function WorkspaceStripStack({
                     className="ws-note-area"
                     rows={3}
                     aria-label="Controller operational note"
-                    placeholder="Operational note (e.g. Hold Pier B arrivals at N2, 08L wet — expect X3 vacate)…"
+                    placeholder="Operational note"
                     value={item.note ?? ''}
                     onChange={e => onUpdateNote(item.id, e.target.value)}
                   />
@@ -218,11 +222,11 @@ export function WorkspaceStripStack({
                     <input
                       type="text"
                       aria-label="Workspace radio command"
-                      placeholder={flight ? flight.callsign + ' L' + (flight.runway || '08L') + ' / HOLD / TAXI…' : 'KLM142 L08L / PUSH / LUAW'}
+                      placeholder={flight ? flight.callsign + ' command' : 'Callsign and command'}
                       value={cliText[item.id] ?? ''}
                       onChange={e => setCliText(prev => ({ ...prev, [item.id]: e.target.value.toUpperCase() }))}
                     />
-                    <button type="submit">TX</button>
+                    <button type="submit">Send command</button>
                   </form>
                 )}
               </div>

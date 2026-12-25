@@ -94,6 +94,6 @@ describe('Rapier2D Rigid-Body Physics Engine (AirportBrain)', () => {
   it('runs full AirportBrain simulation seamlessly with Rapier2D active', () => {
     const sim = createSimulation({ airport: 'ALDER', seed: 'RAPIER01' })
     sim.step(10)
-    expect(sim.state.gse?.vehicles.length).toBe(22)
+    expect(sim.state.gse?.vehicles.length).toBe(75)
   })
 })

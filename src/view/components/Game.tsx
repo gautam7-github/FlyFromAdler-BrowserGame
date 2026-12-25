@@ -1,11 +1,10 @@
-import { toggleBudget } from './BudgetPanel'
 import { AddStripPicker, WorkspaceStripStack, type WorkspaceStripItem, type WorkspaceStripKind } from './WorkspaceStrips'
 import React, { useEffect, useRef, useState } from 'react'
 import type { Simulation, Aircraft, Action, Point } from '../../model/types'
-import { getAirport } from '../../model/airports'
 import { Scope } from '../canvas/Scope'
 import type { View } from '../canvas/map'
-import { Icon, WindRose, atisWord, type Panel } from './Chrome'
+import { Icon, WindRose, atisWord, type ActiveModal, type Panel } from './Chrome'
+import { readUrlState, writeUrlState } from '../../controller/urlState'
 import {
   AUTOSAVE_INTERVAL_MS,
   saveShift,
@@ -35,7 +34,7 @@ import { AlderRadioConsole } from '../ui/AlderRadioConsole'
 import { AlderRadarConsole } from '../ui/AlderRadarConsole'
 import { AlderActionConsole } from '../ui/AlderActionConsole'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
-import { AirportSummaryDialog, EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
+import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
 import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
 
@@ -43,7 +42,8 @@ type Props = {
   sim: Simulation
   prefs: Preferences
   setPrefs: (p: Preferences) => void
-  panel: Panel
+  modal: ActiveModal
+  openModal: (m: ActiveModal) => void
   open: (p: Panel) => void
   notify: (msg: string) => void
   end: () => void
@@ -100,16 +100,18 @@ const prompts: [Action, string][] = [
 type CameraState = { preset: number; change: number; focus?: string; zoom?: number; center?: Point; scale?: number }
 
 export function Game(props: Props) {
-  const { sim, prefs, setPrefs, panel, open, notify, end } = props
+  const { sim, prefs, setPrefs, modal, openModal, open, notify, end } = props
   const s = sim.state
   const w = s.weather
   const hard = s.options.difficulty === 'hardcore'
   const isWideInit = typeof innerWidth === 'number' ? innerWidth >= 1024 : true
+  const initialUrl = useRef(typeof location !== 'undefined' ? readUrlState(location.search) : {}).current
+  const modalKind = modal?.kind ?? null
 
   const [selected, select] = useState('')
-  const [view, setView] = useState<View>('airport')
+  const [view, setViewState] = useState<View>(() => initialUrl.view ?? 'airport')
   const [camera, setCamera] = useState<CameraState>({ preset: 0, change: 0 })
-  const [desk, setDesk] = useState<DeskScope>('BOTH')
+  const [desk, setDeskState] = useState<DeskScope>(() => initialUrl.desk ?? 'BOTH')
   const [speed, setSpeed] = useState(1)
   const [paused, pause] = useState(s.options.difficulty === 'practice')
   const [guide, setGuide] = useState(() => (prefs.tutorial && s.options.traffic > 0 ? 0 : prompts.length))
@@ -120,9 +122,29 @@ export function Game(props: Props) {
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
-  const [dockTab, setDockTab] = useState<'control' | 'radio' | 'timetable'>('control')
+  const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() => initialUrl.dock ?? 'control')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
-  const [mobileTab, setMobileTab] = useState<MobileWorkspaceTab>('field')
+  const [mobileTab, setMobileTabState] = useState<MobileWorkspaceTab>(() => initialUrl.mtab ?? 'field')
+
+  const syncGameUrl = (patch: Parameters<typeof writeUrlState>[0]) => {
+    if (typeof window !== 'undefined') writeUrlState(patch)
+  }
+  const setView = (v: View) => {
+    setViewState(v)
+    syncGameUrl({ view: v })
+  }
+  const setDesk = (d: DeskScope) => {
+    setDeskState(d)
+    syncGameUrl({ desk: d })
+  }
+  const setDockTab = (tab: 'control' | 'radio' | 'timetable') => {
+    setDockTabState(tab)
+    syncGameUrl({ dock: tab })
+  }
+  const setMobileTab = (tab: MobileWorkspaceTab) => {
+    setMobileTabState(tab)
+    syncGameUrl({ mtab: tab })
+  }
   const traceEngine = useRef<ReturnType<typeof createFlightTraceEngine> | null>(null)
   if (!traceEngine.current) traceEngine.current = createFlightTraceEngine()
   traceEngine.current.sync(s.aircraft, s.time)
@@ -179,7 +201,11 @@ export function Game(props: Props) {
   const [pin, setPin] = useState(false)
   const [wx, weatherOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [channel, tune] = useState<'TWR' | 'ALL' | 'RAMP'>('TWR')
+  const [channel, tuneState] = useState<'TWR' | 'ALL' | 'RAMP'>(() => initialUrl.ch ?? 'TWR')
+  const tune = (ch: 'TWR' | 'ALL' | 'RAMP') => {
+    tuneState(ch)
+    syncGameUrl({ ch })
+  }
   const [parked, setParked] = useState(false)
   const [hoverRwy, hover] = useState('')
   const [intent, intend] = useState<Action>()
@@ -189,9 +215,11 @@ export function Game(props: Props) {
   const [altReq, setAltReq] = useState(3000)
   const [keyboard, setKeyboard] = useState(false)
   const [composer, showComposer] = useState(false)
-  const [more, setMore] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
-  const [overlay, setOverlay] = useState<'find' | 'legend' | 'runways' | 'airport' | 'entity' | null>(null)
+
+  useEffect(() => {
+    if (modalKind === 'error' || modalKind === 'debrief') showComposer(false)
+  }, [modalKind])
 
   const [workspaceStrips, setWorkspaceStrips] = useState<WorkspaceStripItem[]>(() =>
     restore<WorkspaceStripItem[]>('workspace.strips', []),
@@ -227,8 +255,8 @@ export function Game(props: Props) {
     setLastSavedAt(rec.savedAt)
     notify(
       reason === 'auto'
-        ? 'Autosaved shift · ' + time(sim.state.zulu % 86400, true) + 'Z'
-        : 'Shift saved · ' + time(sim.state.zulu % 86400, true) + 'Z',
+        ? 'Autosaved shift ' + time(sim.state.zulu % 86400, true) + 'Z'
+        : 'Shift saved ' + time(sim.state.zulu % 86400, true) + 'Z',
     )
   }
 
@@ -282,7 +310,14 @@ export function Game(props: Props) {
       )
     : undefined
 
-  const frozen = paused || (!!panel && !hard) || panel === 'end' || panel === 'debrief' || panel === 'error'
+  const isAppPanel =
+    modalKind === 'settings' ||
+    modalKind === 'history' ||
+    modalKind === 'weather' ||
+    modalKind === 'end' ||
+    modalKind === 'debrief' ||
+    modalKind === 'error'
+  const frozen = paused || (isAppPanel && !hard) || modalKind === 'end' || modalKind === 'debrief' || modalKind === 'error'
   const live = useRef({ frozen, speed, prefs, end, hard })
   live.current = { frozen, speed, prefs, end, hard }
 
@@ -353,7 +388,7 @@ export function Game(props: Props) {
       hover('')
     }
     if (!result.ok) notify(result.message)
-    else if (paused) notify('Queued — unpause when you’re ready to hear the pilot read it back.')
+    else if (paused) notify('Queued. Unpause to hear readback.')
     if (result.ok && help && action === prompts[guide][0]) setGuide(guide + 1)
     refresh()
     return result.ok
@@ -406,7 +441,6 @@ export function Game(props: Props) {
   }
 
   function choose(id: string) {
-    setMore(false)
     intend(undefined)
     hover('')
     select(id)
@@ -431,7 +465,7 @@ export function Game(props: Props) {
   function next() {
     const list = urgent(s, id => sim.actions(id))
     if (!list.length) {
-      notify('All quiet — no aircraft are waiting for a clearance right now.')
+      notify('No aircraft waiting for a clearance.')
       return
     }
     choose(list[(list.findIndex(a => a.id === selected) + 1) % list.length].id)
@@ -498,10 +532,10 @@ export function Game(props: Props) {
   handler.current = e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
-      setOverlay(o => (o === 'find' ? null : 'find'))
+      openModal(modalKind === 'find' ? null : { kind: 'find' })
       return
     }
-    if (panel || overlay || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+    if (modal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
       if (e.key === 'Escape') {
         ;(e.target as HTMLElement).blur()
@@ -518,10 +552,8 @@ export function Game(props: Props) {
       togglePause()
     } else if (k === 'ESCAPE') {
       if (composer) showComposer(false)
-      else if (more) setMore(false)
       else choose('')
-    } else if (k === '?') open('controls')
-    else if (k === '/') {
+    } else if (k === '/') {
       e.preventDefault()
       radioFocus()
     } else if (k === 'R') {
@@ -593,12 +625,12 @@ export function Game(props: Props) {
         canRewind={canGoBack}
         onRewind={doRewind}
         onOpen={open}
-        onFind={() => setOverlay('find')}
+        onFind={() => openModal({ kind: 'find' })}
         onSave={() => handleSave('manual')}
         lastSavedAt={lastSavedAt}
-        onAirportInfo={() => setOverlay('airport')}
-        onRunwayInfo={() => setOverlay('runways')}
-        onLegend={() => setOverlay('legend')}
+        onAirportInfo={() => openModal({ kind: 'airport' })}
+        onRunwayInfo={() => openModal({ kind: 'runways' })}
+        onLegend={() => openModal({ kind: 'legend' })}
         onResetLayout={resetLayout}
         cameraPresets={ALDER_CAMERA_PRESETS}
         onCameraView={(preset, v) => show(preset, v)}
@@ -626,7 +658,7 @@ export function Game(props: Props) {
         }}
         radarOpen={radarOpen}
         toggleRadar={toggleRadarPanel}
-        onOpenLegend={() => setOverlay('legend')}
+        onOpenLegend={() => openModal({ kind: 'legend' })}
       />
 
       <main id="v3-field-region" className="v3-field" aria-label="Airport field">
@@ -652,9 +684,7 @@ export function Game(props: Props) {
               <button type="button" onClick={() => open('weather')}>
                 <Icon name="weather" size={13} /> Weather
               </button>
-              <span className="v3-num" style={{ marginLeft: 'auto', fontSize: 11 }}>
-                {time(s.zulu % 86400, true)}Z
-              </span>
+              <div className="v3-toolbar-grow" />
               <button type="button" aria-label="Close weather card" onClick={() => weatherOpen(false)}>
                 <Icon name="minus" size={12} />
               </button>
@@ -664,14 +694,22 @@ export function Game(props: Props) {
                 <WindRose dir={w.windDir} />
                 <div>
                   <strong className="v3-num">{wind(w)}</strong>
-                  <div style={{ fontSize: 11, color: '#58616C' }}>
-                    {w.lvp ? 'LVP' : w.vmc ? 'VMC' : 'IMC'} · {Math.round(w.visibility)} m · {Math.round(w.ceiling)} ft
+                  <div style={{ fontSize: 11, color: '#58616C', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <span>{w.lvp ? 'LVP' : w.vmc ? 'VMC' : 'IMC'}</span>
+                    <span>{Math.round(w.visibility)} m</span>
+                    <span>{Math.round(w.ceiling)} ft</span>
                   </div>
                 </div>
               </div>
-              <div className="v3-wx-mono">
-                INFO {atisWord(w.atis)} · {s.config} · Q{Math.round(w.pressure)}
-                {rw ? ` · HW ${Math.round(rw.headwind)} / XW ${Math.round(Math.abs(rw.crosswind))} kt` : ''}
+              <div className="v3-wx-mono" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <span>ATIS {atisWord(w.atis)}</span>
+                <span>{s.config}</span>
+                <span>QNH {Math.round(w.pressure)}</span>
+                {rw && (
+                  <span>
+                    HW {Math.round(rw.headwind)} XW {Math.round(Math.abs(rw.crosswind))} KT
+                  </span>
+                )}
               </div>
             </button>
           </section>
@@ -680,8 +718,9 @@ export function Game(props: Props) {
         {checking.length > 0 && checking[0].id !== flight?.id && (
           <button type="button" className="v3-readback-chip" onClick={() => choose(checking[0].id)}>
             <Icon name="radio" size={14} />
-            <span>
-              {checking[0].callsign} · Verify readback{' '}
+            <span style={{ display: 'inline-flex', gap: 6 }}>
+              <span>{checking[0].callsign}</span>
+              <span>Verify readback</span>
               <strong>{Math.max(0, Math.ceil(checking[0].radioUntil - s.time))}s</strong>
             </span>
           </button>
@@ -693,7 +732,7 @@ export function Game(props: Props) {
               <strong>Guide {guide + 1}/{prompts.length}:</strong> {prompts[guide][1]}
             </span>
             <button type="button" onClick={() => choose(target.id)}>
-              {target.callsign} · Select
+              Select {target.callsign}
             </button>
             <button type="button" onClick={() => setGuide(prompts.length)}>
               Skip
@@ -710,9 +749,9 @@ export function Game(props: Props) {
               {alert ||
                 (s.changeRequired
                   ? s.changeIn > 0
-                    ? 'Runway change · ' + time(s.changeIn)
-                    : 'Runway change due · draining traffic'
-                  : w.surface + ' · ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
+                    ? 'Runway change in ' + time(s.changeIn)
+                    : 'Runway change pending'
+                  : w.surface + ' ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
             </span>
             {s.changeRequired && (
               <button type="button" onClick={() => open('weather')}>
@@ -757,7 +796,7 @@ export function Game(props: Props) {
                     aria-label="Radio command"
                     autoComplete="off"
                     spellCheck="false"
-                    placeholder={flight ? `${flight.callsign} · command` : 'Callsign + command'}
+                    placeholder={flight ? `${flight.callsign} command` : 'Callsign and command'}
                     onKeyDown={e => {
                       if (e.key === 'Tab' && suggestion) {
                         e.preventDefault()
@@ -767,7 +806,7 @@ export function Game(props: Props) {
                     onChange={e => type(e.target.value.toUpperCase())}
                   />
                 </div>
-                <button type="submit" className="v3-btn primary">
+                <button type="submit" className="v3-btn">
                   Send
                 </button>
               </form>
@@ -818,7 +857,7 @@ export function Game(props: Props) {
         onNext={next}
         onInspect={id => {
           choose(id)
-          setOverlay('entity')
+          openModal({ kind: 'entity' })
         }}
         onCollapse={() => setStripsOpen(false)}
         onAddStrip={() => setPickerOpen(v => !v)}
@@ -843,47 +882,49 @@ export function Game(props: Props) {
       />
 
       <section className="v3-dock v3-dock-host" aria-label="Flight control and timetable dock">
-        <div className="v3-dock-tabs" role="tablist" aria-label="Bottom dock views">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={dockTab === 'control'}
-            className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
-            onClick={() => setDockTab('control')}
-          >
-            Flight Control{flight ? ` · ${flight.callsign}` : ''}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={dockTab === 'radio'}
-            className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
-            onClick={() => {
-              setDockTab('radio')
-              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-            }}
-          >
-            Radio
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={dockTab === 'timetable'}
-            className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
-            onClick={() => {
-              setDockTab('timetable')
-              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-            }}
-          >
-            Timetable ({s.timetable?.length ?? 0})
-          </button>
+        <div className="v3-dock-tabs">
+          <div className="mac-tab-track" role="tablist" aria-label="Bottom dock views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'control'}
+              className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
+              onClick={() => setDockTab('control')}
+            >
+              Flight control
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'radio'}
+              className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
+              onClick={() => {
+                setDockTab('radio')
+                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+              }}
+            >
+              Radio
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'timetable'}
+              className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
+              onClick={() => {
+                setDockTab('timetable')
+                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+              }}
+            >
+              Timetable
+            </button>
+          </div>
           <div className="v3-toolbar-grow" />
           <button
             type="button"
             className="v3-toolbar-icon-btn"
             style={{ width: 24, height: 24 }}
             aria-label="Hide bottom dock"
-            title="Collapse bottom dock"
+            title="Hide bottom dock"
             onClick={() => setDockSize('hidden')}
           >
             <Icon name="close" size={12} />
@@ -891,50 +932,51 @@ export function Game(props: Props) {
         </div>
 
         <div className="v3-dock-panel" style={dockTab === 'control' ? undefined : { display: 'none' }}>
-          <AlderActionConsole
-            docked
-            s={s}
-            flight={flight}
-            actions={actions}
-            dock={dock}
-            choices={choices}
-            route={route}
-            proposal={proposal}
-            hoverRwy={hoverRwy}
-            setHoverRwy={hover}
-            intend={intend}
-            direction={direction}
-            setDirection={dir}
-            speedReq={speedReq}
-            setSpeedReq={setSpeedReq}
-            altReq={altReq}
-            setAltReq={setAltReq}
-            paused={paused}
-            more={more}
-            setMore={setMore}
-            expected={expected}
-            onLocate={() => flight && show(0, 'airport', flight.id)}
-            onClose={() => choose('')}
-            onInspect={() => flight && setOverlay('entity')}
-            onRun={run}
-            onIssue={(action, arg) => flight && issue(flight.id, action, arg)}
-            onCancel={() => {
-              if (!flight) return
-              const cancelled = flight.pending
-              const r = sim.cancel(flight.id)
-              if (!r.ok) notify(r.message)
-              else if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
-              refresh()
-            }}
-            onFollowMe={enabled => {
-              if (!flight) return
-              const r = sim.setFollowMe?.(flight.id, enabled)
-              if (r) notify(r.message)
-              refresh()
-            }}
-            onOpenComposer={openComposer}
-            onOpenCli={radioFocus}
-          />
+          {flight ? (
+            <AlderActionConsole
+              s={s}
+              flight={flight}
+              actions={actions}
+              dock={dock}
+              choices={choices}
+              route={route}
+              proposal={proposal}
+              hoverRwy={hoverRwy}
+              setHoverRwy={hover}
+              intend={intend}
+              direction={direction}
+              setDirection={dir}
+              speedReq={speedReq}
+              setSpeedReq={setSpeedReq}
+              altReq={altReq}
+              setAltReq={setAltReq}
+              paused={paused}
+              expected={expected}
+              onLocate={() => show(0, 'airport', flight.id)}
+              onClose={() => choose('')}
+              onInspect={() => openModal({ kind: 'entity' })}
+              onRun={run}
+              onIssue={(action, arg) => issue(flight.id, action, arg)}
+              onCancel={() => {
+                const cancelled = flight.pending
+                const r = sim.cancel(flight.id)
+                if (!r.ok) notify(r.message)
+                else if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+                refresh()
+              }}
+              onFollowMe={enabled => {
+                const r = sim.setFollowMe?.(flight.id, enabled)
+                if (r) notify(r.message)
+                refresh()
+              }}
+              onOpenComposer={openComposer}
+              onOpenCli={radioFocus}
+            />
+          ) : (
+            <div style={{ padding: '16px 20px', color: '#5C5B57', fontSize: 13 }}>
+              Select an aircraft to view flight controls.
+            </div>
+          )}
         </div>
 
         <div className="v3-dock-panel v3-dock-radio-slot" style={dockTab === 'radio' ? undefined : { display: 'none' }}>
@@ -970,11 +1012,6 @@ export function Game(props: Props) {
                   }
                 : undefined
             }
-            dockSize={dockSize}
-            setDockSize={sz => {
-              setDockSize(sz)
-              if (sz !== 'hidden') setBottomH(DOCK_HEIGHTS[sz])
-            }}
           />
         </div>
       </section>
@@ -1000,7 +1037,7 @@ export function Game(props: Props) {
           aria-valuemin={260}
           aria-valuemax={560}
           aria-valuenow={rightW}
-          title="Drag or press ←/→ to resize · Double-click to reset"
+          title="Drag or press Left/Right to resize. Double-click to reset."
           style={{ right: rightW - 3 }}
           onPointerDown={startDragRight}
           onDoubleClick={() => setRightW(STRIP_WIDTH_STD)}
@@ -1021,7 +1058,7 @@ export function Game(props: Props) {
           aria-valuemin={140}
           aria-valuemax={500}
           aria-valuenow={bottomH}
-          title="Drag or press ↑/↓ to resize · Double-click to reset"
+          title="Drag or press Up/Down to resize. Double-click to reset."
           style={{ bottom: bottomH - 3 }}
           onPointerDown={startDragBottom}
           onDoubleClick={() => setBottomH(DOCK_HEIGHTS.md)}
@@ -1057,15 +1094,28 @@ export function Game(props: Props) {
         <button
           type="button"
           role="tab"
-          aria-selected={mobileTab === 'times'}
+          aria-selected={mobileTab === 'timetable'}
           onClick={() => {
             setDockTab('timetable')
             setDockSize('md')
-            setMobileTab('times')
+            setMobileTab('timetable')
           }}
         >
           <Icon name="clock" size={16} />
-          <span>Times</span>
+          <span>Timetable</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'radio'}
+          onClick={() => {
+            setDockTab('radio')
+            setDockSize('md')
+            setMobileTab('radio')
+          }}
+        >
+          <Icon name="radio" size={16} />
+          <span>Radio</span>
         </button>
         <button
           type="button"
@@ -1081,35 +1131,31 @@ export function Game(props: Props) {
         </button>
       </nav>
 
-      {overlay === 'find' && (
+      {modalKind === 'find' && (
         <AlderFindPalette
           s={s}
-          onClose={() => setOverlay(null)}
+          onClose={() => openModal(null)}
           onSelectFlight={choose}
           onLocateFlight={id => show(0, 'airport', id)}
           onFocusArea={focusArea}
-          onInspectRunway={() => setOverlay('runways')}
+          onInspectRunway={() => openModal({ kind: 'runways' })}
         />
       )}
-      {overlay === 'legend' && <LegendDialog onClose={() => setOverlay(null)} />}
-      {overlay === 'runways' && (
+      {modalKind === 'legend' && <LegendDialog onClose={() => openModal(null)} />}
+      {modalKind === 'runways' && (
         <RunwayInspectorDialog
           s={s}
-          onClose={() => setOverlay(null)}
-          onOpenWeather={() => {
-            setOverlay(null)
-            open('weather')
-          }}
+          onClose={() => openModal(null)}
+          onOpenWeather={() => openModal({ kind: 'weather' })}
         />
       )}
-      {overlay === 'airport' && <AirportSummaryDialog s={s} onClose={() => setOverlay(null)} />}
-      {overlay === 'entity' && flight && (
+      {modalKind === 'entity' && flight && (
         <EntityInspectorDialog
           s={s}
           flight={flight}
-          onClose={() => setOverlay(null)}
+          onClose={() => openModal(null)}
           onLocate={() => {
-            setOverlay(null)
+            openModal(null)
             show(0, 'airport', flight.id)
           }}
         />
@@ -1228,7 +1274,7 @@ function Composer({
       ) : runwayText || (action === 'taxi' && destination) ? (
         <output style={{ fontSize: 12, fontWeight: 600 }}>{runwayText || destination}</output>
       ) : null}
-      <button type="submit" className="v3-btn primary" disabled={!ready}>
+      <button type="submit" className="v3-btn" disabled={!ready}>
         Send
       </button>
     </form>

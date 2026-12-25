@@ -24,7 +24,7 @@ import {
 
 describe('Realism Domain 3: Ground Handling & Turnaround Operations (Points 41-60)', () => {
   it('#41 models turnaround critical path DAG from chocks-on through boarding to chocks-off', () => {
-    const ta = createTurnaroundEngine('BAW41')
+    const ta = createTurnaroundEngine('ALB41')
     expect(ta.canStart('DEBOARDING')).toBe(false)
     ta.complete('CHOCKS_ON')
     ta.complete('PBB_CONNECT')
@@ -151,7 +151,7 @@ describe('Realism Domain 3: Ground Handling & Turnaround Operations (Points 41-6
   })
 
   it('#57 grounds aircraft immediately for structural inspection after GSE ramp rash collision', () => {
-    const incident = reportRampRashCollision({ callsign: 'UAL57', vehicleId: 'BELT-4', contactArea: 'ENGINE_COWLING' })
+    const incident = reportRampRashCollision({ callsign: 'CRS57', vehicleId: 'BELT-4', contactArea: 'ENGINE_COWLING' })
     expect(incident.aircraftGrounded).toBe(true)
     expect(incident.structuralInspectionRequired).toBe(true)
   })

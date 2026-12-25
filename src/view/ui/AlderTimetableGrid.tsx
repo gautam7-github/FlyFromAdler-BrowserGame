@@ -1,23 +1,24 @@
 import React, { useMemo, useState } from 'react'
 import {
+  AirlineLogo,
   Grid,
   GridColumn,
   type GridCellProps,
-  type GridPageChangeEvent,
   type GridRowClickEvent,
   type GridSortChangeEvent,
   type SortDescriptor,
 } from './primitives'
 import type { SimState } from '../../model/types'
 import type { TimetableMovement } from '../../model/ops/timetable'
-import { getAirlineLivery } from '../../model/data/airlines'
+import { formatTimetableStatus } from '../../controller/core'
 import { Icon } from '../components/Chrome'
 import { AlderSelect } from './AlderSelect'
-import { type DockSize } from './tokens'
 
 type KindFilter = 'ALL' | 'arrival' | 'departure'
 type WindowFilter = 'NOW' | '15' | '60' | 'ALL'
 type MilestoneMode = 'STAND' | 'RUNWAY'
+
+const TIMETABLE_PAGE_SIZE = 12
 
 interface TimetableRow {
   movementId: string
@@ -33,6 +34,7 @@ interface TimetableRow {
   estimated: string
   actual: string
   delta: string
+  statusRaw: string
   status: string
   reason: string
   scheduledRaw: number
@@ -82,12 +84,10 @@ export interface AlderTimetableGridProps {
   onSelectFlight: (aircraftId: string) => void
   onLocateFlight: (aircraftId: string) => void
   onCancelMovement?: (movementId: string) => void
-  dockSize?: DockSize
-  setDockSize?: (sz: DockSize) => void
 }
 
 export function AlderTimetableGrid(props: AlderTimetableGridProps) {
-  const { s, selectedFlightId, onSelectFlight, onLocateFlight, onCancelMovement, dockSize, setDockSize } = props
+  const { s, selectedFlightId, onSelectFlight, onLocateFlight, onCancelMovement } = props
   const [kind, setKind] = useState<KindFilter>('ALL')
   const [windowMode, setWindowMode] = useState<WindowFilter>('60')
   const [milestone, setMilestone] = useState<MilestoneMode>('STAND')
@@ -95,7 +95,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const [query, setQuery] = useState('')
   const [showTimeline, setShowTimeline] = useState(true)
   const [selectedMovementId, setSelectedMovementId] = useState('')
-  const [page, setPage] = useState({ skip: 0, take: 12 })
+  const [visibleCount, setVisibleCount] = useState(TIMETABLE_PAGE_SIZE)
   const [sort, setSort] = useState<SortDescriptor[]>([{ field: 'scheduledRaw', dir: 'asc' }])
 
   const tzOffset = localTz ? 1 : 0
@@ -104,8 +104,6 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const epoch = rawRows[0]?.epochStartClock ?? s.zulu - s.time
   const absNow = epoch + s.time
 
-  // SimState mutates `s.aircraft` and `s.timetable` in place; compute fresh live set each render tick
-  // so newly admitted flights immediately flip from Planned → Live without stale memo references.
   const activeIds = new Set(s.aircraft.filter(a => a.state !== 'HANDED_OFF').map(a => a.id))
 
   const q = query.trim().toUpperCase()
@@ -153,11 +151,12 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
       const barEnd = rawStart + dur * 0.5
       const peer = isArr ? rawRows.find(p => p.rotationId === r.rotationId && p.movementId !== r.movementId) : undefined
       const turnEnd = peer?.estimatedOffBlockAt ?? peer?.scheduledOffBlockAt ?? barEnd
+      const rawStatus = r.terminalOutcome ?? r.status
       return {
         movementId: r.movementId,
         rotationId: r.rotationId,
         flight: r.callsign || r.flightNumber,
-        airline: getAirlineLivery(r.callsign || r.flightNumber).name,
+        airline: r.callsign || r.flightNumber,
         movement: isArr ? 'ARR' : 'DEP',
         type: r.type,
         route: isArr ? `${r.origin} → ALD` : `ALD → ${r.destination}`,
@@ -167,7 +166,8 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         estimated: fmtClock(est, tzOffset),
         actual: fmtClock(act, tzOffset),
         delta: fmtDelta(sched, act ?? est),
-        status: r.terminalOutcome ?? r.status,
+        statusRaw: rawStatus,
+        status: formatTimetableStatus(rawStatus),
         reason: r.reason ?? '',
         scheduledRaw: sortTimeOf(r, milestone),
         barStart,
@@ -192,10 +192,11 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     })
   })()
 
-  const pagedRows = useMemo(
-    () => sortedRows.slice(page.skip, page.skip + page.take),
-    [sortedRows, page],
+  const visibleRows = useMemo(
+    () => sortedRows.slice(0, visibleCount),
+    [sortedRows, visibleCount],
   )
+  const remaining = Math.max(0, sortedRows.length - visibleRows.length)
 
   const selectedFlightHidden =
     !!selectedFlightId &&
@@ -220,33 +221,44 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     }
   }
 
-  const onPageChange = (e: GridPageChangeEvent) => {
-    setPage({ skip: e.page.skip, take: e.page.take })
-  }
-
   const onSortChange = (e: GridSortChangeEvent) => {
     setSort(e.sort.slice(0, 1))
-    setPage(p => ({ ...p, skip: 0 }))
+    setVisibleCount(TIMETABLE_PAGE_SIZE)
   }
 
   const tlStart = Math.floor((absNow - 900) / 900) * 900
   const tlSpan = 5400
-  const tlTicks = [0, 0.2, 0.4, 0.6, 0.8, 1]
+  const tlTicks = [0, 0.25, 0.5, 0.75, 1]
   const pctAt = (t: number) => Math.max(0, Math.min(100, ((t - tlStart) / tlSpan) * 100))
   const nowPct = pctAt(absNow)
 
-  const statusTone = (status: string, live: boolean) => {
-    if (status === 'CANCELLED' || status === 'DIVERTED' || status === 'GO_AROUND') return 'danger'
-    if (status === 'DELAYED' || status === 'ADMITTED' || status === 'AIRBORNE') return 'warn'
-    if (status === 'LANDED' || status === 'IN_BLOCK' || status === 'AIRBORNE_DEP' || live) return 'ok'
+  const statusTone = (statusRaw: string, live: boolean) => {
+    if (statusRaw === 'CANCELLED' || statusRaw === 'DIVERTED' || statusRaw === 'GO_AROUND') return 'danger'
+    if (statusRaw === 'DELAYED' || statusRaw === 'ADMITTED' || statusRaw === 'AIRBORNE') return 'warn'
+    if (statusRaw === 'LANDED' || statusRaw === 'IN_BLOCK' || statusRaw === 'AIRBORNE_DEP' || live) return 'ok'
     return 'idle'
+  }
+
+  const AirlineCell = (cp: GridCellProps) => {
+    const item = cp.dataItem as TimetableRow
+    return (
+      <td style={{ width: 36, minWidth: 36, textAlign: 'center' }}>
+        <AirlineLogo callsign={item.flight} size={18} />
+      </td>
+    )
   }
 
   const StatusCell = (cp: GridCellProps) => {
     const item = cp.dataItem as TimetableRow
+    const raw = item.statusRaw
+    const tone = statusTone(raw, item.live)
+    // Drop default SCHEDULED/PLANNED pill styling; emphasize exceptions and active states cleanly.
+    if ((raw === 'SCHEDULED' || raw === 'PLANNED') && !item.live) {
+      return <td className="v3-tt-status-plain">{item.status}</td>
+    }
     return (
       <td>
-        <span className={'v3-tt-status ' + statusTone(item.status, item.live)}>{item.status}</span>
+        <span className={'v3-tt-status ' + tone}>{item.status}</span>
       </td>
     )
   }
@@ -254,17 +266,17 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const TimelineHeader = () => (
     <div className="v3-tt-tl-axis">
       {tlTicks.map(f => (
-        <span key={f} style={{ left: `${f * 100}%` }} className="v3-num">
+        <span key={f} style={{ left: `${f * 100}%` }}>
           {fmtClock(tlStart + f * tlSpan, tzOffset)}
         </span>
       ))}
-      <span className="v3-tt-tl-now-dot" style={{ left: `${nowPct}%` }} aria-hidden="true" />
+      <span className="v3-tt-tl-now-dot" style={{ left: `${nowPct}%`, borderRadius: 0 }} aria-hidden="true" />
     </div>
   )
 
   const TimelineCell = (cp: GridCellProps) => {
     const item = cp.dataItem as TimetableRow
-    const tone = statusTone(item.status, item.live)
+    const tone = statusTone(item.statusRaw, item.live)
     const x1 = pctAt(item.barStart)
     const x2 = Math.max(x1 + 2, pctAt(item.barEnd))
     const x3 = Math.max(x2, pctAt(item.turnEnd))
@@ -272,23 +284,35 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
       <td className="v3-tt-tl-cell">
         <div className="v3-tt-tl-track">
           <span className="v3-tt-tl-now" style={{ left: `${nowPct}%` }} aria-hidden="true" />
-          <span className={'v3-tt-tl-bar ' + tone} style={{ left: `${x1}%`, width: `${x2 - x1}%` }} />
+          <span className={'v3-tt-tl-bar ' + tone} style={{ left: `${x1}%`, width: `${x2 - x1}%`, borderRadius: 0 }} />
           {x3 > x2 + 1 && (
-            <span className="v3-tt-tl-turn" style={{ left: `${x2}%`, width: `${Math.min(100 - x2, x3 - x2)}%` }} />
+            <span
+              className="v3-tt-tl-turn"
+              style={{ left: `${x2}%`, width: `${Math.min(100 - x2, x3 - x2)}%`, borderRadius: 0 }}
+            />
           )}
-          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x1}%` }} />
-          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x2}%` }} />
+          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x1}%`, borderRadius: 0 }} />
+          <span className={'v3-tt-tl-dot ' + tone} style={{ left: `${x2}%`, borderRadius: 0 }} />
         </div>
       </td>
     )
   }
 
+  const showMoreFooter =
+    remaining > 0 ? (
+      <button
+        type="button"
+        className="v3-show-more"
+        onClick={() => setVisibleCount(n => n + TIMETABLE_PAGE_SIZE)}
+      >
+        Show more ({remaining})
+      </button>
+    ) : undefined
+
   return (
     <section className="v3-dock" aria-label="Live timetable">
       <div className="v3-tt-toolbar">
-        <strong className="v3-tt-title">
-          Timetable <span className="v3-count">({rawRows.length})</span>
-        </strong>
+        <strong className="v3-tt-title">Timetable</strong>
 
         <div className="v3-toolbar-divider" aria-hidden="true" />
 
@@ -304,7 +328,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
           ]}
           onChange={next => {
             setWindowMode(next)
-            setPage(p => ({ ...p, skip: 0 }))
+            setVisibleCount(TIMETABLE_PAGE_SIZE)
           }}
         />
 
@@ -313,13 +337,13 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
           ariaLabel="Movement direction"
           value={kind}
           options={[
-            { value: 'ALL', label: 'Dir: All' },
-            { value: 'arrival', label: 'Dir: Arr' },
-            { value: 'departure', label: 'Dir: Dep' },
+            { value: 'ALL', label: 'All moves' },
+            { value: 'arrival', label: 'Arrivals' },
+            { value: 'departure', label: 'Departures' },
           ]}
           onChange={next => {
             setKind(next)
-            setPage(p => ({ ...p, skip: 0 }))
+            setVisibleCount(TIMETABLE_PAGE_SIZE)
           }}
         />
 
@@ -337,53 +361,38 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         <input
           type="search"
           className="v3-tt-search"
-          placeholder="Search…"
+          placeholder="Filter timetable"
           aria-label="Filter timetable"
           value={query}
           onChange={e => {
             setQuery(e.target.value)
-            setPage(p => ({ ...p, skip: 0 }))
+            setVisibleCount(TIMETABLE_PAGE_SIZE)
           }}
         />
 
         <button
           type="button"
           className="v3-btn v3-tt-compact-btn"
-          title="Toggle UTC vs UTC+1"
+          title="Switch between UTC and UTC+1"
           onClick={() => setLocalTz(v => !v)}
         >
-          {tzLabel}
+          {localTz ? 'Show UTC' : 'Show UTC+1'}
         </button>
 
         <button
           type="button"
           className="v3-btn v3-tt-compact-btn"
           aria-pressed={showTimeline}
-          title="Toggle inline synchronized Gantt timeline"
+          title="Show or hide timeline bars"
           onClick={() => setShowTimeline(v => !v)}
         >
-          Timeline
+          {showTimeline ? 'Hide timeline' : 'Show timeline'}
         </button>
-
-        <div className="v3-toolbar-grow" />
-
-        {setDockSize && dockSize && (
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn v3-hide-narrow"
-            style={{ width: 24, height: 24 }}
-            title="Hide timetable"
-            aria-label="Hide timetable"
-            onClick={() => setDockSize('hidden')}
-          >
-            <Icon name="close" size={12} />
-          </button>
-        )}
       </div>
 
       {selectedFlightHidden && (
         <div className="v3-tt-offfilter">
-          Selected flight is hidden by active timetable filters.{' '}
+          Selected flight is hidden by filters.{' '}
           <button
             type="button"
             className="v3-radio-speaker"
@@ -403,38 +412,34 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
           <div className="v3-strip-empty">No upcoming movements in schedule.</div>
         ) : (
           <Grid
-            data={pagedRows}
+            data={visibleRows}
             dataItemKey="movementId"
-            select={Object.fromEntries(pagedRows.filter(r => r.selected).map(r => [r.movementId, true]))}
+            select={Object.fromEntries(visibleRows.filter(r => r.selected).map(r => [r.movementId, true]))}
             selectable={{ enabled: true, mode: 'single' }}
-            skip={page.skip}
-            take={page.take}
-            total={sortedRows.length}
-            pageable={{ buttonCount: 5, pageSizes: false }}
             sortable={{ mode: 'single', allowUnsort: true }}
             sort={sort}
             onSortChange={onSortChange}
-            onPageChange={onPageChange}
             onRowClick={onRowClick}
+            footer={showMoreFooter}
             style={{ height: '100%' }}
           >
-            <GridColumn field="flight" title="Flight" width="84px" />
-            <GridColumn field="airline" title="Airline" width="124px" />
-            <GridColumn field="type" title="Type" width="56px" />
-            <GridColumn field="route" title="Route" width="98px" />
-            <GridColumn field="stand" title="Stand" width="56px" />
-            <GridColumn field="runway" title="RWY" width="52px" />
-            <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="92px" />
-            <GridColumn field="estimated" title="Est" width="58px" />
-            <GridColumn field="actual" title="Actual" width="58px" />
-            <GridColumn field="delta" title="Δ" width="46px" />
-            <GridColumn field="status" title="Status" width="102px" cells={{ data: StatusCell }} />
+            <GridColumn field="airline" title="" width="36px" sortable={false} cells={{ data: AirlineCell }} />
+            <GridColumn field="flight" title="Flight" width="78px" />
+            <GridColumn field="type" title="Type" width="48px" />
+            <GridColumn field="route" title="Route" width="92px" />
+            <GridColumn field="stand" title="Stand" width="48px" />
+            <GridColumn field="runway" title="RWY" width="46px" />
+            <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="64px" />
+            <GridColumn field="estimated" title="Est" width="52px" />
+            <GridColumn field="actual" title="Actual" width="52px" />
+            <GridColumn field="delta" title="Δ" width="42px" />
+            <GridColumn field="status" title="Status" width="88px" cells={{ data: StatusCell }} />
             {showTimeline && (
               <GridColumn
                 field="scheduledRaw"
                 title="Timeline"
                 sortable={false}
-                minResizableWidth={220}
+                minResizableWidth={160}
                 cells={{ headerCell: () => <th className="k-header v3-tt-tl-th"><TimelineHeader /></th>, data: TimelineCell }}
               />
             )}
@@ -443,13 +448,11 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
       </div>
 
       {chosenMovement && (
-        <footer className="v3-tt-detail" aria-label="Selected movement rotation detail">
+        <footer className="v3-tt-detail" aria-label="Selected movement detail">
           <strong className="v3-num">{chosenMovement.callsign || chosenMovement.flightNumber}</strong>
-          <span className={'v3-find-badge' + (isChosenLive ? ' live' : '')}>
-            {isChosenLive ? 'LIVE' : chosenMovement.terminalOutcome ? 'CLOSED' : 'PLANNED'}
-          </span>
-          <span>{chosenMovement.type} · {chosenMovement.rotationId}</span>
-          <span>{chosenMovement.reason || chosenMovement.terminalOutcome || chosenMovement.status}</span>
+          <span>{chosenMovement.type}</span>
+          <span>{chosenMovement.rotationId}</span>
+          <span>{chosenMovement.reason || formatTimetableStatus(chosenMovement.terminalOutcome || chosenMovement.status)}</span>
           {linkedPeer && (
             <button
               type="button"
@@ -461,18 +464,17 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
                 }
               }}
             >
-              Paired: {linkedPeer.callsign || linkedPeer.flightNumber} ({linkedPeer.kind === 'arrival' ? 'ARR' : 'DEP'})
+              Open paired {linkedPeer.callsign || linkedPeer.flightNumber}
             </button>
           )}
           <div className="v3-toolbar-grow" />
           {isChosenLive && chosenMovement.aircraftId ? (
             <button
               type="button"
-              className="v3-btn primary"
-              style={{ height: 22, fontSize: 11, padding: '0 8px' }}
+              className="v3-btn"
               onClick={() => onLocateFlight(chosenMovement.aircraftId!)}
             >
-              <Icon name="focus" size={11} /> Locate
+              <Icon name="focus" size={11} /> Locate on field
             </button>
           ) : (
             <span className="v3-count">
@@ -483,10 +485,9 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
             <button
               type="button"
               className="v3-btn caution"
-              style={{ height: 22, fontSize: 11, padding: '0 8px' }}
               onClick={() => onCancelMovement(chosenMovement.movementId)}
             >
-              Cancel
+              Cancel flight
             </button>
           )}
         </footer>

@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react'
-import { Dialog } from './primitives'
+import { AirlineLogo, Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
 import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
-import { getPhase, runwayName } from '../../controller/core'
+import { formatTimetableStatus, getPhase, runwayName } from '../../controller/core'
+
+const FIND_PAGE_SIZE = 12
 
 interface FindResult {
   key: string
-  kind: 'LIVE' | 'PLANNED' | 'RUNWAY' | 'PRESET'
+  category: 'Flight' | 'Runway' | 'View'
+  callsign?: string
   title: string
   detail: string
   exact: boolean
@@ -25,6 +28,7 @@ export interface AlderFindPaletteProps {
 export function AlderFindPalette(props: AlderFindPaletteProps) {
   const { s, onClose, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway } = props
   const [query, setQuery] = useState('')
+  const [limit, setLimit] = useState(FIND_PAGE_SIZE)
 
   const results = useMemo<FindResult[]>(() => {
     const q = query.trim().toUpperCase()
@@ -34,11 +38,16 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       if (a.state === 'HANDED_OFF') continue
       const matchStr = `${a.callsign} ${a.type} ${a.registration} ${a.stand} ${a.runway}`.toUpperCase()
       if (q && !matchStr.includes(q)) continue
+      const parts = [getPhase(a)]
+      if (a.stand) parts.push(a.stand)
+      const rwy = runwayName(a)
+      if (rwy) parts.push(`RWY ${rwy}`)
       items.push({
         key: 'live:' + a.id,
-        kind: 'LIVE',
-        title: `${a.callsign} · ${a.type}`,
-        detail: `${getPhase(a)}${a.stand ? ' · ' + a.stand : ''} · RWY ${runwayName(a) || '—'}`,
+        category: 'Flight',
+        callsign: a.callsign,
+        title: `${a.callsign} ${a.type}`,
+        detail: parts.join('  '),
         exact: !!q && a.callsign.toUpperCase() === q,
         onPick: () => {
           onSelectFlight(a.id)
@@ -55,11 +64,16 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       const label = m.callsign || m.flightNumber
       const matchStr = `${label} ${m.type} ${m.stand} ${m.runway} ${m.origin} ${m.destination}`.toUpperCase()
       if (q && !matchStr.includes(q)) continue
+      const route = m.kind === 'arrival' ? `${m.origin} → ALD` : `ALD → ${m.destination}`
+      const parts = [route]
+      if (m.stand) parts.push(`Stand ${m.stand}`)
+      if (m.status !== 'SCHEDULED') parts.push(formatTimetableStatus(m.status))
       items.push({
         key: 'plan:' + m.movementId,
-        kind: 'PLANNED',
-        title: `${label} · ${m.type}`,
-        detail: `${m.kind === 'arrival' ? m.origin + ' → ALD' : 'ALD → ' + m.destination} · Stand ${m.stand || '—'} · ${m.status}`,
+        category: 'Flight',
+        callsign: label,
+        title: `${label} ${m.type}`,
+        detail: parts.join('  '),
         exact: !!q && label.toUpperCase() === q,
         onPick: () => {
           onClose()
@@ -72,9 +86,9 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       if (q && !matchStr.includes(q)) continue
       items.push({
         key: 'rwy:' + r.id,
-        kind: 'RUNWAY',
-        title: `Runway ${r.id} (${r.active})`,
-        detail: `Status: ${r.status} · HW ${Math.round(r.headwind)} kt · XW ${Math.round(Math.abs(r.crosswind))} kt`,
+        category: 'Runway',
+        title: `Runway ${r.id}`,
+        detail: `${r.status === 'FREE' ? 'Clear' : r.status.toLowerCase().replaceAll('_', ' ').replace(/^./, ch => ch.toUpperCase())}  HW ${Math.round(r.headwind)} kt  XW ${Math.round(Math.abs(r.crosswind))} kt`,
         exact: !!q && r.id.toUpperCase() === q,
         onPick: () => {
           onInspectRunway()
@@ -88,9 +102,9 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       if (q && !matchStr.includes(q)) continue
       items.push({
         key: 'cam:' + p.id,
-        kind: 'PRESET',
+        category: 'View',
         title: p.label,
-        detail: 'Camera viewpoint',
+        detail: 'Camera view',
         exact: !!q && p.label.toUpperCase() === q,
         onPick: () => {
           onFocusArea(p.center, p.scale)
@@ -99,40 +113,56 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       })
     }
 
-    return items
-      .sort((a, b) => Number(b.exact) - Number(a.exact) || (a.kind === 'LIVE' ? -1 : 1) - (b.kind === 'LIVE' ? -1 : 1))
-      .slice(0, 30)
+    return items.sort(
+      (a, b) => Number(b.exact) - Number(a.exact) || (a.category === 'Flight' ? -1 : 1) - (b.category === 'Flight' ? -1 : 1),
+    )
   }, [s, query, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway, onClose])
 
+  const shown = results.slice(0, limit)
+  const remaining = results.length - shown.length
+
   return (
-    <Dialog title="Find & go to (read-only)" onClose={onClose} width={520}>
+    <Dialog title="Find" onClose={onClose} width={520}>
+      <label htmlFor="alder-find-input" className="v3-sr-only">Search flights, runways, stands or views</label>
       <input
+        id="alder-find-input"
         type="search"
         className="v3-find-input"
         autoFocus
-        placeholder="Callsign, runway, stand, taxiway or preset…"
-        aria-label="Search airport and traffic"
+        placeholder="Search flights, runways, stands or views"
         value={query}
-        onChange={e => setQuery(e.target.value)}
+        onChange={e => {
+          setQuery(e.target.value)
+          setLimit(FIND_PAGE_SIZE)
+        }}
       />
-      <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--ink-secondary)' }} aria-live="polite">
-        {results.length} result{results.length === 1 ? '' : 's'} — selecting never transmits a clearance.
-      </p>
       <div className="v3-find-list" role="listbox" aria-label="Search results">
-        {results.length === 0 ? (
+        {shown.length === 0 ? (
           <div style={{ padding: 14, fontSize: 13, color: 'var(--ink-secondary)' }}>No matches found.</div>
         ) : (
-          results.map(item => (
+          shown.map(item => (
             <button key={item.key} type="button" className="v3-find-item" role="option" aria-selected={false} onClick={item.onPick}>
-              <div>
-                <strong>{item.title}</strong>
-                <div style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>{item.detail}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                {item.callsign && <AirlineLogo callsign={item.callsign} size={22} />}
+                <div style={{ minWidth: 0 }}>
+                  <strong>{item.title}</strong>
+                  <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{item.detail}</div>
+                </div>
               </div>
-              <span className={'v3-find-badge' + (item.kind === 'LIVE' ? ' live' : '')}>{item.kind}</span>
+              <span className="v3-row-cue" aria-hidden="true">›</span>
             </button>
           ))
         )}
       </div>
+      {remaining > 0 && (
+        <button
+          type="button"
+          className="v3-show-more"
+          onClick={() => setLimit(n => n + FIND_PAGE_SIZE)}
+        >
+          Show more ({remaining})
+        </button>
+      )}
     </Dialog>
   )
 }
