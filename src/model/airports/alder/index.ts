@@ -167,7 +167,7 @@ function routeAlderGse(start: Point, target: Point): Point[] {
 export const alderAirport = defineAirport({
   meta: {
     id: 'ALDER',
-    name: 'Adler Island International Airport',
+    name: 'Alder Island International Airport',
     shortName: 'Alder',
     country: 'Fictional Coastal Hub',
     phraseology: 'ICAO',

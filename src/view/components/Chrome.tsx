@@ -770,7 +770,7 @@ export function Launch({
           className="ws-launch-corner ws-launch-brand"
           title={airportMod.meta.name + ' ' + airportMod.meta.towerCallsign}
         >
-          <img className="ws-brand-logo" src="./alder-logo.svg" alt="Fly from ALDER" />
+          <img className="ws-brand-logo" src="./alder-logo.svg" alt="Fly From ADLER" />
         </div>
         <nav className="ws-launch-corner ws-launch-nav" aria-label="Utilities">
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('airport')}>

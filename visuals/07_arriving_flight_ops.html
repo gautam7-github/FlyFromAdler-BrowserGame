@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>TWR CTRL Arriving Flight Ops</title>
+<title>Fly from ALDER Arriving Flight Ops</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 960px; height: 640px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
@@ -28,7 +28,7 @@
   <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
   <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Arriving flight ops descends from stack or final through go-around gates to stand</text>
   <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="80" font-size="10" fill="#575B5F" class="mono">src/model/engines/arrivals-engine.ts (739L) · flight/arrival.ts · surface/exit-availability.ts</text>
+  <text x="40" y="80" font-size="9.8" fill="#575B5F" class="mono">arrivals-engine.ts (843L) · arrival-queue.ts (383L) · tcas.ts (501L) · exit-availability.ts</text>
   <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Helicopters branch to <tspan class="mono">heliApproach()</tspan> VFR corridor</text>
 
   <!-- Subtle altitude datum hairlines (side-view vertical approach profile) -->
@@ -139,8 +139,8 @@
   <text x="664" y="543" font-size="9.4" fill="#111111">· Fuel &lt; <tspan class="num">0</tspan>: diverted (<tspan class="num">−150</tspan> pts, <tspan class="num">−3</tspan> safety)</text>
 
   <line x1="40" y1="582" x2="920" y2="582" stroke="#ECEFF2" stroke-width="1"/>
-  <text x="40" y="604" font-size="9.5" fill="#575B5F">Spacing gate (<tspan class="mono">openForArrival</tspan>): computes wake gap + buffer (<tspan class="num">1.09·gap+0.26 NM</tspan> peak VMC, <tspan class="num">1.33·gap+0.6 NM</tspan> non-peak) before admitting arrivals.</text>
-  <text x="40" y="620" font-size="9.5" fill="#7B8086">After runway vacating, aircraft prompts Ground frequency (<tspan class="mono">groundContactDue</tspan>, reminder every <tspan class="num">32 s</tspan>) until handed off to <tspan class="mono">TAXI_IN</tspan>.</text>
+  <text x="40" y="604" font-size="9.3" fill="#575B5F"><tspan class="mono">reconcileArrivalQueues()</tspan> (1 Hz): FIFO/hybrid jet sequencing (<tspan class="mono">BASE_FAF_NM 8.15</tspan>, helis excluded). <tspan class="mono">openForArrival()</tspan> adds wake + speed-compression buffer.</text>
+  <text x="40" y="620" font-size="9.3" fill="#7B8086"><tspan class="mono">TCAS II v7.1</tspan> (4 Hz): vertical RA inhibited &lt; <tspan class="num">1,000 ft</tspan> AGL; rotorcraft TA-only. Vacating triggers <tspan class="mono">groundContactDue</tspan> (reminder / <tspan class="num">32 s</tspan>) to <tspan class="mono">TAXI_IN</tspan>.</text>
 </svg>
 </body>
 </html>

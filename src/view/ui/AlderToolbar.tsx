@@ -171,10 +171,10 @@ export function AlderToolbar(props: AlderToolbarProps) {
             <button
               type="button"
               className="v3-brand"
-              title={`Fly from ALDER (${getAirport(s.airport).meta.name})`}
+              title={`Fly From ADLER (${getAirport(s.airport).meta.name})`}
               onClick={onAirportInfo}
             >
-              <img src="./alder-logo.svg" alt="Fly from ALDER" />
+              <img src="./alder-logo.svg" alt="Fly From ADLER" />
               <b style={{ display: 'none' }}>{s.airport}</b>
             </button>
           </ToolbarItem>

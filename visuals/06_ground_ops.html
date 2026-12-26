@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>TWR CTRL Ground Ops Map</title>
+<title>Fly from ALDER Ground Ops Map</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 960px; height: 660px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
@@ -28,7 +28,7 @@
   <rect x="0" y="0" width="960" height="660" fill="#FFFFFF"/>
   <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Ground ops couples conserved GSE vehicles, jetbridge arms, and beacon safety</text>
   <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="80" font-size="10" fill="#575B5F" class="mono">gse-engine.ts · airport-ops-engine.ts · jetbridge-sub-engine.ts · surface-engine.ts · physics-world.ts</text>
+  <text x="40" y="80" font-size="9.6" fill="#575B5F" class="mono">gse-engine (1,229L) · gse-roles (707L) · gse-physics (246L) · airport-ops (295L) · igom (257L) · vdgs (57L)</text>
   <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Dispatch check: <tspan class="mono">0.5 s (%30)</tspan> · Physics: <tspan class="mono">60 Hz</tspan></text>
 
   <!-- ==================== TRACK 1: PUSHBACK & TUG FSM ==================== -->
@@ -152,7 +152,7 @@
   <text x="784" y="426" font-size="9.8" font-weight="600" fill="#575B5F" class="mono">RETRACTED</text>
   <text x="784" y="439" font-size="8.9" fill="#7B8086">pushback allowed</text>
 
-  <text x="166" y="464" font-size="9.3" fill="#575B5F">Physical invariant: <tspan class="mono">gate.bridges.length === gate.installedBridges</tspan> always. Remote stands keep <tspan class="mono">installedBridges = 0</tspan> and use stairs + apron buses.</text>
+  <text x="166" y="464" font-size="9.2" fill="#575B5F">Invariant: <tspan class="mono">bridges.length === installedBridges</tspan>. Remote stands keep <tspan class="mono">0</tspan> (stairs + buses). VDGS: <tspan class="mono">OFF → STAND_READY → CAPTURE → STOP_OK</tspan>.</text>
 
   <line x1="40" y1="486" x2="920" y2="486" stroke="#D8DCE0" stroke-width="1"/>
 
@@ -184,7 +184,7 @@
 
   <line x1="40" y1="582" x2="920" y2="582" stroke="#ECEFF2" stroke-width="1"/>
   <text x="40" y="604" font-size="9.5" fill="#575B5F"><tspan class="mono">standServiceReady(flightId)</tspan> holds pushback while any vehicle is in <tspan class="mono">DEBOARDING_BAGS</tspan>, <tspan class="mono">LOADING_BAGS</tspan>, <tspan class="mono">FUELING</tspan>, or <tspan class="mono">SERVICING</tspan>.</text>
-  <text x="40" y="622" font-size="9.5" fill="#7B8086">Nearby moving aircraft pause servicing every <tspan class="num">0.25 s</tspan> (<tspan class="mono">67 m</tspan> beacon-on / <tspan class="mono">55 m</tspan> off + <tspan class="mono">0.5·span</tspan>) and shift <tspan class="mono">turnaroundEnd</tspan> identically.</text>
+  <text x="40" y="622" font-size="9.3" fill="#7B8086">Moving aircraft pause servicing every <tspan class="num">0.25 s</tspan> (<tspan class="num">67 m</tspan> beacon-on / <tspan class="num">55 m</tspan> off + <tspan class="num">0.5·span</tspan>). People pool: <tspan class="mono">people-flow.ts</tspan> (<tspan class="num">MAX_PEOPLE = 2,000</tspan>).</text>
 </svg>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /**
- * Fly from ALDER — Swiss/Editorial Aviation Token Constants
+ * Fly From ADLER — Swiss/Editorial Aviation Token Constants
  * Mirrors `src/view/styles/alder-v3.css` for inline SVG/chart helpers.
  */
 export const V3_COLORS = {

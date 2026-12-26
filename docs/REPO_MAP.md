@@ -1,35 +1,39 @@
-# TWR CTRL Repo Map (Master Index)
+# Fly from ALDER Repo Map (Master Index)
 
 Auto-generated on demand by `npm run map` (`scripts/quality/build-repo-map.mjs`). Do not edit manually.
 Workflow: read this index once -> pick row in Task Router -> run `npm run map -- --file <path>` or read shard -> open only target `:start-end` lines.
 
 ## Start Here (Architecture & Gotchas)
-- Runtime flow: `src/main.tsx` -> `src/view/components/Game.tsx` -> `createSimulation()` (`src/model/index.ts`) -> `createAirportBrain()` (`src/model/brain/index.ts`) -> 5 Tier-2 engines (`Airspace`, `Gate`, `Surface`, `Environment`, `ControlAndSafety`) -> read-only render in `src/view/canvas/Scope.tsx`.
+- Runtime flow: `src/main.tsx` -> `src/view/components/Game.tsx` -> `createSimulation()` (`src/model/index.ts`) -> `createAirportBrain()` (`src/model/brain/index.ts`) -> 5 live Tier-2 engines (`Airspace`, `Gate`, `Surface`, `Environment`, `ControlAndSafety`) + `flight-deck-flow`, `IGOM`, `winter-deicing`, `TCAS II v7.1`, `arrival-queue`, `meceRegistry` (13 descriptors / 53 slots), & 6 Saga Orchestrators -> read-only render in `src/view/canvas/Scope.tsx`.
 - Default airport gotcha: `DEFAULT_AIRPORT_ID = 'ALDER'` in `src/model/airports/registry.ts` (both `ALDER` procedural layout and `EGLL` static `egll.json` are registered; `npm run validate:airports` validates `ALDER`).
+- Scaffolding vs live: `src/model/engines/01-*`..`13-*` declare 13 MECE domain descriptors / 53 rate slots (without `tick` callbacks yet), while real gameplay runs in the live engines + directly wired helpers (`flight-deck-flow-sub`, `turnaround-igom-sub`, `vdgs-marshalling-sub`, `winter-deicing-sub`).
 - Generated data: never hand-edit `src/model/data/egll.json`; regenerate with `npm run build:egll`.
 - Hard guardrails: `src/model/` is DOM-free and deterministic (no `Math.random`/`Date.now`); `src/view/canvas/` is read-only on `SimState`; keep `src/model/index.ts` thin.
-- Token trap: `src/view/styles/alder-v3.css` is `5785L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
+- Token trap: `src/view/styles/alder-v3.css` is `6072L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
+- Standalone info pages: `architecture.html` (`src/pages/architecture.tsx`) & `privacy.html` (`src/pages/privacy.tsx`) read `src/controller/siteInfo.ts` and never import Rapier2D or the game canvas.
 - Gate before done: `npm run guardrails && npm run typecheck && npm run validate:airports && npm test`.
 
 ## Task-to-File Router
 | Task | Start here | Tests |
 | :--- | :--- | :--- |
 | Boot / sim kernel / orchestration | `src/main.tsx`, `src/model/index.ts`, `src/model/brain/index.ts` | `tests/engines/engines.test.ts` |
+| MECE registry & saga orchestrators | `src/model/engines/mece-domains.ts`, `src/model/brain/engine-registry.ts`, `src/model/brain/orchestrator-registry.ts`, `src/model/engines/orchestrators/index.ts` | `tests/engines/mece-architecture.test.ts` |
 | Commands / veto / shift loop | `src/model/engines/session-engine.ts`, `src/controller/core.ts` | `tests/legacy/sim.test.ts` |
 | Taxi / rails / holds / fillets | `src/model/engines/surface-engine.ts`, `src/model/surface/rails.ts`, `src/model/surface/taxi-turn-fillet.ts`, `src/model/surface/blocker-diagnostics.ts` | `tests/legacy/cold-surface-control.test.ts`, `tests/realism/taxi-turn-fillet.test.ts` |
-| Pushback / tug / GSE vehicles | `src/model/engines/gse-engine.ts`, `src/model/surface/vehicle-kinematics.ts` | `tests/engines/gse-engine.test.ts`, `tests/realism/ground-loop.test.ts` |
-| Arrivals / approach / go-around | `src/model/engines/arrivals-engine.ts`, `src/model/flight/arrival.ts`, `src/model/realism/cap413-arrivals.ts` | `tests/legacy/cold-arrivals.test.ts`, `tests/realism/egll-cap413-arrivals-100.test.ts` |
-| Departures / lineup / takeoff | `src/model/engines/departures-engine.ts`, `src/model/engines/airspace/index.ts` | `tests/ops/airborne-vectors.test.ts` |
-| Stands / gates / jetbridges / turnaround | `src/model/engines/gate/index.ts`, `src/model/engines/gate/stand-allocation-sub-engine.ts`, `src/model/engines/gate/jetbridge-sub-engine.ts`, `src/model/engines/gate/turnaround-sub-engine.ts` | `tests/engines/gate-engine.test.ts` |
+| Pushback / tug / GSE / people pools | `src/model/engines/gse-engine.ts`, `src/model/surface/gse-roles.ts`, `src/model/surface/gse-physics.ts`, `src/model/surface/people-flow.ts`, `src/model/surface/vehicle-kinematics.ts` | `tests/engines/gse-engine.test.ts`, `tests/realism/people-and-ground-ops.test.ts`, `tests/realism/ground-loop.test.ts` |
+| Arrivals / queue / go-around | `src/model/engines/arrivals-engine.ts`, `src/model/ops/arrival-queue.ts`, `src/model/flight/arrival.ts`, `src/model/realism/cap413-arrivals.ts` | `tests/legacy/cold-arrivals.test.ts`, `tests/realism/arrival-queue.test.ts`, `tests/realism/egll-cap413-arrivals-100.test.ts` |
+| Departures / flight deck / de-icing | `src/model/engines/departures-engine.ts`, `src/model/engines/airspace/index.ts`, `src/model/engines/01-airspace/flight-deck-flow-sub.ts`, `src/model/engines/08-airfield-integrity/winter-deicing-sub.ts` | `tests/ops/airborne-vectors.test.ts` |
+| Stands / gates / jetbridges / IGOM | `src/model/engines/gate/index.ts`, `src/model/engines/gate/jetbridge-sub-engine.ts`, `src/model/engines/03-gate-turnaround/turnaround-igom-sub.ts`, `src/model/engines/03-gate-turnaround/vdgs-marshalling-sub.ts` | `tests/engines/gate-engine.test.ts` |
 | Landside roads / shuttles / parking | `src/model/engines/landside-engine.ts`, `src/view/canvas/landside.ts`, `src/model/airports/alder/landside.ts`, `src/model/data/egll-landside-map.ts` | `tests/engines/landside-engine.test.ts` |
 | Weather / wind / night shift | `src/model/engines/weather-engine.ts`, `src/model/flight/weather-instrument.ts`, `src/view/canvas/day-night.ts` | `tests/surface/cold-wind.test.ts`, `tests/ui/night-propagation.test.ts` |
 | VHF radio / audio / comms | `src/model/engines/comms-engine.ts`, `src/controller/audio/vhf-radio.ts`, `src/controller/audio/audio.ts` | `tests/engines/vhf-radio.test.ts` |
-| Safety / wake / incidents | `src/model/engines/safety-engine.ts`, `src/model/flight/safety.ts` | `tests/legacy/ops-safety.test.ts`, `tests/realism/physical-realism-guardrails.test.ts` |
+| Safety / wake / incidents / TCAS | `src/model/engines/safety-engine.ts`, `src/model/brain/tcas.ts`, `src/model/flight/safety.ts` | `tests/legacy/ops-safety.test.ts`, `tests/realism/tcas.test.ts`, `tests/realism/physical-realism-guardrails.test.ts` |
 | Timetable / schedules / init traffic | `src/model/ops/timetable.ts`, `src/model/ops/heathrow-schedule.ts`, `src/model/ops/init-traffic.ts` | `tests/ops/timetable.test.ts`, `tests/engines/init-traffic.test.ts` |
 | Airports (ALDER default & EGLL) | `src/model/airports/registry.ts`, `src/model/airports/alder/graph-builder.ts`, `src/model/airports/egll/index.ts`, `src/controller/airport/validate.ts` | `tests/airports/alder-estuary.test.ts` |
 | Rapier physics / plane brain | `src/model/brain/physics-world.ts`, `src/model/brain/plane-brain.ts` | `tests/engines/rapier-physics.test.ts`, `tests/realism/plane-brain.test.ts` |
 | Canvas scope / stands / models | `src/view/canvas/Scope.tsx`, `src/view/canvas/map.ts`, `src/view/canvas/stands.ts`, `src/view/canvas/taxiways.ts`, `src/view/canvas/terminals.ts`, `src/view/canvas/aircraft-models.ts`, `src/view/canvas/vehicle-models.ts` | `tests/view/alder-visual-invariants.test.ts` |
 | HUD / strips / toolbar / console | `src/view/components/Game.tsx`, `src/view/components/Chrome.tsx`, `src/view/ui/AlderActionConsole.tsx`, `src/view/ui/AlderStripRail.tsx`, `src/view/ui/AlderToolbar.tsx` | `tests/ui/ui-compliance.test.tsx`, `tests/ui/action-console-ux.test.tsx` |
+| Architecture & privacy info pages | `src/pages/architecture.tsx`, `src/pages/privacy.tsx`, `src/controller/siteInfo.ts`, `src/view/styles/info-pages.css` | `tests/ui/info-pages.test.tsx` |
 | Styles / layout / tokens | `src/view/styles/alder-v3.css`, `src/view/styles/workstation.css`, `src/view/styles/airport-profile.css`, `src/view/ui/tokens.ts` | `tests/ui/ui-compliance.test.tsx` |
 | Save / URL state / preferences | `src/controller/core.ts`, `src/controller/urlState.ts` | `tests/engines/save-restore.test.ts`, `tests/controller/url-state.test.ts` |
 
@@ -39,18 +43,18 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 171 TS/TSX (48477L, 1953 mapped entries), 9 CSS, 4 JSON, 15 scripts, 88 tests.
+Totals: 171 TS/TSX (48475L, 1953 mapped entries), 9 CSS, 4 JSON, 15 scripts, 88 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
 | :--- | ---: | ---: | :--- |
-| `docs/repo-map/controller.md` | 244 | 16.2 KB | Controller & App Entry (`src/controller/`, `src/main.tsx`, `src/offline.ts`) |
+| `docs/repo-map/controller.md` | 231 | 15.8 KB | Controller & App Entry (`src/controller/`, `src/main.tsx`, `src/offline.ts`) |
 | `docs/repo-map/model-core.md` | 434 | 40.2 KB | Model Core (`src/model/index.ts`, `types.ts`, `airports/`, `brain/`) |
 | `docs/repo-map/model-engines.md` | 597 | 41.8 KB | Model Engines (`src/model/engines/`) |
 | `docs/repo-map/model-domain.md` | 504 | 40.1 KB | Model Domain (`src/model/flight/`, `ops/`, `surface/`, `data/*.ts`) |
 | `docs/repo-map/model-realism.md` | 432 | 32.2 KB | Model Realism Modules (`src/model/realism/`) |
 | `docs/repo-map/view-canvas.md` | 346 | 28.5 KB | View Canvas & Assets (`src/view/canvas/`, `src/view/assets/`) |
-| `docs/repo-map/view-ui.md` | 344 | 24.2 KB | View Components & UI (`src/view/components/`, `src/view/ui/`) |
+| `docs/repo-map/view-ui.md` | 357 | 24.6 KB | View Components, UI & Pages (`src/view/components/`, `src/view/ui/`, `src/pages/`) |
 | `docs/repo-map/styles.md` | 139 | 7.2 KB | Stylesheets (`src/view/styles/`) |
 | `docs/repo-map/data-scripts.md` | 191 | 8.4 KB | JSON Data & Tooling Scripts (`src/**/*.json`, `scripts/`) |
 | `docs/repo-map/tests.md` | 987 | 75.3 KB | Test Suites (`tests/`) |
@@ -189,8 +193,8 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/surface/vehicle-kinematics.ts` (873L, in:2s/2t, out:3, syms:28) -> `model-domain.md`
 - `src/model/types.ts` (400L, in:92s/16t, out:0, syms:66) -> `model-core.md`
 - `src/offline.ts` (9L, in:0s/0t, out:0, syms:0) -> `controller.md`
-- `src/pages/architecture.tsx` (392L, in:0s/1t, out:1, syms:1) -> `controller.md`
-- `src/pages/privacy.tsx` (280L, in:0s/1t, out:1, syms:2) -> `controller.md`
+- `src/pages/architecture.tsx` (390L, in:0s/1t, out:1, syms:1) -> `view-ui.md`
+- `src/pages/privacy.tsx` (280L, in:0s/1t, out:1, syms:2) -> `view-ui.md`
 - `src/view/assets/manifest.ts` (747L, in:1s/1t, out:0, syms:5) -> `view-canvas.md`
 - `src/view/assets/registry.ts` (40L, in:2s/2t, out:1, syms:4) -> `view-canvas.md`
 - `src/view/canvas/aircraft-models.ts` (921L, in:1s/1t, out:5, syms:5) -> `view-canvas.md`

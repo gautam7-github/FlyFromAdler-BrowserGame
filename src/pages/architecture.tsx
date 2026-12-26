@@ -42,7 +42,7 @@ export function ArchitecturePage() {
       </header>
 
       <main id="info-main" className="info-doc-main">
-        <h1 className="info-doc-title">How Fly from ALDER works under the hood</h1>
+        <h1 className="info-doc-title">How Fly From ADLER works under the hood</h1>
         <p className="info-doc-lead">
           When you clear a plane to land in {SITE_METADATA.appName}, there is no server answering on
           the other end. Everything happens right inside your browser tab — an island airport, its
@@ -108,8 +108,7 @@ export function ArchitecturePage() {
             </a>
             <figcaption>
               High-level separation between UI, controller, deterministic model, and read-only
-              canvas. (Earlier plate labeled TWR CTRL; the current build runs 70 test suites and
-              470 tests.)
+              canvas (live codebase: 171 TS/TSX files, 70 test suites, 470 passing tests).
             </figcaption>
           </figure>
         </section>
@@ -213,7 +212,6 @@ export function ArchitecturePage() {
                     </a>
                     <figcaption>
                       Exploded isometric stack from UI chrome down to validated airport data.
-                      (Earlier snapshot plate.)
                     </figcaption>
                   </figure>
                   <figure className="info-doc-figure">
@@ -229,8 +227,8 @@ export function ArchitecturePage() {
                       />
                     </a>
                     <figcaption>
-                      Relative size of the core engine modules around the 60 Hz kernel. (Earlier
-                      snapshot plate.)
+                      Relative size of the live engine modules and wired IGOM helpers around the
+                      60 Hz kernel.
                     </figcaption>
                   </figure>
                 </div>

@@ -13,7 +13,7 @@ describe('AirportProfile model builder & UI', () => {
     const profile = buildAirportProfile(alder)
 
     expect(profile.id).toBe('ALDER')
-    expect(profile.name).toBe('Adler Island International Airport')
+    expect(profile.name).toBe('Alder Island International Airport')
     expect(profile.elevationFt).toBe(18)
     expect(profile.variationDeg).toBe(10)
     expect(profile.counts.runwayStrips).toBe(2)
@@ -123,7 +123,7 @@ describe('AirportProfile model builder & UI', () => {
     expect(mapHtml).toContain('08L')
     expect(mapHtml).toContain('26R')
     expect(mapHtml).toContain('1 km')
-    expect(dialogHtml).toContain('Adler Island International Airport (ALDER)')
+    expect(dialogHtml).toContain('Alder Island International Airport (ALDER)')
     expect(dialogHtml).toContain('aria-expanded="false"')
     expect(dialogHtml).not.toContain('role="tablist"')
   })

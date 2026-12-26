@@ -50,8 +50,8 @@ export const SITE_INVENTORY = {
 } as const
 
 export const SITE_METADATA = {
-  appName: 'Fly from ALDER',
-  airportName: 'Adler Island International Airport (ALDER)',
+  appName: 'Fly From ADLER',
+  airportName: 'Alder Island International Airport (ALDER)',
   developerName: 'ProdiGiniX Solutions (Not Registered anywhere)',
   contactName: 'Gautam Bansal',
   contactEmail: 'Gautam.Bansal@warwick.ac.uk',
@@ -213,9 +213,9 @@ export const QUALITY_GATES: readonly QualityGateInfo[] = [
 
 export const FICTIONAL_DISCLAIMER = {
   summary:
-    'All airlines, callsigns, liveries, tail graphics, schedules, and airport operations in Fly from ALDER are fictional and created for software engineering demonstration and entertainment only. No real-world airline endorses, sponsors, or is affiliated with this game.',
+    'All airlines, callsigns, liveries, tail graphics, schedules, and airport operations in Fly From ADLER are fictional and created for software engineering demonstration and entertainment only. No real-world airline endorses, sponsors, or is affiliated with this game.',
   airportNote:
-    'Adler Island International Airport (ALDER) is a fictional island airport. It is not a real aerodrome and must never be used for real-world flight planning, navigation, pilot training, or air traffic control.',
+    'Alder Island International Airport (ALDER) is a fictional island airport. It is not a real aerodrome and must never be used for real-world flight planning, navigation, pilot training, or air traffic control.',
   aircraftNote:
     'Standard ICAO aircraft type designators (such as A320 or B77W) appear solely as descriptive performance references for physics simulation and imply zero manufacturer endorsement.',
   legacyNote:

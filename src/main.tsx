@@ -40,7 +40,7 @@ import './view/styles/info-pages.css'
 
 function BootSkeleton() {
   return (
-    <div className="boot-skeleton" role="status" aria-label="Loading Fly from ALDER">
+    <div className="boot-skeleton" role="status" aria-label="Loading Fly From ADLER">
       <div className="boot-skeleton-bar" aria-hidden="true" />
       <div className="boot-skeleton-body" aria-hidden="true">
         <div className="boot-skeleton-rail" />

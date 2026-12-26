@@ -520,7 +520,7 @@ export function buildAlderDataset(): AirportDataset {
 
   return {
     id: 'ALDER',
-    name: 'Adler Island International Airport',
+    name: 'Alder Island International Airport',
     elevationFt: ALDER_ELEVATION_FT,
     variation: ALDER_VARIATION_DEG,
     arp: { ...ALDER_ARP },

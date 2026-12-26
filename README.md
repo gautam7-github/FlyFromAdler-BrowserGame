@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./public/alder-logo.svg" alt="Fly from ALDER — Alder Island International Airport" width="360" />
+  <img src="./public/alder-logo.svg" alt="Fly From ADLER — Alder Island International Airport" width="360" />
 </p>
 
-<h1 align="center">Fly from ALDER</h1>
+<h1 align="center">Fly From ADLER</h1>
 <p align="center">
   <strong>Alder Island International Airport (ALDER)</strong> — single-player Tower &amp; Ground air traffic control and airside operations simulator built with React 19, TypeScript, Vite, Rapier2D WASM, and a read-only HiDPI 2D canvas.
 </p>
@@ -29,7 +29,7 @@
 
 ## Architecture Visuals
 
-> Diagrams below are architectural snapshots from `visuals/`. Earlier plates (`01`–`04`) use the repository's prior working name (`TWR CTRL`) and snapshot counts (`62` suites / `411` tests). Current verified state is **Fly from ALDER** (`70` suites / `470` tests, `ALDER` sole registered airport, `393` nodes, `735` edges). See [architecture.html](./architecture.html) for live vs. scaffolded engine status.
+> Diagrams below are architectural snapshots from `visuals/`. Earlier plates (`01`–`04`) use the repository's prior working name (`TWR CTRL`) and snapshot counts (`62` suites / `411` tests). Current verified state is **Fly From ADLER** (`70` suites / `470` tests, `ALDER` sole registered airport, `393` nodes, `735` edges). See [architecture.html](./architecture.html) for live vs. scaffolded engine status.
 
 ### System Architecture &amp; MVC Boundaries
 
@@ -37,7 +37,7 @@
 
 ### Exploded Control-Tower Stack
 
-![Exploded isometric architecture stack of Fly from ALDER](./visuals/03_architecture_exploded.png)
+![Exploded isometric architecture stack of Fly From ADLER](./visuals/03_architecture_exploded.png)
 
 ### Runtime Tick Loop (60 Hz / 4 Hz / 1 Hz)
 
@@ -131,7 +131,7 @@ npm run map                # Rebuild docs/REPO_MAP.md and shards
 - **Hosting:** Vercel ([privacy policy](https://vercel.com/legal/privacy-policy))
 - **Source:** [github.com/gautam7-github/FlyFromAdler-BrowserGame](https://github.com/gautam7-github/FlyFromAdler-BrowserGame)
 
-All airlines, callsigns, liveries, schedules, and **Adler Island International Airport (`ALDER`)** are fictional. No real-world airline endorses, sponsors, or is affiliated with this game. Do not use this simulator for real-world flight planning, navigation, pilot training, or air traffic control.
+All airlines, callsigns, liveries, schedules, and **Alder Island International Airport (`ALDER`)** are fictional. No real-world airline endorses, sponsors, or is affiliated with this game. Do not use this simulator for real-world flight planning, navigation, pilot training, or air traffic control.
 
 ## License
 

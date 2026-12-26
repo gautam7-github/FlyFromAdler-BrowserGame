@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fly from ALDER Engine Movement Blueprint</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 960px; height: 700px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 700px; background: #FFFFFF; }
+  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 960 700" width="960" height="700" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="960" height="700" fill="#FFFFFF"/>
+  <text x="40" y="40" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Fly from ALDER engine suite as a Swiss caliber movement, sized by live LOC</text>
+  <line x1="40" y1="56" x2="920" y2="56" stroke="#D8DCE0" stroke-width="1"/>
+
+  <g id="dial-bg"></g>
+  <g id="bridges"></g>
+  <g id="gears"></g>
+  <g id="leaders"></g>
+  <g id="labels"></g>
+
+  <line x1="40" y1="598" x2="920" y2="598" stroke="#D8DCE0" stroke-width="1"/>
+  <text x="40" y="618" font-size="11" font-weight="600" fill="#111111">Scaffolding &amp; boot</text>
+  <text x="166" y="618" font-size="9.4" fill="#575B5F" class="mono">mece-domains (13 desc, 53 slots: 12@60 / 11@4 / 18@1 / 12 ev) · 6 Saga orch.</text>
+  <text x="40" y="637" font-size="9.4" fill="#575B5F" class="mono">realism/index.ts (65L) → state.airportOps (8 factories: atc · gsePool · fuelFarm · notams · sms · aoc · slots · fids)</text>
+
+  <line x1="40" y1="654" x2="920" y2="654" stroke="#ECEFF2" stroke-width="1"/>
+  <circle cx="48" cy="674" r="3.5" fill="#B83B28"/>
+  <text x="57" y="677.5" font-size="9.4" fill="#575B5F">60 Hz ticked engine</text>
+  <circle cx="176" cy="674" r="3.5" fill="#1F2328"/>
+  <text x="185" y="677.5" font-size="9.4" fill="#575B5F">4 Hz / 1 Hz / on-demand sub-engine</text>
+  <circle cx="380" cy="674" r="5" fill="none" stroke="#8A939C" stroke-width="1"/>
+  <circle cx="380" cy="674" r="8" fill="none" stroke="#8A939C" stroke-width="0.7" stroke-dasharray="2 2"/>
+  <text id="loc-legend" x="394" y="677.5" font-size="9.4" fill="#575B5F">Gear radius proportional to √LOC</text>
+  <line x1="704" y1="674" x2="728" y2="674" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+  <text x="735" y="677.5" font-size="9.4" fill="#575B5F">Client-only (outside EngineRegistry)</text>
+</svg>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const dialBg = document.getElementById('dial-bg'), bridges = document.getElementById('bridges');
+  const gears = document.getElementById('gears'), leaders = document.getElementById('leaders'), labels = document.getElementById('labels');
+  const CX = 480, CY = 336, outerR = 250;
+  const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); parent.appendChild(n); return n; };
+
+  // Live LOC verified from `wc -l`
+  const LOC = {
+    brain: 287, eventBus: 102, physics: 408, planeBrain: 316, enforcer: 113, tcas: 501,
+    context: 413, registry: 69, orchReg: 62,
+    surface: 1892, gse: 1229, airside: 169,
+    session: 1400, safety: 430, comms: 156,
+    arrivals: 843, departures: 260, flightDeck: 101,
+    jetbridge: 266, igom: 257, vdgs: 57, turnaround: 55, alloc: 46,
+    weather: 334, deice: 151,
+    landside: 1169, ops: 295, trace: 186, realismIdx: 65,
+  };
+  const totalLoc = Object.values(LOC).reduce((a, b) => a + b, 0);
+  document.getElementById('loc-legend').textContent = `Gear radius ∝ √LOC (${totalLoc.toLocaleString()}L mapped)`;
+
+  const rOf = loc => Math.max(9.5, Math.sqrt(loc) * 1.13);
+
+  // Outer 60-tick horology chapter ring
+  el('circle', { cx: CX, cy: CY, r: outerR, fill: '#FFFFFF', stroke: '#D8DCE0', 'stroke-width': 1 }, dialBg);
+  el('circle', { cx: CX, cy: CY, r: outerR - 8, fill: 'none', stroke: '#ECEFF2', 'stroke-width': 0.8 }, dialBg);
+  el('circle', { cx: CX, cy: CY, r: 168, fill: 'none', stroke: '#E4E8EC', 'stroke-width': 0.8, 'stroke-dasharray': '2.5 3' }, dialBg);
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2, maj = i % 5 === 0, r0 = maj ? outerR - 8 : outerR - 4.5;
+    el('line', { x1: (CX+Math.cos(a)*r0).toFixed(2), y1: (CY+Math.sin(a)*r0).toFixed(2), x2: (CX+Math.cos(a)*outerR).toFixed(2), y2: (CY+Math.sin(a)*outerR).toFixed(2), stroke: maj?'#575B5F':'#C8CFD6', 'stroke-width': maj?1.1:0.7 }, dialBg);
+  }
+  el('line', { x1: CX-outerR-8, y1: CY, x2: CX+outerR+8, y2: CY, stroke: '#F0F2F4', 'stroke-width': 0.75 }, dialBg);
+  el('line', { x1: CX, y1: CY-outerR-8, x2: CX, y2: CY+outerR+8, stroke: '#F0F2F4', 'stroke-width': 0.75 }, dialBg);
+
+  function drawGear(cx, cy, r, opts = {}) {
+    const { fill='#F4F6F8', stroke='#1F2328', jewel=false, spokes=r>=33?5:r>=21?4:0, phase=0, dashed=false } = opts;
+    const pitch = Math.max(5.2, Math.min(9.4, r * 0.25)), teeth = Math.max(8, Math.round((2 * Math.PI * r) / pitch));
+    const h = Math.max(2.0, Math.min(4.1, r * 0.088)), rOut = r + h * 0.52, rIn = r - h * 0.48;
+    let d = '';
+    for (let i = 0; i < teeth; i++) {
+      const step = (2 * Math.PI) / teeth, a0 = phase + i * step;
+      [[rIn,a0],[rIn,a0+step*0.22],[rOut,a0+step*0.3],[rOut,a0+step*0.58],[rIn,a0+step*0.66]].forEach(([rr,aa],k) => {
+        d += `${i===0&&k===0?'M':'L'}${(cx+Math.cos(aa)*rr).toFixed(2)},${(cy+Math.sin(aa)*rr).toFixed(2)}`;
+      });
+    }
+    const g = el('g', {}, gears);
+    el('path', { d: d+'Z', fill, stroke, 'stroke-width': r>28?1.05:0.85, 'stroke-linejoin': 'round', ...(dashed?{'stroke-dasharray':'3 2'}:{}) }, g);
+    if (spokes > 0) {
+      const rimR = r * 0.76, hubR = Math.max(6.2, r * 0.26);
+      el('circle', { cx, cy, r: rimR.toFixed(2), fill: '#FFFFFF', stroke, 'stroke-width': 0.7 }, g);
+      for (let s = 0; s < spokes; s++) {
+        const sa = phase + (s / spokes) * Math.PI * 2, hw = Math.max(0.11, Math.min(0.18, 2.4 / rimR));
+        const p = [[hubR,-hw*1.4],[rimR+0.5,-hw*0.65],[rimR+0.5,hw*0.65],[hubR,hw*1.4]].map(([rr,da]) => `${(cx+Math.cos(sa+da)*rr).toFixed(2)},${(cy+Math.sin(sa+da)*rr).toFixed(2)}`).join(' ');
+        el('polygon', { points: p, fill: '#EAECEF', stroke, 'stroke-width': 0.55 }, g);
+      }
+      el('circle', { cx, cy, r: hubR.toFixed(2), fill: '#F4F6F8', stroke, 'stroke-width': 0.8 }, g);
+    } else {
+      el('circle', { cx, cy, r: (r*0.54).toFixed(2), fill: '#FFFFFF', stroke, 'stroke-width': 0.65 }, g);
+    }
+    el('circle', { cx, cy, r: jewel?(r>30?4.1:3.1):2.5, fill: jewel?'#B83B28':'#1F2328' }, g);
+    if (jewel) el('circle', { cx, cy, r: 1.3, fill: '#FFFFFF' }, g);
+    return { cx, cy, r };
+  }
+  const bridge = (x1, y1, x2, y2, stroke='#D0D6DC', dashed=false) => el('line', { x1:x1.toFixed(2), y1:y1.toFixed(2), x2:x2.toFixed(2), y2:y2.toFixed(2), stroke, 'stroke-width':dashed?1.15:1.0, ...(dashed?{'stroke-dasharray':'3.5 3'}:{}) }, bridges);
+  const mesh = (p, deg, cr, gap=2.5) => { const a = deg*Math.PI/180, d = p.r+cr+gap; return [p.cx+Math.cos(a)*d, p.cy+Math.sin(a)*d]; };
+
+  // CENTER MAINSPRING BARREL: AirportBrain (60 Hz)
+  const bR = 52;
+  el('circle', { cx: CX, cy: CY, r: bR, fill: '#FFFFFF', stroke: '#B83B28', 'stroke-width': 1.85 }, gears);
+  el('circle', { cx: CX, cy: CY, r: bR-6, fill: '#FAFBFD', stroke: '#D8DCE0', 'stroke-width': 0.8 }, gears);
+  let sp = '';
+  for (let i = 0; i <= 150; i++) { const t = i/150, a = t*Math.PI*5.2, rr = 8+t*32; sp += `${i?'L':'M'}${(CX+Math.cos(a)*rr).toFixed(2)},${(CY+Math.sin(a)*rr).toFixed(2)}`; }
+  el('path', { d: sp, fill: 'none', stroke: '#B83B28', 'stroke-width': 1.05, opacity: 0.72 }, gears);
+  el('circle', { cx: CX, cy: CY, r: 7.5, fill: '#B83B28' }, gears);
+  el('circle', { cx: CX, cy: CY, r: 2.9, fill: '#FFFFFF' }, gears);
+  el('rect', { x: CX-50, y: CY+55, width: 100, height: 14, fill: '#FFFFFF', opacity: 0.96 }, labels);
+  el('text', { x: CX, y: CY+65.5, 'font-size': 9.2, 'font-weight': 600, fill: '#B83B28', 'text-anchor': 'middle' }, labels).textContent = 'AirportBrain · 60 Hz';
+
+  // Gears sized by sqrt(LOC)
+  const gSurface = drawGear(CX-106, CY-86, rOf(LOC.surface), { jewel: true, spokes: 6, phase: 0.12 });
+  const gGse = drawGear(...mesh(gSurface, 188, rOf(LOC.gse)), rOf(LOC.gse), { jewel: true, spokes: 5, phase: 0.3 });
+  const gAir = drawGear(...mesh(gSurface, 262, rOf(LOC.airside)), rOf(LOC.airside), { jewel: false, spokes: 0 });
+  bridge(CX, CY, gSurface.cx, gSurface.cy); bridge(gSurface.cx, gSurface.cy, gGse.cx, gGse.cy); bridge(gSurface.cx, gSurface.cy, gAir.cx, gAir.cy);
+
+  const gSession = drawGear(CX+102, CY-84, rOf(LOC.session), { jewel: true, spokes: 5, phase: 0.25 });
+  const gSafety = drawGear(...mesh(gSession, 296, rOf(LOC.safety)), rOf(LOC.safety), { jewel: false, spokes: 4 });
+  const gTcas = drawGear(...mesh(gSafety, 12, rOf(LOC.tcas)), rOf(LOC.tcas), { jewel: false, spokes: 4, phase: 0.15 });
+  const gComms = drawGear(...mesh(gSession, 224, rOf(LOC.comms)), rOf(LOC.comms), { jewel: true, spokes: 0 });
+  bridge(CX, CY, gSession.cx, gSession.cy); bridge(gSession.cx, gSession.cy, gSafety.cx, gSafety.cy); bridge(gSafety.cx, gSafety.cy, gTcas.cx, gTcas.cy); bridge(gSession.cx, gSession.cy, gComms.cx, gComms.cy);
+
+  const gArriv = drawGear(CX+132, CY+28, rOf(LOC.arrivals), { jewel: true, spokes: 5, phase: 0.05 });
+  const gDep = drawGear(...mesh(gArriv, 102, rOf(LOC.departures)), rOf(LOC.departures), { jewel: true, spokes: 0 });
+  const gFd = drawGear(...mesh(gDep, 24, rOf(LOC.flightDeck)), rOf(LOC.flightDeck), { jewel: true, spokes: 0 });
+  bridge(CX, CY, gArriv.cx, gArriv.cy); bridge(gArriv.cx, gArriv.cy, gDep.cx, gDep.cy); bridge(gDep.cx, gDep.cy, gFd.cx, gFd.cy);
+
+  const gJet = drawGear(CX+68, CY+140, rOf(LOC.jetbridge), { jewel: true, spokes: 0 });
+  const gIgom = drawGear(...mesh(gJet, 18, rOf(LOC.igom)), rOf(LOC.igom), { jewel: false, spokes: 0 });
+  const gAlloc = drawGear(...mesh(gJet, 110, rOf(LOC.alloc)), rOf(LOC.alloc), { jewel: false, spokes: 0 });
+  bridge(CX, CY, gJet.cx, gJet.cy); bridge(gJet.cx, gJet.cy, gIgom.cx, gIgom.cy); bridge(gJet.cx, gJet.cy, gAlloc.cx, gAlloc.cy);
+
+  const gWeather = drawGear(CX-16, CY+124, rOf(LOC.weather), { jewel: false, spokes: 4, phase: 0.35 });
+  const gDeice = drawGear(...mesh(gWeather, 96, rOf(LOC.deice)), rOf(LOC.deice), { jewel: false, spokes: 0 });
+  bridge(CX, CY, gWeather.cx, gWeather.cy); bridge(gWeather.cx, gWeather.cy, gDeice.cx, gDeice.cy);
+
+  const gLand = drawGear(CX-110, CY+76, rOf(LOC.landside), { jewel: true, spokes: 5, phase: 0.14 });
+  const gOps = drawGear(...mesh(gLand, 78, rOf(LOC.ops)), rOf(LOC.ops), { jewel: true, spokes: 0 });
+  bridge(CX, CY, gLand.cx, gLand.cy); bridge(gLand.cx, gLand.cy, gOps.cx, gOps.cy);
+
+  // Client-only trail engine outside bezel
+  const gTrace = drawGear(CX+218, CY-188, rOf(LOC.trace), { fill:'#FFFFFF', stroke:'#B83B28', jewel:false, spokes:0, dashed:true });
+  const bazA = -Math.PI * 0.22;
+  bridge(CX+Math.cos(bazA)*outerR, CY+Math.sin(bazA)*outerR, gTrace.cx-11, gTrace.cy+12, '#B83B28', true);
+
+  function callout(side, anchor, ly, head, lines, accent=false) {
+    const [ax, ay] = anchor, tx = side==='L'?196:764, elbow = side==='L'?Math.min(ax-14, 232):Math.max(ax+14, 728);
+    el('circle', { cx: ax.toFixed(2), cy: ay.toFixed(2), r: 2.3, fill: accent?'#B83B28':'#111111' }, leaders);
+    el('polyline', { points: `${ax.toFixed(2)},${ay.toFixed(2)} ${elbow.toFixed(2)},${ly.toFixed(2)} ${side==='L'?tx+8:tx-8},${ly.toFixed(2)}`, fill:'none', stroke:accent?'#B83B28':'#B8C0C8', 'stroke-width':accent?1.0:0.8 }, leaders);
+    el('text', { x: tx, y: ly-3, 'font-size': 11.2, 'font-weight': 600, fill: accent?'#B83B28':'#111111', 'text-anchor': side==='L'?'end':'start' }, labels).textContent = head;
+    lines.forEach((l, i) => el('text', { x: tx, y: ly+10.5+i*12, 'font-size': 8.9, fill: i?'#7B8086':'#575B5F', 'text-anchor': side==='L'?'end':'start', class: 'mono' }, labels).textContent = l);
+  }
+
+  callout('L', [gAir.cx-gAir.r, gAir.cy], 112, 'SurfaceDomainEngine', ['surface-engine · 1,892L', 'gse-engine · 1,229L', 'airside · 169L (4 Hz)'], true);
+  callout('L', [gGse.cx-gGse.r, gGse.cy], 226, 'GSE & surface helpers', ['gse-roles 707L · physics 246L', 'fillets, holds, deadlocks']);
+  callout('L', [CX-bR, CY-12], 326, 'Kernel services (brain/)', ['PhysicsWorld 408L · Brain 316L', 'Enforcer 113L · EventBus 102L', 'engine/orch registries 131L'], true);
+  callout('L', [gLand.cx-gLand.r, gLand.cy], 438, 'Standalone siblings', ['landside-engine · 1,169L', 'airport-ops-engine · 295L', 'people-flow 294L (2,000 max)']);
+  callout('L', [CX+Math.cos(2.08)*168, CY+Math.sin(2.08)*168], 534, 'EngineContext', ['context.ts · 413L (22 refs)', 'SimState, rng, surface, bus']);
+
+  callout('R', [gTrace.cx+gTrace.r, gTrace.cy], 102, 'Client trail engine', ['flight-trace-engine · 186L', 'read-only Scope.tsx trails'], true);
+  callout('R', [gTcas.cx+gTcas.r, gTcas.cy], 188, 'Control, Safety & TCAS', ['session 1,400L · tcas 501L', 'safety 430L · comms 156L', '4 Hz RA/TA (helis TA-only)'], true);
+  callout('R', [gArriv.cx+gArriv.r, gArriv.cy], 332, 'AirspaceEngine', ['arrivals 843L · dep 260L', 'flight-deck-flow-sub 101L', 'arrival-queue 383L (1 Hz)']);
+  callout('R', [gIgom.cx+gIgom.r, gIgom.cy], 446, 'Gate & IGOM helpers', ['jetbridge 266L · igom 257L', 'vdgs 57L · turn 55L · alloc 46L']);
+  callout('R', [gDeice.cx+gDeice.r, gDeice.cy], 542, 'Environment & de-icing', ['weather 334L · deicing 151L', 'runwayConfig facade (50L)']);
+
+  function tag(x, y, text) {
+    const w = text.length * 4.5 + 7;
+    el('rect', { x: x-w/2, y: y-6, width: w, height: 10.5, fill: '#FFFFFF', opacity: 0.94 }, labels);
+    el('text', { x, y: y+1.5, 'font-size': 7.2, fill: '#111111', 'text-anchor': 'middle', class: 'mono' }, labels).textContent = text;
+  }
+  tag(gSurface.cx, gSurface.cy+18, 'surface');
+  tag(gGse.cx, gGse.cy+15, 'gse');
+  tag(gAir.cx, gAir.cy-gAir.r-7, 'airside');
+  tag(gSession.cx, gSession.cy+16, 'session');
+  tag(gSafety.cx, gSafety.cy+11, 'safety');
+  tag(gTcas.cx, gTcas.cy+11, 'tcas');
+  tag(gComms.cx, gComms.cy-gComms.r-6, 'comms');
+  tag(gArriv.cx, gArriv.cy+13, 'arrivals');
+  tag(gDep.cx, gDep.cy+10, 'dep');
+  tag(gFd.cx, gFd.cy-gFd.r-5, 'flow');
+  tag(gJet.cx, gJet.cy+10, 'jet');
+  tag(gIgom.cx, gIgom.cy+9, 'igom');
+  tag(gWeather.cx, gWeather.cy+10, 'wx');
+  tag(gDeice.cx, gDeice.cy+8, 'deice');
+  tag(gLand.cx, gLand.cy+15, 'landside');
+  tag(gOps.cx, gOps.cy+10, 'ops');
+})();
+</script>
+</body>
+</html>
