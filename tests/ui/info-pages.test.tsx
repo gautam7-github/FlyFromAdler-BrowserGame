@@ -14,6 +14,7 @@ import {
 } from '../../src/controller/siteInfo'
 import aircraftJson from '../../src/model/data/aircraft.json'
 import { Launch } from '../../src/view/components/Chrome'
+import { FeaturesPage } from '../../src/pages/features'
 import { HowToPlayPage } from '../../src/pages/how-to-play'
 import { PrivacyPage } from '../../src/pages/privacy'
 import { ArchitecturePage } from '../../src/pages/architecture'
@@ -178,6 +179,7 @@ describe('Dedicated privacy and architecture pages', () => {
       <Launch start={() => {}} prefs={prefDefaults} open={() => {}} />,
     )
     expect(launchHtml).toContain('class="ws-launch-footer"')
+    expect(launchHtml).toContain('href="./features.html"')
     expect(launchHtml).toContain('href="./how-to-play.html"')
     expect(launchHtml).toContain('href="./architecture.html"')
     expect(launchHtml).toContain('href="./privacy.html"')
@@ -224,8 +226,39 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).not.toContain('href="#"')
   })
 
+  it('renders FeaturesPage with left index menu, verified airfield facts, and existing offline assets', () => {
+    const html = renderToStaticMarkup(<FeaturesPage />)
+    expect(html).toContain('aria-label="Features sections"')
+    expect(html).toContain('class="pp-sidebar"')
+    for (const secId of [
+      'feat-overview',
+      'feat-atc',
+      'feat-safety',
+      'feat-airfield',
+      'feat-apron',
+      'feat-fleet',
+      'feat-modes',
+      'feat-tech',
+    ]) {
+      expect(html).toContain(`href="#${secId}"`)
+      expect(html).toContain(`id="${secId}"`)
+    }
+    for (const fact of ['HLI00–HLI05', '613 nodes, 1,192 edges', '34 models', 'TCAS II v7.1', 'COLLISION', 'REV 60']) {
+      expect(html).toContain(fact)
+    }
+    for (const asset of [
+      './guide/workspace-overview.webp',
+      './guide/radar-view.webp',
+      './guide/flight-control-row.webp',
+      './diagrams/09_land_to_takeoff_ops.webp',
+    ]) {
+      expect(html).toContain(asset)
+    }
+    expect(html).not.toContain('href="#"')
+  })
+
   it('keeps dedicated HTML pages free of external URLs except documented links and includes MIT LICENSE', () => {
-    for (const file of ['how-to-play.html', 'privacy.html', 'architecture.html']) {
+    for (const file of ['features.html', 'how-to-play.html', 'privacy.html', 'architecture.html']) {
       const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
       expect(html).toContain('<div id="root"></div>')
       expect(html).toContain('<noscript>')

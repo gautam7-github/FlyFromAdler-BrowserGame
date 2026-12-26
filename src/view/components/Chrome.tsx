@@ -1242,6 +1242,7 @@ export function Launch({
             </div>
           </div>
           <footer className="ws-launch-footer" aria-label="Documentation and legal">
+            <a href="./features.html">Features</a>
             <a href="./how-to-play.html">How to play</a>
             <a href="./architecture.html">Architecture and internals</a>
             <a href="./privacy.html">Privacy policy</a>

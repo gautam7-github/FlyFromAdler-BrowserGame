@@ -19,7 +19,7 @@ export interface DocLink {
   readonly external?: boolean
 }
 
-export type DocPageId = 'how-to-play' | 'architecture' | 'privacy'
+export type DocPageId = 'features' | 'how-to-play' | 'architecture' | 'privacy'
 
 const DOC_NAV_LINKS: ReadonlyArray<{
   readonly id: DocPageId | 'play'
@@ -27,6 +27,7 @@ const DOC_NAV_LINKS: ReadonlyArray<{
   readonly href: string
 }> = [
   { id: 'play', label: 'Play game', href: './' },
+  { id: 'features', label: 'Features', href: './features.html' },
   { id: 'how-to-play', label: 'How to play', href: './how-to-play.html' },
   { id: 'architecture', label: 'Architecture and internals', href: './architecture.html' },
   { id: 'privacy', label: 'Privacy policy', href: './privacy.html' },

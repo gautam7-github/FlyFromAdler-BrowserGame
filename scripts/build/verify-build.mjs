@@ -9,7 +9,7 @@ const files = readdirSync(build, {recursive:true,withFileTypes:true})
   .filter((x) => x.isFile())
   .map((x) => join(x.parentPath, x.name))
 const size = files.reduce((total, path) => total + gzipSync(readFileSync(path)).length, 0)
-for (const page of ['index.html', 'how-to-play.html', 'privacy.html', 'architecture.html']) {
+for (const page of ['index.html', 'features.html', 'how-to-play.html', 'privacy.html', 'architecture.html']) {
   const entry = readFileSync(join(build, page), 'utf8')
   assert.match(entry, /<div id="root"/, 'Missing root div in ' + page)
   assert.match(entry, /<script[^>]+type="module"[^>]+src="\.\/assets\//, 'Missing bundled module script in ' + page)
