@@ -85,7 +85,8 @@ export function authorizeAirside(ops:AirsideState,field:Field,id:string,log:Log)
  const v=ops.vehicles.find(q=>q.id===id&&q.stage==='REQUEST')
  const r=field.runways.find(q=>q.id===v?.runway)
  if(!v||!r)return 'No pending vehicle crossing.'
- if(opsRunwayBlocked(ops,r)||!clearToCross(field,v,r))return 'Hold short. Aircraft or vehicles have priority.'
+ const isIncidentArff=v.kind==='ARFF'&&!!ops.incident&&ops.incident.phase!=='STANDBY'&&strip(r,ops.incident.runway)&&v.id.startsWith('fire:'+ops.incident.flightId+':')
+ if(!isIncidentArff&&(opsRunwayBlocked(ops,r)||!clearToCross(field,v,r)))return 'Hold short. Aircraft or vehicles have priority.'
  v.stage='CROSSING';log('TOWER',v.name+', cross runway '+r.id+'.')
  log(v.name,'Crossing runway '+r.id+'.');return ''
 }
@@ -136,6 +137,21 @@ export function tickAirside(ops:AirsideState,field:Field,log:Log,dt=.25){
   }else if(current.phase==='STANDBY'&&(!a||a.z===0&&(!r||!physical(r,a))&&fire.every(v=>v.stage==='STANDBY'))){
    current.phase='INSPECT';current.deadline=time+25;current.runway=''
    log('FIRE 1','Apron incident attended; runway unaffected.')
+  }else if(current.phase==='STANDBY'&&time>=current.deadline){
+   if(r&&a?.z===0&&physical(r,a)){
+    current.phase='ATTENDING';current.deadline=time+25
+    for(const [i,v] of fire.entries()){
+     const side=lateral(r,v)>=0?1:-1
+     const target=at(r,station(r,a)+(i?20+i*14:0),side*(Math.max(a.span*.56,a.length*.55,r.width/2)+17))
+     if(v.stage!=='REQUEST'&&v.stage!=='CROSSING'){v.resume=undefined;assign(v,'RESPONDING',[target])}
+    }
+    log('FIRE 1','Standby deadline reached; attending runway '+r.id+'.','warning')
+   }else if(a&&a.z>0&&a.state!=='HANDED_OFF'){
+    current.deadline=time+60
+   }else{
+    current.phase='INSPECT';current.deadline=time+25;current.runway=''
+    log('FIRE 1','Standby deadline reached; clearing runway for inspection.','warning')
+   }
   }else if(current.phase==='ATTENDING'&&time>=current.deadline&&(fire.length===0||fire.some(v=>v.stage==='STANDBY'))){
    current.phase='TOW';current.deadline=time+30;log('FIRE 1','Preparing aircraft removal; runway remains closed.','warning')
   }else if(current.phase==='TOW'&&time>=current.deadline&&(!a||!r||a.z>0||!physical(r,a)&&a.state!=='VACATING')){

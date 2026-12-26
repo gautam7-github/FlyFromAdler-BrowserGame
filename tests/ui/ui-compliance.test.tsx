@@ -49,6 +49,7 @@ describe('UI compliance regressions', () => {
       { kind: 'legend' },
       { kind: 'runways' },
       { kind: 'airport' },
+      { kind: 'reload' },
       { kind: 'error' },
       { kind: 'debrief' },
     ]

@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { SITE_METADATA } from '../controller/siteInfo'
+import { InfoDocLayout } from './InfoDocLayout'
 import {
   ArrivalFlowDiagram,
   DepartureFlowDiagram,
   RunwayWindDiagram,
   WorkspaceDiagram,
 } from './guide-diagrams'
-import '../view/styles/info-pages.css'
 
 const GUIDE_SECTIONS = [
   { id: 'htp-start', label: 'Start here' },
@@ -20,7 +20,11 @@ const GUIDE_SECTIONS = [
   { id: 'htp-scoring', label: 'Modes and scoring' },
 ] as const
 
-type SectionId = (typeof GUIDE_SECTIONS)[number]['id']
+const GUIDE_META = [
+  { label: 'Airport', value: 'ALDER', mono: true },
+  { label: 'Runways', value: '08L/26R, 08R/26L', mono: true },
+  { label: 'Helipad', value: 'R01', mono: true },
+] as const
 
 const WORKSPACE_AREAS: readonly [string, string][] = [
   ['Top bar', 'Switches Role (Combined, TWR, GND), changes Display view (Field, Radar, Wx), opens the weather and runway summary, shows the Zulu clock, plays or pauses, changes sim speed (1x to 10x), and opens Menu.'],
@@ -150,141 +154,24 @@ const PENALTIES: readonly [string, string, string, string][] = [
 ]
 
 export function HowToPlayPage() {
-  const [activeId, setActiveId] = useState<SectionId>('htp-start')
-  const mobileTocRef = useRef<HTMLDetailsElement>(null)
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
-    const nodes = GUIDE_SECTIONS.map(sec => document.getElementById(sec.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    )
-    if (nodes.length === 0) return
-
-    const visible = new Map<string, number>()
-    const observer = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.set(entry.target.id, entry.intersectionRatio)
-          else visible.delete(entry.target.id)
-        }
-        if (visible.size > 0) {
-          const next = GUIDE_SECTIONS.find(sec => visible.has(sec.id))
-          if (next) setActiveId(next.id)
-        }
-      },
-      { rootMargin: '-76px 0px -55% 0px', threshold: [0, 0.25, 0.5] },
-    )
-    for (const node of nodes) observer.observe(node)
-
-    const onHashChange = () => {
-      const hash = window.location.hash.replace(/^#/, '')
-      const match = GUIDE_SECTIONS.find(sec => sec.id === hash)
-      if (match) setActiveId(match.id)
-    }
-    onHashChange()
-    window.addEventListener('hashchange', onHashChange)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('hashchange', onHashChange)
-    }
-  }, [])
-
-  function selectSection(id: SectionId) {
-    setActiveId(id)
-    if (mobileTocRef.current) mobileTocRef.current.open = false
-  }
-
   return (
-    <div className="info-doc-page pp-page">
-      <a className="info-doc-skip" href="#info-main">
-        Skip to content
-      </a>
-
-      <header className="info-doc-header">
-        <div className="info-doc-header-inner pp-container">
-          <a className="info-doc-brand" href="./">
-            <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
-          </a>
-          <nav className="info-doc-nav" aria-label="Site documentation">
-            <a href="./">Play game</a>
-            <a href="./how-to-play.html" aria-current="page">
-              How to play
-            </a>
-            <a href="./architecture.html">Architecture and internals</a>
-            <a href="./privacy.html">Privacy policy</a>
-          </nav>
-        </div>
-      </header>
-
-      <div className="pp-shell">
-        <aside className="pp-sidebar">
-          <p className="pp-sidebar-title">Contents</p>
-          <nav className="pp-toc" aria-label="How to play sections">
-            <ol className="pp-toc-list">
-              {GUIDE_SECTIONS.map(sec => (
-                <li key={sec.id}>
-                  <a
-                    href={`#${sec.id}`}
-                    className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
-                    aria-current={activeId === sec.id ? 'location' : undefined}
-                    onClick={() => selectSection(sec.id)}
-                  >
-                    {sec.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <dl className="pp-sidebar-meta">
-            <div>
-              <dt>Airport</dt>
-              <dd className="info-doc-num">ALDER</dd>
-            </div>
-            <div>
-              <dt>Runways</dt>
-              <dd className="info-doc-num">08L/26R, 08R/26L</dd>
-            </div>
-            <div>
-              <dt>Helipad</dt>
-              <dd className="info-doc-num">R01</dd>
-            </div>
-          </dl>
-
-          <a className="pp-sidebar-action" href="./">
-            Open the tower
-          </a>
-        </aside>
-
-        <main id="info-main" className="pp-content">
-          <header className="pp-hero">
-            <h1 className="info-doc-title">How to play</h1>
-            <p className="info-doc-lead">
-              You run the control tower at {SITE_METADATA.airportName}. Your job is straightforward:
-              bring inbound flights down safely, park them at stands, push departures back, cross
-              runways without conflicts, and hand every departure off to radar.
-            </p>
-          </header>
-
-          <details ref={mobileTocRef} className="pp-mobile-toc">
-            <summary>Jump to section</summary>
-            <nav aria-label="How to play mobile sections">
-              <ol className="pp-toc-list">
-                {GUIDE_SECTIONS.map(sec => (
-                  <li key={sec.id}>
-                    <a
-                      href={`#${sec.id}`}
-                      className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
-                      aria-current={activeId === sec.id ? 'location' : undefined}
-                      onClick={() => selectSection(sec.id)}
-                    >
-                      {sec.label}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          </details>
+    <InfoDocLayout
+      currentPage="how-to-play"
+      title="How to play"
+      lead={
+        <>
+          You run the control tower at {SITE_METADATA.airportName}. Your job is straightforward:
+          bring inbound flights down safely, park them at stands, push departures back, cross
+          runways without conflicts, and hand every departure off to radar.
+        </>
+      }
+      tocLabel="How to play sections"
+      mobileTocLabel="How to play mobile sections"
+      sections={GUIDE_SECTIONS}
+      sidebarMeta={GUIDE_META}
+      sidebarAction={{ label: 'Open the tower', href: './' }}
+      footerRight={{ label: 'Play game', href: './' }}
+    >
 
           <section id="htp-start" className="pp-section pp-section-first" aria-labelledby="htp-start-h">
             <h2 id="htp-start-h" className="pp-sr-heading">
@@ -682,18 +569,7 @@ export function HowToPlayPage() {
               a tight runway gap.
             </p>
           </section>
-        </main>
-      </div>
-
-      <footer className="info-doc-footer">
-        <div className="info-doc-footer-inner pp-container">
-          <span>
-            {SITE_METADATA.appName} by {SITE_METADATA.developerName}
-          </span>
-          <a href="./">Play game</a>
-        </div>
-      </footer>
-    </div>
+    </InfoDocLayout>
   )
 }
 

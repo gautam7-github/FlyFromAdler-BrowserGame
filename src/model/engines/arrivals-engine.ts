@@ -209,9 +209,20 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     return Array.isArray(raw) ? raw : []
   }
 
-  function lowestFreeStackAltFt(fixId: string, baseAltFt: number, exclude?: Flight): number {
+  const towWaitById = new Map<string, number>()
+  const MAX_STACK_ALT_FT = 15000
+
+  function lowestFreeStackAltFt(fixId: string, baseAltFt: number, exclude?: Flight, allowAbove = false): number | null {
     let altFt = baseAltFt
-    const peers = ctx.s.aircraft.filter(b => b !== exclude && inbound(b) && !b.runway && b.arrivalFix === fixId)
+    const fix = arrivalFixes().find(f => f.id === fixId)
+    const peers = ctx.s.aircraft.filter(b => {
+      if (b === exclude || !inbound(b) || isHeliType(b.type)) return false
+      if (fix) return Math.hypot(b.x - fix.x, b.y - fix.y) < 4 * NM || b.arrivalFix === fixId
+      return b.arrivalFix === fixId
+    })
+    while (altFt <= MAX_STACK_ALT_FT && peers.some(b => Math.abs(b.z / FT - altFt) < 950)) altFt += 1000
+    if (altFt <= MAX_STACK_ALT_FT) return altFt
+    if (!allowAbove) return null
     while (peers.some(b => Math.abs(b.z / FT - altFt) < 950)) altFt += 1000
     return altFt
   }
@@ -228,7 +239,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
     const s = ctx.s
     const fix = fixes[Math.max(0, (a.seq || 1) - 1) % fixes.length]
-    const targetAltFt = lowestFreeStackAltFt(fix.id, fix.altitudeFt, a)
+    const targetAltFt = lowestFreeStackAltFt(fix.id, fix.altitudeFt, a) ?? MAX_STACK_ALT_FT
     const env = feasibleSpeedRange(a.type)
     const speedKt = clamp(195, env.minKt, env.maxKt)
     const bearingToField = Math.atan2(-fix.x, -fix.y)
@@ -347,7 +358,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.bank = 0
     if (distM <= 10.5 * NM) {
       const holdBaseFt = Math.max(3500, Math.round(a.z / FT / 500) * 500)
-      const holdAltFt = lowestFreeStackAltFt(a.arrivalFix || '', holdBaseFt, a)
+      const holdAltFt = lowestFreeStackAltFt(a.arrivalFix || '', holdBaseFt, a, true)!
       const holdZ = holdAltFt * FT
       const radius = Math.max(1850, (a.gs * a.gs) / (9.80665 * Math.tan(25 * DEG)))
       a.fms = planHoldOrbit(a, a.track, radius, holdZ, 1)
@@ -368,6 +379,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     if (!ctx.fixture && fixes.length && !incoming) {
       const nextFix = fixes[Math.max(0, seq - 1) % fixes.length]
       const targetAltFt = lowestFreeStackAltFt(nextFix.id, nextFix.altitudeFt)
+      if (targetAltFt === null) return false
       return !s.aircraft.some(a => {
         if (!inbound(a) || isHeliType(a.type) || a.runway) return false
         return Math.hypot(a.x - nextFix.x, a.y - nextFix.y) < 4 * NM && Math.abs(a.z - targetAltFt * FT) < 950 * FT
@@ -728,13 +740,74 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           ctx.engines.comms.log(a.callsign, 'Runway exits blocked. Braking on runway ' + r.id + '.', 'warning')
           a.warned = true
         }
-        a.gs = Math.max(0, a.gs - DT * b)
-        a.ias = Math.max(0, a.gs + r.headwind * KT)
-        ctx.engines.surface.onRunway(a, r, Math.min(a.lahsoLimit ?? Infinity, a.travel + a.gs * DT))
-        if (a.lahsoLimit !== undefined && a.travel >= a.lahsoLimit) a.gs = a.ias = 0
-        a.parkingBrake = a.gs === 0
+        if (rto && !casualty && !towWaitById.has(a.id)) towWaitById.set(a.id, s.time + 30)
+        const waitAt = towWaitById.get(a.id)
+        const towBackReady = tow || (rto && !casualty && waitAt !== undefined && s.time >= waitAt)
+        if (!towBackReady) {
+          a.gs = Math.max(0, a.gs - DT * b)
+          a.ias = Math.max(0, a.gs + r.headwind * KT)
+          ctx.engines.surface.onRunway(a, r, Math.min(a.lahsoLimit ?? Infinity, a.travel + a.gs * DT))
+          if (a.lahsoLimit !== undefined && a.travel >= a.lahsoLimit) a.gs = a.ias = 0
+          a.parkingBrake = a.gs === 0
+          return
+        }
+        if (towBackReady && a.gs > 2.7) {
+          a.gs = Math.max(0, a.gs - DT * b)
+          a.ias = Math.max(0, a.gs + r.headwind * KT)
+          ctx.engines.surface.onRunway(a, r, Math.min(a.lahsoLimit ?? Infinity, a.travel + a.gs * DT))
+          return
+        }
+        if (towBackReady) {
+          let fallbackExit: { id: string; ee: NonNullable<ReturnType<typeof ctx.engines.surface.exitEdge>>; along: number } | undefined
+          let bestDist = Infinity
+          for (const ex of r.exits) {
+            const ee = ctx.engines.surface.exitEdge(r, ex.id)
+            const srcNode = ee ? ctx.surface.nodes.get(ee.source) : undefined
+            if (!ee || !srcNode || ee.maxSpan < a.span) continue
+            if (!exitClear(a, r, ex, s.aircraft, s.runways, ctx.surface)) continue
+            const exAlong = along(r, srcNode)
+            const d = Math.abs(exAlong - a.travel)
+            if (d < bestDist) {
+              bestDist = d
+              fallbackExit = { id: ex.id, ee, along: exAlong }
+            }
+          }
+          if (fallbackExit) {
+            const lo = Math.min(a.travel, fallbackExit.along)
+            const hi = Math.max(a.travel, fallbackExit.along)
+            const pathBlocked = s.aircraft.some(other => {
+              if (other === a || other.z !== 0) return false
+              if (!ctx.engines.safety.physical(r, other.state === 'CROSSING_RWY' ? other.crossRunway : other.runway)) return false
+              const st = along(r, other)
+              const pad = (other.length + a.length) * 0.5 + 2
+              return st >= lo - pad && st <= hi + pad
+            })
+            if (!pathBlocked) {
+              const targetSpd = Math.abs(fallbackExit.along - a.travel) > 2 ? 2.6 : 0.8
+              a.gs = toward(a.gs, targetSpd, DT * 0.9)
+              const nextTravel = toward(a.travel, fallbackExit.along, a.gs * DT)
+              ctx.engines.surface.onRunway(a, r, nextTravel)
+              a.parkingBrake = false
+              if (Math.abs(nextTravel - fallbackExit.along) <= 1.5) {
+                towWaitById.delete(a.id)
+                a.exit = fallbackExit.id
+                a.exitAlong = fallbackExit.along
+                a.plannedExit = true
+                a.clearanceLimitNodeId = fallbackExit.ee.target
+                ctx.engines.surface.onRunway(a, r, fallbackExit.along)
+                a.nodeId = fallbackExit.ee.source
+                ctx.engines.surface.beginRail(a, [fallbackExit.ee.id], rto ? 'TAKEOFF' : 'LAND', 'VACATING')
+                ctx.engines.comms.log(a.callsign, 'Towing clear of runway ' + r.id + ' via ' + fallbackExit.id + '.', 'warning')
+              }
+            } else {
+              a.gs = 0
+              a.parkingBrake = true
+            }
+          }
+        }
         return
       }
+      towWaitById.delete(a.id)
       a.parkingBrake = false
       a.exit = exit.id
       const ee = ctx.engines.surface.exitEdge(r, exit.id)!

@@ -2,129 +2,114 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Fly from ALDER Airside Ops Map</title>
+<title>Fly from ALDER Airside Ops Architecture</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 640px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 640px; background: #FFFFFF; }
-  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  html, body { width: 960px; height: 550px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 550px; background: #FFFFFF; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 88 960 550" width="960" height="550" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ai" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#6E7378" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
-  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Airside ops coordinates ARFF and OPS vehicles under runway-crossing authority</text>
-  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+  <rect x="0" y="88" width="960" height="550" fill="#FFFFFF"/>
 
-  <!-- Cadence metadata strip -->
-  <text x="40" y="80" font-size="10" fill="#575B5F" class="mono">src/model/surface/airside.ts · tickAirside() at 4 Hz (ticks % 15 === 0) · dt = 0.25 s</text>
-  <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Priority: <tspan class="mono">ARFF = 0 · OPS = 3</tspan></text>
+  <!-- SWIMLANE 1: ARFF EMERGENCY FLEET -->
+  <text x="40" y="122" font-size="12" font-weight="600" fill="#B83B28">ARFF Fleet</text>
+  <text x="40" y="137" font-size="9.4" fill="#575B5F">Priority 0</text>
+  <text x="40" y="150" font-size="9.3" fill="#7B8086" class="num">15 m/s · 8 m/s cross</text>
 
-  <!-- ==================== SWIMLANE 1: ARFF EMERGENCY FLEET ==================== -->
-  <text x="40" y="122" font-size="12" font-weight="600" fill="#B83B28">ARFF fleet</text>
-  <text x="40" y="137" font-size="9.5" fill="#575B5F" class="mono">kind: 'ARFF'</text>
-  <text x="40" y="150" font-size="9.5" fill="#7B8086" class="num">15 m/s · 8 m/s cross</text>
-
-  <!-- Trigger node -->
-  <text x="166" y="121" font-size="11" font-weight="500" fill="#111111">Emergency trigger</text>
-  <text x="166" y="135" font-size="9.2" fill="#575B5F" class="mono">a.emergency</text>
-  <text x="166" y="148" font-size="9.2" fill="#7B8086">J: 4 · H: 3 · M/L: 2 units</text>
+  <text x="166" y="121" font-size="11" font-weight="500" fill="#111111">Emergency Declared</text>
+  <text x="166" y="135" font-size="9.2" fill="#575B5F">Active aircraft distress</text>
+  <text x="166" y="148" font-size="9.1" fill="#7B8086">J: 4 · H: 3 · M/L: 2 units</text>
   <line x1="166" y1="156" x2="292" y2="156" stroke="#B83B28" stroke-width="1.2"/>
-
   <line x1="296" y1="136" x2="322" y2="136" stroke="#B83B28" stroke-width="1.25" marker-end="url(#ar)"/>
 
-  <text x="330" y="121" font-size="11" font-weight="500" fill="#111111" class="mono">EN_ROUTE</text>
+  <text x="330" y="121" font-size="11" font-weight="500" fill="#111111">En Route</text>
   <text x="330" y="135" font-size="9.2" fill="#575B5F">Lowest-cost patrol road</text>
-  <text x="330" y="148" font-size="9.2" fill="#7B8086">closed strip penalty +1,200</text>
+  <text x="330" y="148" font-size="9.1" fill="#7B8086">Closed strip heavily penalized</text>
   <line x1="330" y1="156" x2="466" y2="156" stroke="#111111" stroke-width="1"/>
-
   <line x1="470" y1="136" x2="496" y2="136" stroke="#111111" stroke-width="1.25" marker-end="url(#ai)"/>
 
-  <text x="504" y="121" font-size="11" font-weight="500" fill="#111111" class="mono">STANDBY / RESPONDING</text>
+  <text x="504" y="121" font-size="11" font-weight="500" fill="#111111">Standby / Responding</text>
   <text x="504" y="135" font-size="9.2" fill="#575B5F">Stages beside casualty</text>
-  <text x="504" y="148" font-size="9.2" fill="#7B8086">min offset +17 m off wingtip</text>
+  <text x="504" y="148" font-size="9.1" fill="#7B8086">Min offset +17 m off wingtip</text>
   <line x1="504" y1="156" x2="672" y2="156" stroke="#111111" stroke-width="1"/>
-
   <line x1="676" y1="136" x2="704" y2="136" stroke="#111111" stroke-width="1.25" marker-end="url(#ai)"/>
 
-  <text x="712" y="121" font-size="11" font-weight="500" fill="#111111" class="mono">RETURNING</text>
+  <text x="712" y="121" font-size="11" font-weight="500" fill="#111111">Returning</text>
   <text x="712" y="135" font-size="9.2" fill="#575B5F">Reverses nearest road</text>
-  <text x="712" y="148" font-size="9.2" fill="#7B8086">removed at path end</text>
+  <text x="712" y="148" font-size="9.1" fill="#7B8086">Removed at station</text>
   <line x1="712" y1="156" x2="862" y2="156" stroke="#111111" stroke-width="1"/>
 
-  <!-- ARFF crossing detour down to shared gate -->
   <path d="M 398 156 L 398 202" fill="none" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3.5 2.5" marker-end="url(#ar)"/>
-  <text x="406" y="182" font-size="9" fill="#B83B28">hits unauth. strip · saves <tspan class="mono">v.resume</tspan></text>
+  <text x="406" y="182" font-size="9" fill="#B83B28">reaches runway · saves route</text>
 
-  <!-- ARFF resume arc back up -->
   <path d="M 622 204 L 622 160" fill="none" stroke="#111111" stroke-width="1.15" marker-end="url(#ai)"/>
-  <text x="630" y="182" font-size="9" fill="#575B5F">restores <tspan class="mono">v.resume</tspan></text>
+  <text x="630" y="182" font-size="9" fill="#575B5F">resumes saved route</text>
 
-  <!-- ==================== CENTER: SHARED RUNWAY CROSSING GATE ==================== -->
+  <!-- SHARED RUNWAY CROSSING GATE -->
   <rect x="166" y="206" width="754" height="118" fill="none" stroke="#B83B28" stroke-width="1.2"/>
-  <rect x="178" y="198" width="234" height="16" fill="#FFFFFF"/>
-  <text x="184" y="210" font-size="11" font-weight="600" fill="#B83B28">Shared runway-crossing gate</text>
+  <rect x="178" y="198" width="214" height="16" fill="#FFFFFF"/>
+  <text x="184" y="210" font-size="11" font-weight="600" fill="#B83B28">Shared Runway-Crossing Gate</text>
 
-  <text x="40" y="256" font-size="12" font-weight="600" fill="#111111">Authority gate</text>
-  <text x="40" y="271" font-size="9.3" fill="#575B5F" class="mono">authorizeAirside()</text>
-  <text x="40" y="284" font-size="9.3" fill="#7B8086">no auto-cross</text>
+  <text x="40" y="256" font-size="12" font-weight="600" fill="#111111">Authority Gate</text>
+  <text x="40" y="271" font-size="9.2" fill="#575B5F">Tower clearance</text>
+  <text x="40" y="284" font-size="9.2" fill="#7B8086">No auto-cross</text>
 
-  <text x="188" y="246" font-size="11" font-weight="600" fill="#111111" class="mono">REQUEST</text>
-  <text x="188" y="262" font-size="9.4" fill="#575B5F">Holds short of strip</text>
-  <text x="188" y="276" font-size="9.2" fill="#7B8086">Waits for <tspan class="mono">surfaceClear(id)</tspan></text>
-  <text x="188" y="290" font-size="9.2" fill="#7B8086">logs priority warning</text>
+  <text x="188" y="246" font-size="11" font-weight="600" fill="#111111">Hold Short Request</text>
+  <text x="188" y="262" font-size="9.3" fill="#575B5F">Stops outside strip</text>
+  <text x="188" y="276" font-size="9.1" fill="#7B8086">Awaits Tower release</text>
+  <text x="188" y="290" font-size="9.1" fill="#7B8086">Emits priority warning</text>
 
   <line x1="336" y1="262" x2="366" y2="262" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
 
-  <text x="376" y="236" font-size="10.5" font-weight="600" fill="#B83B28" class="mono">clearToCross()</text>
-  <text x="376" y="252" font-size="9.2" fill="#111111">1. <tspan class="mono">r.active !== 'CLOSED'</tspan></text>
-  <text x="376" y="266" font-size="9.2" fill="#111111">2. <tspan class="mono">!opsRunwayBlocked(ops, r)</tspan></text>
-  <text x="376" y="280" font-size="9.2" fill="#111111">3. <tspan class="mono">protectedZone</tspan> +115 m clear</text>
-  <text x="376" y="294" font-size="9.2" fill="#111111">4. ETA window = <tspan class="mono">length/8 + 20 s</tspan></text>
-  <text x="376" y="308" font-size="9.1" fill="#7B8086">blocks aircraft LUAW / T/O / arrival</text>
+  <text x="376" y="236" font-size="10.5" font-weight="600" fill="#B83B28">Crossing Clearance Rules</text>
+  <text x="376" y="252" font-size="9.2" fill="#111111">1. Runway not closed</text>
+  <text x="376" y="266" font-size="9.2" fill="#111111">2. No active incident or vehicle</text>
+  <text x="376" y="280" font-size="9.2" fill="#111111">3. Protected strip +115 m clear</text>
+  <text x="376" y="294" font-size="9.2" fill="#111111">4. Traffic ETA ≥ crossing + 20 s</text>
+  <text x="376" y="308" font-size="9" fill="#7B8086">Aircraft hold priority over vans</text>
 
   <line x1="566" y1="262" x2="598" y2="262" stroke="#111111" stroke-width="1.3" marker-end="url(#ai)"/>
 
-  <text x="608" y="246" font-size="11" font-weight="600" fill="#111111" class="mono">CROSSING</text>
-  <text x="608" y="262" font-size="9.4" fill="#575B5F">Speed fixed at <tspan class="num">8 m/s</tspan></text>
-  <text x="608" y="276" font-size="9.2" fill="#7B8086">Yields to z=0 aircraft</text>
-  <text x="608" y="290" font-size="9.2" fill="#7B8086">pad: max(0.54·span, 0.55·len)+6 m</text>
+  <text x="608" y="246" font-size="11" font-weight="600" fill="#111111">Crossing Strip</text>
+  <text x="608" y="262" font-size="9.3" fill="#575B5F">Fixed speed <tspan class="num">8 m/s</tspan></text>
+  <text x="608" y="276" font-size="9.1" fill="#7B8086">Yields to ground aircraft</text>
+  <text x="608" y="290" font-size="9.1" fill="#7B8086">Clearance pad around hull</text>
 
   <line x1="780" y1="262" x2="808" y2="262" stroke="#6E7378" stroke-width="1.2" marker-end="url(#ag)"/>
 
-  <text x="816" y="246" font-size="10.5" font-weight="600" fill="#111111">Runway guard</text>
-  <text x="816" y="262" font-size="9.2" fill="#575B5F" class="mono">opsRunwayBlocked</text>
-  <text x="816" y="276" font-size="9.1" fill="#7B8086">blocks landing</text>
-  <text x="816" y="289" font-size="9.1" fill="#7B8086">&amp; takeoff roll</text>
+  <text x="816" y="246" font-size="10.5" font-weight="600" fill="#111111">Runway Guard</text>
+  <text x="816" y="262" font-size="9.2" fill="#575B5F">Blocks landing</text>
+  <text x="816" y="276" font-size="9.2" fill="#575B5F">&amp; takeoff roll</text>
 
-  <!-- ==================== SWIMLANE 2: OPS SURFACE INSPECTION ==================== -->
-  <text x="40" y="388" font-size="12" font-weight="600" fill="#111111">OPS inspection</text>
-  <text x="40" y="403" font-size="9.5" fill="#575B5F" class="mono">kind: 'OPS'</text>
-  <text x="40" y="416" font-size="9.5" fill="#7B8086" class="num">9 m/s · 8 m/s cross</text>
+  <!-- SWIMLANE 2: OPS SURFACE INSPECTION -->
+  <text x="40" y="388" font-size="12" font-weight="600" fill="#111111">OPS Inspection</text>
+  <text x="40" y="403" font-size="9.4" fill="#575B5F">Priority 3</text>
+  <text x="40" y="416" font-size="9.3" fill="#7B8086" class="num">9 m/s · 8 m/s cross</text>
 
-  <text x="166" y="387" font-size="11" font-weight="500" fill="#111111">Schedule timer</text>
-  <text x="166" y="401" font-size="9.2" fill="#575B5F" class="mono">nextInspection</text>
-  <text x="166" y="414" font-size="9.2" fill="#7B8086">first at <tspan class="num">260 s</tspan> · repeat <tspan class="num">780 s</tspan></text>
+  <text x="166" y="387" font-size="11" font-weight="500" fill="#111111">Inspection Schedule</text>
+  <text x="166" y="401" font-size="9.2" fill="#575B5F">Recurring patrol trigger</text>
+  <text x="166" y="414" font-size="9.1" fill="#7B8086">First at <tspan class="num">260 s</tspan> · repeat <tspan class="num">780 s</tspan></text>
   <line x1="166" y1="422" x2="310" y2="422" stroke="#111111" stroke-width="1"/>
-
   <line x1="314" y1="402" x2="340" y2="402" stroke="#111111" stroke-width="1.25" marker-end="url(#ai)"/>
 
-  <text x="348" y="387" font-size="11" font-weight="500" fill="#111111" class="mono">EN_ROUTE</text>
+  <text x="348" y="387" font-size="11" font-weight="500" fill="#111111">En Route</text>
   <text x="348" y="401" font-size="9.2" fill="#575B5F">Drives to strip edge</text>
-  <text x="348" y="414" font-size="9.2" fill="#7B8086">73% along, width/2 + 45 m</text>
+  <text x="348" y="414" font-size="9.1" fill="#7B8086">73% length · +45 m offset</text>
   <line x1="348" y1="422" x2="504" y2="422" stroke="#111111" stroke-width="1"/>
 
   <path d="M 426 372 L 426 326" fill="none" stroke="#111111" stroke-width="1.2" stroke-dasharray="3.5 2.5" marker-end="url(#ai)"/>
@@ -133,22 +118,23 @@
   <path d="M 660 326 L 660 374" fill="none" stroke="#111111" stroke-width="1.2" marker-end="url(#ai)"/>
   <text x="668" y="352" font-size="9" fill="#575B5F">runway vacated</text>
 
-  <text x="598" y="387" font-size="11" font-weight="500" fill="#111111" class="mono">RETURNING</text>
+  <text x="598" y="387" font-size="11" font-weight="500" fill="#111111">Returning</text>
   <text x="598" y="401" font-size="9.2" fill="#575B5F">Exits to opposite apron side</text>
-  <text x="598" y="414" font-size="9.2" fill="#7B8086">offset <tspan class="num">190 m</tspan> from centerline</text>
+  <text x="598" y="414" font-size="9.1" fill="#7B8086">Offset <tspan class="num">190 m</tspan> from centerline</text>
   <line x1="598" y1="422" x2="778" y2="422" stroke="#111111" stroke-width="1"/>
 
-  <text x="794" y="387" font-size="10.5" font-weight="500" fill="#575B5F">Despawned</text>
-  <text x="794" y="401" font-size="9.2" fill="#7B8086">filtered once</text>
-  <text x="794" y="414" font-size="9.2" fill="#7B8086" class="mono">target &gt;= path.len</text>
+  <text x="794" y="387" font-size="10.5" font-weight="500" fill="#575B5F">Retired</text>
+  <text x="794" y="401" font-size="9.1" fill="#7B8086">Cleared once</text>
+  <text x="794" y="414" font-size="9.1" fill="#7B8086">exit complete</text>
   <line x1="780" y1="402" x2="790" y2="402" stroke="#6E7378" stroke-width="1.2" marker-end="url(#ag)"/>
 
-  <!-- ==================== BOTTOM: INCIDENT PHASE LIFECYCLE ==================== -->
+  <!-- BOTTOM: INCIDENT PHASE LIFECYCLE -->
   <line x1="40" y1="458" x2="920" y2="458" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="486" font-size="12" font-weight="600" fill="#111111">Incident lifecycle</text>
-  <text x="40" y="501" font-size="9.3" fill="#575B5F" class="mono">ops.incident.phase</text>
+  <text x="40" y="486" font-size="12" font-weight="600" fill="#111111">Incident Lifecycle</text>
+  <text x="40" y="501" font-size="9.2" fill="#575B5F">4 Hz tracking</text>
 
-  <!-- Runway incident chain -->
+  <path d="M 164 136 L 150 136 L 150 494 L 174 494" fill="none" stroke="#B83B28" stroke-width="1.1" stroke-dasharray="3.5 3" marker-end="url(#ar)"/>
+
   <circle cx="180" cy="494" r="4" fill="#1F2328"/>
   <line x1="184" y1="494" x2="342" y2="494" stroke="#B83B28" stroke-width="1.5" marker-end="url(#ar)"/>
   <circle cx="348" cy="494" r="4.5" fill="#B83B28"/>
@@ -159,29 +145,27 @@
   <line x1="696" y1="494" x2="836" y2="494" stroke="#6E7378" stroke-width="1.3" marker-end="url(#ag)"/>
   <circle cx="842" cy="494" r="3.5" fill="#6E7378"/>
 
-  <text x="180" y="514" font-size="10.5" font-weight="600" fill="#111111" class="mono">STANDBY</text>
-  <text x="180" y="528" font-size="9.2" fill="#575B5F"><tspan class="num">180 s</tspan> deadline · rwy open</text>
+  <text x="180" y="514" font-size="10.5" font-weight="600" fill="#111111">Standby</text>
+  <text x="180" y="528" font-size="9.1" fill="#575B5F"><tspan class="num">180 s</tspan> window · runway open</text>
 
-  <text x="348" y="514" font-size="10.5" font-weight="600" fill="#B83B28" class="mono">ATTENDING</text>
-  <text x="348" y="528" font-size="9.2" fill="#575B5F"><tspan class="num">25 s</tspan> · runway CLOSED</text>
+  <text x="348" y="514" font-size="10.5" font-weight="600" fill="#B83B28">Attending</text>
+  <text x="348" y="528" font-size="9.1" fill="#575B5F"><tspan class="num">25 s</tspan> · runway closed</text>
 
-  <text x="524" y="514" font-size="10.5" font-weight="600" fill="#111111" class="mono">TOW</text>
-  <text x="524" y="528" font-size="9.2" fill="#575B5F"><tspan class="num">30 s</tspan> · wait aircraft clear</text>
+  <text x="524" y="514" font-size="10.5" font-weight="600" fill="#111111">Removal Tow</text>
+  <text x="524" y="528" font-size="9.1" fill="#575B5F"><tspan class="num">30 s</tspan> · wait aircraft clear</text>
 
-  <text x="692" y="514" font-size="10.5" font-weight="600" fill="#111111" class="mono">INSPECT</text>
-  <text x="692" y="528" font-size="9.2" fill="#575B5F"><tspan class="num">40 s</tspan> · OPS surface check</text>
+  <text x="692" y="514" font-size="10.5" font-weight="600" fill="#111111">Inspection</text>
+  <text x="692" y="528" font-size="9.1" fill="#575B5F"><tspan class="num">40 s</tspan> · surface check</text>
 
   <text x="842" y="514" font-size="10.5" font-weight="600" fill="#575B5F">Cleared</text>
-  <text x="842" y="528" font-size="9.2" fill="#7B8086">ARFF <tspan class="mono">RETURNING</tspan></text>
+  <text x="842" y="528" font-size="9.1" fill="#7B8086">ARFF returns</text>
 
-  <!-- Apron-only shortcut arc -->
   <path d="M 180 540 L 180 562 L 692 562 L 692 540" fill="none" stroke="#6E7378" stroke-width="1.1" stroke-dasharray="3.5 3" marker-end="url(#ag)"/>
-  <rect x="314" y="554" width="256" height="14" fill="#FFFFFF"/>
-  <text x="442" y="564" font-size="9.4" fill="#575B5F" text-anchor="middle">Apron-only incident: <tspan class="num">25 s</tspan> inspect, runway unaffected</text>
+  <rect x="364" y="554" width="156" height="14" fill="#FFFFFF"/>
+  <text x="442" y="564" font-size="9.2" fill="#575B5F" text-anchor="middle">Apron-only: <tspan class="num">25 s</tspan> inspect</text>
 
-  <!-- Key geometry facts footer line -->
   <line x1="40" y1="590" x2="920" y2="590" stroke="#ECEFF2" stroke-width="1"/>
-  <text x="40" y="611" font-size="9.3" fill="#575B5F">Patrol roads stay strictly on each station's own side of the runway (zero pier or strip cuts). Incident IDs deduplicated via <tspan class="mono">responded[]</tspan> (last <tspan class="num">100</tspan>). Descriptor: <tspan class="mono">12-emergency-arff/</tspan>.</text>
+  <text x="40" y="611" font-size="9.2" fill="#575B5F">Patrol roads stay on each station's own side of the runway. Last <tspan class="num">100</tspan> incidents are deduplicated.</text>
 </svg>
 </body>
 </html>

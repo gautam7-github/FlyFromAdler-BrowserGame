@@ -1,9 +1,9 @@
 import { AddStripPicker, WorkspaceStripStack, type WorkspaceStripItem, type WorkspaceStripKind } from './WorkspaceStrips'
 import React, { useEffect, useRef, useState } from 'react'
-import type { Simulation, Aircraft, Action, Point } from '../../model/types'
+import type { Simulation, Aircraft, Action, Point, SimState } from '../../model/types'
 import { Scope } from '../canvas/Scope'
 import type { View } from '../canvas/map'
-import { Icon, WindRose, atisWord, type ActiveModal, type Panel } from './Chrome'
+import { Dialog, Icon, WindRose, atisWord, type ActiveModal, type Panel } from './Chrome'
 import { readUrlState, writeUrlState } from '../../controller/urlState'
 import {
   AUTOSAVE_INTERVAL_MS,
@@ -48,6 +48,52 @@ type Props = {
   open: (p: Panel) => void
   notify: (msg: string) => void
   end: () => void
+}
+
+export interface SavedSnapshot {
+  time: number
+  movements: number
+  radioLen: number
+}
+
+export function isShiftDirty(s: SimState, baseline: SavedSnapshot | null): boolean {
+  if (s.ended) return false
+  if (!baseline) return s.time > 0 || s.stats.movements > 0
+  return (
+    Math.abs(s.time - baseline.time) > 0.05 ||
+    s.stats.movements !== baseline.movements ||
+    s.radio.length !== baseline.radioLen
+  )
+}
+
+export function shouldInterceptReloadKey(e: {
+  key: string
+  code?: string
+  ctrlKey?: boolean
+  metaKey?: boolean
+  altKey?: boolean
+  shiftKey?: boolean
+  repeat?: boolean
+}): boolean {
+  if (e.repeat || e.altKey || e.shiftKey) return false
+  const k = e.key.toLowerCase()
+  if ((e.metaKey && !e.ctrlKey) || (e.ctrlKey && !e.metaKey)) return k === 'r'
+  return !e.metaKey && !e.ctrlKey && (k === 'f5' || e.code === 'F5')
+}
+
+export function shouldInterceptSaveKey(e: {
+  key: string
+  ctrlKey?: boolean
+  metaKey?: boolean
+  altKey?: boolean
+  shiftKey?: boolean
+  repeat?: boolean
+}): boolean {
+  if (e.repeat || e.altKey || e.shiftKey) return false
+  if ((e.metaKey && !e.ctrlKey) || (e.ctrlKey && !e.metaKey)) {
+    return e.key.toLowerCase() === 's'
+  }
+  return false
 }
 
 export function shouldTogglePauseOnSpace(
@@ -278,6 +324,15 @@ export function Game(props: Props) {
   const [keyboard, setKeyboard] = useState(false)
   const [composer, showComposer] = useState(false)
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
+  const [lastSavedZulu, setLastSavedZulu] = useState<number | null>(null)
+  const [savingReload, setSavingReload] = useState(false)
+  const [reloadSaveError, setReloadSaveError] = useState('')
+  const lastSavedSnapRef = useRef<SavedSnapshot>({
+    time: sim.state.time,
+    movements: sim.state.stats.movements,
+    radioLen: sim.state.radio.length,
+  })
+  const allowUnloadRef = useRef(false)
 
   useEffect(() => {
     if (modalKind === 'error' || modalKind === 'debrief') showComposer(false)
@@ -308,25 +363,74 @@ export function Game(props: Props) {
     updateStrips(workspaceStrips.map(x => (x.id === id ? { ...x, note } : x)))
   }
 
-  const handleSave = (reason: 'manual' | 'auto' = 'manual') => {
-    void saveShiftSecure(sim, reason).then(({ record, encrypted }) => {
-      if (!record) {
-        if (reason === 'manual') notify('Could not save shift.')
-        return
-      }
-      setLastSavedAt(record.savedAt)
-      const tag = encrypted ? ' (encrypted)' : ''
-      notify(
-        reason === 'auto'
-          ? 'Autosaved shift ' + time(sim.state.zulu % 86400, true) + 'Z' + tag
-          : 'Shift saved ' + time(sim.state.zulu % 86400, true) + 'Z' + tag,
-      )
-    })
+  const handleSave = async (reason: 'manual' | 'auto' = 'manual'): Promise<{ ok: boolean; encrypted: boolean }> => {
+    const snap: SavedSnapshot = {
+      time: sim.state.time,
+      movements: sim.state.stats.movements,
+      radioLen: sim.state.radio.length,
+    }
+    const savedZulu = sim.state.zulu
+    const { record, encrypted } = await saveShiftSecure(sim, reason)
+    if (!record) {
+      if (reason === 'manual') notify('Could not save shift.')
+      return { ok: false, encrypted: false }
+    }
+    lastSavedSnapRef.current = snap
+    setLastSavedAt(record.savedAt)
+    setLastSavedZulu(savedZulu)
+    const tag = encrypted ? ' (encrypted)' : ''
+    notify(
+      reason === 'auto'
+        ? 'Autosaved shift ' + time(savedZulu % 86400, true) + 'Z' + tag
+        : 'Shift saved ' + time(savedZulu % 86400, true) + 'Z' + tag,
+    )
+    return { ok: true, encrypted }
+  }
+
+  const saveAndReload = async () => {
+    setSavingReload(true)
+    setReloadSaveError('')
+    const res = await handleSave('manual')
+    if (!res.ok) {
+      setSavingReload(false)
+      setReloadSaveError('Could not save shift. Keep this tab open and try again.')
+      return
+    }
+    allowUnloadRef.current = true
+    window.location.reload()
+  }
+
+  const saveAndStay = async () => {
+    setSavingReload(true)
+    setReloadSaveError('')
+    const res = await handleSave('manual')
+    setSavingReload(false)
+    if (!res.ok) {
+      setReloadSaveError('Could not save shift. Keep this tab open and try again.')
+      return
+    }
+    openModal(null)
+  }
+
+  const reloadWithoutSaving = () => {
+    allowUnloadRef.current = true
+    window.location.reload()
   }
 
   useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowUnloadRef.current || sim.state.ended) return
+      if (!isShiftDirty(sim.state, lastSavedSnapRef.current)) return
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [sim])
+
+  useEffect(() => {
     const id = window.setInterval(() => {
-      if (!sim.state.ended) handleSave('auto')
+      if (!sim.state.ended) void handleSave('auto')
     }, AUTOSAVE_INTERVAL_MS)
     return () => window.clearInterval(id)
   }, [sim])
@@ -379,6 +483,7 @@ export function Game(props: Props) {
     modalKind === 'history' ||
     modalKind === 'weather' ||
     modalKind === 'end' ||
+    modalKind === 'reload' ||
     modalKind === 'debrief' ||
     modalKind === 'error'
   const frozen = paused || (isAppPanel && !hard) || modalKind === 'end' || modalKind === 'debrief' || modalKind === 'error'
@@ -606,6 +711,18 @@ export function Game(props: Props) {
 
   const handler = useRef<(e: KeyboardEvent) => void>(() => {})
   handler.current = e => {
+    if (shouldInterceptSaveKey(e)) {
+      e.preventDefault()
+      if (!savingReload) void handleSave('manual')
+      return
+    }
+    if (shouldInterceptReloadKey(e) && !sim.state.ended && isShiftDirty(sim.state, lastSavedSnapRef.current)) {
+      e.preventDefault()
+      e.stopPropagation()
+      setReloadSaveError('')
+      openModal({ kind: 'reload' })
+      return
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       openModal(modalKind === 'find' ? null : { kind: 'find' })
@@ -1307,6 +1424,54 @@ export function Game(props: Props) {
           onFocusArea={focusArea}
           onInspectRunway={() => openModal({ kind: 'runways' })}
         />
+      )}
+      {modalKind === 'reload' && (
+        <Dialog
+          title="Save before reloading?"
+          close={savingReload ? undefined : () => openModal(null)}
+        >
+          <p>Reloading returns to the start screen and loses progress since your last save.</p>
+          <p>
+            {lastSavedZulu !== null
+              ? `Last saved at ${time(lastSavedZulu % 86400, true)}Z.`
+              : 'No save yet for this shift.'}
+          </p>
+          {reloadSaveError && <p role="alert">{reloadSaveError}</p>}
+          <div className="cta-row">
+            <button
+              type="button"
+              className="secondary"
+              disabled={savingReload}
+              onClick={() => openModal(null)}
+            >
+              Keep playing
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={savingReload}
+              onClick={reloadWithoutSaving}
+            >
+              Reload without saving
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={savingReload}
+              onClick={() => void saveAndStay()}
+            >
+              Save shift
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={savingReload}
+              onClick={() => void saveAndReload()}
+            >
+              {savingReload ? 'Saving...' : 'Save and reload'}
+            </button>
+          </div>
+        </Dialog>
       )}
       {modalKind === 'legend' && <LegendDialog onClose={() => openModal(null)} />}
       {modalKind === 'runways' && (

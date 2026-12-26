@@ -84,6 +84,7 @@ export type ActiveModal =
   | { kind: 'history' }
   | { kind: 'weather' }
   | { kind: 'end' }
+  | { kind: 'reload' }
   | { kind: 'debrief' }
   | { kind: 'error' }
   | { kind: 'find' }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   FICTIONAL_DISCLAIMER,
@@ -9,7 +9,7 @@ import {
   URL_PARAM_GROUPS,
   clearAllBrowserData,
 } from '../controller/siteInfo'
-import '../view/styles/info-pages.css'
+import { InfoDocLayout } from './InfoDocLayout'
 
 const PRIVACY_SECTIONS = [
   { id: 'pp-summary', label: 'Summary' },
@@ -22,56 +22,17 @@ const PRIVACY_SECTIONS = [
   { id: 'pp-uk', label: 'Your UK rights' },
 ] as const
 
-type SectionId = (typeof PRIVACY_SECTIONS)[number]['id']
+const PRIVACY_META = [
+  { label: 'Effective', value: SITE_METADATA.effectiveDate, mono: true },
+  { label: 'License', value: SITE_METADATA.licenseSpdx },
+  { label: 'Region', value: SITE_METADATA.jurisdiction },
+] as const
 
 export function PrivacyPage() {
   const [confirming, setConfirming] = useState(false)
   const [status, setStatus] = useState('')
-  const [activeId, setActiveId] = useState<SectionId>('pp-summary')
-  const mobileTocRef = useRef<HTMLDetailsElement>(null)
   const liveryCount = SITE_INVENTORY.fictionalLiveries
   const alderCarrierCount = SITE_INVENTORY.alderCarriers
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
-    const nodes = PRIVACY_SECTIONS.map(sec => document.getElementById(sec.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    )
-    if (nodes.length === 0) return
-
-    const visible = new Map<string, number>()
-    const observer = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.set(entry.target.id, entry.intersectionRatio)
-          else visible.delete(entry.target.id)
-        }
-        if (visible.size > 0) {
-          const next = PRIVACY_SECTIONS.find(sec => visible.has(sec.id))
-          if (next) setActiveId(next.id)
-        }
-      },
-      { rootMargin: '-76px 0px -55% 0px', threshold: [0, 0.25, 0.5] },
-    )
-    for (const node of nodes) observer.observe(node)
-
-    const onHashChange = () => {
-      const hash = window.location.hash.replace(/^#/, '')
-      const match = PRIVACY_SECTIONS.find(sec => sec.id === hash)
-      if (match) setActiveId(match.id)
-    }
-    onHashChange()
-    window.addEventListener('hashchange', onHashChange)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('hashchange', onHashChange)
-    }
-  }, [])
-
-  function selectSection(id: SectionId) {
-    setActiveId(id)
-    if (mobileTocRef.current) mobileTocRef.current.open = false
-  }
 
   async function handleClear() {
     const res = await clearAllBrowserData()
@@ -86,95 +47,22 @@ export function PrivacyPage() {
   }
 
   return (
-    <div className="info-doc-page pp-page">
-      <a className="info-doc-skip" href="#info-main">
-        Skip to content
-      </a>
-
-      <header className="info-doc-header">
-        <div className="info-doc-header-inner pp-container">
-          <a className="info-doc-brand" href="./">
-            <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
-          </a>
-          <nav className="info-doc-nav" aria-label="Site documentation">
-            <a href="./">Play game</a>
-            <a href="./how-to-play.html">How to play</a>
-            <a href="./architecture.html">Architecture and internals</a>
-            <a href="./privacy.html" aria-current="page">
-              Privacy policy
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <div className="pp-shell">
-        <aside className="pp-sidebar">
-          <p className="pp-sidebar-title">Contents</p>
-          <nav className="pp-toc" aria-label="Privacy policy sections">
-            <ol className="pp-toc-list">
-              {PRIVACY_SECTIONS.map(sec => (
-                <li key={sec.id}>
-                  <a
-                    href={`#${sec.id}`}
-                    className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
-                    aria-current={activeId === sec.id ? 'location' : undefined}
-                    onClick={() => selectSection(sec.id)}
-                  >
-                    {sec.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <dl className="pp-sidebar-meta">
-            <div>
-              <dt>Effective</dt>
-              <dd className="info-doc-num">{SITE_METADATA.effectiveDate}</dd>
-            </div>
-            <div>
-              <dt>License</dt>
-              <dd>{SITE_METADATA.licenseSpdx}</dd>
-            </div>
-            <div>
-              <dt>Region</dt>
-              <dd>{SITE_METADATA.jurisdiction}</dd>
-            </div>
-          </dl>
-
-          <a className="pp-sidebar-action" href="#pp-clear-data">
-            Clear local data
-          </a>
-        </aside>
-
-        <main id="info-main" className="pp-content">
-          <header className="pp-hero">
-            <h1 className="info-doc-title">Privacy policy</h1>
-            <p className="info-doc-lead">
-              {SITE_METADATA.appName} runs entirely in your browser with zero user accounts, zero
-              cookies, zero analytics trackers, and zero backend servers operated by the developer.
-            </p>
-          </header>
-
-          <details ref={mobileTocRef} className="pp-mobile-toc">
-            <summary>Jump to section</summary>
-            <nav aria-label="Privacy policy mobile sections">
-              <ol className="pp-toc-list">
-                {PRIVACY_SECTIONS.map(sec => (
-                  <li key={sec.id}>
-                    <a
-                      href={`#${sec.id}`}
-                      className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
-                      aria-current={activeId === sec.id ? 'location' : undefined}
-                      onClick={() => selectSection(sec.id)}
-                    >
-                      {sec.label}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          </details>
+    <InfoDocLayout
+      currentPage="privacy"
+      title="Privacy policy"
+      lead={
+        <>
+          {SITE_METADATA.appName} runs entirely in your browser with zero user accounts, zero
+          cookies, zero analytics trackers, and zero backend servers operated by the developer.
+        </>
+      }
+      tocLabel="Privacy policy sections"
+      mobileTocLabel="Privacy policy mobile sections"
+      sections={PRIVACY_SECTIONS}
+      sidebarMeta={PRIVACY_META}
+      sidebarAction={{ label: 'Clear local data', href: '#pp-clear-data' }}
+      footerRight={{ label: 'Architecture and internals', href: './architecture.html' }}
+    >
 
           <section id="pp-summary" className="pp-section pp-section-first" aria-labelledby="pp-summary-h">
             <h2 id="pp-summary-h" className="pp-sr-heading">
@@ -430,18 +318,7 @@ export function PrivacyPage() {
             </p>
             <p className="info-doc-note">{LEGAL_NOTICE_DISCLAIMER}</p>
           </section>
-        </main>
-      </div>
-
-      <footer className="info-doc-footer">
-        <div className="info-doc-footer-inner pp-container">
-          <span>
-            {SITE_METADATA.appName} by {SITE_METADATA.developerName}
-          </span>
-          <a href="./architecture.html">Architecture and internals</a>
-        </div>
-      </footer>
-    </div>
+    </InfoDocLayout>
   )
 }
 

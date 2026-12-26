@@ -5,14 +5,14 @@
 <title>Fly from ALDER Exploded Isometric Architecture</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 640px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 640px; background: #FFFFFF; }
+  html, body { width: 960px; height: 584px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 584px; background: #FFFFFF; }
   .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg id="scene" viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg">
+<svg id="scene" viewBox="0 56 960 584" width="960" height="584" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
@@ -21,9 +21,7 @@
       <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
     </marker>
   </defs>
-  <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
-  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Fly from ALDER mapped as an exploded isometric control-tower stack</text>
-  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+  <rect x="0" y="56" width="960" height="584" fill="#FFFFFF"/>
   <g id="iso-root"></g>
   <g id="labels-root"></g>
 </svg>
@@ -157,34 +155,33 @@
   // Vertical arrows outside flanks
   const mutTop = P(-122, 60, 224), mutBot = P(-122, 60, 146);
   el('line', { x1: mutTop[0]-24, y1: mutTop[1], x2: mutBot[0]-24, y2: mutBot[1], stroke:'#111111', 'stroke-width':1.3, 'marker-end':'url(#arr-ink)' });
-  el('text', { x: mutTop[0]-31, y: (mutTop[1]+mutBot[1])/2+3, 'font-size':9.2, fill:'#111111', 'text-anchor':'end', class:'mono' }).textContent = 'command()';
+  el('text', { x: mutTop[0]-31, y: (mutTop[1]+mutBot[1])/2+3, 'font-size':9.2, fill:'#111111', 'text-anchor':'end' }).textContent = 'commands';
 
   const roBot = P(122, -60, 146), roTop = P(122, -60, 224);
   el('line', { x1: roBot[0]+24, y1: roBot[1], x2: roTop[0]+24, y2: roTop[1], stroke:'#B83B28', 'stroke-width':1.3, 'stroke-dasharray':'3.5 3', 'marker-end':'url(#arr-acc)' });
-  el('text', { x: roBot[0]+31, y: (roBot[1]+roTop[1])/2+3, 'font-size':9.2, fill:'#B83B28', 'text-anchor':'start', class:'mono' }).textContent = 'read-only';
+  el('text', { x: roBot[0]+31, y: (roBot[1]+roTop[1])/2+3, 'font-size':9.2, fill:'#B83B28', 'text-anchor':'start' }).textContent = 'read-only';
 
-  function callout(side, targetXYZ, labelY, title, sub1, sub2, accent = false) {
+  function callout(side, targetXYZ, labelY, title, sub1, _sub2, accent = false) {
     const [tx, ty] = P(...targetXYZ);
     const labelX = side === 'L' ? 258 : 702;
     const elbowX = side === 'L' ? Math.min(tx - 16, 294) : Math.max(tx + 16, 666);
     el('circle', { cx: tx.toFixed(2), cy: ty.toFixed(2), r: 2.5, fill: accent ? '#B83B28' : '#111111' }, labelsRoot);
     el('polyline', { points: `${tx.toFixed(2)},${ty.toFixed(2)} ${elbowX.toFixed(2)},${labelY.toFixed(2)} ${side==='L'?labelX+8:labelX-8},${labelY.toFixed(2)}`, fill:'none', stroke:accent?'#B83B28':'#B8C0C8', 'stroke-width':accent?1.05:0.85 }, labelsRoot);
-    el('text', { x: labelX, y: labelY - 4, 'font-size': 12, 'font-weight': 600, fill: accent ? '#B83B28' : '#111111', 'text-anchor': side==='L'?'end':'start' }, labelsRoot).textContent = title;
-    el('text', { x: labelX, y: labelY + 11, 'font-size': 9.2, fill: '#575B5F', 'text-anchor': side==='L'?'end':'start', class: 'mono' }, labelsRoot).textContent = sub1;
-    if (sub2) el('text', { x: labelX, y: labelY + 24, 'font-size': 9.2, fill: '#7B8086', 'text-anchor': side==='L'?'end':'start' }, labelsRoot).textContent = sub2;
+    el('text', { x: labelX, y: labelY - 2, 'font-size': 12, 'font-weight': 600, fill: accent ? '#B83B28' : '#111111', 'text-anchor': side==='L'?'end':'start' }, labelsRoot).textContent = title;
+    el('text', { x: labelX, y: labelY + 13, 'font-size': 9.2, fill: '#575B5F', 'text-anchor': side==='L'?'end':'start' }, labelsRoot).textContent = sub1;
   }
 
-  callout('L', [-42,42,326], 118, 'View, UI & docs', 'main · Game · architecture · privacy', 'Workstation shell & ErrorBoundary');
-  callout('L', [-122,0,232], 210, 'Controller layer', 'core · urlState · siteInfo · vhf', 'Commands, saves, audio & disclosures');
-  callout('L', [-142,26,126], 332, 'AirportBrain · 60 Hz', 'brain/index.ts · 5 live domains', '13 MECE descriptors · 6 Saga orch.', true);
-  callout('L', [-136,36,14], 454, 'Airfield & surface', 'rails · gse-roles · people-flow', 'Fillets, holds, aprons & 2,000 people');
-  callout('L', [-136,46,-88], 556, 'Airport registry', 'registry.ts · egll.json', 'ALDER default · EGLL 787 / 1,439');
+  callout('L', [-42,42,326], 118, 'View, UI & Docs', 'Shell · Guides · Privacy');
+  callout('L', [-122,0,232], 210, 'Controller Layer', 'Commands · Saves · Audio · VHF');
+  callout('L', [-142,26,126], 332, 'Airport Kernel · 60 Hz', '5 Live Domain Systems', '', true);
+  callout('L', [-136,36,14], 454, 'Airfield & Surface', 'Taxi Graph · GSE · 2,000 People');
+  callout('L', [-136,46,-88], 556, 'Airport Data Registry', 'ALDER Default · EGLL 787 / 1,439');
 
-  callout('R', [50,-50,336], 118, 'Consoles & styles', 'ActionConsole · StripRail · CSS', 'alder-v3 (6,071L) · info-pages (437L)');
-  callout('R', [122,0,232], 210, 'Read-only canvas', 'Scope.tsx · map · svg-atlas', '700 SVG assets · zero state mutation', true);
-  callout('R', [142,-24,126], 332, 'Advisory & physics', 'TCAS II · PlaneBrain · Rapier 2D', '4 Hz RA/TA, EventBus & Enforcer');
-  callout('R', [136,-24,14], 454, 'IGOM & domain libs', 'types.ts · igom · deicing · realism/', '92 src refs · 14 realism · 53 liveries');
-  callout('R', [136,-40,-88], 556, 'Build & guardrails', 'guardrails.mjs · verify-build', '70 Vitest suites · 470 passing tests');
+  callout('R', [50,-50,336], 118, 'Consoles & Styles', 'Action Console · Flight Strips · Themes');
+  callout('R', [122,0,232], 210, 'Read-Only Renderer', 'Radar Scope · Map · 700 Assets', '', true);
+  callout('R', [142,-24,126], 332, 'Advisory & Physics', 'TCAS II · Pilot Advisory · Rapier 2D');
+  callout('R', [136,-24,14], 454, 'Domain & Realism', 'Core Model · IGOM · De-icing · 53 Liveries');
+  callout('R', [136,-40,-88], 556, 'Quality & Verification', 'Guardrails · Build Checks · 470 Tests');
 })();
 </script>
 </body>

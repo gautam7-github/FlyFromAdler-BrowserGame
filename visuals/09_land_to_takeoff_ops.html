@@ -5,14 +5,13 @@
 <title>Fly from ALDER Land to Takeoff Ops</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 660px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 660px; background: #FFFFFF; }
-  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  html, body { width: 960px; height: 556px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 556px; background: #FFFFFF; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 960 660" width="960" height="660" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 96 960 556" width="960" height="556" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="li" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#111111" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -20,128 +19,115 @@
     <marker id="lr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="lg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <marker id="lg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#6E7378" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="960" height="660" fill="#FFFFFF"/>
-  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Land to takeoff ops recycles one conserved airframe with zero teleports</text>
-  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="80" font-size="9.7" fill="#575B5F" class="mono">arrivals (843L) → surface (1,892L) → airport-ops (295L) + igom (257L) → departures (260L)</text>
-  <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Verified by <tspan class="mono">tests/realism/ground-loop.test.ts</tspan></text>
+  <rect x="0" y="96" width="960" height="556" fill="#FFFFFF"/>
 
-  <!-- ==================== STADIUM / RACETRACK CLOSED LOOP ==================== -->
-  <!-- Top straight: ARRIVAL (left -> right) -->
   <line x1="132" y1="148" x2="676" y2="148" stroke="#111111" stroke-width="2.1" marker-end="url(#li)"/>
-  <!-- Right turn arc: STAND TURNAROUND (downward semi-circle) -->
   <path d="M 684 148 A 148 148 0 0 1 684 444" fill="none" stroke="#B83B28" stroke-width="2.3" marker-end="url(#lr)"/>
-  <!-- Bottom straight: DEPARTURE (right -> left) -->
   <line x1="676" y1="444" x2="132" y2="444" stroke="#111111" stroke-width="2.1" marker-end="url(#li)"/>
 
-  <!-- Subtle dashed outer entry / exit -->
   <line x1="40" y1="148" x2="122" y2="148" stroke="#6E7378" stroke-width="1.4" stroke-dasharray="3.5 2.5" marker-end="url(#lg)"/>
   <line x1="122" y1="444" x2="40" y2="444" stroke="#6E7378" stroke-width="1.4" stroke-dasharray="3.5 2.5" marker-end="url(#lg)"/>
-  <text x="40" y="134" font-size="9.0" fill="#575B5F">spawn inbound</text>
-  <text x="40" y="430" font-size="9.0" fill="#575B5F">exit to DEP</text>
+  <text x="40" y="134" font-size="9" fill="#575B5F">Inbound entry</text>
+  <text x="40" y="430" font-size="9" fill="#575B5F">Departure exit</text>
 
-  <!-- TOP STRAIGHT NODES (ARRIVAL) -->
+  <!-- TOP STRAIGHT -->
   <circle cx="176" cy="148" r="4.5" fill="#111111"/>
   <circle cx="304" cy="148" r="4.5" fill="#111111"/>
   <circle cx="434" cy="148" r="4.5" fill="#111111"/>
   <circle cx="556" cy="148" r="4.5" fill="#111111"/>
   <circle cx="672" cy="148" r="5" fill="#B83B28"/>
 
-  <text x="176" y="128" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">APPROACH / FINAL</text>
+  <text x="176" y="128" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Approach / Final</text>
   <text x="176" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">12.5 NM → 200 ft</text>
 
-  <text x="304" y="128" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">FLARE / ROLLOUT</text>
-  <text x="304" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">heavy wake logged</text>
+  <text x="304" y="128" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Flare / Rollout</text>
+  <text x="304" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">Heavy wake logged</text>
 
-  <text x="434" y="128" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">VACATING</text>
-  <text x="434" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">tail clear → GND</text>
+  <text x="434" y="128" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Vacating</text>
+  <text x="434" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">Tail clear → Ground</text>
 
-  <text x="556" y="128" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">TAXI_IN</text>
-  <text x="556" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">pre-staged GSE</text>
+  <text x="556" y="128" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Taxi In</text>
+  <text x="556" y="168" font-size="8.6" fill="#7B8086" text-anchor="middle">Pre-staged GSE</text>
 
-  <text x="672" y="128" font-size="9.4" font-weight="600" fill="#B83B28" text-anchor="middle" class="mono">PARKED_AT_STAND</text>
-  <text x="672" y="168" font-size="8.6" fill="#575B5F" text-anchor="middle">chocks · beacon off</text>
+  <text x="672" y="128" font-size="9.5" font-weight="600" fill="#B83B28" text-anchor="middle">Parked at Stand</text>
+  <text x="672" y="168" font-size="8.6" fill="#575B5F" text-anchor="middle">Chocks · beacon off</text>
 
-  <!-- RIGHT TURNAROUND ARC STAGES (clean breathing room inside & outside arc!) -->
+  <!-- TURNAROUND ARC -->
   <circle cx="832" cy="296" r="5" fill="#B83B28"/>
   <text x="794" y="218" font-size="9" font-weight="600" fill="#111111" text-anchor="end">1. Deboard</text>
-  <text x="794" y="231" font-size="8.3" fill="#7B8086" text-anchor="end">bridge / stairs+bus</text>
+  <text x="794" y="231" font-size="8.3" fill="#7B8086" text-anchor="end">Bridge or stairs + bus</text>
 
-  <text x="846" y="286" font-size="9.4" font-weight="600" fill="#B83B28">nextTurn()</text>
+  <text x="846" y="286" font-size="9.4" font-weight="600" fill="#B83B28">Turnaround</text>
   <text x="846" y="300" font-size="8.4" fill="#575B5F">2. Service &amp; fuel</text>
-  <text x="846" y="313" font-size="8.2" fill="#7B8086">delay <tspan class="num">10/200</tspan></text>
-  <text x="846" y="325" font-size="8.2" fill="#B83B28">spill <tspan class="num">1/200</tspan></text>
+  <text x="846" y="313" font-size="8.2" fill="#7B8086">Delay <tspan class="num">5%</tspan></text>
+  <text x="846" y="325" font-size="8.2" fill="#B83B28">Spill <tspan class="num">0.5%</tspan></text>
 
   <text x="794" y="376" font-size="9" font-weight="600" fill="#111111" text-anchor="end">3. Board &amp; retract</text>
-  <text x="794" y="389" font-size="8.3" fill="#7B8086" text-anchor="end">doors closed · clear</text>
+  <text x="794" y="389" font-size="8.3" fill="#7B8086" text-anchor="end">Doors closed · clear</text>
 
-  <!-- BOTTOM STRAIGHT NODES (DEPARTURE, right -> left) -->
+  <!-- BOTTOM STRAIGHT -->
   <circle cx="672" cy="444" r="5" fill="#B83B28"/>
   <circle cx="556" cy="444" r="4.5" fill="#111111"/>
   <circle cx="434" cy="444" r="4.5" fill="#111111"/>
   <circle cx="304" cy="444" r="4.5" fill="#111111"/>
   <circle cx="176" cy="444" r="4.5" fill="#111111"/>
 
-  <text x="672" y="466" font-size="9.4" font-weight="600" fill="#B83B28" text-anchor="middle" class="mono">PUSHING_BACK</text>
-  <text x="672" y="479" font-size="8.6" fill="#575B5F" text-anchor="middle">tug · beacon on</text>
+  <text x="672" y="466" font-size="9.5" font-weight="600" fill="#B83B28" text-anchor="middle">Pushback</text>
+  <text x="672" y="479" font-size="8.6" fill="#575B5F" text-anchor="middle">Tug · beacon on</text>
 
-  <text x="556" y="466" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">READY / TAXI_OUT</text>
-  <text x="556" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">GND route + standBuf</text>
+  <text x="556" y="466" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Ready / Taxi Out</text>
+  <text x="556" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">Ground route + buffer</text>
 
-  <text x="434" y="466" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">HOLD_SHORT</text>
-  <text x="434" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">TWR handoff</text>
+  <text x="434" y="466" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Hold Short</text>
+  <text x="434" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">Tower handoff</text>
 
-  <text x="304" y="466" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">LINE_UP / ROLL</text>
-  <text x="304" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">7 guards · Vr +3.1 s</text>
+  <text x="304" y="466" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Line Up / Roll</text>
+  <text x="304" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">7 guards · Rotate +3.1 s</text>
 
-  <text x="176" y="466" font-size="9.4" font-weight="600" fill="#111111" text-anchor="middle" class="mono">CLIMB_OUT</text>
+  <text x="176" y="466" font-size="9.5" font-weight="600" fill="#111111" text-anchor="middle">Climb Out</text>
   <text x="176" y="479" font-size="8.6" fill="#7B8086" text-anchor="middle">≥ 1,000 ft / 17 NM</text>
 
-  <!-- Center text columns pulled slightly left to fit inside new arc -->
-  <text x="154" y="218" font-size="11.5" font-weight="600" fill="#B83B28">Same airframe identity flip</text>
-  <text x="154" y="235" font-size="9.3" fill="#575B5F">Inside <tspan class="mono">nextTurn()</tspan> (<tspan class="mono">airport-ops-engine.ts</tspan>):</text>
-  <text x="154" y="252" font-size="9.2" fill="#111111">· Keeps exact <tspan class="mono">id</tspan>, <tspan class="mono">registration</tspan>, <tspan class="mono">type</tspan>, <tspan class="mono">stand</tspan></text>
-  <text x="154" y="267" font-size="9.2" fill="#111111">· Flips <tspan class="mono">kind: 'arrival' → 'departure'</tspan>, new callsign &amp; SID</text>
-  <text x="154" y="282" font-size="9.2" fill="#111111">· Dual-bridge turns run <tspan class="num">0.7×</tspan> deboard/board time</text>
-  <text x="154" y="297" font-size="9.2" fill="#111111">· <tspan class="mono">standBuffers[id] = time + 300 s</tspan> after release</text>
+  <!-- Center specs anchored quietly to loop -->
+  <text x="154" y="232" font-size="11.5" font-weight="600" fill="#B83B28">Same Airframe Identity</text>
+  <line x1="686" y1="258" x2="808" y2="258" stroke="#D8DCE0" stroke-width="0.95" stroke-dasharray="2.5 3"/>
+  <line x1="382" y1="176" x2="382" y2="206" stroke="#D8DCE0" stroke-width="0.95" stroke-dasharray="2.5 3"/>
+  <line x1="382" y1="382" x2="382" y2="416" stroke="#D8DCE0" stroke-width="0.95" stroke-dasharray="2.5 3"/>
 
-  <line x1="154" y1="316" x2="660" y2="316" stroke="#ECEFF2" stroke-width="1"/>
+  <text x="154" y="250" font-size="9.2" fill="#111111">· Preserves airframe, registration &amp; stand</text>
+  <text x="154" y="266" font-size="9.2" fill="#111111">· Switches arrival → departure + new SID</text>
+  <text x="154" y="282" font-size="9.2" fill="#111111">· Stand held in <tspan class="num">300 s</tspan> release buffer</text>
 
-  <text x="154" y="338" font-size="11" font-weight="600" fill="#111111">VHF readback gate</text>
-  <text x="276" y="338" font-size="9.1" fill="#575B5F" class="mono">operations.ts · radioTick() (every clearance along the loop)</text>
+  <line x1="154" y1="308" x2="660" y2="308" stroke="#ECEFF2" stroke-width="1"/>
 
-  <text x="154" y="362" font-size="8.9" font-weight="600" fill="#111111" class="mono">QUEUED</text>
+  <text x="154" y="334" font-size="11" font-weight="600" fill="#111111">VHF Readback Gate</text>
+  <text x="276" y="334" font-size="9" fill="#575B5F">Half-duplex channel</text>
+
+  <text x="154" y="362" font-size="9" font-weight="600" fill="#111111">Queued</text>
   <text x="200" y="362" font-size="9" fill="#575B5F">→</text>
-  <text x="216" y="362" font-size="8.9" font-weight="600" fill="#111111" class="mono">ATC_TX</text>
-  <text x="260" y="362" font-size="9" fill="#575B5F">→</text>
-  <text x="276" y="362" font-size="8.9" font-weight="600" fill="#111111" class="mono">PILOT_PAUSE</text>
-  <text x="354" y="362" font-size="9" fill="#575B5F">→</text>
-  <text x="370" y="362" font-size="8.9" font-weight="600" fill="#111111" class="mono">PILOT_READBACK</text>
-  <text x="468" y="362" font-size="9" fill="#575B5F">→</text>
-  <text x="484" y="362" font-size="8.9" font-weight="600" fill="#111111" class="mono">CREW_PREP</text>
-  <text x="550" y="362" font-size="9" fill="#575B5F">→</text>
-  <text x="566" y="362" font-size="8.9" font-weight="600" fill="#B83B28" class="mono">execute()</text>
+  <text x="218" y="362" font-size="9" font-weight="600" fill="#111111">Tower Call</text>
+  <text x="276" y="362" font-size="9" fill="#575B5F">→</text>
+  <text x="294" y="362" font-size="9" font-weight="600" fill="#111111">Pilot Pause</text>
+  <text x="358" y="362" font-size="9" fill="#575B5F">→</text>
+  <text x="376" y="362" font-size="9" font-weight="600" fill="#111111">Readback</text>
+  <text x="434" y="362" font-size="9" fill="#575B5F">→</text>
+  <text x="452" y="362" font-size="9" font-weight="600" fill="#111111">Crew Prep</text>
+  <text x="510" y="362" font-size="9" fill="#575B5F">→</text>
+  <text x="528" y="362" font-size="9" font-weight="600" fill="#B83B28">Execute</text>
 
-  <text x="154" y="382" font-size="8.9" fill="#7B8086"><tspan class="mono">4%</tspan> deterministic <tspan class="mono">badReadback</tspan> (FNV-1a hash) branches to <tspan class="mono">READBACK_CHECK</tspan> (<tspan class="num">20 s</tspan> timeout);</text>
-  <text x="154" y="395" font-size="8.9" fill="#7B8086">urgent <tspan class="mono">hold / abort / goaround</tspan> preempt normal queue slots on the half-duplex channel.</text>
+  <text x="498" y="232" font-size="11" font-weight="600" fill="#111111">Contact vs Remote</text>
+  <text x="498" y="250" font-size="9" fill="#575B5F">Contact: hydrant · <tspan class="num">1–2</tspan> bridges (<tspan class="num">0.7×</tspan>)</text>
+  <text x="498" y="266" font-size="9" fill="#575B5F">Remote: tanker · <tspan class="num">2–5</tspan> buses (<tspan class="num">+600–900 s</tspan>)</text>
+  <text x="498" y="282" font-size="9" fill="#575B5F">Power-out: skips pushback</text>
 
-  <!-- Right side note on Contact vs Remote -->
-  <text x="498" y="218" font-size="11" font-weight="600" fill="#111111">Contact vs remote stand</text>
-  <text x="498" y="236" font-size="9.0" fill="#575B5F">Contact: hydrant · <tspan class="num">1</tspan> or <tspan class="num">2</tspan> bridges</text>
-  <text x="498" y="252" font-size="9.0" fill="#575B5F">Remote: tanker · stairs + <tspan class="num">2–5</tspan> buses</text>
-  <text x="498" y="268" font-size="9.0" fill="#575B5F">Extra remote pax: <tspan class="num">600–900 s</tspan>/rate</text>
-  <text x="498" y="284" font-size="9.0" fill="#575B5F"><tspan class="mono">powerOut</tspan>: skips pushback to start</text>
-
-  <!-- ==================== BOTTOM: FREQUENCY HANDOFF STRIP ==================== -->
+  <!-- Frequency Ownership -->
   <line x1="40" y1="520" x2="920" y2="520" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="546" font-size="11.5" font-weight="600" fill="#111111">Frequency ownership across the loop</text>
+  <text x="40" y="546" font-size="11.5" font-weight="600" fill="#111111">Frequency Ownership Across the Loop</text>
 
-  <!-- Proportional colored horizontal bar (muted grays + single vermilion accent) -->
   <rect x="40" y="562" width="220" height="22" fill="#ECEFF2" stroke="#1F2328" stroke-width="0.9"/>
   <text x="150" y="577" font-size="10" font-weight="600" fill="#111111" text-anchor="middle">TWR · Arrival &amp; rollout</text>
 
@@ -154,8 +140,8 @@
   <rect x="780" y="562" width="140" height="22" fill="#F6F8FA" stroke="#8A939C" stroke-width="0.9"/>
   <text x="850" y="577" font-size="10" font-weight="600" fill="#575B5F" text-anchor="middle">DEP · Climb exit</text>
 
-  <text x="40" y="610" font-size="9.4" fill="#575B5F">Timetable hooks sync every milestone: <tspan class="mono">syncTimetableTouchdown</tspan> → <tspan class="mono">OutboundReady</tspan> → <tspan class="mono">OffBlock</tspan> → <tspan class="mono">Takeoff</tspan> (or <tspan class="mono">GoAround</tspan> / <tspan class="mono">Diverted</tspan>).</text>
-  <text x="40" y="627" font-size="9.2" fill="#7B8086"><tspan class="mono">serviceBlock()</tspan> blocks pushback while attached. IGOM 9-stage turn (<tspan class="mono">turnaround-igom-sub.ts</tspan>) &amp; <tspan class="mono">TCAS II v7.1</tspan> (<tspan class="num">4 Hz</tspan>) run alongside the loop.</text>
+  <text x="40" y="610" font-size="9.3" fill="#575B5F">Timetable updates at touchdown, outbound ready, off-block, takeoff, go-around, and diversion.</text>
+  <text x="40" y="627" font-size="9.1" fill="#7B8086">Service interlocks block pushback while attached. IGOM 9-stage turnaround &amp; TCAS II v7.1 (4 Hz) run alongside.</text>
 </svg>
 </body>
 </html>

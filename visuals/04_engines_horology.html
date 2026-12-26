@@ -5,17 +5,15 @@
 <title>Fly from ALDER Engine Movement Blueprint</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 700px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 700px; background: #FFFFFF; }
+  html, body { width: 960px; height: 616px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 616px; background: #FFFFFF; }
   .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg id="scene" viewBox="0 0 960 700" width="960" height="700" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="960" height="700" fill="#FFFFFF"/>
-  <text x="40" y="40" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Fly from ALDER engine suite as a Swiss caliber movement, sized by live LOC</text>
-  <line x1="40" y1="56" x2="920" y2="56" stroke="#D8DCE0" stroke-width="1"/>
+<svg id="scene" viewBox="0 62 960 616" width="960" height="616" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="62" width="960" height="616" fill="#FFFFFF"/>
 
   <g id="dial-bg"></g>
   <g id="bridges"></g>
@@ -23,21 +21,18 @@
   <g id="leaders"></g>
   <g id="labels"></g>
 
-  <line x1="40" y1="598" x2="920" y2="598" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="618" font-size="11" font-weight="600" fill="#111111">Scaffolding &amp; boot</text>
-  <text x="166" y="618" font-size="9.4" fill="#575B5F" class="mono">mece-domains (13 desc, 53 slots: 12@60 / 11@4 / 18@1 / 12 ev) · 6 Saga orch.</text>
-  <text x="40" y="637" font-size="9.4" fill="#575B5F" class="mono">realism/index.ts (65L) → state.airportOps (8 factories: atc · gsePool · fuelFarm · notams · sms · aoc · slots · fids)</text>
+  <line x1="40" y1="604" x2="920" y2="604" stroke="#D8DCE0" stroke-width="1"/>
+  <text x="40" y="625" font-size="9.2" fill="#575B5F">Planned: 13 domain descriptors (53 rate slots) · 6 event sagas · 8 airport operations subsystems</text>
 
-  <line x1="40" y1="654" x2="920" y2="654" stroke="#ECEFF2" stroke-width="1"/>
-  <circle cx="48" cy="674" r="3.5" fill="#B83B28"/>
-  <text x="57" y="677.5" font-size="9.4" fill="#575B5F">60 Hz ticked engine</text>
-  <circle cx="176" cy="674" r="3.5" fill="#1F2328"/>
-  <text x="185" y="677.5" font-size="9.4" fill="#575B5F">4 Hz / 1 Hz / on-demand sub-engine</text>
-  <circle cx="380" cy="674" r="5" fill="none" stroke="#8A939C" stroke-width="1"/>
-  <circle cx="380" cy="674" r="8" fill="none" stroke="#8A939C" stroke-width="0.7" stroke-dasharray="2 2"/>
-  <text id="loc-legend" x="394" y="677.5" font-size="9.4" fill="#575B5F">Gear radius proportional to √LOC</text>
-  <line x1="704" y1="674" x2="728" y2="674" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5"/>
-  <text x="735" y="677.5" font-size="9.4" fill="#575B5F">Client-only (outside EngineRegistry)</text>
+  <circle cx="48" cy="648" r="3.5" fill="#B83B28"/>
+  <text x="57" y="651.5" font-size="9.2" fill="#575B5F">60 Hz system</text>
+  <circle cx="144" cy="648" r="3.5" fill="#1F2328"/>
+  <text x="153" y="651.5" font-size="9.2" fill="#575B5F">4 / 1 Hz / on-demand</text>
+  <circle cx="278" cy="648" r="5" fill="none" stroke="#8A939C" stroke-width="1"/>
+  <circle cx="278" cy="648" r="8" fill="none" stroke="#8A939C" stroke-width="0.7" stroke-dasharray="2 2"/>
+  <text id="loc-legend" x="292" y="651.5" font-size="9.2" fill="#575B5F">Gear radius proportional to subsystem size</text>
+  <line x1="650" y1="648" x2="674" y2="648" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+  <text x="682" y="651.5" font-size="9.2" fill="#575B5F">Display-only (outside kernel)</text>
 </svg>
 <script>
 (() => {
@@ -59,7 +54,7 @@
     landside: 1169, ops: 295, trace: 186, realismIdx: 65,
   };
   const totalLoc = Object.values(LOC).reduce((a, b) => a + b, 0);
-  document.getElementById('loc-legend').textContent = `Gear radius ∝ √LOC (${totalLoc.toLocaleString()}L mapped)`;
+  document.getElementById('loc-legend').textContent = `Gear radius ∝ √subsystem size`;
 
   const rOf = loc => Math.max(9.5, Math.sqrt(loc) * 1.13);
 
@@ -115,8 +110,8 @@
   el('path', { d: sp, fill: 'none', stroke: '#B83B28', 'stroke-width': 1.05, opacity: 0.72 }, gears);
   el('circle', { cx: CX, cy: CY, r: 7.5, fill: '#B83B28' }, gears);
   el('circle', { cx: CX, cy: CY, r: 2.9, fill: '#FFFFFF' }, gears);
-  el('rect', { x: CX-50, y: CY+55, width: 100, height: 14, fill: '#FFFFFF', opacity: 0.96 }, labels);
-  el('text', { x: CX, y: CY+65.5, 'font-size': 9.2, 'font-weight': 600, fill: '#B83B28', 'text-anchor': 'middle' }, labels).textContent = 'AirportBrain · 60 Hz';
+  el('rect', { x: CX-54, y: CY+55, width: 108, height: 14, fill: '#FFFFFF', opacity: 0.96 }, labels);
+  el('text', { x: CX, y: CY+65.5, 'font-size': 9.2, 'font-weight': 600, fill: '#B83B28', 'text-anchor': 'middle' }, labels).textContent = 'Airport Kernel · 60 Hz';
 
   // Gears sized by sqrt(LOC)
   const gSurface = drawGear(CX-106, CY-86, rOf(LOC.surface), { jewel: true, spokes: 6, phase: 0.12 });
@@ -158,40 +153,40 @@
     el('circle', { cx: ax.toFixed(2), cy: ay.toFixed(2), r: 2.3, fill: accent?'#B83B28':'#111111' }, leaders);
     el('polyline', { points: `${ax.toFixed(2)},${ay.toFixed(2)} ${elbow.toFixed(2)},${ly.toFixed(2)} ${side==='L'?tx+8:tx-8},${ly.toFixed(2)}`, fill:'none', stroke:accent?'#B83B28':'#B8C0C8', 'stroke-width':accent?1.0:0.8 }, leaders);
     el('text', { x: tx, y: ly-3, 'font-size': 11.2, 'font-weight': 600, fill: accent?'#B83B28':'#111111', 'text-anchor': side==='L'?'end':'start' }, labels).textContent = head;
-    lines.forEach((l, i) => el('text', { x: tx, y: ly+10.5+i*12, 'font-size': 8.9, fill: i?'#7B8086':'#575B5F', 'text-anchor': side==='L'?'end':'start', class: 'mono' }, labels).textContent = l);
+    lines.forEach((l, i) => el('text', { x: tx, y: ly+10.5+i*12, 'font-size': 8.9, fill: i?'#7B8086':'#575B5F', 'text-anchor': side==='L'?'end':'start' }, labels).textContent = l);
   }
 
-  callout('L', [gAir.cx-gAir.r, gAir.cy], 112, 'SurfaceDomainEngine', ['surface-engine · 1,892L', 'gse-engine · 1,229L', 'airside · 169L (4 Hz)'], true);
-  callout('L', [gGse.cx-gGse.r, gGse.cy], 226, 'GSE & surface helpers', ['gse-roles 707L · physics 246L', 'fillets, holds, deadlocks']);
-  callout('L', [CX-bR, CY-12], 326, 'Kernel services (brain/)', ['PhysicsWorld 408L · Brain 316L', 'Enforcer 113L · EventBus 102L', 'engine/orch registries 131L'], true);
-  callout('L', [gLand.cx-gLand.r, gLand.cy], 438, 'Standalone siblings', ['landside-engine · 1,169L', 'airport-ops-engine · 295L', 'people-flow 294L (2,000 max)']);
-  callout('L', [CX+Math.cos(2.08)*168, CY+Math.sin(2.08)*168], 534, 'EngineContext', ['context.ts · 413L (22 refs)', 'SimState, rng, surface, bus']);
+  callout('L', [gAir.cx-gAir.r, gAir.cy], 112, 'Surface Domain', ['Taxiway Routing', 'GSE Dispatch Fleet', 'Airside Emergency (4 Hz)'], true);
+  callout('L', [gGse.cx-gGse.r, gGse.cy], 226, 'Surface Support', ['Vehicle Roles & Physics', 'Turns, Holds & Recovery']);
+  callout('L', [CX-bR, CY-12], 326, 'Kernel Services', ['Rigid-Body Physics', 'Pilot Advisory · Event Bus', 'Realism Enforcer'], true);
+  callout('L', [gLand.cx-gLand.r, gLand.cy], 438, 'Perimeter & Ops', ['Landside Roads & Rail', 'Airport Turn Operations', 'People Flow (2,000 cap)']);
+  callout('L', [CX+Math.cos(2.08)*168, CY+Math.sin(2.08)*168], 534, 'Shared World State', ['World Snapshot & RNG', 'Surface Graph · Event Bus']);
 
-  callout('R', [gTrace.cx+gTrace.r, gTrace.cy], 102, 'Client trail engine', ['flight-trace-engine · 186L', 'read-only Scope.tsx trails'], true);
-  callout('R', [gTcas.cx+gTcas.r, gTcas.cy], 188, 'Control, Safety & TCAS', ['session 1,400L · tcas 501L', 'safety 430L · comms 156L', '4 Hz RA/TA (helis TA-only)'], true);
-  callout('R', [gArriv.cx+gArriv.r, gArriv.cy], 332, 'AirspaceEngine', ['arrivals 843L · dep 260L', 'flight-deck-flow-sub 101L', 'arrival-queue 383L (1 Hz)']);
-  callout('R', [gIgom.cx+gIgom.r, gIgom.cy], 446, 'Gate & IGOM helpers', ['jetbridge 266L · igom 257L', 'vdgs 57L · turn 55L · alloc 46L']);
-  callout('R', [gDeice.cx+gDeice.r, gDeice.cy], 542, 'Environment & de-icing', ['weather 334L · deicing 151L', 'runwayConfig facade (50L)']);
+  callout('R', [gTrace.cx+gTrace.r, gTrace.cy], 102, 'Client Trail System', ['Display-only flight trails', 'Reads scope snapshot'], true);
+  callout('R', [gTcas.cx+gTcas.r, gTcas.cy], 188, 'Control, Safety & TCAS', ['Session · Separation · VHF', 'TCAS II (4 Hz, helis TA-only)'], true);
+  callout('R', [gArriv.cx+gArriv.r, gArriv.cy], 332, 'Airspace Domain', ['Arrivals · Departures', 'Flight-Deck Flow', 'Arrival Queue (1 Hz)']);
+  callout('R', [gIgom.cx+gIgom.r, gIgom.cy], 446, 'Gate & IGOM Systems', ['Jetbridges · Allocation', 'VDGS · 9-Stage Turnaround']);
+  callout('R', [gDeice.cx+gDeice.r, gDeice.cy], 542, 'Environment Domain', ['Weather · Winter De-icing', 'Runway Configuration']);
 
   function tag(x, y, text) {
     const w = text.length * 4.5 + 7;
     el('rect', { x: x-w/2, y: y-6, width: w, height: 10.5, fill: '#FFFFFF', opacity: 0.94 }, labels);
-    el('text', { x, y: y+1.5, 'font-size': 7.2, fill: '#111111', 'text-anchor': 'middle', class: 'mono' }, labels).textContent = text;
+    el('text', { x, y: y+1.5, 'font-size': 7.2, fill: '#111111', 'text-anchor': 'middle' }, labels).textContent = text;
   }
-  tag(gSurface.cx, gSurface.cy+18, 'surface');
-  tag(gGse.cx, gGse.cy+15, 'gse');
-  tag(gAir.cx, gAir.cy-gAir.r-7, 'airside');
+  tag(gSurface.cx, gSurface.cy+18, 'taxi');
+  tag(gGse.cx, gGse.cy+15, 'GSE');
+  tag(gAir.cx, gAir.cy-gAir.r-7, 'ARFF');
   tag(gSession.cx, gSession.cy+16, 'session');
   tag(gSafety.cx, gSafety.cy+11, 'safety');
-  tag(gTcas.cx, gTcas.cy+11, 'tcas');
-  tag(gComms.cx, gComms.cy-gComms.r-6, 'comms');
+  tag(gTcas.cx, gTcas.cy+11, 'TCAS');
+  tag(gComms.cx, gComms.cy-gComms.r-6, 'VHF');
   tag(gArriv.cx, gArriv.cy+13, 'arrivals');
   tag(gDep.cx, gDep.cy+10, 'dep');
   tag(gFd.cx, gFd.cy-gFd.r-5, 'flow');
-  tag(gJet.cx, gJet.cy+10, 'jet');
-  tag(gIgom.cx, gIgom.cy+9, 'igom');
-  tag(gWeather.cx, gWeather.cy+10, 'wx');
-  tag(gDeice.cx, gDeice.cy+8, 'deice');
+  tag(gJet.cx, gJet.cy+10, 'bridge');
+  tag(gIgom.cx, gIgom.cy+9, 'IGOM');
+  tag(gWeather.cx, gWeather.cy+10, 'weather');
+  tag(gDeice.cx, gDeice.cy+8, 'de-ice');
   tag(gLand.cx, gLand.cy+15, 'landside');
   tag(gOps.cx, gOps.cy+10, 'ops');
 })();

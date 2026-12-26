@@ -5,14 +5,13 @@
 <title>Fly from ALDER Departing Flight Ops</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 640px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 640px; background: #FFFFFF; }
-  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  html, body { width: 960px; height: 476px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 476px; background: #FFFFFF; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 960 640" width="960" height="640" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 84 960 476" width="960" height="476" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="di" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
@@ -25,49 +24,39 @@
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="960" height="640" fill="#FFFFFF"/>
-  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Departing flight ops validates slot, wake, and runway guards before SID climb</text>
-  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
-  <text x="40" y="80" font-size="9.6" fill="#575B5F" class="mono">departures-engine.ts (260L) · flight-deck-flow-sub.ts (101L) · winter-deicing-sub.ts (151L)</text>
-  <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Delay penalty starts at <tspan class="mono">nextDelay</tspan> (+60 s cadence)</text>
+  <rect x="0" y="84" width="960" height="476" fill="#FFFFFF"/>
 
-  <!-- ==================== 7-GUARD LAUNCH CHECKLIST (ABOVE startRoll) ==================== -->
+  <!-- 7-GUARD LAUNCH CHECKLIST -->
   <rect x="448" y="102" width="246" height="148" fill="none" stroke="#B83B28" stroke-width="1.2"/>
   <rect x="460" y="94" width="160" height="16" fill="#FFFFFF"/>
-  <text x="466" y="106" font-size="10.8" font-weight="600" fill="#B83B28" class="mono">startRoll() 7 guards</text>
+  <text x="466" y="106" font-size="10.8" font-weight="600" fill="#B83B28">Takeoff Roll · 7 Guards</text>
 
-  <text x="464" y="128" font-size="9.3" fill="#111111">1. <tspan class="mono">r.active !== 'CLOSED'</tspan></text>
-  <text x="464" y="144" font-size="9.3" fill="#111111">2. <tspan class="mono">!opsRunwayBlocked(airside, r)</tspan></text>
-  <text x="464" y="160" font-size="9.3" fill="#111111">3. <tspan class="mono">lastWake(s, r, a) &lt;= 0</tspan></text>
-  <text x="464" y="176" font-size="9.3" fill="#111111">4. <tspan class="mono">!safety.blocking(r, a)</tspan></text>
-  <text x="464" y="192" font-size="9.3" fill="#111111">5. <tspan class="mono">!departureFlow(a)</tspan> (EDCT/SID)</text>
-  <text x="464" y="208" font-size="9.3" fill="#111111">6. <tspan class="mono">!deiceTakeoffBlockReason()</tspan></text>
-  <text x="464" y="224" font-size="9.3" fill="#111111">7. <tspan class="mono">min(TORA, ASDA) ≥ takeoffLen</tspan></text>
-  <text x="464" y="241" font-size="8.6" fill="#B83B28">Any fail reverts to <tspan class="mono">LINE_UP</tspan> + brake</text>
+  <text x="464" y="128" font-size="9.3" fill="#111111">1. Runway open for operations</text>
+  <text x="464" y="144" font-size="9.3" fill="#111111">2. No airside vehicle or incident</text>
+  <text x="464" y="160" font-size="9.3" fill="#111111">3. Wake turbulence timer expired</text>
+  <text x="464" y="176" font-size="9.3" fill="#111111">4. Runway strip clear of traffic</text>
+  <text x="464" y="192" font-size="9.3" fill="#111111">5. Flow slot &amp; SID spacing clear</text>
+  <text x="464" y="208" font-size="9.3" fill="#111111">6. De-icing complete &amp; HOT valid</text>
+  <text x="464" y="224" font-size="9.3" fill="#111111">7. Sufficient takeoff distance</text>
+  <text x="464" y="241" font-size="8.6" fill="#B83B28">Any fail holds aircraft at Line Up</text>
 
-  <!-- Gate drop line into TAKEOFF_ROLL -->
   <line x1="571" y1="250" x2="571" y2="352" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3.5 2.5" marker-end="url(#dr)"/>
 
-  <!-- ==================== SPATIAL RUNWAY + CLIMB PROFILE ==================== -->
-  <!-- Reference altitude lines on right side -->
+  <!-- Reference altitude lines -->
   <line x1="704" y1="286" x2="920" y2="286" stroke="#F0F2F4" stroke-width="1"/>
-  <text x="920" y="281" font-size="8.8" fill="#8A939C" text-anchor="end" class="num">1,000 ft · handoff call</text>
+  <text x="920" y="281" font-size="8.7" fill="#8A939C" text-anchor="end" class="num">1,000 ft · handoff call</text>
 
   <line x1="704" y1="210" x2="920" y2="210" stroke="#F0F2F4" stroke-width="1"/>
-  <text x="704" y="205" font-size="8.8" fill="#8A939C" text-anchor="start" class="num">3,000 ft UK / 4,000 non-UK</text>
+  <text x="704" y="205" font-size="8.7" fill="#8A939C" text-anchor="start" class="num">3,000 ft UK / 4,000 non-UK</text>
 
-  <!-- Ground & Runway datum -->
+  <!-- Ground & Runway -->
   <line x1="40" y1="364" x2="920" y2="364" stroke="#343A40" stroke-width="1.4"/>
   <rect x="444" y="361" width="246" height="6" fill="#5D646B"/>
 
-  <!-- Left ground flow: Stand -> Pushback -> Ready -> Taxi Out -> Hold Short -> Line Up -->
   <line x1="68" y1="360" x2="438" y2="360" stroke="#111111" stroke-width="1.9"/>
-  <!-- Takeoff roll segment -->
   <line x1="444" y1="360" x2="676" y2="360" stroke="#B83B28" stroke-width="2.4"/>
-  <!-- Rotation + Climb out arc -->
   <path d="M 676 360 L 700 356 L 784 286 L 866 210 L 908 172" fill="none" stroke="#111111" stroke-width="2" marker-end="url(#di)"/>
 
-  <!-- Nodes -->
   <circle cx="68" cy="360" r="3.5" fill="#111111"/>
   <circle cx="152" cy="360" r="3.5" fill="#111111"/>
   <circle cx="242" cy="360" r="3.5" fill="#111111"/>
@@ -78,82 +67,66 @@
   <circle cx="784" cy="286" r="4" fill="#111111"/>
   <circle cx="866" cy="210" r="4" fill="#111111"/>
 
-  <!-- Direct node labels along ground track -->
-  <text x="68" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle" class="mono">STAND</text>
-  <text x="68" y="397" font-size="8.2" fill="#7B8086" text-anchor="middle">SID + hold</text>
+  <text x="68" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle">Stand</text>
+  <text x="68" y="397" font-size="8.1" fill="#7B8086" text-anchor="middle">SID + hold</text>
 
-  <text x="152" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle" class="mono">PUSHBACK</text>
-  <text x="152" y="397" font-size="8.2" fill="#7B8086" text-anchor="middle">tug / arc</text>
+  <text x="152" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle">Pushback</text>
+  <text x="152" y="397" font-size="8.1" fill="#7B8086" text-anchor="middle">Tug / arc</text>
 
-  <text x="242" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle" class="mono">TAXI_OUT</text>
-  <text x="242" y="397" font-size="8.2" fill="#7B8086" text-anchor="middle">to hold</text>
+  <text x="242" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle">Taxi Out</text>
+  <text x="242" y="397" font-size="8.1" fill="#7B8086" text-anchor="middle">To hold</text>
 
-  <text x="338" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle" class="mono">HOLD_SHORT</text>
-  <text x="338" y="397" font-size="8.2" fill="#7B8086" text-anchor="middle">cond. lineup</text>
+  <text x="338" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle">Hold Short</text>
+  <text x="338" y="397" font-size="8.1" fill="#7B8086" text-anchor="middle">Conditional line-up</text>
 
-  <text x="444" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle" class="mono">LINE_UP</text>
-  <text x="444" y="397" font-size="8.2" fill="#B83B28" text-anchor="middle">60 s warn · 120 s −25</text>
+  <text x="444" y="385" font-size="8.6" font-weight="600" fill="#111111" text-anchor="middle">Line Up</text>
+  <text x="444" y="397" font-size="8.1" fill="#B83B28" text-anchor="middle">60 s warn · 120 s −25</text>
 
-  <text x="571" y="385" font-size="9" font-weight="600" fill="#B83B28" text-anchor="middle" class="mono">TAKEOFF_ROLL</text>
+  <text x="571" y="385" font-size="9" font-weight="600" fill="#B83B28" text-anchor="middle">Takeoff Roll</text>
   <rect x="506" y="388" width="130" height="12" fill="#FFFFFF" opacity="0.96"/>
-  <text x="571" y="397" font-size="8.2" fill="#575B5F" text-anchor="middle">STABILISING 2 s · spool 4.5–6 s</text>
+  <text x="571" y="397" font-size="8.1" fill="#575B5F" text-anchor="middle">Stabilise 2 s · spool 4.5–6 s</text>
 
-  <text x="684" y="385" font-size="8.6" font-weight="600" fill="#B83B28" text-anchor="middle" class="mono">Vr → +3.1 s</text>
-  <text x="684" y="397" font-size="8.2" fill="#7B8086" text-anchor="middle">10° max pitch</text>
+  <text x="684" y="385" font-size="8.6" font-weight="600" fill="#B83B28" text-anchor="middle">Rotate +3.1 s</text>
+  <text x="684" y="397" font-size="8.1" fill="#7B8086" text-anchor="middle">10° max pitch</text>
 
-  <!-- Airborne labels -->
   <rect x="720" y="261" width="60" height="14" fill="#FFFFFF" opacity="0.95"/>
-  <text x="776" y="271" font-size="9.2" font-weight="600" fill="#111111" text-anchor="end" class="mono">CLIMB_OUT</text>
-  <text x="796" y="302" font-size="8.4" fill="#575B5F">v2+10 kt &lt; 300 ft</text>
-  <text x="796" y="314" font-size="8.4" fill="#575B5F">250 kt · hdg &gt; 500 ft</text>
+  <text x="776" y="271" font-size="9.2" font-weight="600" fill="#111111" text-anchor="end">Climb Out</text>
+  <text x="796" y="302" font-size="8.4" fill="#575B5F">V2+10 kt &lt; 300 ft</text>
+  <text x="796" y="314" font-size="8.4" fill="#575B5F">250 kt · turn &gt; 500 ft</text>
 
-  <text x="854" y="196" font-size="9.2" font-weight="600" fill="#111111" text-anchor="end" class="mono">HANDED_OFF</text>
-  <text x="854" y="160" font-size="8.5" fill="#575B5F" text-anchor="end">auto &gt; <tspan class="num">17 NM</tspan></text>
-  <text x="854" y="172" font-size="8.5" fill="#7B8086" text-anchor="end">&gt; 40 s late: −15 pts</text>
+  <text x="854" y="196" font-size="9.2" font-weight="600" fill="#111111" text-anchor="end">Handed Off</text>
+  <text x="854" y="160" font-size="8.4" fill="#575B5F" text-anchor="end">Auto &gt; <tspan class="num">17 NM</tspan></text>
+  <text x="854" y="172" font-size="8.4" fill="#7B8086" text-anchor="end">&gt; 40 s late: −15 pts</text>
 
-  <!-- RTO & Excursion & Bird-strike focal branches -->
   <path d="M 498 364 L 498 424 L 460 424" fill="none" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3.5 2.5" marker-end="url(#dr)"/>
-  <text x="454" y="427" font-size="9" font-weight="600" fill="#B83B28" text-anchor="end" class="mono">RTO</text>
-  <text x="454" y="439" font-size="8.4" fill="#575B5F" text-anchor="end">decel <tspan class="num">4 m/s²</tspan> → exit</text>
+  <text x="454" y="427" font-size="9" font-weight="600" fill="#B83B28" text-anchor="end">Rejected Takeoff</text>
+  <text x="454" y="439" font-size="8.3" fill="#575B5F" text-anchor="end">Decel <tspan class="num">4 m/s²</tspan> → exit</text>
 
   <path d="M 644 364 L 644 424 L 690 424" fill="none" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3.5 2.5" marker-end="url(#dr)"/>
-  <text x="698" y="427" font-size="9" font-weight="600" fill="#B83B28" class="mono">Excursion</text>
-  <text x="698" y="439" font-size="8.4" fill="#575B5F">travel ≥ r.length (<tspan class="num">−400</tspan> pts, <tspan class="num">−12</tspan> safety)</text>
+  <text x="698" y="427" font-size="9" font-weight="600" fill="#B83B28">Runway Overrun</text>
+  <text x="698" y="439" font-size="8.3" fill="#575B5F">End exceeded (−<tspan class="num">400</tspan> pts, −<tspan class="num">12</tspan> safety)</text>
 
   <path d="M 730 332 C 742 254, 710 176, 774 128" fill="none" stroke="#B83B28" stroke-width="1.15" stroke-dasharray="3 2.5" marker-end="url(#dr)"/>
-  <text x="780" y="125" font-size="9" font-weight="600" fill="#B83B28">Bird strike (<tspan class="num">2.5%</tspan>)</text>
-  <text x="780" y="138" font-size="8.4" fill="#575B5F">MAYDAY → <tspan class="mono">arrivals.goAround()</tspan></text>
+  <text x="780" y="125" font-size="9" font-weight="600" fill="#B83B28">Bird Strike (<tspan class="num">2.5%</tspan>)</text>
+  <text x="780" y="138" font-size="8.3" fill="#575B5F">Mayday → return to field</text>
 
-  <!-- ==================== LEFT TOP: EDCT / SID SPACING CALLOUT ==================== -->
-  <text x="40" y="126" font-size="11.5" font-weight="600" fill="#111111">Departure flow rules</text>
-  <text x="40" y="143" font-size="9.2" fill="#575B5F" class="mono">departureFlow()</text>
-  <text x="40" y="164" font-size="9.3" fill="#111111">· EDCT slot window: <tspan class="num">−300 s</tspan> to <tspan class="num">+300 s</tspan></text>
-  <text x="40" y="180" font-size="9.3" fill="#111111">· Requires active <tspan class="mono">APPREQ</tspan> release</text>
-  <text x="40" y="196" font-size="9.3" fill="#111111">· Non-practice SID spacing:</text>
-  <text x="40" y="212" font-size="9" fill="#575B5F">  same SID <tspan class="num">180 s</tspan> · diverging <tspan class="num">60 s</tspan></text>
-  <text x="40" y="226" font-size="9" fill="#575B5F">  other SID <tspan class="num">120 s</tspan></text>
+  <!-- LEFT TOP: FLOW RULES -->
+  <text x="40" y="138" font-size="11.5" font-weight="600" fill="#111111">Departure Flow Rules</text>
+  <text x="40" y="162" font-size="9.3" fill="#111111">· Slot window: <tspan class="num">−300 s</tspan> to <tspan class="num">+300 s</tspan></text>
+  <text x="40" y="178" font-size="9.3" fill="#111111">· Requires active approval release</text>
+  <text x="40" y="194" font-size="9.3" fill="#111111">· Non-practice SID spacing:</text>
+  <text x="40" y="210" font-size="9" fill="#575B5F">  Same SID <tspan class="num">180 s</tspan> · diverging <tspan class="num">60 s</tspan></text>
+  <text x="40" y="224" font-size="9" fill="#575B5F">  Other SID <tspan class="num">120 s</tspan></text>
 
   <line x1="40" y1="252" x2="368" y2="252" stroke="#ECEFF2" stroke-width="1"/>
-  <text x="40" y="274" font-size="10.5" font-weight="600" fill="#111111">Intersection &amp; hold assignment</text>
-  <text x="40" y="291" font-size="9.2" fill="#575B5F">Prefers full-length holds (<tspan class="mono">offset &lt; 170 m</tspan>).</text>
-  <text x="40" y="306" font-size="9.2" fill="#575B5F">Flow slots assigned to <tspan class="num">25%</tspan> of turned jets via FNV-1a hash.</text>
+  <text x="40" y="274" font-size="10.5" font-weight="600" fill="#111111">Hold Assignment</text>
+  <text x="40" y="291" font-size="9.2" fill="#575B5F">Prefers full-length (&lt; <tspan class="num">170 m</tspan> offset) · <tspan class="num">25%</tspan> flow slots</text>
+  <path d="M 190 302 L 190 326 L 338 326 L 338 352" fill="none" stroke="#6E7378" stroke-width="1.05" stroke-dasharray="3 2.5" marker-end="url(#dg)"/>
 
-  <!-- ==================== BOTTOM: GROUND ROLL & CLIMB SUMMARY ==================== -->
-  <line x1="40" y1="472" x2="920" y2="472" stroke="#D8DCE0" stroke-width="1"/>
-
-  <text x="40" y="498" font-size="11.5" font-weight="600" fill="#111111">Ground-roll kinematics</text>
-  <text x="40" y="517" font-size="9.3" fill="#575B5F"><tspan class="mono">accel</tspan> scales with <tspan class="mono">vr² / (2 · required · 0.76)</tspan>, density ratio, slope &amp; drag (<tspan class="num">−0.000068 · ias²</tspan>).</text>
-  <text x="40" y="534" font-size="9.3" fill="#575B5F">Liftoff emits wake entry into <tspan class="mono">s.wakes[]</tspan>, logs movement stats, and calls <tspan class="mono">syncTimetableTakeoff()</tspan>.</text>
-
-  <line x1="590" y1="486" x2="590" y2="548" stroke="#D8DCE0" stroke-width="1"/>
-
-  <text x="610" y="498" font-size="11.5" font-weight="600" fill="#111111">Climb &amp; handoff</text>
-  <text x="610" y="517" font-size="9.3" fill="#575B5F">Climb rate scaled by OAT (<tspan class="num">0.78×–1.12×</span>).</text>
-  <text x="610" y="534" font-size="9.3" fill="#575B5F">Speed clamped to <tspan class="mono">feasibleSpeedRange(type)</tspan>; bank ≤ <tspan class="num">25°</tspan>.</text>
-
-  <line x1="40" y1="576" x2="920" y2="576" stroke="#ECEFF2" stroke-width="1"/>
-  <text x="40" y="598" font-size="9.3" fill="#575B5F">De-icing (<tspan class="mono">≤ 3°C</tspan> wet/contam./vis &lt; <tspan class="num">4 km</tspan>): <tspan class="mono">TYPE_I 180 s → TYPE_IV 120 s</tspan>, <tspan class="num">22 min</tspan> HOT; expiry re-queues &amp; vetoes takeoff.</text>
-  <text x="40" y="614" font-size="9.3" fill="#7B8086"><tspan class="mono">flight-deck-flow-sub</tspan>: <tspan class="num">180 s</tspan> SETI/SETO cooldown, <tspan class="num">80 kt/V1/VR/POS_RATE/GEAR_UP</tspan>, default <tspan class="num">1,200 ft</tspan> handoff (<tspan class="mono">DEP</tspan> auto &gt; <tspan class="num">17 NM</tspan>).</text>
+  <!-- 2 FOOTNOTES ONLY -->
+  <line x1="40" y1="486" x2="920" y2="486" stroke="#ECEFF2" stroke-width="1"/>
+  <text x="40" y="514" font-size="9.2" fill="#575B5F">Winter de-icing (≤ 3°C wet/contam./vis &lt; 4 km): Type I 180 s → Type IV 120 s, 22 min holdover; expiry re-queues.</text>
+  <text x="40" y="532" font-size="9.2" fill="#7B8086">Flight-deck flow: 180 s engine cooldown, 1,200 ft handoff (auto &gt; 17 NM), climb OAT 0.78×–1.12×, bank ≤ 25°.</text>
 </svg>
 </body>
 </html>

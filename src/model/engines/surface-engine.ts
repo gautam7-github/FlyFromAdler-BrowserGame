@@ -11,6 +11,7 @@ import { coursePoints, planCourse, planHoldOrbit, runwayVeto } from '../ops/plan
 import { computeQueueSlot, enqueueArrival, shouldAutoHoldForSequence } from '../ops/arrival-queue'
 import { isHeliType } from '../airports/alder/fleet'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
+import { deiceTakeoffBlockReason } from './08-airfield-integrity/winter-deicing-sub'
 import {
   DT,
   fail,
@@ -539,6 +540,20 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
           candidates.push({ node: n, name: n.id, runway: a.runway, rank: (n.remoteOps ? 11 : 10) + charterBonus + padBonus })
         }
       }
+    } else if (
+      (desired === 'DEICE_PAD' ||
+        (!desired &&
+          s.deice?.active &&
+          a.kind === 'departure' &&
+          !a.returning &&
+          !isHeliType(a.type) &&
+          deiceTakeoffBlockReason(s.deice, a, s.time))) &&
+      surface.nodes.has('DEICE_PAD') &&
+      a.nodeId !== 'DEICE_PAD'
+    ) {
+      const slotStage = s.deice?.slots[a.id]?.stage
+      if (slotStage === 'TYPE_I' || slotStage === 'TYPE_IV') return null
+      candidates.push({ node: surface.nodes.get('DEICE_PAD')!, name: 'DEICE_PAD', runway: a.runway, rank: 0 })
     } else {
       for (const rid of ctx.engines.weather.runwayChoices(a.id)) {
         const r = ctx.engines.weather.run(rid)
@@ -641,7 +656,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         }
       }
     }
-    if (resume && opposed.has(resume.id)) return null
+    if (resume && localOpposed.has(resume.id)) return null
     let best: RailPlan | null = null,
       cost = Infinity
     const evaluateCandidates = (blockedEdges: Set<string>) => {
@@ -720,9 +735,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       }
       const r = ctx.engines.weather.run(p.runway)
       if (a.runway !== p.runway) ctx.engines.departures.assignDeparture(a, r)
-      if (!p.progressive) {
+      if (!p.progressive && p.destination !== 'DEICE_PAD') {
         a.hold = p.destination
-        a.offset = r.holds.find(h => h.id === a.hold)!.offset
+        const hMatch = r.holds.find(h => h.id === a.hold)
+        if (hMatch) a.offset = hMatch.offset
       }
     } else if (!p.progressive) {
       a.stand = surface.nodes.get(p.nodeId)?.kind === 'REMOTE_BAY' ? '' : p.destination
@@ -755,6 +771,16 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     return nearby
   }
 
+  const wakeRank = (w: Flight['wake']) => (w === 'J' ? 4 : w === 'H' ? 3 : w === 'M' ? 2 : 1)
+
+  function hasSurfacePriority(a: Flight, b: Flight): boolean {
+    if (a.since !== b.since) return a.since < b.since
+    const rankA = wakeRank(a.wake),
+      rankB = wakeRank(b.wake)
+    if (rankA !== rankB) return rankA > rankB
+    return a.id < b.id
+  }
+
   function trafficAhead(a: Flight, e: GraphEdge, remaining: number) {
     const next = surface.edges.get(a.route[1])
     let free = Infinity
@@ -770,9 +796,8 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       if (b.nodeId === e.target) free = Math.min(free, remaining - (aligned ? trailGap : sep))
       if (b.edgeId && b.edgeId !== e.id && b.authority === 'TAXI_ROUTE') {
         const other = surface.edges.get(b.edgeId)!
-        if (other.target === e.target) {
-          const toMerge = other.length - b.edgeProgress
-          if (toMerge < remaining || (toMerge === remaining && b.id < a.id)) free = Math.min(free, remaining - sep - 3)
+        if (other.target === e.target && !hasSurfacePriority(a, b)) {
+          free = Math.min(free, remaining - sep - 3)
         }
       }
       if (next && b.edgeId === next.id) free = Math.min(free, remaining + b.edgeProgress - (aligned ? trailGap : sep))
@@ -807,8 +832,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       if (lateralDistance >= sep) continue
       const gap = ahead - Math.sqrt(sep * sep - lateralDistance * lateralDistance)
       if (gap > remaining + 2) continue
-      const otherMoving = b.authority !== null && b.gs > 0
-      const bYields = otherMoving && (a.since < b.since || (a.since === b.since && a.id < b.id))
+      const bYields = b.authority === 'TAXI_ROUTE' && !b.mechanical && hasSurfacePriority(a, b)
       if (!bYields || gap < 1) free = Math.min(free, gap)
     }
     return free
@@ -975,6 +999,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         free = Math.min(free, Math.max(0, offsetAhead + arcRem + (b.edgeProgress - f.exitOffset) - trailGap))
         continue
       }
+      if (b.taxiTurn?.toEdgeId === next.id) {
+        free = Math.min(free, Math.max(0, offsetAhead + arcRem - trailGap))
+        continue
+      }
       if (b.nodeId === next.target) {
         free = Math.min(free, Math.max(0, myToEnd - (alignedNext ? trailGap : sep)))
         continue
@@ -987,8 +1015,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
             continue
           }
           if (b.authority === 'TAXI_ROUTE' && other.target === next.target) {
-            const toMerge = other.length - b.edgeProgress
-            if (toMerge < myToEnd || (toMerge === myToEnd && b.id < a.id)) {
+            if (!hasSurfacePriority(a, b)) {
               free = Math.min(free, Math.max(0, myToEnd - sep - 3))
             }
           }
@@ -1005,7 +1032,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         const dy = b.y - pt.y
         if (i === 0 && dx * Math.sin(pt.heading) + dy * Math.cos(pt.heading) <= 0) continue
         if (Math.hypot(dx, dy) < sep) {
-          free = Math.min(free, Math.max(0, offsetAhead + (arcS - baseArcS) - 1))
+          const bYields = b.authority === 'TAXI_ROUTE' && !b.mechanical && hasSurfacePriority(a, b) && i > 0
+          if (!bYields || offsetAhead + (arcS - baseArcS) < 1) {
+            free = Math.min(free, Math.max(0, offsetAhead + (arcS - baseArcS) - 1))
+          }
           break
         }
       }
@@ -1254,7 +1284,6 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
 
     // Deadlock recovery tug: if stopped nose-to-belly or nose-to-nose against another stopped aircraft,
     // verify a compatible tug AND clear reverse space for the full tow group before reversing along its edge.
-    const wakeRank = (w: Flight['wake']) => (w === 'J' ? 4 : w === 'H' ? 3 : w === 'M' ? 2 : 1)
     const reverseSpaceClear = (targetProg: number): boolean => {
       if (a.edgeProgress <= 2 || targetProg >= a.edgeProgress - 1e-4) return false
       const rearReq = a.length * 0.5 + 8
@@ -1276,7 +1305,11 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       const gse = s.gse
       if (!gse || !gse.vehicles.some(v => v.kind === 'TUG')) return undefined
       const match = gse.vehicles.find(
-        v => v.kind === 'TUG' && v.state === 'PARKED_IN_HANGAR' && isTugCompatible(v.tugClass, a.wake),
+        v =>
+          v.kind === 'TUG' &&
+          v.state === 'PARKED_IN_HANGAR' &&
+          isTugCompatible(v.tugClass, a.wake) &&
+          !s.aircraft.some(o => o !== a && o.recoveryTow?.tugId === v.id),
       )
       return match ? match.id : null
     }
@@ -1296,15 +1329,18 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       a.parkingBrake = false
       if (nextProg <= a.recoveryTow.targetProgress + 0.1 || nextProg <= 2.0) {
         a.recoveryTow = undefined
+        resetAuthority(a)
+        a.routeDestination = ''
         a.gs = 0
         a.parkingBrake = true
-        ctx.engines.comms.log(a.callsign, 'Tug clear, holding position for traffic.')
+        ctx.engines.session.setPhase(a, 'HOLD_POSITION')
+        ctx.engines.comms.log(a.callsign, 'Tug clear, holding position for new taxi clearance.')
       }
       return
     }
-    if (a.authority === 'TAXI_ROUTE' && stop <= 0.1 && remaining > 0.0001 && a.edgeProgress > 14 && a.state !== 'LINE_UP' && a.state !== 'CROSSING_RWY') {
+    if (a.authority === 'TAXI_ROUTE' && stop <= 0.1 && remaining > 0.0001 && a.edgeProgress > 2 && a.state !== 'LINE_UP' && a.state !== 'CROSSING_RWY') {
       const blocker = neighbours(a).find(b => {
-        if (b === a || b.z > 0 || b.gs > 0.05 || b.authority !== 'TAXI_ROUTE' || b.taxiTurn) return false
+        if (b === a || b.z > 0 || b.gs > 0.05 || (b.authority !== 'TAXI_ROUTE' && b.state !== 'HOLD_POSITION')) return false
         const sep = separation(a, b)
         const d = range(a, b)
         if (d >= sep + 12) return false
@@ -1313,8 +1349,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         if (ahead <= 2) return false
         // Only treat crossing belly or opposing nose-to-nose as deadlocks (never normal departure queues).
         if (Math.cos(a.track - b.heading) >= 0.35) return false
-        const myRank = wakeRank(a.wake), otherRank = wakeRank(b.wake)
-        return myRank < otherRank || (myRank === otherRank && a.id > b.id)
+        return b.state === 'HOLD_POSITION' || !!b.mechanical || !hasSurfacePriority(a, b)
       })
       if (blocker) {
         const targetProgress = Math.max(2, a.edgeProgress - Math.max(22, separation(a, blocker) + 14 - range(a, blocker)))
@@ -1609,7 +1644,11 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     const gse = ctx.s.gse
     if (gse?.vehicles.some(v => v.kind === 'TUG')) {
       const freeTug = gse.vehicles.find(
-        v => v.kind === 'TUG' && v.state === 'PARKED_IN_HANGAR' && isTugCompatible(v.tugClass, a.wake),
+        v =>
+          v.kind === 'TUG' &&
+          v.state === 'PARKED_IN_HANGAR' &&
+          isTugCompatible(v.tugClass, a.wake) &&
+          !ctx.s.aircraft.some(o => o !== a && o.recoveryTow?.tugId === v.id),
       )
       if (!freeTug) return `Unable, no compatible ${requiredTugClass(a.wake)} tug available.`
     }
@@ -1785,23 +1824,24 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         a.edgeProgress = Math.max(2, edge.length - f.entrySetback)
       }
     } else {
-      const ds = Math.min(a.gs * DT, Math.max(0, a.edgeProgress - 2), remM)
-      const nextProg = Math.max(2, a.edgeProgress - ds)
+      const ds = Math.min(a.gs * DT, Math.max(0, a.edgeProgress), remM)
+      const nextProg = Math.max(0, a.edgeProgress - ds)
       const prevH = a.heading
       setEdge(a, edge, nextProg, true)
       // On curved taxiway edges follow tangent heading; on straight edges keep nose orientation steady.
       a.heading = a.track = edge.control ? surface.sample(edge, nextProg).heading : prevH
       rev.reverseRemainingM = Math.max(0, remM - ds)
-      if (a.edgeProgress <= 2.05 && (rev.reverseRemainingM ?? 0) > 4) {
+      if (a.edgeProgress <= 0.05 && (rev.reverseRemainingM ?? 0) > 0.1) {
         const srcNode = surface.nodes.get(edge.source)
         const prevEdge = srcNode && !isBlockedReverseNodeKind(srcNode.kind) ? findPrevSafeEdge(edge, a) : undefined
         if (prevEdge && reverseSpaceClearAt(a, Math.min(12, rev.reverseRemainingM ?? 12))) {
+          const carry = Math.max(0, a.gs * DT - ds)
           a.edgeId = prevEdge.id
-          a.edgeProgress = Math.max(2, prevEdge.length - 1)
+          a.edgeProgress = Math.max(0, prevEdge.length - carry)
           const pt = surface.sample(prevEdge, a.edgeProgress)
           a.x = pt.x
           a.y = pt.y
-          a.heading = a.track = pt.heading
+          a.heading = a.track = edge.control || prevEdge.control ? pt.heading : prevH
         } else {
           rev.reverseRemainingM = 0
         }

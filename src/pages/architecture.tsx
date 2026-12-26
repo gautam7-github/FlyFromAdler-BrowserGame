@@ -10,7 +10,22 @@ import {
   SITE_INVENTORY,
   SITE_METADATA,
 } from '../controller/siteInfo'
-import '../view/styles/info-pages.css'
+import { InfoDocLayout } from './InfoDocLayout'
+
+const ARCHITECTURE_SECTIONS = [
+  { id: 'ai-metrics', label: 'At a glance' },
+  { id: 'ai-big-picture', label: 'The big picture' },
+  { id: 'ai-heartbeat', label: 'The heartbeat' },
+  { id: 'ai-journey', label: 'One plane, start to finish' },
+  { id: 'ai-deeper', label: 'Go deeper' },
+  { id: 'ai-source', label: 'Read the code yourself' },
+] as const
+
+const ARCHITECTURE_META = [
+  { label: 'Domains', value: SITE_INVENTORY.meceDomains, mono: true },
+  { label: 'Assets', value: SITE_INVENTORY.svgAssets, mono: true },
+  { label: 'Aircraft', value: SITE_INVENTORY.aircraftTypes, mono: true },
+] as const
 
 export function ArchitecturePage() {
   const meceStats = {
@@ -24,42 +39,34 @@ export function ArchitecturePage() {
   const alderActive = AIRLINE_DIRECTORY.filter(entry => entry[5] !== null)
 
   return (
-    <div className="info-doc-page">
-      <a className="info-doc-skip" href="#info-main">
-        Skip to content
-      </a>
-
-      <header className="info-doc-header">
-        <div className="info-doc-header-inner">
-          <a className="info-doc-brand" href="./">
-            <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
-          </a>
-          <nav className="info-doc-nav" aria-label="Site documentation">
-            <a href="./">Play game</a>
-            <a href="./how-to-play.html">How to play</a>
-            <a href="./architecture.html" aria-current="page">
-              Architecture and internals
-            </a>
-            <a href="./privacy.html">Privacy policy</a>
-          </nav>
-        </div>
-      </header>
-
-      <main id="info-main" className="info-doc-main">
-        <h1 className="info-doc-title">How Fly From ADLER works under the hood</h1>
-        <p className="info-doc-lead">
+    <InfoDocLayout
+      currentPage="architecture"
+      title="How Fly From ADLER works under the hood"
+      lead={
+        <>
           When you clear a plane to land in {SITE_METADATA.appName}, there is no server answering on
           the other end. Everything happens right inside your browser tab — an island airport, its
           weather, radio delays, ground crews, and collision checks running like a small clockwork
           city sixty times a second.
-        </p>
-        <p className="info-doc-sublead">
-          Read the short overview below for the big ideas, then open any deep-dive section when you
-          want the exact physics, rosters, or code paths.
-        </p>
-
-        <section className="info-doc-section" aria-labelledby="ai-metrics">
-          <h2 id="ai-metrics">At a glance</h2>
+        </>
+      }
+      sublead="Read the short overview below for the big ideas, then open any deep-dive section when you want the exact physics, rosters, or code paths."
+      tocLabel="Architecture sections"
+      mobileTocLabel="Architecture mobile sections"
+      sections={ARCHITECTURE_SECTIONS}
+      sidebarMeta={ARCHITECTURE_META}
+      sidebarAction={{
+        label: 'View source code',
+        href: SITE_METADATA.repositoryUrl,
+        external: true,
+      }}
+      footerRight={{ label: 'Privacy policy', href: './privacy.html' }}
+      wide
+    >
+        <section id="ai-metrics" className="pp-section pp-section-first" aria-labelledby="ai-metrics-h">
+          <h2 id="ai-metrics-h" className="pp-sr-heading">
+            At a glance
+          </h2>
           <div className="info-doc-metrics">
             <div className="info-doc-metric">
               <strong>{svgCount}</strong>
@@ -84,8 +91,8 @@ export function ArchitecturePage() {
           </p>
         </section>
 
-        <section className="info-doc-section" aria-labelledby="ai-big-picture">
-          <h2 id="ai-big-picture">The big picture: keep the simulation away from the screen</h2>
+        <section id="ai-big-picture" className="pp-section" aria-labelledby="ai-big-picture-h">
+          <h2 id="ai-big-picture-h">The big picture: keep the simulation away from the screen</h2>
           <p>
             Browser games turn messy quickly when physics, React components, and canvas drawing all
             start editing the same state. {SITE_METADATA.appName} avoids that by drawing one strict
@@ -112,14 +119,14 @@ export function ArchitecturePage() {
             </a>
             <figcaption>
               High-level separation between UI, controller, deterministic model, and read-only
-              canvas. (Earlier plate labeled TWR CTRL; the current build runs 71 test suites and
-              476 tests.)
+              canvas. (Earlier plate labeled TWR CTRL; the current build runs 72 test suites and
+              486 tests.)
             </figcaption>
           </figure>
         </section>
 
-        <section className="info-doc-section" aria-labelledby="ai-heartbeat">
-          <h2 id="ai-heartbeat">The heartbeat: why not run everything every frame?</h2>
+        <section id="ai-heartbeat" className="pp-section" aria-labelledby="ai-heartbeat-h">
+          <h2 id="ai-heartbeat-h">The heartbeat: why not run everything every frame?</h2>
           <p>
             An airport does not need to recalculate every rule at the same speed. Ground vehicles
             steering around tight stand corners and aircraft tracking curved taxiway fillets need
@@ -148,8 +155,8 @@ export function ArchitecturePage() {
           </figure>
         </section>
 
-        <section className="info-doc-section" aria-labelledby="ai-journey">
-          <h2 id="ai-journey">One plane, start to finish (no vanishing acts)</h2>
+        <section id="ai-journey" className="pp-section" aria-labelledby="ai-journey-h">
+          <h2 id="ai-journey-h">One plane, start to finish (no vanishing acts)</h2>
           <p>
             It is tempting in an ATC game to delete a plane once it parks and spawn a fresh one at
             the runway when traffic feels light. Here, each arriving airframe stays on the board. It
@@ -176,8 +183,8 @@ export function ArchitecturePage() {
           </figure>
         </section>
 
-        <section className="info-doc-section" aria-labelledby="ai-deeper">
-          <h2 id="ai-deeper">Go deeper</h2>
+        <section id="ai-deeper" className="pp-section" aria-labelledby="ai-deeper-h">
+          <h2 id="ai-deeper-h">Go deeper</h2>
           <p>
             Just like a good game manual, everything else folds away until you need it. Open any
             section below to read the details.
@@ -495,13 +502,14 @@ export function ArchitecturePage() {
               <summary>Packaging, offline support, and automated guardrails</summary>
               <div className="info-doc-details-body">
                 <p>
-                  The build ships as three standalone pages:{' '}
+                  The build ships as four standalone pages:{' '}
                   <code className="info-doc-code">index.html</code> for the simulator,{' '}
+                  <code className="info-doc-code">how-to-play.html</code> for the player guide,{' '}
                   <code className="info-doc-code">architecture.html</code> for this guide, and{' '}
                   <code className="info-doc-code">privacy.html</code> for data disclosures.
                   Isolating <code className="info-doc-code">siteInfo.ts</code> in its own tiny chunk
-                  keeps both documentation pages light — reading them never downloads Rapier2D WASM
-                  or the game canvas.
+                  keeps all three documentation pages light — reading them never downloads Rapier2D
+                  WASM or the game canvas.
                 </p>
                 <ul className="info-doc-list">
                   <li>
@@ -544,8 +552,8 @@ export function ArchitecturePage() {
           </div>
         </section>
 
-        <section className="info-doc-section" aria-labelledby="ai-source">
-          <h2 id="ai-source">Read the code yourself</h2>
+        <section id="ai-source" className="pp-section" aria-labelledby="ai-source-h">
+          <h2 id="ai-source-h">Read the code yourself</h2>
           <p>
             The whole project is open source under the {SITE_METADATA.licenseSpdx} License. If you
             spot a bug, want to trace how an approach queue breaks a deadlock, or just want to poke
@@ -564,17 +572,7 @@ export function ArchitecturePage() {
             <dd>{SITE_METADATA.licenseSpdx} License</dd>
           </dl>
         </section>
-      </main>
-
-      <footer className="info-doc-footer">
-        <div className="info-doc-footer-inner">
-          <span>
-            {SITE_METADATA.appName} by {SITE_METADATA.developerName}
-          </span>
-          <a href="./privacy.html">Privacy policy</a>
-        </div>
-      </footer>
-    </div>
+    </InfoDocLayout>
   )
 }
 

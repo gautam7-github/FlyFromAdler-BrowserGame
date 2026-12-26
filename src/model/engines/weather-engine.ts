@@ -3,6 +3,7 @@ import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flig
 import { isHeliType } from '../airports/alder/fleet'
 import { significantAtis, weatherSensors } from '../flight/arrival'
 import { migrateQueuesOnConfigChange } from '../ops/arrival-queue'
+import { planCourse } from '../ops/planning'
 import { crossing, fail, inbound, occupying, ok, type EngineContext, type WeatherEngine } from './context'
 
 export const WEATHER_DRIFT_BOUNDS = {
@@ -172,7 +173,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     refreshWeather()
     if (s.changeRequired && s.changeIn <= 0 && !s.ended) {
       const clear = !s.aircraft.some(
-        a => occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && a.distance < 6 * NM),
+        a => occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && !isHeliType(a.type) && a.distance < 6 * NM),
       )
       if (clear && !(s.front && s.reverse === initialReverse && s.time - s.stateChange < 55)) {
         changeConfiguration()
@@ -248,6 +249,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     ) {
       return fail('Reciprocal runway has excessive tailwind.')
     }
+    const prevRunways = s.runways
     s.reverse = next
     s.maintenance = false
     s.runways = strips
@@ -255,12 +257,22 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     s.changeIn = 0
     for (const a of s.aircraft) {
       const r = ctx.engines.session.selectRunway(a)
+      const prevR = prevRunways.find(x => ctx.engines.safety.physical(x, a.runway)) ?? r
       if (inbound(a)) {
-        if (a.runway && !isHeliType(a.type)) ctx.engines.arrivals.setupFinal(a, r, a.distance)
+        if (a.runway && !isHeliType(a.type)) {
+          const course = planCourse(a, prevR, r, s.weather)
+          a.fms = course
+          a.runway = r.id
+          a.cleared = false
+          a.distance = course.length + course.final
+        } else if (a.runway) {
+          a.runway = r.id
+        }
       } else if (a.kind === 'departure' && !a.returning && a.z === 0) {
         if (a.state === 'TAXI_OUT' || a.state === 'HOLD_SHORT') {
           a.amendment = undefined
           a.reservedHold = ''
+          a.lvpHold = undefined
           ctx.engines.airportOps.mechanical(a, '')
           const oldPhase = a.state
           ctx.engines.surface.resetAuthority(a)
@@ -286,6 +298,22 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const r = s.runways.find(x => x.id === runwayId)
     if (!r) return fail('Unknown runway ' + runwayId + '.')
     if (r.active === mode) return ok('Runway ' + r.id + ' is already ' + mode + '.')
+    const nextStrips = s.runways.map(x => (x.id === r.id ? { ...x, active: mode } : x))
+    if (!nextStrips.some(x => x.active !== 'CLOSED')) return fail('At least one runway must remain open.')
+    if (
+      (mode === 'CLOSED' || mode === 'DEP') &&
+      !nextStrips.some(x => x.active === 'ARR' || x.active === 'MIX') &&
+      s.aircraft.some(a => inbound(a) && !isHeliType(a.type))
+    ) {
+      return fail('Keep at least one arrival runway open while inbound flights remain active.')
+    }
+    if (
+      (mode === 'CLOSED' || mode === 'ARR') &&
+      !nextStrips.some(x => x.active === 'DEP' || x.active === 'MIX') &&
+      s.aircraft.some(a => a.kind === 'departure' && a.z === 0 && a.state !== 'HANDED_OFF')
+    ) {
+      return fail('Keep at least one departure runway open while departures remain active.')
+    }
     if (mode === 'CLOSED') {
       const busy = s.aircraft.some(
         a =>
@@ -312,10 +340,10 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     if (current.reciprocal !== targetId) return fail(targetId + ' is not the opposite end of ' + current.id + '.')
     const busy = s.aircraft.some(
       a =>
-        ctx.engines.safety.physical(current, a.state === 'CROSSING_RWY' ? a.crossRunway : a.runway) &&
-        (occupying(a) || (inbound(a) && a.distance < 3 * NM))
+        ctx.engines.safety.physical(current, a.state === 'CROSSING_RWY' || a.pending === 'cross' || crossing(a) ? a.crossRunway : a.runway) &&
+        (occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && !isHeliType(a.type) && a.distance < 6 * NM))
     )
-    if (busy) return fail('Clear traffic on runway ' + current.id + ' (and short final inside 3 NM) before reversing it.')
+    if (busy) return fail('Clear traffic on runway ' + current.id + ' (and final inside 6 NM / pending clearances) before reversing it.')
     const template = alternates.find(x => x.id === targetId)
     if (!template) return fail('Runway data unavailable for ' + targetId + '.')
     const headwind = s.weather.windSpeed * Math.cos((s.weather.windDir + s.variation) * DEG - template.heading)
@@ -324,6 +352,35 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const flipped: Runway = { ...structuredClone(template), active: current.active, status: current.active === 'CLOSED' ? 'CLOSED' : 'FREE' }
     s.runways[idx] = flipped
     s.reverse = s.runways.every((r, i) => r.id === ctx.airport.data.strips[i]?.[1]?.id)
+    for (const a of s.aircraft) {
+      if (!ctx.engines.safety.physical(current, a.runway)) continue
+      if (inbound(a)) {
+        if (!isHeliType(a.type)) {
+          const course = planCourse(a, current, flipped, s.weather)
+          a.fms = course
+          a.runway = flipped.id
+          a.cleared = false
+          a.distance = course.length + course.final
+        } else {
+          a.runway = flipped.id
+        }
+      } else if (a.kind === 'departure' && !a.returning && a.z === 0) {
+        if (a.state === 'TAXI_OUT' || a.state === 'HOLD_SHORT') {
+          a.amendment = undefined
+          a.reservedHold = ''
+          a.lvpHold = undefined
+          ctx.engines.airportOps.mechanical(a, '')
+          const oldPhase = a.state
+          ctx.engines.surface.resetAuthority(a)
+          ctx.engines.session.setPhase(a, oldPhase === 'TAXI_OUT' ? 'HOLD_POSITION' : 'READY_TO_TAXI')
+          ctx.engines.comms.log(a.callsign, 'Holding position. Request taxi for runway ' + flipped.id + '.')
+        }
+        a.routeDestination = ''
+        ctx.engines.departures.assignDeparture(a, flipped)
+      } else {
+        a.runway = flipped.id
+      }
+    }
     migrateQueuesOnConfigChange(s, s.runways)
     refreshWeather(true)
     ctx.engines.comms.log('ATIS', 'Runway ' + current.id + ' reversed — now operating as runway ' + flipped.id + '.', 'success')

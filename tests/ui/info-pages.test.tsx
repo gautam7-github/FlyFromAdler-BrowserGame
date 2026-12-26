@@ -78,6 +78,24 @@ describe('Dedicated privacy and architecture pages', () => {
     const orchestrators = createDefaultOrchestratorRegistry().orchestrators.length
     const html = renderToStaticMarkup(<ArchitecturePage />)
 
+    expect(html).toContain('aria-label="Architecture sections"')
+    expect(html).toContain('class="pp-mobile-toc"')
+    expect(html).toContain('class="pp-sidebar"')
+    for (const secId of [
+      'ai-metrics',
+      'ai-big-picture',
+      'ai-heartbeat',
+      'ai-journey',
+      'ai-deeper',
+      'ai-source',
+    ]) {
+      expect(html).toContain(`href="#${secId}"`)
+      expect(html).toContain(`id="${secId}"`)
+    }
+    expect(html).toContain('four standalone pages')
+    expect(html).toContain('how-to-play.html')
+    expect(html).toContain('72 test suites and')
+    expect(html).toContain('486 tests')
     expect(html).toContain(`<strong>${SVG_ASSETS.length}</strong>`)
     expect(html).toContain(`<strong>${Object.keys(AIRLINE_LIVERIES).length}</strong>`)
     expect(html).toContain(`<strong>${Object.keys(aircraftJson).length}</strong>`)

@@ -291,7 +291,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         return ['hold', ...(revEligible ? ['reverse' as const] : [])]
       case 'HOLD_SHORT':
         if (crossing(a)) return ctx.engines.safety.conditionalTarget(a, 'cross') && !a.conditional ? ['cross', 'conditionalCross'] : ['cross']
-        if (!ctx.engines.safety.queueHead(a)) return revEligible ? ['reverse'] : []
+        if (!ctx.engines.safety.queueHead(a)) return ['taxi', ...(revEligible ? ['reverse' as const] : [])]
         return [
           ...release,
           'lineup',
@@ -304,7 +304,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           ...(ctx.engines.safety.conditionalTarget(a, 'lineup') && !a.conditional ? ['conditionalLineup' as const] : []),
         ]
       case 'LINE_UP':
-        return a.cleared ? ['abort'] : [...release, 'takeoff', 'immediate', ...(s.changeRequired ? ['abort' as const] : [])]
+        return a.cleared
+          ? ['abort']
+          : [...release, 'takeoff', 'immediate', ...(s.changeRequired || deiceTakeoffBlockReason(s.deice, a, s.time) ? ['abort' as const] : [])]
       case 'TAKEOFF_ROLL':
         return ['abort']
       case 'CLIMB_OUT':
@@ -336,8 +338,10 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       const otherPush = s.aircraft.some(b => {
         if (b === a || b.z !== 0 || (b.pending !== 'pushback' && b.state !== 'PUSHING_BACK')) return false
         const peer = ctx.engines.surface.pushEdge(b)
-        if (!peer) return false
-        const theirEnd = ctx.surface.nodes.get(peer.target)!
+        const theirEnd = peer
+          ? ctx.surface.nodes.get(peer.target)
+          : ctx.surface.nodes.get(b.clearanceLimitNodeId || b.nodeId)
+        if (!theirEnd) return false
         const ownNode = ctx.surface.nodes.get(a.stand)
         const peerNode = ctx.surface.nodes.get(b.stand)
         const isSuperOrMars =
@@ -433,9 +437,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (s.aircraft.some(b => b !== a && inbound(b) && ctx.engines.safety.physical(r, b.runway) && b.distance < (a.state === 'LINE_UP' ? 1.45 : act === 'lineup' ? 3.15 : 2.35) * NM)) {
         return 'Traffic on short final. Hold position.'
       }
+      const hotBlocked = deiceTakeoffBlockReason(s.deice, a, s.time)
+      if (hotBlocked) return hotBlocked
       if (take) {
-        const hotBlocked = deiceTakeoffBlockReason(s.deice, a, s.time)
-        if (hotBlocked) return hotBlocked
         const p = perf[a.type]
         const lineup = a.state === 'LINE_UP' ? Math.max(0, a.offsetTime - s.time + a.since) : (act === 'immediate' ? 15 : 20) + (a.lvpHold ? 18 : 0)
         const roll = ((2 * p.required * 0.76) / p.vr) * (1 - (r.headwind * KT) / p.vr) + 5
@@ -1087,7 +1091,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       for (let i = 0; i < s.aircraft.length; i++) {
         updateIgomTurnState(s.aircraft[i], s.time, igomStrict, ctx.o.turnaroundRate ?? 1, s.deice.active)
       }
-      stepDeicingSubEngine(s.deice, s.weather, s.aircraft, s.time, 1, 'DEICE_PAD')
+      stepDeicingSubEngine(s.deice, s.weather, s.aircraft, s.time, 1, 'DEICE_PAD', ctx.surface.nodes.get('DEICE_PAD'))
     }
     meceRegistry.step(s.ticks, DT)
     orchestrators.flush(ctx.bus, s)
@@ -1160,6 +1164,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     ctx.telemetry.length = Math.min(ctx.telemetry.length, chosen.count)
     while (ctx.journal.length && ctx.journal.at(-1)!.tick >= chosen.at) ctx.journal.pop()
     orchestrators.reset()
+    ctx.engines.gse.reset()
     ctx.planeBrains?.sync(ctx.s.aircraft)
     ctx.engines.surface.refreshGrid()
     return true
@@ -1175,6 +1180,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     if (previouslyRecovered) ctx.s.recovered = true
     ctx.accumulator = 0
     orchestrators.reset()
+    ctx.engines.gse.reset()
     ctx.planeBrains?.sync(ctx.s.aircraft)
     ctx.engines.surface.refreshGrid()
     while (ctx.snapshots.length && ctx.snapshots.at(-1)!.at > chosen.at) ctx.snapshots.pop()
@@ -1296,6 +1302,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           const openRunways = new Set(ctx.s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
           reconcileArrivalQueues(ctx.s, openRunways)
         }
+        ctx.engines.gse.reset()
         ctx.planeBrains?.sync(ctx.s.aircraft)
         ctx.engines.surface.refreshGrid()
         ctx.engines.gate.tick()
@@ -1310,6 +1317,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         ctx.journal.length = 0
         ctx.journal.push(...prevJournal)
         orchestrators.reset()
+        ctx.engines.gse.reset()
         ctx.planeBrains?.sync(ctx.s.aircraft)
         ctx.engines.surface.refreshGrid()
         return false

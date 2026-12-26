@@ -660,12 +660,16 @@ export function createInitialLandsideState(airportId?: string, seed = 'EGLL0001'
     if (!rail) return
     const dist = Math.max(0, Math.min(rail.arc.totalLength, frac * rail.arc.totalLength))
     const pose = sampleLane(rail.arc, dist)
+    // Separate opposing directions onto parallel twin tracks (±2.2 m lateral offset -> 4.4 m separation) so trains never overlap.
+    const trackLat = reverse ? 2.2 : -2.2
+    const lx = -Math.cos(pose.heading)
+    const ly = Math.sin(pose.heading)
     trains.push({
       id,
       lineId,
       kind,
-      x: pose.x,
-      y: pose.y,
+      x: pose.x + lx * trackLat,
+      y: pose.y + ly * trackLat,
       heading: reverse ? wrapAngle(pose.heading + Math.PI) : pose.heading,
       speed: rail.cruise * 0.8,
       distance: dist,
@@ -1085,7 +1089,7 @@ export function createLandsideEngine(ctx: EngineContext): LandsideEngine {
       const endDist = dir > 0 ? L - tr.distance : tr.distance
       const stopBrakeDist = (tr.speed * tr.speed) / (2 * rail.brake) + 12
 
-      // Maintain safe spacing behind any same-direction train ahead on the same track
+      // Maintain safe spacing behind any same-direction train on the same track (opposing uses twin track).
       let headwayGap = Infinity
       for (const other of trains) {
         if (other === tr || other.lineId !== tr.lineId || !!other.reverse !== !!tr.reverse) continue
@@ -1148,8 +1152,9 @@ export function createLandsideEngine(ctx: EngineContext): LandsideEngine {
       }
 
       const pose = sampleLane(rail.arc, tr.distance)
-      tr.x = pose.x
-      tr.y = pose.y
+      const trackLat = tr.reverse ? 2.2 : -2.2
+      tr.x = pose.x - Math.cos(pose.heading) * trackLat
+      tr.y = pose.y + Math.sin(pose.heading) * trackLat
       tr.heading = tr.reverse ? wrapAngle(pose.heading + Math.PI) : pose.heading
     }
   }

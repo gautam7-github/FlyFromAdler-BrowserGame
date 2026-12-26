@@ -205,11 +205,20 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
         a.rampStage === 'PAX_BUS_ARRIVAL' ||
         a.rampStage === 'PAX_BUS_DEPARTURE'
       if (vehicleStage && s.ticks % 15 === 0) {
-        const nearbyTraffic = ctx.engines.surface
-          .neighbours(a)
-          .some(b => a !== b && b.z === 0 && b.gs > 0.15 && range(a, b) < (b.beacon ? 67 : 55) + b.span * 0.5)
+        const nearbyTraffic = ctx.engines.surface.neighbours(a).some(b => {
+          if (a === b || b.z !== 0 || b.gs <= 0.15) return false
+          const dx = a.x - b.x
+          const dy = a.y - b.y
+          const behind = -(dx * Math.sin(b.heading) + dy * Math.cos(b.heading))
+          const lat = Math.abs(dx * Math.cos(b.heading) - dy * Math.sin(b.heading))
+          const blastHit =
+            behind > 0 &&
+            behind < (b.beacon ? 55 : 35) + b.length * 0.5 &&
+            lat < Math.max(18, b.span * 0.45)
+          const tightSweep = range(a, b) < (a.span + b.span) * 0.5 + 6
+          return blastHit || tightSweep
+        })
         if (nearbyTraffic) {
-          a.rampSince += 0.25
           a.rampUntil += 0.25
           a.turnaroundEnd += 0.25
         }

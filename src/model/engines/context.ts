@@ -340,6 +340,7 @@ export interface GseEngine {
   releaseTug(flightId: string): void
   tick(): void
   standServiceReady(flightId: string): boolean
+  reset(): void
 }
 
 export interface LandsideEngine {

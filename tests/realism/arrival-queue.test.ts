@@ -120,6 +120,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
     arr.runway = '26R'
     arr.distance = 10 * NM
     arr.state = 'APPROACH'
+    expect(sim.setRunwayMode?.('26L', 'MIX').ok).toBe(true)
     expect(sim.setRunwayMode?.('26R', 'CLOSED').ok).toBe(true)
     expect(s.arrivalQueues?.['26R']).toBeUndefined()
     sim.step(2)

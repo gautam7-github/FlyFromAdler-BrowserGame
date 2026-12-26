@@ -341,6 +341,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
                   <button type="button" role="menuitem" onClick={closeAnd(onSave)}>
                     <ToolbarGlyph kind="save" size={14} />
                     <span>{lastSavedAt ? 'Save shift (saved)' : 'Save shift'}</span>
+                    <kbd>⌘S</kbd>
                   </button>
                   <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
                     <Icon name="tower" size={14} />

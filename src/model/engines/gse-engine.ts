@@ -410,6 +410,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
 export function createGseEngine(ctx: EngineContext): GseEngine {
   const activeRoutes = new Map<string, ActiveRoute>()
   const activeDollies = new Map<string, DollyPose[]>()
+  const passOffsets = new Map<string, number>()
   const apronById = new Map<string, { minX: number; maxX: number; minY: number; maxY: number; roadY: number; drivewayX: number } | undefined>()
   const activeVehiclesScratch: GseVehicle[] = []
   const spatialGrid = createSpatialVehicleGrid(40)
@@ -534,6 +535,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       let bestExitDist = Infinity
       for (const v of gse.vehicles) {
         if (v.kind !== kind || v.state !== 'PARKED_IN_HANGAR') continue
+        if (kind === 'TUG' && ctx.s.aircraft.some(o => o.recoveryTow?.tugId === v.id)) continue
         if (kind === 'TUG' && minTugWake && !isTugCompatible(v.tugClass, minTugWake)) continue
         if (strictRole && standId && !isRoleCompatibleForStand(v, standId, aircraftType)) continue
         if (!strictRole && v.role === 'FUEL_HYDRANT' && standId && ctx.surface.nodes.get(standId)?.remoteOps) continue
@@ -728,6 +730,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       : false
 
     const egoPriority = priorityForVehicle(v)
+    let wantPassOffset = 0
     const nearby = queryVehicleGrid(spatialGrid, v)
     for (let i = 0; i < nearby.length; i++) {
       const other = nearby[i]
@@ -769,8 +772,18 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       if (lateral >= crossLat) continue
       if (headingDiff >= 1.05 && forward < 22) {
         // Yield to higher-priority cross traffic OR oncoming single-lane opposing traffic via deterministic comparator.
-        if (otherPrio < egoPriority || (headingDiff >= 2.2 && lateral < 3.8 && shouldYieldPriority(egoPriority, otherPrio, forward, forward, v.id, other.id))) {
+        if (otherPrio < egoPriority) {
           targetSpeed = 0
+          continue
+        }
+        if (headingDiff >= 2.2 && lateral < 3.8) {
+          // Keep-left offset for opposing single-lane traffic; ramped smoothly by speed (never snaps stationary).
+          wantPassOffset = Math.max(wantPassOffset, 2.0)
+          if (shouldYieldPriority(egoPriority, otherPrio, forward, forward, v.id, other.id)) {
+            targetSpeed = 0
+          } else {
+            targetSpeed = Math.min(targetSpeed, 3.0)
+          }
           continue
         }
       }
@@ -879,6 +892,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       v.eta = 0
       activeRoutes.delete(v.id)
       activeDollies.delete(v.id)
+      passOffsets.delete(v.id)
       return true
     }
 
@@ -917,20 +931,28 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       route.wayCumS.shift()
     }
 
-    // Update authoritative pose & exact drawbar-preserving articulated dollies (shared by Rapier & render!)
-    v.x = nextPose.x
-    v.y = nextPose.y
+    // Smooth UK keep-left lateral offset proportional to forward speed (never slides sideways while stopped).
+    const prevOff = passOffsets.get(v.id) ?? 0
+    const maxLatStep = Math.max(0, v.speed * DT * 0.8)
+    const nextOff = toward(prevOff, wantPassOffset, maxLatStep)
+    if (nextOff > 0.01) passOffsets.set(v.id, nextOff)
+    else passOffsets.delete(v.id)
+    const posX = nextPose.x - nextPose.ty * nextOff
+    const posY = nextPose.y + nextPose.tx * nextOff
+    const posRa = nextOff > 0 ? rearAxleFromBodyCenter(posX, posY, nextHeading, profile) : ra
+    v.x = posX
+    v.y = posY
     v.heading = nextHeading
-    v.rearAxleX = ra.x
-    v.rearAxleY = ra.y
+    v.rearAxleX = posRa.x
+    v.rearAxleY = posRa.y
 
     if (profile.dollyCount > 0) {
       let dollies = activeDollies.get(v.id)
       if (!dollies || dollies.length !== profile.dollyCount) {
-        dollies = createInitialDollies(ra.x, ra.y, nextHeading, profile)
+        dollies = createInitialDollies(posRa.x, posRa.y, nextHeading, profile)
         activeDollies.set(v.id, dollies)
       }
-      stepArticulatedDollies(dollies, ra.x, ra.y, nextHeading, profile)
+      stepArticulatedDollies(dollies, posRa.x, posRa.y, nextHeading, profile)
       v.dollyHeadings = [dollies[0].heading, dollies[1]?.heading ?? dollies[0].heading]
       v.dollyPoses = dollies.map(d => ({
         x: d.x,
@@ -943,7 +965,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     }
 
     if (ctx.physics?.active) {
-      ctx.physics.stepVehicle(v, v.speed, nextHeading, nextPose)
+      ctx.physics.stepVehicle(v, v.speed, nextHeading, { x: posX, y: posY })
     }
 
     v.eta = (route.totalLength - route.s) / Math.max(2.0, profile.maxSpeed)
@@ -1005,6 +1027,14 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     }
     populateVehicleGrid(spatialGrid, activeVehiclesScratch)
 
+    // Evict stale queue entries (e.g., vehicles rolled back or recalled) so fuel farm gantry never deadlocks.
+    for (let i = gantryQueue.length - 1; i >= 0; i--) {
+      const qv = gse.vehicles.find(x => x.id === gantryQueue[i])
+      if (!qv || qv.state !== 'REFUELING_AT_FARM' || qv.waypoints.length > 0) {
+        gantryQueue.splice(i, 1)
+      }
+    }
+
     for (let i = 0; i < activeVehiclesScratch.length; i++) {
       const v = activeVehiclesScratch[i]
 
@@ -1045,6 +1075,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
           v.dollyPoses = undefined
           activeRoutes.delete(v.id)
           activeDollies.delete(v.id)
+          passOffsets.delete(v.id)
           ctx.physics?.releaseVehicle(v.id)
         }
         continue
@@ -1202,10 +1233,13 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       }
     }
 
-    // Ensure any PUSHING_BACK flight waiting in TUG_APPROACH without an assigned tug picks one up once free
+    // Ensure any PUSHING_BACK or ATC_REVERSE flight waiting for a tug picks one up once free
     if (s.ticks % 30 === 0) {
       for (const a of s.aircraft) {
-        if (a.state === 'PUSHING_BACK' && a.rampStage === 'TUG_APPROACH') {
+        if (
+          (a.state === 'PUSHING_BACK' && a.rampStage === 'TUG_APPROACH') ||
+          (a.recoveryTow?.mode === 'ATC_REVERSE' && a.recoveryTow.status === 'DISPATCHING')
+        ) {
           dispatchTug(a)
         }
       }
@@ -1225,5 +1259,13 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     )
   }
 
-  return { preAssignStand, dispatchTug, tugReady, releaseTug, tick, standServiceReady }
+  function reset() {
+    activeRoutes.clear()
+    activeDollies.clear()
+    passOffsets.clear()
+    gantryQueue.length = 0
+    for (const v of ctx.s.gse?.vehicles ?? []) ctx.physics?.releaseVehicle(v.id)
+  }
+
+  return { preAssignStand, dispatchTug, tugReady, releaseTug, tick, standServiceReady, reset }
 }

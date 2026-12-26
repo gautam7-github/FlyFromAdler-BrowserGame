@@ -82,15 +82,31 @@ export function stepDeicingSubEngine(
     }
   }
 
-  // Advance head-of-queue slot with paired 2-rig spray sequence (TYPE_I -> TYPE_IV).
-  const headId = state.queue[0]
+  // Pick the first queued aircraft ready at the pad so an aircraft still taxiing never blocks the whole queue.
+  for (let i = state.queue.length - 1; i >= 0; i--) {
+    const id = state.queue[i]
+    const ac = aircraft.find(a => a.id === id)
+    if (!state.slots[id] || !ac || ac.z > 0.5 || ac.state === 'HANDED_OFF') state.queue.splice(i, 1)
+  }
+  const activeIdx = state.queue.findIndex(id => {
+    const slot = state.slots[id]
+    return slot?.stage === 'TYPE_I' || slot?.stage === 'TYPE_IV'
+  })
+  const headIdx =
+    activeIdx >= 0
+      ? activeIdx
+      : state.queue.findIndex(id => {
+          const ac = aircraft.find(a => a.id === id)
+          return !padPos || !ac || Math.hypot(ac.x - padPos.x, ac.y - padPos.y) <= DEICE_PAD_RADIUS_M
+        })
+  const headId = headIdx >= 0 ? state.queue[headIdx] : undefined
   let spraying = false
   if (headId) {
     const slot = state.slots[headId]
     const ac = aircraft.find(a => a.id === headId)
     const atPad = !padPos || !ac || Math.hypot(ac.x - padPos.x, ac.y - padPos.y) <= DEICE_PAD_RADIUS_M
     if (!slot || !ac || ac.z > 0.5 || ac.state === 'HANDED_OFF') {
-      state.queue.shift()
+      state.queue.splice(headIdx, 1)
     } else if (slot.stage === 'QUEUED') {
       if (atPad && state.glycolRunoffPct < 100) {
         slot.stage = 'TYPE_I'
@@ -118,7 +134,7 @@ export function stepDeicingSubEngine(
           ac.igom.hotExpiresAt = slot.hotExpiresAt
           ac.igom.hotExpired = false
         }
-        state.queue.shift()
+        state.queue.splice(headIdx, 1)
       }
     }
   }
@@ -142,7 +158,7 @@ export function deiceTakeoffBlockReason(
 ): string | null {
   if (!state?.active || isHeliType(a.type) || a.kind !== 'departure') return null
   const slot = state.slots[a.id]
-  if (!slot) return `De-icing required before takeoff — hold for ${'DEICE_PAD'} slot.`
+  if (!slot) return 'De-icing required before takeoff — taxi to DEICE_PAD.'
   if (slot.stage !== 'DONE') return `De-icing in progress (${slot.stage}) — hold short until TYPE IV complete.`
   if (slot.hotExpiresAt && timeS > slot.hotExpiresAt) {
     return 'HOT expired — return to DEICE_PAD for re-spray before takeoff.'

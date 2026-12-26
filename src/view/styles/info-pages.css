@@ -699,6 +699,10 @@
   overflow-wrap: break-word;
 }
 
+.pp-content-wide {
+  max-width: none;
+}
+
 .pp-content a {
   color: #0654ae;
   text-decoration: underline;

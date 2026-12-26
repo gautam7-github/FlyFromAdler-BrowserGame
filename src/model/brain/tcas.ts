@@ -375,8 +375,10 @@ export function updateTcasAdvisories(aircraft: readonly Aircraft[], timeS: numbe
     tcas.tauS = Number.isFinite(cand.metric.rangeTauS) ? cand.metric.rangeTauS : undefined
     tcas.vertTauS = Number.isFinite(cand.metric.vertTauS) ? cand.metric.vertTauS : undefined
 
-    // Drop any RA immediately to TA if aircraft descends below 1,000 ft AGL or is TA-only rotorcraft.
+    // Drop any RA immediately to TA if aircraft descends below 1,000 ft AGL or is TA-only rotorcraft,
+    // while preserving CLEAR_OF_CONFLICT until arrival glideslope recovery completes.
     if (cand.advisory === 'TA' || aglFt < TCAS_RA_INHIBIT_AGL_FT || isHeliType(a.type)) {
+      if (tcas.phase === 'CLEAR_OF_CONFLICT' && aglFt < TCAS_RA_INHIBIT_AGL_FT) continue
       if (tcas.phase !== 'TA') {
         tcas.phase = 'TA'
         tcas.advisory = 'TA'
