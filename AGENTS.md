@@ -17,7 +17,7 @@ This repository is a Vite + React + TypeScript ATC and Airport CEO–class airpo
 3. **Do not grow `src/model/index.ts`.**
    - New features must be placed in focused modules under `src/model/` (e.g., `src/model/realism/`), and edits to `src/model/index.ts` should shrink it over time.
 4. **Airport data must be declarative and validated.**
-   - Regenerate `src/model/data/egll.json` cleanly via `npm run build:egll` (`node scripts/airport/build-egll.mjs`) and always verify with `npm run validate:airports`.
+   - Keep `src/model/data/egll.json` and airport modules declarative; never invent geometry, and always verify with `npm run validate:airports`.
 5. **No CSS cascade accretion.**
    - Do not add new `!important` overrides or duplicate selectors across `src/view/styles/*.css`.
 
@@ -67,5 +67,10 @@ Prefer these zero-dependency scripts over blind repo greps, full-file reads on l
 | Debug deadlocks, stuck states, GSE transitions, or `NaN` | `npm run trace -- --seed=<s> --airport=ALDER\|EGLL --to=<sec>` | Deterministic headless 60 Hz run sampled at 4 Hz. Narrow with `--from`, `--filter`, `--stuck`, `--gse`, `--max`, `--json`. Do not add `console.log` to `src/model/`. |
 | Lint, render, or WebP-sync `visuals/*.html` diagrams | `npm run diagrams -- --check` (or `npm run diagrams`) | Checks for visible headings and code names (incl. `<script>` literals), renders only stale PNGs at exact `viewBox` size, and syncs mapped `public/diagrams/*.webp`. Use `--force` or `<slug...>`. |
 | Run fast production-reliability checks before launch/release | `npm run audit:static` | Checks unguarded `localStorage`/`sessionStorage`, missing `useEffect` cleanup, `VITE_` secret leaks, SW nav strategy, hot `console.log`, and `api/` Redis patterns (`--strict`, `--json`). |
+| Find an AST symbol across `src/` when file is unknown | `npm run find -- <query>` | Skips comments and string literals (`--kind`, `--exported`, `--tests`, `--max N`, `--json`). |
+| Find unreferenced `src/` exports before refactoring | `npm run unused` | Flags exported symbols with zero local imports across `src/`, `tests/`, and `scripts/` (`--file`, `--max N`, `--json`). |
+| Bundle context for 1–3 target files in one call | `npm run context -- <file...>` | Prints exports, callers, tests, matching `.agents/skills/`, and `AGENTS.md` rules in ~20 lines (`--json`). |
+| Get a 5-line cold-start repo health snapshot | `npm run health` | Reports file/test/LOC counts, guardrails, CSS debt, diagram freshness, `dist/` gzip headroom, and hotspots (`--json`). |
+| Inspect airport runways, stands, holds, or one node | `npm run airport -- [ALDER] [--runways\|--stands\|--holds\|--node <id>]` | Queries registered airports without reading 900-line map files or JSON blobs (`--json`). |
 
-Default workflow: `REPO_MAP` / `map --find` → `impact` → `peek` → edit → `test:slice --changed` + `css --dupes` (if CSS) → `diff:brief` → `npm run gate`.
+Default workflow: `health` / `REPO_MAP` / `find` → `context` / `impact` → `peek` → edit → `test:slice --changed` + `css --dupes` (if CSS) → `diff:brief` → `npm run gate`.

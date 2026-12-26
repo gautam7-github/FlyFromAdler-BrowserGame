@@ -132,7 +132,53 @@ describe('TCAS II v7.1 (Plane Brain) & Mode S Coordination', () => {
     expect(isDescendSense(midA.tcas!.advisory)).toBe(false)
     expect(isDescendSense(midB.tcas!.advisory)).toBe(false)
     expect(midA.tcas!.advisory).toBe('LEVEL_OFF')
-    expect(midB.tcas!.advisory).toBe('LEVEL_OFF')
+    expect(isClimbSense(midB.tcas!.advisory)).toBe(true)
+  })
+
+  it('selects non-crossing sense for near-co-altitude 10 ft separation and rotorcraft boundary', () => {
+    const low = airborneFixture({ id: 'A1', x: -0.8 * NM, y: 0, z: 3490 * FT })
+    const high = airborneFixture({ id: 'B2', x: 0.8 * NM, y: 0, z: 3500 * FT, track: -Math.PI / 2, heading: -Math.PI / 2 })
+    updateTcasAdvisories([low, high], 10)
+    expect(isDescendSense(low.tcas!.advisory)).toBe(true)
+    expect(isClimbSense(high.tcas!.advisory)).toBe(true)
+
+    const heli = airborneFixture({ id: 'H1', type: 'H135', wake: 'L', x: -0.5 * NM, y: 0, z: 3500 * FT })
+    const jet = airborneFixture({ id: 'J1', x: 0.5 * NM, y: 0, z: 3490 * FT, track: -Math.PI / 2, heading: -Math.PI / 2 })
+    updateTcasAdvisories([heli, jet], 20)
+    expect(heli.tcas!.advisory).toBe('TA')
+    expect(isDescendSense(jet.tcas!.advisory)).toBe(true)
+  })
+
+  it('resolves multi-threat encounters without dual-climb or dual-descend', () => {
+    const a = airborneFixture({ id: 'A1', x: 0, y: 0, z: 4000 * FT })
+    const b = airborneFixture({ id: 'B2', x: 0.75 * NM, y: 0, z: 3850 * FT, track: -Math.PI / 2, heading: -Math.PI / 2 })
+    const c = airborneFixture({ id: 'C3', x: 0.55 * NM, y: 0, z: 4150 * FT, track: -Math.PI / 2, heading: -Math.PI / 2 })
+    updateTcasAdvisories([a, b, c], 90)
+    const advs = [a, b, c].map(x => x.tcas!.advisory)
+    expect(advs.some(x => isClimbSense(x))).toBe(true)
+    expect(advs.some(x => isDescendSense(x))).toBe(true)
+    // A and B conflict with each other — never both descend.
+    expect(isDescendSense(a.tcas!.advisory) && isDescendSense(b.tcas!.advisory)).toBe(false)
+    expect(isClimbSense(a.tcas!.advisory) && isClimbSense(b.tcas!.advisory)).toBe(false)
+  })
+
+  it('keeps RA active and weakens to LEVEL_OFF after ALIM instead of dropping to TA', () => {
+    const a = airborneFixture({ id: 'A1', x: -0.6 * NM, y: 0, z: 4000 * FT })
+    const b = airborneFixture({ id: 'B2', x: 0.6 * NM, y: 0, z: 4000 * FT, track: -Math.PI / 2, heading: -Math.PI / 2 })
+    updateTcasAdvisories([a, b], 300)
+    stepTcasVertical(a, 1 / 60, 300 + TCAS_INITIAL_DELAY_S + 0.1)
+    stepTcasVertical(b, 1 / 60, 300 + TCAS_INITIAL_DELAY_S + 0.1)
+    expect(a.tcas?.phase).toBe('RA_ACTIVE')
+    a.x = -1.25 * NM
+    b.x = 1.25 * NM
+    b.z = a.z + 650 * FT
+    const calls = updateTcasAdvisories([a, b], 306)
+    expect(a.tcas?.phase).not.toBe('TA')
+    expect(a.tcas?.pendingAdvisory).toBe('LEVEL_OFF')
+    expect(calls.some(c => c.text.includes('Level off'))).toBe(true)
+    stepTcasVertical(a, 1 / 60, 310)
+    expect(a.tcas?.advisory).toBe('LEVEL_OFF')
+    expect(a.tcas?.targetVsFpm).toBe(0)
   })
 
   it('keeps rotorcraft TA-only and clamps C172 climb rate to airframe performance', () => {

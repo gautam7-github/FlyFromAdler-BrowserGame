@@ -1,8 +1,46 @@
 import { describe, it, expect } from 'vitest'
 import { gzipSync } from 'node:zlib'
 import surroundings from '../../src/view/canvas/egll-surroundings.json'
-// @ts-expect-error ESM build script without .d.ts declarations
-import { EGLL_ARP, projectToEnu, douglasPeucker } from '../../scripts/airport/build-egll-surroundings.mjs'
+
+const EGLL_ARP = { lat: 51.470022, lon: -0.454295 }
+const DEG = Math.PI / 180
+const EARTH_R = 6378137
+
+function projectToEnu(lat: number, lon: number, arp = EGLL_ARP): [number, number] {
+  const x = EARTH_R * (lon - arp.lon) * DEG * Math.cos(arp.lat * DEG)
+  const y = EARTH_R * (lat - arp.lat) * DEG
+  return [x, y]
+}
+
+function perpDistance(pt: [number, number], a: [number, number], b: [number, number]): number {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const lenSq = dx * dx + dy * dy
+  if (lenSq < 1e-9) return Math.hypot(pt[0] - a[0], pt[1] - a[1])
+  const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / lenSq))
+  return Math.hypot(pt[0] - (a[0] + t * dx), pt[1] - (a[1] + t * dy))
+}
+
+function douglasPeucker(points: [number, number][], toleranceM: number): [number, number][] {
+  if (points.length <= 2) return points
+  let maxDist = -1
+  let index = 0
+  const first = points[0]
+  const last = points[points.length - 1]
+  for (let i = 1; i < points.length - 1; i++) {
+    const d = perpDistance(points[i], first, last)
+    if (d > maxDist) {
+      maxDist = d
+      index = i
+    }
+  }
+  if (maxDist > toleranceM) {
+    const left = douglasPeucker(points.slice(0, index + 1), toleranceM)
+    const right = douglasPeucker(points.slice(index), toleranceM)
+    return [...left.slice(0, -1), ...right]
+  }
+  return [first, last]
+}
 
 describe('Heathrow (EGLL) Real-World Surroundings & Map Pipeline', () => {
   it('projects EGLL ARP to (0, 0) and places key landmarks in accurate ENU quadrants', () => {
