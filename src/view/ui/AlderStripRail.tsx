@@ -16,6 +16,7 @@ import {
   time,
 } from '../../controller/core'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
+import { tcasTip, wakeTip } from '../../controller/aviationGlossary'
 import { AirlineLogo } from './primitives'
 import type { DeskScope } from './tokens'
 
@@ -179,7 +180,10 @@ export function AlderStripRail(props: AlderStripRailProps) {
       !ready.has(a.id) &&
       !a.pending &&
       a.radioStage !== 'READBACK_CHECK' &&
-      !a.emergency
+      !a.emergency &&
+      a.state !== 'ROLLOUT' &&
+      a.state !== 'VACATING' &&
+      a.state !== 'HOLD_AFTER_VACATE'
     )
       return false
     if (filter === 'ARR' && a.kind !== 'arrival') return false
@@ -262,7 +266,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
           <div className="v3-strip-line1">
             <AirlineLogo callsign={a.callsign} size={18} />
             <span className="v3-strip-cs">{a.callsign}</span>
-            <span className="v3-strip-type">
+            <span className="v3-strip-type" title={wakeTip(a.wake)}>
               {a.type}/{a.wake}
             </span>
             {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
@@ -270,6 +274,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
               <span
                 className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
                 aria-label={`TCAS ${tcasBadge}`}
+                title={tcasTip(tcasIsRa)}
               >
                 {tcasBadge}
               </span>
@@ -446,15 +451,27 @@ export function AlderStripRail(props: AlderStripRailProps) {
       <div className="v3-strips-scroll" ref={listRef}>
         {liveAll.length === 0 ? (
           <div className="v3-strip-empty">
-            <strong>{s.options.traffic === 0 ? 'Traffic off' : 'Airport clear'}</strong>
+            <strong>
+              {s.options.tutorial
+                ? s.stats.arrivals >= 1 && s.stats.departures >= 1
+                  ? 'Tutorial complete'
+                  : 'Tutorial interrupted'
+                : s.options.traffic === 0
+                  ? 'Traffic off'
+                  : 'Airport clear'}
+            </strong>
             <span>
-              {s.options.traffic === 0
-                ? `${getAirport(s.airport).meta.shortName} ready in sandbox.`
-                : feed?.pending
-                  ? 'Approach holding first inbound.'
-                  : feed?.nextAt != null
-                    ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
-                    : 'Awaiting first inbound from Approach.'}
+              {s.options.tutorial
+                ? s.stats.arrivals >= 1 && s.stats.departures >= 1
+                  ? 'Full landing, turnaround, and departure completed.'
+                  : 'Restart the tutorial to fly the sequence again.'
+                : s.options.traffic === 0
+                  ? `${getAirport(s.airport).meta.shortName} ready in sandbox.`
+                  : feed?.pending
+                    ? 'Approach holding first inbound.'
+                    : feed?.nextAt != null
+                      ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
+                      : 'Awaiting first inbound from Approach.'}
             </span>
             {!hard && paused && s.options.traffic > 0 && onTogglePause && (
               <button type="button" className="v3-btn" onClick={onTogglePause}>

@@ -12,7 +12,7 @@ import {
   requiredSpacingNm,
   shouldAutoHoldForSequence,
 } from '../../src/model/ops/arrival-queue'
-import { NM } from '../../src/model/flight/physics'
+import { FT, NM } from '../../src/model/flight/physics'
 import type { Aircraft } from '../../src/model/types'
 
 describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
@@ -186,6 +186,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
       callsign: 'SLV1826',
       type: 'C172',
       wake: 'L',
+      runway: '26R',
       gs: 48,
       distance: 21.8 * NM,
       fms: { kind: 'PATTERN' },
@@ -196,6 +197,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
       callsign: 'ALB2485',
       type: 'E190',
       wake: 'M',
+      runway: '26R',
       gs: 95,
       distance: 10.3 * NM,
       fms: { kind: 'HOLD' },
@@ -204,6 +206,44 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
     s.arrivalQueues = {}
     enqueueArrival(s, slowFar, '26R', 200, false)
     const fastEntry = enqueueArrival(s, fastNear, '26R', 201, true)!
+    expect(fastEntry.rank).toBe(2)
+    expect(fastEntry.queueHold).toBe(true)
     expect(canReleaseQueueHold(s, fastNear, fastEntry)).toBe(true)
+
+    // ILS leader release rule: requires >= 6 NM gap (or wider wake/LVP spacing) and >= 200 ft height difference.
+    const ilsLead: Aircraft = {
+      ...head,
+      id: 'ILS1',
+      callsign: 'ILS1',
+      type: 'A320',
+      wake: 'M',
+      runway: '26R',
+      fms: undefined,
+      distance: 8 * NM,
+      z: 2550 * FT,
+    }
+    const ilsTrail: Aircraft = {
+      ...trail,
+      id: 'ILS2',
+      callsign: 'ILS2',
+      type: 'A320',
+      wake: 'M',
+      runway: '26R',
+      fms: { kind: 'HOLD' },
+      distance: 13.5 * NM,
+      z: 3500 * FT,
+    }
+    s.aircraft = [ilsLead, ilsTrail]
+    s.arrivalQueues = {}
+    enqueueArrival(s, ilsLead, '26R', 300, false)
+    const ilsEntry = enqueueArrival(s, ilsTrail, '26R', 301, true)!
+    expect(ilsEntry.rank).toBe(2)
+    expect(ilsEntry.queueHold).toBe(true)
+    expect(canReleaseQueueHold(s, ilsTrail, ilsEntry)).toBe(false) // 5.5 NM < 6 NM
+    ilsTrail.distance = 14.2 * NM
+    ilsTrail.z = 2600 * FT
+    expect(canReleaseQueueHold(s, ilsTrail, ilsEntry)).toBe(false) // 50 ft < 200 ft
+    ilsTrail.z = 2800 * FT
+    expect(canReleaseQueueHold(s, ilsTrail, ilsEntry)).toBe(true) // 6.2 NM & 250 ft
   })
 })

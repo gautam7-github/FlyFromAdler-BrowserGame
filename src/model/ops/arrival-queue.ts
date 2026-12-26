@@ -1,4 +1,4 @@
-import { KT, NM, clamp, wakeDistance } from '../flight/physics'
+import { FT, KT, NM, clamp, wakeDistance } from '../flight/physics'
 import { isHeliType } from '../airports/alder/fleet'
 import { planCourse } from './planning'
 import type { Aircraft, ArrivalQueueEntry, Runway, SimState, Wake } from '../types'
@@ -14,6 +14,8 @@ export const MAX_ILS_JOIN_NM = 12.5
 export const BASE_FAF_NM = 8.15
 export const MIN_FAF_NM = 4.0
 export const ESTABLISHED_FINAL_NM = 8.5
+export const ILS_QUEUE_RELEASE_GAP_NM = 6.0
+export const ILS_QUEUE_RELEASE_ALT_FT = 200
 
 function isEstablishedFinal(a: Aircraft): boolean {
   return !a.fms && a.distance <= ESTABLISHED_FINAL_NM * NM
@@ -225,10 +227,20 @@ export function canReleaseQueueHold(
   if (lead.distance >= 15 * NM && lead.distance - projectedM >= 6 * NM && a.gs > lead.gs + 15 * KT) {
     return true
   }
-  if (lead.distance <= projectedM - gapNeededM && (!lead.fms || lead.distance < 14 * NM)) {
+  // Once the leader has entered the ILS (!lead.fms), allow the next aircraft in hold to release
+  // with at least 6 NM horizontal gap (or wider wake/LVP spacing) and 200 ft height difference.
+  if (!lead.fms) {
+    const ilsGapM = Math.max(ILS_QUEUE_RELEASE_GAP_NM, entry.spacingNm) * NM
+    const altDiffFt = Math.abs(a.z - lead.z) / FT
+    if (projectedM - lead.distance >= ilsGapM && altDiffFt >= ILS_QUEUE_RELEASE_ALT_FT) {
+      return true
+    }
+    return lead.distance <= 3.5 * NM && projectedM >= Math.max(6.5 * NM, lead.distance + gapNeededM)
+  }
+  if (lead.distance <= projectedM - gapNeededM && lead.distance < 14 * NM) {
     return true
   }
-  return lead.distance <= 3.5 * NM && projectedM >= 6.5 * NM
+  return lead.distance <= 3.5 * NM && projectedM >= Math.max(6.5 * NM, lead.distance + gapNeededM)
 }
 
 /** Enqueue or move a fixed-wing arrival into `runwayId`'s arrival queue and return its entry. */

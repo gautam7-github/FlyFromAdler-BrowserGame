@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import type { Aircraft, ArrivalQueueEntry, SimState } from '../../model/types'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { nm } from '../../controller/core'
+import { ABBREVIATION_TIPS, queueStageTip, tcasTip, wakeTip } from '../../controller/aviationGlossary'
 import { AirlineLogo } from './primitives'
 
 export interface ArrivalQueuePanelProps {
@@ -55,8 +56,10 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
             return (
               <div key={rwyId} className="v3-aq-group">
                 <div className="v3-aq-rwy">
-                  <span>RWY {rwyId}</span>
-                  <span className="v3-aq-rwy-meta">Final / FIFO</span>
+                  <span title={ABBREVIATION_TIPS.RWY}>RWY {rwyId}</span>
+                  <span className="v3-aq-rwy-meta" title={ABBREVIATION_TIPS.FIFO}>
+                    Final / FIFO
+                  </span>
                 </div>
                 {entries.map(entry => {
                   const ac = byId.get(entry.aircraftId)
@@ -82,24 +85,32 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
                         <span className="v3-aq-rank">#{entry.rank}</span>
                         <AirlineLogo callsign={entry.callsign} size={14} />
                         <span className="v3-aq-cs">{entry.callsign}</span>
-                        {ac && (
-                          <span className="v3-aq-type">
-                            {ac.type}/{ac.wake}
-                          </span>
-                        )}
                         <span className="v3-aq-spacer" />
                         {tcasBadge && (
-                          <span className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}>
+                          <span
+                            className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
+                            title={tcasTip(tcasIsRa)}
+                          >
                             {tcasBadge}
                           </span>
                         )}
-                        <span className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}>{st.text}</span>
+                        <span
+                          className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}
+                          title={queueStageTip(st.text)}
+                        >
+                          {st.text}
+                        </span>
                       </div>
                       <div className="v3-aq-row-bot">
-                        <span className="v3-aq-dist">
-                          {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
+                        <span className="v3-aq-type" title={ac ? wakeTip(ac.wake) : undefined}>
+                          {ac ? `${ac.type}/${ac.wake}` : '—'}
                         </span>
-                        <span className="v3-aq-gap">{gapText}</span>
+                        <span className="v3-aq-metrics">
+                          <span className="v3-aq-dist" title={ABBREVIATION_TIPS.NM}>
+                            {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
+                          </span>
+                          <span className="v3-aq-gap">{gapText}</span>
+                        </span>
                       </div>
                     </button>
                   )

@@ -9,7 +9,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Scaffolding vs live: `src/model/engines/01-*`..`13-*` declare 13 MECE domain descriptors / 53 rate slots (without `tick` callbacks yet), while real gameplay runs in the live engines + directly wired helpers (`flight-deck-flow-sub`, `turnaround-igom-sub`, `vdgs-marshalling-sub`, `winter-deicing-sub`).
 - Generated data: never hand-edit `src/model/data/egll.json`; regenerate with `npm run build:egll`.
 - Hard guardrails: `src/model/` is DOM-free and deterministic (no `Math.random`/`Date.now`); `src/view/canvas/` is read-only on `SimState`; keep `src/model/index.ts` thin.
-- Token trap: `src/view/styles/alder-v3.css` is `6091L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
+- Token trap: `src/view/styles/alder-v3.css` is `6188L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
 - Standalone info pages: `architecture.html` (`src/pages/architecture.tsx`) & `privacy.html` (`src/pages/privacy.tsx`) read `src/controller/siteInfo.ts` and never import Rapier2D or the game canvas.
 - Gate before done: `npm run guardrails && npm run typecheck && npm run validate:airports && npm test`.
 
@@ -43,26 +43,26 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 175 TS/TSX (51290L, 2029 mapped entries), 9 CSS, 4 JSON, 15 scripts, 91 tests.
+Totals: 177 TS/TSX (52046L, 2050 mapped entries), 9 CSS, 4 JSON, 25 scripts, 93 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
 | :--- | ---: | ---: | :--- |
-| `docs/repo-map/controller.md` | 276 | 19.1 KB | Controller & App Entry (`src/controller/`, `src/main.tsx`, `src/offline.ts`) |
+| `docs/repo-map/controller.md` | 288 | 19.7 KB | Controller & App Entry (`src/controller/`, `src/main.tsx`, `src/offline.ts`) |
 | `docs/repo-map/model-core.md` | 434 | 40.2 KB | Model Core (`src/model/index.ts`, `types.ts`, `airports/`, `brain/`) |
-| `docs/repo-map/model-engines.md` | 599 | 42.1 KB | Model Engines (`src/model/engines/`) |
-| `docs/repo-map/model-domain.md` | 504 | 40.2 KB | Model Domain (`src/model/flight/`, `ops/`, `surface/`, `data/*.ts`) |
+| `docs/repo-map/model-engines.md` | 599 | 42.2 KB | Model Engines (`src/model/engines/`) |
+| `docs/repo-map/model-domain.md` | 525 | 42.0 KB | Model Domain (`src/model/flight/`, `ops/`, `surface/`, `data/*.ts`) |
 | `docs/repo-map/model-realism.md` | 432 | 32.2 KB | Model Realism Modules (`src/model/realism/`) |
 | `docs/repo-map/view-canvas.md` | 346 | 28.5 KB | View Canvas & Assets (`src/view/canvas/`, `src/view/assets/`) |
-| `docs/repo-map/view-ui.md` | 406 | 27.3 KB | View Components, UI & Pages (`src/view/components/`, `src/view/ui/`, `src/pages/`) |
-| `docs/repo-map/styles.md` | 144 | 7.5 KB | Stylesheets (`src/view/styles/`) |
-| `docs/repo-map/data-scripts.md` | 191 | 8.5 KB | JSON Data & Tooling Scripts (`src/**/*.json`, `scripts/`) |
-| `docs/repo-map/tests.md` | 1021 | 78.1 KB | Test Suites (`tests/`) |
+| `docs/repo-map/view-ui.md` | 406 | 27.6 KB | View Components, UI & Pages (`src/view/components/`, `src/view/ui/`, `src/pages/`) |
+| `docs/repo-map/styles.md` | 145 | 7.5 KB | Stylesheets (`src/view/styles/`) |
+| `docs/repo-map/data-scripts.md` | 266 | 11.7 KB | JSON Data & Tooling Scripts (`src/**/*.json`, `scripts/`) |
+| `docs/repo-map/tests.md` | 1039 | 79.5 KB | Test Suites (`tests/`) |
 
 ## Hotspots
-- Top fan-in (src+tests): `src/model/types.ts`(92s/17t), `src/model/index.ts`(4s/70t), `src/controller/core.ts`(25s/27t), `src/model/flight/physics.ts`(32s/13t), `src/model/airports/alder/fleet.ts`(20s/3t), `src/model/engines/context.ts`(22s/0t), `src/model/airports/index.ts`(17s/3t), `src/model/surface/rails.ts`(14s/5t), `src/view/components/Chrome.tsx`(13s/5t), `src/view/canvas/map.ts`(14s/2t), `src/model/brain/engine-registry.ts`(14s/0t), `src/view/canvas/day-night.ts`(11s/3t), `src/model/brain/tcas.ts`(11s/2t), `src/model/ops/timetable.ts`(11s/1t), `src/view/ui/primitives.tsx`(11s/1t), `src/model/brain/event-bus.ts`(10s/1t), `src/model/ops/arrival-queue.ts`(9s/2t), `src/model/airports/types.ts`(10s/0t)
-- Largest files: `src/model/engines/surface-engine.ts`(1933L/49sym), `src/view/canvas/landside.ts`(1719L/46sym), `src/view/components/Game.tsx`(1615L/51sym), `src/view/canvas/stands.ts`(1539L/25sym), `src/model/engines/session-engine.ts`(1441L/32sym), `src/model/engines/gse-engine.ts`(1272L/35sym), `src/view/components/Chrome.tsx`(1246L/29sym), `src/model/data/egll-landside-map.ts`(1181L/25sym), `src/model/engines/landside-engine.ts`(1175L/38sym), `src/view/ui/AlderActionConsole.tsx`(1113L/18sym), `src/view/canvas/vehicle-models.ts`(1091L/23sym), `src/model/data/egll-airfield-map.ts`(934L/34sym), `src/view/canvas/aircraft-models.ts`(921L/5sym), `src/model/engines/arrivals-engine.ts`(917L/16sym), `src/model/surface/vehicle-kinematics.ts`(873L/28sym)
-- Densest symbol files: `src/model/realism/cap413-arrivals.ts`(86sym/628L), `src/model/types.ts`(66sym/401L), `src/controller/core.ts`(61sym/430L), `src/view/components/Game.tsx`(51sym/1615L), `src/model/engines/surface-engine.ts`(49sym/1933L), `src/view/canvas/landside.ts`(46sym/1719L), `src/controller/urlState.ts`(42sym/495L), `src/model/realism/atc-airspace.ts`(42sym/399L), `src/model/engines/landside-engine.ts`(38sym/1175L), `src/model/engines/gse-engine.ts`(35sym/1272L), `src/model/ops/timetable.ts`(35sym/738L), `src/model/data/egll-airfield-map.ts`(34sym/934L)
+- Top fan-in (src+tests): `src/model/types.ts`(94s/17t), `src/model/index.ts`(4s/72t), `src/controller/core.ts`(25s/29t), `src/model/flight/physics.ts`(33s/14t), `src/model/airports/alder/fleet.ts`(20s/3t), `src/model/engines/context.ts`(22s/0t), `src/model/airports/index.ts`(17s/3t), `src/model/surface/rails.ts`(14s/5t), `src/view/components/Chrome.tsx`(13s/5t), `src/view/canvas/map.ts`(14s/2t), `src/model/brain/engine-registry.ts`(14s/0t), `src/view/canvas/day-night.ts`(11s/3t), `src/model/brain/tcas.ts`(11s/2t), `src/model/ops/arrival-queue.ts`(9s/3t), `src/model/ops/timetable.ts`(11s/1t), `src/view/ui/primitives.tsx`(11s/1t), `src/model/brain/event-bus.ts`(10s/1t), `src/model/airports/types.ts`(10s/0t)
+- Largest files: `src/model/engines/surface-engine.ts`(1933L/49sym), `src/view/components/Game.tsx`(1755L/51sym), `src/view/canvas/landside.ts`(1719L/46sym), `src/view/canvas/stands.ts`(1539L/25sym), `src/model/engines/session-engine.ts`(1447L/32sym), `src/model/engines/gse-engine.ts`(1273L/35sym), `src/view/components/Chrome.tsx`(1254L/29sym), `src/model/data/egll-landside-map.ts`(1181L/25sym), `src/model/engines/landside-engine.ts`(1175L/38sym), `src/view/ui/AlderActionConsole.tsx`(1131L/18sym), `src/view/canvas/vehicle-models.ts`(1091L/23sym), `src/model/data/egll-airfield-map.ts`(934L/34sym), `src/model/engines/arrivals-engine.ts`(926L/16sym), `src/view/canvas/aircraft-models.ts`(921L/5sym), `src/model/surface/vehicle-kinematics.ts`(873L/28sym)
+- Densest symbol files: `src/model/realism/cap413-arrivals.ts`(86sym/628L), `src/model/types.ts`(66sym/401L), `src/controller/core.ts`(61sym/431L), `src/view/components/Game.tsx`(51sym/1755L), `src/model/engines/surface-engine.ts`(49sym/1933L), `src/view/canvas/landside.ts`(46sym/1719L), `src/controller/urlState.ts`(42sym/495L), `src/model/realism/atc-airspace.ts`(42sym/399L), `src/model/engines/landside-engine.ts`(38sym/1175L), `src/model/engines/gse-engine.ts`(35sym/1273L), `src/model/ops/timetable.ts`(35sym/738L), `src/model/data/egll-airfield-map.ts`(34sym/934L)
 
 ## Source File Manifest
 Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
@@ -71,14 +71,15 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/controller/airport/validate.ts` (313L, in:1s/2t, out:2, syms:11) -> `controller.md`
 - `src/controller/audio/audio.ts` (113L, in:3s/0t, out:3, syms:7) -> `controller.md`
 - `src/controller/audio/vhf-radio.ts` (308L, in:1s/1t, out:0, syms:14) -> `controller.md`
-- `src/controller/core.ts` (430L, in:25s/27t, out:6, syms:61) -> `controller.md`
+- `src/controller/aviationGlossary.ts` (93L, in:4s/1t, out:1, syms:6) -> `controller.md`
+- `src/controller/core.ts` (431L, in:25s/29t, out:6, syms:61) -> `controller.md`
 - `src/controller/secureSave.ts` (367L, in:2s/1t, out:1, syms:30) -> `controller.md`
 - `src/controller/siteInfo.ts` (354L, in:5s/1t, out:0, syms:20) -> `controller.md`
 - `src/controller/telemetry/frameBudget.ts` (20L, in:3s/1t, out:0, syms:4) -> `controller.md`
 - `src/controller/telemetry/metrics.ts` (13L, in:2s/1t, out:1, syms:1) -> `controller.md`
 - `src/controller/telemetry/metrics.worker.ts` (3L, in:0s/0t, out:1, syms:0) -> `controller.md`
 - `src/controller/urlState.ts` (495L, in:2s/2t, out:1, syms:42) -> `controller.md`
-- `src/main.tsx` (324L, in:0s/0t, out:9, syms:13) -> `controller.md`
+- `src/main.tsx` (330L, in:0s/0t, out:10, syms:13) -> `controller.md`
 - `src/model/airports/alder/fixtures.ts` (27L, in:3s/0t, out:2, syms:2) -> `model-core.md`
 - `src/model/airports/alder/fleet.ts` (59L, in:20s/3t, out:2, syms:6) -> `model-core.md`
 - `src/model/airports/alder/graph-builder.ts` (535L, in:1s/0t, out:5, syms:10) -> `model-core.md`
@@ -124,9 +125,9 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/engines/11-aviation-security/index.ts` (18L, in:1s/0t, out:1, syms:1) -> `model-engines.md`
 - `src/model/engines/12-emergency-arff/index.ts` (18L, in:1s/0t, out:1, syms:1) -> `model-engines.md`
 - `src/model/engines/13-apoc-governance/index.ts` (19L, in:1s/0t, out:1, syms:1) -> `model-engines.md`
-- `src/model/engines/airport-ops-engine.ts` (305L, in:1s/0t, out:10, syms:10) -> `model-engines.md`
+- `src/model/engines/airport-ops-engine.ts` (308L, in:1s/0t, out:11, syms:10) -> `model-engines.md`
 - `src/model/engines/airspace/index.ts` (26L, in:2s/0t, out:3, syms:2) -> `model-engines.md`
-- `src/model/engines/arrivals-engine.ts` (917L, in:2s/0t, out:14, syms:16) -> `model-engines.md`
+- `src/model/engines/arrivals-engine.ts` (926L, in:2s/0t, out:14, syms:16) -> `model-engines.md`
 - `src/model/engines/comms-engine.ts` (157L, in:2s/0t, out:4, syms:8) -> `model-engines.md`
 - `src/model/engines/context.ts` (415L, in:22s/0t, out:11, syms:34) -> `model-engines.md`
 - `src/model/engines/control/index.ts` (31L, in:2s/0t, out:4, syms:2) -> `model-engines.md`
@@ -137,7 +138,7 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/engines/gate/jetbridge-sub-engine.ts` (267L, in:1s/0t, out:4, syms:9) -> `model-engines.md`
 - `src/model/engines/gate/stand-allocation-sub-engine.ts` (47L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
 - `src/model/engines/gate/turnaround-sub-engine.ts` (56L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
-- `src/model/engines/gse-engine.ts` (1272L, in:3s/2t, out:13, syms:35) -> `model-engines.md`
+- `src/model/engines/gse-engine.ts` (1273L, in:3s/2t, out:14, syms:35) -> `model-engines.md`
 - `src/model/engines/index.ts` (17L, in:2s/0t, out:16, syms:16) -> `model-engines.md`
 - `src/model/engines/landside-engine.ts` (1175L, in:1s/0t, out:4, syms:38) -> `model-engines.md`
 - `src/model/engines/mece-domains.ts` (38L, in:1s/2t, out:14, syms:1) -> `model-engines.md`
@@ -149,24 +150,25 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/engines/orchestrators/TurnaroundOrchestrator.ts` (44L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
 - `src/model/engines/orchestrators/WinterAndDeicingOrchestrator.ts` (32L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
 - `src/model/engines/safety-engine.ts` (431L, in:2s/0t, out:9, syms:19) -> `model-engines.md`
-- `src/model/engines/session-engine.ts` (1441L, in:2s/0t, out:20, syms:32) -> `model-engines.md`
+- `src/model/engines/session-engine.ts` (1447L, in:2s/0t, out:21, syms:32) -> `model-engines.md`
 - `src/model/engines/surface/index.ts` (43L, in:2s/0t, out:5, syms:2) -> `model-engines.md`
 - `src/model/engines/surface-engine.ts` (1933L, in:2s/0t, out:15, syms:49) -> `model-engines.md`
 - `src/model/engines/weather-engine.ts` (392L, in:3s/0t, out:7, syms:13) -> `model-engines.md`
 - `src/model/flight/arrival.ts` (33L, in:3s/1t, out:2, syms:5) -> `model-domain.md`
 - `src/model/flight/envelope.ts` (145L, in:4s/2t, out:2, syms:10) -> `model-domain.md`
-- `src/model/flight/physics.ts` (80L, in:32s/13t, out:4, syms:32) -> `model-domain.md`
+- `src/model/flight/physics.ts` (80L, in:33s/14t, out:4, syms:32) -> `model-domain.md`
 - `src/model/flight/safety.ts` (71L, in:2s/2t, out:2, syms:8) -> `model-domain.md`
 - `src/model/flight/weather-instrument.ts` (24L, in:3s/1t, out:1, syms:3) -> `model-domain.md`
-- `src/model/index.ts` (22L, in:4s/70t, out:7, syms:9) -> `model-core.md`
+- `src/model/index.ts` (22L, in:4s/72t, out:7, syms:9) -> `model-core.md`
 - `src/model/ops/arrival-prep.ts` (115L, in:2s/1t, out:5, syms:4) -> `model-domain.md`
-- `src/model/ops/arrival-queue.ts` (389L, in:9s/2t, out:4, syms:21) -> `model-domain.md`
+- `src/model/ops/arrival-queue.ts` (401L, in:9s/3t, out:4, syms:23) -> `model-domain.md`
 - `src/model/ops/exercise.ts` (24L, in:2s/0t, out:1, syms:1) -> `model-domain.md`
 - `src/model/ops/heathrow-schedule.ts` (147L, in:1s/1t, out:0, syms:6) -> `model-domain.md`
 - `src/model/ops/init-traffic.ts` (24L, in:2s/1t, out:1, syms:2) -> `model-domain.md`
 - `src/model/ops/operations.ts` (128L, in:6s/2t, out:2, syms:10) -> `model-domain.md`
-- `src/model/ops/planning.ts` (159L, in:5s/0t, out:2, syms:10) -> `model-domain.md`
+- `src/model/ops/planning.ts` (159L, in:6s/0t, out:2, syms:10) -> `model-domain.md`
 - `src/model/ops/timetable.ts` (738L, in:11s/1t, out:3, syms:35) -> `model-domain.md`
+- `src/model/ops/tutorial.ts` (430L, in:6s/1t, out:3, syms:13) -> `model-domain.md`
 - `src/model/realism/aoc-slots-commercial.ts` (205L, in:1s/1t, out:0, syms:20) -> `model-realism.md`
 - `src/model/realism/arff-safety-wildlife.ts` (171L, in:1s/1t, out:0, syms:20) -> `model-realism.md`
 - `src/model/realism/atc-airspace.ts` (399L, in:1s/1t, out:1, syms:42) -> `model-realism.md`
@@ -188,11 +190,11 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/surface/gse-roles.ts` (708L, in:6s/1t, out:1, syms:17) -> `model-domain.md`
 - `src/model/surface/people-flow.ts` (295L, in:2s/1t, out:4, syms:11) -> `model-domain.md`
 - `src/model/surface/rails.ts` (190L, in:14s/5t, out:1, syms:10) -> `model-domain.md`
-- `src/model/surface/ramp.ts` (55L, in:7s/2t, out:2, syms:8) -> `model-domain.md`
+- `src/model/surface/ramp.ts` (55L, in:8s/2t, out:2, syms:8) -> `model-domain.md`
 - `src/model/surface/surface-control.ts` (38L, in:4s/1t, out:2, syms:7) -> `model-domain.md`
 - `src/model/surface/taxi-turn-fillet.ts` (146L, in:2s/1t, out:2, syms:5) -> `model-domain.md`
 - `src/model/surface/vehicle-kinematics.ts` (873L, in:2s/2t, out:3, syms:28) -> `model-domain.md`
-- `src/model/types.ts` (401L, in:92s/17t, out:0, syms:66) -> `model-core.md`
+- `src/model/types.ts` (401L, in:94s/17t, out:0, syms:66) -> `model-core.md`
 - `src/offline.ts` (9L, in:0s/0t, out:0, syms:0) -> `controller.md`
 - `src/pages/architecture.tsx` (583L, in:0s/1t, out:2, syms:2) -> `view-ui.md`
 - `src/pages/guide-diagrams.tsx` (568L, in:1s/0t, out:0, syms:5) -> `view-ui.md`
@@ -220,14 +222,14 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/view/canvas/vehicle-models.ts` (1091L, in:3s/0t, out:2, syms:23) -> `view-canvas.md`
 - `src/view/components/AirportMods.tsx` (81L, in:1s/0t, out:5, syms:1) -> `view-ui.md`
 - `src/view/components/BudgetPanel.tsx` (65L, in:2s/0t, out:1, syms:3) -> `view-ui.md`
-- `src/view/components/Chrome.tsx` (1246L, in:13s/5t, out:11, syms:29) -> `view-ui.md`
+- `src/view/components/Chrome.tsx` (1254L, in:13s/5t, out:12, syms:29) -> `view-ui.md`
 - `src/view/components/Debrief.tsx` (286L, in:1s/3t, out:4, syms:6) -> `view-ui.md`
-- `src/view/components/Game.tsx` (1615L, in:1s/7t, out:23, syms:51) -> `view-ui.md`
+- `src/view/components/Game.tsx` (1755L, in:1s/7t, out:25, syms:51) -> `view-ui.md`
 - `src/view/components/WorkspaceStrips.tsx` (240L, in:1s/0t, out:3, syms:5) -> `view-ui.md`
 - `src/view/ui/AirportCharts.tsx` (186L, in:1s/1t, out:1, syms:4) -> `view-ui.md`
 - `src/view/ui/AirportProfileDialog.tsx` (438L, in:1s/1t, out:5, syms:4) -> `view-ui.md`
 - `src/view/ui/AirportSchematicMap.tsx` (205L, in:1s/1t, out:1, syms:1) -> `view-ui.md`
-- `src/view/ui/AlderActionConsole.tsx` (1113L, in:1s/2t, out:14, syms:18) -> `view-ui.md`
+- `src/view/ui/AlderActionConsole.tsx` (1131L, in:1s/2t, out:15, syms:18) -> `view-ui.md`
 - `src/view/ui/AlderFindPalette.tsx` (169L, in:1s/0t, out:4, syms:4) -> `view-ui.md`
 - `src/view/ui/AlderInspectors.tsx` (299L, in:1s/0t, out:6, syms:4) -> `view-ui.md`
 - `src/view/ui/AlderLeftPane.tsx` (77L, in:1s/0t, out:3, syms:2) -> `view-ui.md`
@@ -235,10 +237,10 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/view/ui/AlderRadarConsole.tsx` (73L, in:1s/0t, out:5, syms:2) -> `view-ui.md`
 - `src/view/ui/AlderRadioConsole.tsx` (240L, in:1s/0t, out:6, syms:4) -> `view-ui.md`
 - `src/view/ui/AlderSelect.tsx` (252L, in:6s/1t, out:1, syms:9) -> `view-ui.md`
-- `src/view/ui/AlderStripRail.tsx` (588L, in:1s/2t, out:10, syms:8) -> `view-ui.md`
+- `src/view/ui/AlderStripRail.tsx` (605L, in:1s/2t, out:11, syms:8) -> `view-ui.md`
 - `src/view/ui/AlderTimetableGrid.tsx` (498L, in:1s/0t, out:6, syms:13) -> `view-ui.md`
-- `src/view/ui/AlderToolbar.tsx` (494L, in:1s/1t, out:8, syms:6) -> `view-ui.md`
-- `src/view/ui/ArrivalQueuePanel.tsx` (115L, in:1s/1t, out:4, syms:3) -> `view-ui.md`
+- `src/view/ui/AlderToolbar.tsx` (495L, in:1s/1t, out:9, syms:6) -> `view-ui.md`
+- `src/view/ui/ArrivalQueuePanel.tsx` (126L, in:1s/2t, out:5, syms:3) -> `view-ui.md`
 - `src/view/ui/FlightControlWidgets.tsx` (316L, in:1s/1t, out:3, syms:4) -> `view-ui.md`
 - `src/view/ui/primitives.tsx` (453L, in:11s/1t, out:3, syms:21) -> `view-ui.md`
 - `src/view/ui/tokens.ts` (54L, in:5s/0t, out:0, syms:11) -> `view-ui.md`

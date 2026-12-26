@@ -6,6 +6,7 @@ import { computeLoadsheet, createInitialIgomState, isCargoFlight } from './03-ga
 import { isHeliType } from '../airports/alder/fleet'
 import { spanLimit } from '../surface/rails'
 import { fuelEvent, serviceSchedule, standService } from '../surface/ramp'
+import { tutorialTurnaroundPlan } from '../ops/tutorial'
 import { syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
 import { heavy, type AirportOpsEngine, type EngineContext, type Flight } from './context'
 
@@ -135,7 +136,7 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     // A subset of actual turned flights gets a seeded flow slot and APPREQ.
     // Distribution is keyed to identity, not the flight-dynamics RNG.
     const slotHash = [...(s.seed + a.registration + a.callsign)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0
-    a.flow = s.time > 0 && ctx.o.traffic > 0 && slotHash % 4 === 0 ? { required: true, slot: s.time + 480 + (slotHash % 180) } : undefined
+    a.flow = !ctx.o.tutorial && s.time > 0 && ctx.o.traffic > 0 && slotHash % 4 === 0 ? { required: true, slot: s.time + 480 + (slotHash % 180) } : undefined
     const service = standService(ctx.surface.nodes.get(a.stand), a)
     if (service.powerOut) {
       const seconds = heavy(a.wake) ? 25 : 15
@@ -161,13 +162,15 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     a.sid = ''
     a.serviceAdvisory = false
     const rate = ctx.o.turnaroundRate ?? 1
-    a.turnPlan = serviceSchedule(
-      a,
-      turnaround(a, rand, rate),
-      standService(ctx.surface.nodes.get(a.stand), a),
-      rate,
-      fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
-    )
+    a.turnPlan = ctx.o.tutorial
+      ? tutorialTurnaroundPlan()
+      : serviceSchedule(
+          a,
+          turnaround(a, rand, rate),
+          standService(ctx.surface.nodes.get(a.stand), a),
+          rate,
+          fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
+        )
     // Pre-shift turns started before the clock: retain their real stage
     // durations and distribute their remaining times over the opening bank.
     const total = a.turnPlan.reduce((n, step) => n + step.seconds, 0)

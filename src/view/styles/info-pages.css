@@ -133,27 +133,32 @@
 }
 
 .info-doc-title {
-  margin: 0 0 8px;
-  font-size: 28px;
+  margin: 0 0 10px;
+  font-size: 34px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   color: #141413;
 }
 
 .info-doc-lead {
   margin: 0 0 10px;
   color: #2b2b29;
-  font-size: 16px;
-  line-height: 1.6;
-  max-width: 70ch;
+  font-size: 16.5px;
+  line-height: 1.65;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
 }
 
 .info-doc-sublead {
-  margin: 0 0 24px;
+  margin: 10px 0 0;
   color: #5c5b57;
   font-size: 14px;
-  max-width: 70ch;
+  line-height: 1.6;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
 }
 
 .info-doc-section {
@@ -172,7 +177,6 @@
 .info-doc-section p {
   margin: 0 0 10px;
   color: #2b2b29;
-  max-width: 78ch;
 }
 
 .info-doc-section p:last-child {
@@ -255,7 +259,6 @@
   display: grid;
   gap: 6px;
   color: #2b2b29;
-  max-width: 78ch;
 }
 
 .info-doc-metrics {
@@ -346,10 +349,13 @@
 }
 
 .info-doc-figure figcaption {
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-top: 1px solid #e6e3dc;
   font-size: 12.5px;
+  line-height: 1.55;
   color: #5c5b57;
+  text-align: justify;
+  hyphens: auto;
 }
 
 .info-doc-figure-spaced {
@@ -418,12 +424,17 @@
 
 .info-doc-details-body p {
   margin: 0;
+  line-height: 1.6;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
 }
 
 .info-doc-subhead {
-  margin: 6px 0 0;
-  font-size: 14px;
+  margin: 18px 0 8px;
+  font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: #141413;
 }
 
@@ -578,16 +589,22 @@
 /* Two-column layered layout for privacy.html with sticky left index menu. */
 
 .pp-container {
-  max-width: 1120px;
+  box-sizing: border-box;
+  max-width: none;
+  width: 100%;
+  padding-left: 32px;
+  padding-right: 32px;
 }
 
 .pp-shell {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 32px 24px 56px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 32px 32px 56px;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
-  gap: 48px;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 40px;
   align-items: start;
 }
 
@@ -695,7 +712,7 @@
 
 .pp-content {
   min-width: 0;
-  max-width: 72ch;
+  max-width: none;
   overflow-wrap: break-word;
 }
 
@@ -716,7 +733,9 @@
 }
 
 .pp-hero {
-  padding-bottom: 20px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #d6d4cc;
 }
 
 .pp-hero .info-doc-lead {
@@ -766,7 +785,7 @@
 }
 
 .pp-section {
-  padding: 24px 0;
+  padding: 28px 0;
   border-top: 1px solid #d6d4cc;
   scroll-margin-top: 76px;
 }
@@ -777,10 +796,13 @@
 }
 
 .pp-section h2 {
-  margin: 0 0 12px;
-  font-size: 18px;
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6e3dc;
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   color: #141413;
 }
 
@@ -797,8 +819,19 @@
 }
 
 .pp-section p {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   color: #2b2b29;
+  line-height: 1.65;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
+}
+
+.pp-section li {
+  line-height: 1.6;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
 }
 
 .pp-section p:last-child {
@@ -906,11 +939,22 @@
 }
 
 @media (max-width: 640px) {
+  .pp-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
   .pp-shell {
     padding: 20px 16px 36px;
   }
 
   .pp-glance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .info-doc-diagrams {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -928,9 +972,9 @@
 .htp-step {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
   align-items: start;
-  padding: 12px 14px;
+  padding: 14px 16px;
   background: #faf9f6;
   border: 1px solid #d6d4cc;
   border-radius: 6px;
@@ -959,7 +1003,11 @@
 .htp-step p {
   margin: 0;
   font-size: 13.5px;
+  line-height: 1.6;
   color: #2b2b29;
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
 }
 
 .htp-step p.htp-step-tip {

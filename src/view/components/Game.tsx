@@ -38,6 +38,8 @@ import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
 import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
+import { deriveTutorialStep } from '../../model/ops/tutorial'
+import { ABBREVIATION_TIPS, explainAlert, explainWeatherMode } from '../../controller/aviationGlossary'
 
 type Props = {
   sim: Simulation
@@ -48,6 +50,8 @@ type Props = {
   open: (p: Panel) => void
   notify: (msg: string) => void
   end: () => void
+  onRestartTutorial?: () => void
+  onExitTutorial?: () => void
 }
 
 export interface SavedSnapshot {
@@ -174,15 +178,19 @@ const prompts: [Action, string][] = [
 type CameraState = { preset: number; change: number; focus?: string; zoom?: number; center?: Point; scale?: number }
 
 export function Game(props: Props) {
-  const { sim, prefs, setPrefs, modal, openModal, open, notify, end } = props
+  const { sim, prefs, setPrefs, modal, openModal, open, notify, end, onRestartTutorial, onExitTutorial } = props
   const s = sim.state
   const w = s.weather
   const hard = s.options.difficulty === 'hardcore'
+  const isTutorial = !!s.options.tutorial
   const isWideInit = typeof innerWidth === 'number' ? innerWidth >= 1024 : true
   const initialUrl = useRef(typeof location !== 'undefined' ? readUrlState(location.search) : {}).current
   const modalKind = modal?.kind ?? null
 
-  const [selected, select] = useState('')
+  const [selected, select] = useState(() => (s.options.tutorial ? s.aircraft.find(a => a.state !== 'HANDED_OFF')?.id ?? '' : ''))
+  const [tutorialSkipped, setTutorialSkipped] = useState(false)
+  const [autoPace, setAutoPace] = useState(true)
+  const [rejoinPace, setRejoinPace] = useState(false)
   const [view, setViewState] = useState<View>(() => initialUrl.view ?? 'airport')
   const [camera, setCamera] = useState<CameraState>({ preset: 0, change: 0 })
   const [desk, setDeskState] = useState<DeskScope>(() => initialUrl.desk ?? 'BOTH')
@@ -201,7 +209,7 @@ export function Game(props: Props) {
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
   const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() =>
-    initialUrl.dock === 'radio' || initialUrl.dock === 'control' ? initialUrl.dock : 'timetable',
+    s.options.tutorial ? 'control' : initialUrl.dock === 'radio' || initialUrl.dock === 'control' ? initialUrl.dock : 'timetable',
   )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
@@ -440,7 +448,12 @@ export function Game(props: Props) {
   const input = useRef<HTMLInputElement>(null)
   const last = useRef(s.radio.at(-1))
 
-  const help = guide < prompts.length
+  const help = !isTutorial && guide < prompts.length
+  const tutorialTargetAc = isTutorial ? s.aircraft.find(a => a.state !== 'HANDED_OFF') ?? s.aircraft[0] : undefined
+  const tutorialView =
+    isTutorial && !tutorialSkipped
+      ? deriveTutorialStep(s, tutorialTargetAc ? sim.actions(tutorialTargetAc.id) : [])
+      : null
   const flight = s.aircraft.find(a => a.id === selected)
   const actions = flight ? sim.actions(flight.id) : []
   const checking = s.aircraft.filter(a => a.radioStage === 'READBACK_CHECK').sort((a, b) => a.radioUntil - b.radioUntil)
@@ -486,9 +499,16 @@ export function Game(props: Props) {
     modalKind === 'reload' ||
     modalKind === 'debrief' ||
     modalKind === 'error'
+  const tutorialAutoSpeed =
+    tutorialView && autoPace && s.slowUntil <= s.time
+      ? tutorialView.recovery === 'REJOIN' && rejoinPace
+        ? 20
+        : tutorialView.autoSpeed
+      : 1
+  const effSpeed = tutorialView && autoPace && s.slowUntil <= s.time ? tutorialAutoSpeed : speed
   const frozen = paused || (isAppPanel && !hard) || modalKind === 'end' || modalKind === 'debrief' || modalKind === 'error'
-  const live = useRef({ frozen, speed, prefs, end, hard })
-  live.current = { frozen, speed, prefs, end, hard }
+  const live = useRef({ frozen, effSpeed, prefs, end, hard })
+  live.current = { frozen, effSpeed, prefs, end, hard }
 
   useEffect(() => {
     let frame = 0
@@ -501,7 +521,8 @@ export function Game(props: Props) {
       if (!active.frozen && !sim.state.ended) {
         try {
           const t = performance.now()
-          sim.step(dt * active.speed)
+          const stepS = Math.min(0.6, dt * active.effSpeed)
+          sim.step(stepS)
           recordPhysics(performance.now() - t)
         } catch {
           open('error')
@@ -543,8 +564,10 @@ export function Game(props: Props) {
   }, [sim])
 
   useEffect(() => {
-    if (guide === prompts.length && prefs.tutorial && s.options.traffic > 0) setPrefs({ ...prefs, tutorial: false })
-  }, [guide])
+    if (!isTutorial && guide === prompts.length && prefs.tutorial && s.options.traffic > 0) {
+      setPrefs({ ...prefs, tutorial: false })
+    }
+  }, [guide, isTutorial])
 
   function issue(id: string, action: Action, arg?: string | number) {
     const a = s.aircraft.find(q => q.id === id)
@@ -825,8 +848,11 @@ export function Game(props: Props) {
         onPlay={() => setPausedState(false)}
         onPause={() => setPausedState(true)}
         togglePause={togglePause}
-        speed={speed}
-        setSpeed={setSpeed}
+        speed={effSpeed}
+        setSpeed={n => {
+          setAutoPace(false)
+          setSpeed(n)
+        }}
         canRewind={canGoBack}
         onRewind={doRewind}
         onOpen={open}
@@ -941,18 +967,18 @@ export function Game(props: Props) {
                 <div>
                   <strong className="v3-num">{wind(w)}</strong>
                   <div style={{ fontSize: 11, color: '#58616C', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <span>{w.lvp ? 'LVP' : w.vmc ? 'VMC' : 'IMC'}</span>
+                    <span title={explainWeatherMode(w.lvp, w.vmc)}>{w.lvp ? 'LVP' : w.vmc ? 'VMC' : 'IMC'}</span>
                     <span>{Math.round(w.visibility)} m</span>
-                    <span>{Math.round(w.ceiling)} ft</span>
+                    <span title={ABBREVIATION_TIPS.FT}>{Math.round(w.ceiling)} ft</span>
                   </div>
                 </div>
               </div>
               <div className="v3-wx-mono" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <span>ATIS {atisWord(w.atis)}</span>
+                <span title={ABBREVIATION_TIPS.ATIS}>ATIS {atisWord(w.atis)}</span>
                 <span>{s.config}</span>
-                <span>QNH {Math.round(w.pressure)}</span>
+                <span title={ABBREVIATION_TIPS.QNH}>QNH {Math.round(w.pressure)}</span>
                 {rw && (
-                  <span>
+                  <span title={`${ABBREVIATION_TIPS.HW} ${ABBREVIATION_TIPS.XW} (${ABBREVIATION_TIPS.KT})`}>
                     HW {Math.round(rw.headwind)} XW {Math.round(Math.abs(rw.crosswind))} KT
                   </span>
                 )}
@@ -972,6 +998,109 @@ export function Game(props: Props) {
           </button>
         )}
 
+        {tutorialView && (
+          <div
+            className="v3-top-notice v3-tutorial-banner"
+            role="region"
+            aria-label="Guided tutorial"
+            style={{ top: checking.length > 0 ? 96 : 10 }}
+          >
+            <div className="v3-tutorial-copy">
+              <div className="v3-tutorial-head">
+                {!tutorialView.complete && !tutorialView.failed && (
+                  <span className="v3-tutorial-step">
+                    {tutorialView.step}/{tutorialView.total}
+                  </span>
+                )}
+                <strong>{tutorialView.title}</strong>
+                {effSpeed > 1 && !paused && !tutorialView.waiting && (
+                  <span className="v3-tutorial-chip">{effSpeed}×</span>
+                )}
+              </div>
+              <span className="v3-tutorial-msg">
+                {tutorialView.instruction}
+                {paused && !tutorialView.waiting && !tutorialView.complete && !tutorialView.failed
+                  ? ' Paused — press Space or Play.'
+                  : ''}
+              </span>
+            </div>
+            <div className="v3-tutorial-actions">
+              {tutorialView.complete ? (
+                <>
+                  {onExitTutorial && (
+                    <button type="button" className="v3-tutorial-primary" onClick={onExitTutorial}>
+                      Start normal shift
+                    </button>
+                  )}
+                  {onRestartTutorial && (
+                    <button type="button" onClick={onRestartTutorial}>
+                      Replay tutorial
+                    </button>
+                  )}
+                </>
+              ) : tutorialView.failed ? (
+                onRestartTutorial && (
+                  <button type="button" className="v3-tutorial-primary" onClick={onRestartTutorial}>
+                    Restart tutorial
+                  </button>
+                )
+              ) : (
+                <>
+                  {tutorialView.targetId && selected !== tutorialView.targetId && (
+                    <button type="button" onClick={() => choose(tutorialView.targetId!)}>
+                      Select {tutorialView.callsign}
+                    </button>
+                  )}
+                  {tutorialView.action && tutorialView.targetId && (
+                    <button
+                      type="button"
+                      className="v3-tutorial-primary"
+                      onClick={() => {
+                        choose(tutorialView.targetId!)
+                        const ok = issue(tutorialView.targetId!, tutorialView.action!, tutorialView.actionArg)
+                        if (ok) {
+                          setRejoinPace(false)
+                          setAutoPace(true)
+                          if (paused && !hard) pause(false)
+                        }
+                      }}
+                    >
+                      {tutorialView.actionLabel ?? 'Continue'}
+                    </button>
+                  )}
+                  {tutorialView.recovery === 'REJOIN' && (
+                    <button
+                      type="button"
+                      className="v3-tutorial-primary"
+                      onClick={() => {
+                        setRejoinPace(true)
+                        setAutoPace(true)
+                        if (!hard) pause(false)
+                      }}
+                    >
+                      Auto-pace rejoin
+                    </button>
+                  )}
+                  {onRestartTutorial && (
+                    <button type="button" onClick={onRestartTutorial}>
+                      Restart
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTutorialSkipped(true)
+                      setAutoPace(false)
+                    }}
+                  >
+                    Skip
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         {help && target && !awaitingFirst && (
           <div key={guide} className="v3-top-notice" style={{ top: checking.length > 0 ? 96 : 52 }}>
             <span>
@@ -986,26 +1115,37 @@ export function Game(props: Props) {
           </div>
         )}
 
-        {(alert || s.changeRequired || (view === 'weather' && !awaitingFirst)) && (
-          <div
-            role={alert ? 'alert' : 'status'}
-            className={'v3-top-notice' + (alert ? ' urgent' : s.changeRequired ? ' warn' : '')}
-          >
-            <span>
-              {alert ||
-                (s.changeRequired
-                  ? s.changeIn > 0
-                    ? 'Runway change in ' + time(s.changeIn)
-                    : 'Runway change pending'
-                  : w.surface + ' ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
-            </span>
-            {s.changeRequired && (
-              <button type="button" onClick={() => open('weather')}>
-                Review
-              </button>
-            )}
-          </div>
-        )}
+        {(alert || s.changeRequired || (view === 'weather' && !awaitingFirst)) && (() => {
+          const alertHint = alert ? explainAlert(alert) : null
+          return (
+            <div
+              role={alert ? 'alert' : 'status'}
+              title={alertHint ?? undefined}
+              className={'v3-top-notice' + (alert ? ' urgent' : s.changeRequired ? ' warn' : '')}
+            >
+              <span>
+                <strong>
+                  {alert ||
+                    (s.changeRequired
+                      ? s.changeIn > 0
+                        ? 'Runway change in ' + time(s.changeIn)
+                        : 'Runway change pending'
+                      : w.surface + ' ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
+                </strong>
+                {alertHint && (
+                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 500 }}>
+                    {alertHint}
+                  </span>
+                )}
+              </span>
+              {s.changeRequired && (
+                <button type="button" onClick={() => open('weather')}>
+                  Review
+                </button>
+              )}
+            </div>
+          )
+        })()}
 
         {composer && (
           <section className="v3-composer" aria-label="Command composer">

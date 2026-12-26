@@ -19,7 +19,7 @@ export interface Weather {
 export type TrafficDensity = 'light' | 'medium' | 'heavy' | 'ultra'
 export interface Options {
  airport:Airport; mode:Mode; difficulty:Difficulty; duration:15|30|60; seed:string; preset:Preset;
- conditionalDrill?:boolean; emptyStart?:boolean; turnaroundRate?:1|2; traffic:number; trafficDensity?:TrafficDensity; igomStrict?:boolean; weather?:Partial<Weather>; emergencies?:boolean; maintenance?:boolean; night?:boolean
+ conditionalDrill?:boolean; emptyStart?:boolean; tutorial?:boolean; turnaroundRate?:1|2; traffic:number; trafficDensity?:TrafficDensity; igomStrict?:boolean; weather?:Partial<Weather>; emergencies?:boolean; maintenance?:boolean; night?:boolean
 }
 export interface Runway {
  id:string; reciprocal:string; start:Point; end:Point; threshold:Point; heading:number; length:number; width:number;

@@ -30,7 +30,13 @@ import {
 } from '../ops/timetable'
 import { isHeliType } from '../airports/alder/fleet'
 import { completeTcasRecovery, hasActiveTcasRa, stepTcasVertical } from '../brain/tcas'
-import { canReleaseQueueHold, dequeueArrival, getArrivalQueueEntry, releaseQueueHold } from '../ops/arrival-queue'
+import {
+  ILS_QUEUE_RELEASE_GAP_NM,
+  canReleaseQueueHold,
+  dequeueArrival,
+  getArrivalQueueEntry,
+  releaseQueueHold,
+} from '../ops/arrival-queue'
 import {
   DT,
   arrivalGate,
@@ -485,7 +491,10 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         if (shouldCheck && canReleaseQueueHold(s, a, qEntry!, r)) {
           releaseQueueHold(s, a.id)
           const lead = qEntry!.leadId ? s.aircraft.find(x => x.id === qEntry!.leadId) : undefined
-          const requestedFafM = qEntry!.requestedFafM > 0 ? qEntry!.requestedFafM : undefined
+          const ilsFloorM =
+            lead && !lead.fms ? lead.distance + Math.max(ILS_QUEUE_RELEASE_GAP_NM, qEntry!.spacingNm) * NM : 0
+          const targetFafM = Math.max(qEntry!.requestedFafM, ilsFloorM)
+          const requestedFafM = targetFafM > 0 ? targetFafM : undefined
           a.fms = planCourse(a, undefined, r, s.weather, requestedFafM ? { requestedFafM } : undefined)
           a.distance = a.fms.length + a.fms.final
           ctx.engines.comms.log(

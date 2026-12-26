@@ -308,4 +308,165 @@ describe('UI compliance regressions', () => {
     expect(css).toMatch(/\.v3-modal-dialog\s+\.dialog-box\s*\{[^}]*display:\s*flex[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
     expect(css).toMatch(/\.v3-modal-body\s*\{[^}]*flex:\s*1\s+1\s+auto[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/s)
   })
+
+  it('renders guided tutorial CTA on Launch (single primary CTA), non-modal banner, Contact Tower label, and completion strip text', () => {
+    const launchHtml = renderToStaticMarkup(<Launch start={noop} prefs={prefDefaults} open={noop} />)
+    expect(launchHtml).toContain('Try tutorial')
+    expect((launchHtml.match(/class="primary\b/g) ?? []).length).toBe(1)
+
+    const tutSim = createSimulation({
+      ...defaults,
+      airport: 'ALDER',
+      seed: 'TUTUI001',
+      traffic: 0,
+      tutorial: true,
+    })
+    const gameHtml = renderToStaticMarkup(
+      <Game
+        sim={tutSim}
+        prefs={prefDefaults}
+        setPrefs={noop}
+        modal={null}
+        openModal={noop}
+        open={noop}
+        notify={noop}
+        end={noop}
+        onRestartTutorial={noop}
+        onExitTutorial={noop}
+      />,
+    )
+    expect(gameHtml).toContain('aria-label="Guided tutorial"')
+    expect(gameHtml).toContain('Clear to land')
+    expect((gameHtml.match(/<dialog\b/g) ?? []).length).toBe(0)
+
+    const ac = tutSim.state.aircraft[0]
+    const twrHold = { ...ac, kind: 'departure' as const, state: 'HOLD_SHORT' as const, towerContactDue: true, runway: '26L' }
+    const consoleHtml = renderToStaticMarkup(
+      <AlderActionConsole
+        s={tutSim.state}
+        flight={twrHold}
+        actions={['handoff']}
+        dock={['handoff']}
+        choices={['26L']}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={160}
+        setSpeedReq={noop}
+        altReq={3000}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+      />,
+    )
+    expect(consoleHtml).toContain('Contact Tower')
+    expect(consoleHtml).not.toContain('Contact Ground')
+
+    tutSim.state.aircraft = []
+    tutSim.state.stats.arrivals = 1
+    tutSim.state.stats.departures = 1
+    const doneHtml = renderToStaticMarkup(
+      <AlderStripRail
+        s={tutSim.state}
+        selected=""
+        desk="BOTH"
+        ready={new Set()}
+        parked={false}
+        toggleRamp={noop}
+        pin={false}
+        togglePin={noop}
+        choose={noop}
+        onLocate={noop}
+        onNext={noop}
+      />,
+    )
+    expect(doneHtml).toContain('Tutorial complete')
+    expect(doneHtml).not.toContain('Traffic off')
+  })
+
+  it('disables crosswind-vetoed C172 runway buttons with alternate guidance and keeps vacating flights visible in default Needs filter', () => {
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'XWFIX001' })
+    const rwy = sim.state.runways[0]
+    sim.state.runways = sim.state.runways.map(rw => ({ ...rw, crosswind: 25 }))
+    const c172: Aircraft = {
+      ...sim.state.aircraft[0],
+      id: 'C172-XW',
+      callsign: 'SLV101',
+      type: 'C172',
+      wake: 'L',
+      kind: 'arrival',
+      state: 'APPROACH',
+      runway: '',
+      z: 1000,
+    }
+    const html = renderToStaticMarkup(
+      <AlderActionConsole
+        s={sim.state}
+        flight={c172}
+        actions={['assign', 'extend', 'goaround']}
+        dock={['extend']}
+        choices={[rwy.id, rwy.reciprocal]}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={90}
+        setSpeedReq={noop}
+        altReq={3000}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+      />,
+    )
+    expect(html).toContain('disabled=""')
+    expect(html).toContain('No runway meets limits for C172 right now.')
+
+    const vacated: Aircraft = {
+      ...c172,
+      id: 'VAC1',
+      callsign: 'ALB77',
+      state: 'VACATING',
+      z: 0,
+      pending: null,
+      radioStage: null,
+    }
+    sim.state.aircraft = [vacated]
+    const railHtml = renderToStaticMarkup(
+      <AlderStripRail
+        s={sim.state}
+        selected=""
+        desk="BOTH"
+        ready={new Set()}
+        parked={false}
+        toggleRamp={noop}
+        pin={false}
+        togglePin={noop}
+        choose={noop}
+        onLocate={noop}
+        onNext={noop}
+      />,
+    )
+    expect(railHtml).toContain('ALB77')
+  })
 })

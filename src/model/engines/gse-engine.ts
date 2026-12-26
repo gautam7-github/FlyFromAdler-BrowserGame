@@ -33,6 +33,7 @@ import {
 } from '../surface/gse-physics'
 import { airsideVehiclePriority } from '../surface/airside'
 import { isHeliType } from '../airports/alder/fleet'
+import { tutorialGseRateMultiplier } from '../ops/tutorial'
 import { DT, heavy, inbound, type EngineContext, type Flight, type GseEngine } from './context'
 
 const APRON_SPEED_MPS = 8.5 // ~16.5 kt apron service road speed
@@ -1185,7 +1186,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
           v.state = 'ESA_HOLD'
           continue
         }
-        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 95 : flight.wake === 'H' ? 70 : 45)
+        const rate = ((ctx.o.turnaroundRate ?? 1) * tutorialGseRateMultiplier(!!ctx.o.tutorial)) / (flight.wake === 'J' ? 95 : flight.wake === 'H' ? 70 : 45)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.bagsMoved = Math.round(v.bagsTotal * v.progress)
         if (v.progress >= 1) {
@@ -1201,7 +1202,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
           v.state = 'ESA_HOLD'
           continue
         }
-        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 105 : flight.wake === 'H' ? 75 : 50)
+        const rate = ((ctx.o.turnaroundRate ?? 1) * tutorialGseRateMultiplier(!!ctx.o.tutorial)) / (flight.wake === 'J' ? 105 : flight.wake === 'H' ? 75 : 50)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.bagsMoved = Math.round(v.bagsTotal * v.progress)
         if (v.progress >= 1 || flight.rampStage === 'BRIDGE_RETRACTING' || flight.rampStage === 'SERVICE_CLEAR') {
@@ -1216,7 +1217,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
           v.state = 'ESA_HOLD'
           continue
         }
-        const rate = (ctx.o.turnaroundRate ?? 1) / (flight.wake === 'J' ? 120 : flight.wake === 'H' ? 85 : 55)
+        const rate = ((ctx.o.turnaroundRate ?? 1) * tutorialGseRateMultiplier(!!ctx.o.tutorial)) / (flight.wake === 'J' ? 120 : flight.wake === 'H' ? 85 : 55)
         v.progress = Math.min(1, v.progress + rate * DT)
         v.fuelDeliveredL = Math.round(v.fuelTargetL * v.progress)
         if (v.progress >= 1 || flight.rampStage === 'SERVICE_CLEAR' || flight.rampStage === 'BRIDGE_RETRACTING') {

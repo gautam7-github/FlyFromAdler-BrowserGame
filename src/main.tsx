@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createSimulation, initRapierPhysics, type Simulation, type Options } from './model'
+import { TUTORIAL_OPTIONS } from './model/ops/tutorial'
 import {
   Dialog,
   Settings,
@@ -180,7 +181,7 @@ function App() {
     if (!sim) return
     const s = sim.state
     const st = s.stats
-    if (recorded.current !== sim && !s.recovered && !modified(s.airport)) {
+    if (recorded.current !== sim && !s.recovered && !s.options.tutorial && !modified(s.airport)) {
       const row: HistoryEntry = {
         id: Date.now().toString(),
         options: { ...s.options, seed: s.seed },
@@ -240,7 +241,12 @@ function App() {
       >
         {sim?.state.options.mode === 'sandbox' && <BudgetPanel key={'budget' + serial} />}
         {sim ? (
-          <Game key={serial} {...{ sim, prefs: effectivePrefs, setPrefs, modal, openModal: setModal, open, notify, end }} />
+          <Game
+            key={serial}
+            {...{ sim, prefs: effectivePrefs, setPrefs, modal, openModal: setModal, open, notify, end }}
+            onRestartTutorial={() => start(TUTORIAL_OPTIONS)}
+            onExitTutorial={reset}
+          />
         ) : (
           <Launch {...{ start, resumeSaved, prefs, open }} />
         )}

@@ -1485,6 +1485,82 @@
   white-space: nowrap;
 }
 
+.v3-tutorial-banner {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 6px;
+  padding: 8px 12px;
+  width: min(560px, calc(100% - 24px));
+  z-index: 27;
+}
+
+.v3-tutorial-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  flex: 1 1 220px;
+}
+
+.v3-tutorial-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.v3-tutorial-step {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-surface-sunken);
+  color: var(--v3-ink);
+}
+
+.v3-tutorial-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--accent-emerald-tint);
+  color: var(--accent-emerald);
+}
+
+.v3-tutorial-msg {
+  font-size: 12.5px;
+  color: var(--v3-ink-2);
+}
+
+.v3-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.v3-tutorial-banner button.v3-tutorial-primary {
+  background: var(--v3-ink);
+  border-color: var(--v3-ink);
+  color: var(--v3-panel);
+}
+
+.v3-tutorial-banner button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ws-tutorial-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
 .v3-readback-chip {
   position: absolute;
   top: 54px;
@@ -5976,12 +6052,15 @@ dialog.v3-modal-dialog.wide {
 }
 
 .v3-aq-row {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  height: 48px;
   display: grid;
-  grid-template-rows: auto auto;
-  gap: 3px;
-  padding: 6px 10px;
+  grid-template-rows: 20px 16px;
+  align-content: center;
+  row-gap: 2px;
+  padding: 0 10px;
   border: 0;
   border-top: 1px solid var(--v3-hairline);
   background: var(--v3-panel);
@@ -5998,11 +6077,29 @@ dialog.v3-modal-dialog.wide {
   display: flex;
   align-items: center;
   gap: 5px;
+  overflow: hidden;
+}
+
+.v3-aq-row-top {
+  height: 20px;
+}
+
+.v3-aq-row-top .v3-airline-logo {
+  flex-shrink: 0;
 }
 
 .v3-aq-row-bot {
+  height: 16px;
   justify-content: space-between;
-  padding-left: 24px;
+  padding-left: 25px;
+}
+
+.v3-aq-metrics {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .v3-aq-row:hover {

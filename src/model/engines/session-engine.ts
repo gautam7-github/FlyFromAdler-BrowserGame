@@ -9,6 +9,7 @@ import { pushbackFacing } from '../surface/surface-control'
 import { clearCommand, emergency, enqueue, newOperations } from '../ops/operations'
 import { initTrafficConfig } from '../ops/init-traffic'
 import { isHeliType } from '../airports/alder/fleet'
+import { TUTORIAL_STAND_ID, TUTORIAL_START_NM } from '../ops/tutorial'
 import { syncTimetableDiverted, tickTimetableForecasts } from '../ops/timetable'
 import { createDefaultOrchestratorRegistry } from './orchestrators'
 import { createDefaultMeceEngineRegistry } from './mece-domains'
@@ -189,6 +190,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         ctx.engines.arrivals.setupArrivalFix(a)
       } else {
         ctx.engines.arrivals.setupFinal(a, r, initialDistance || arrivalGate)
+      }
+      if (ctx.o.tutorial && !a.stand && ctx.engines.airportOps.standFree(TUTORIAL_STAND_ID, a)) {
+        a.stand = TUTORIAL_STAND_ID
       }
       ctx.engines.gse.preAssignStand(a)
     } else {
@@ -1382,6 +1386,8 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         spawn(false)
         if (s.aircraft.length === before) spawn(false, 0, [defaultCarrier, 'A320'])
       }
+    } else if (!ctx.fixture && ctx.o.tutorial) {
+      spawn(true, TUTORIAL_START_NM * NM, ['ALB', 'A320'])
     } else if (!ctx.fixture && ctx.o.traffic > 0 && !ctx.o.emptyStart && initTrafficConfig.enabled) {
       // Optional test-only warm traffic from src/model/data/init-traffic.json (disabled by default)
       const count = initTrafficConfig.parkedAtGates

@@ -207,6 +207,7 @@ export function validOptions(o:Options){
  if(!o||!Object.hasOwn(airports,o.airport)||!Object.hasOwn(modes,o.mode)||!Object.hasOwn(difficulties,o.difficulty)||!Object.hasOwn(presets,o.preset))return false
  if(![15,30,60].includes(o.duration)||typeof o.seed!=='string'||!Number.isFinite(o.traffic)||o.traffic<0||o.traffic>2)return false
  if(o.turnaroundRate!==undefined&&![1,2].includes(o.turnaroundRate))return false
+ if(o.tutorial!==undefined&&typeof o.tutorial!=='boolean')return false
  if(o.trafficDensity!==undefined&&!['light','medium','heavy','ultra'].includes(o.trafficDensity))return false
  if(o.weather!==undefined){
   if(!o.weather||typeof o.weather!=='object'||Array.isArray(o.weather))return false

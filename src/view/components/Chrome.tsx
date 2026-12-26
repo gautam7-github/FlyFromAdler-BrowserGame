@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
+import { TUTORIAL_OPTIONS } from '../../model/ops/tutorial'
 import {
   TRAFFIC_DENSITY_LEVELS,
   defaults,
@@ -914,6 +915,13 @@ export function Launch({
         <section className="ws-launch-card" aria-label="Shift setup">
           <div className="ws-dock-meta">
             <div className="ws-dock-meta-left">
+              <button
+                type="button"
+                className="secondary ws-tutorial-btn"
+                onClick={() => start(TUTORIAL_OPTIONS)}
+              >
+                Try tutorial
+              </button>
               {staleSaveNotice && !savedShift && (
                 <div className="ws-resume-card" role="status">
                   <span className="ws-resume-label">Saved shift outdated for current layout</span>

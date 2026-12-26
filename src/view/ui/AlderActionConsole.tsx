@@ -13,6 +13,7 @@ import {
 } from '../../model/flight/envelope'
 import { NM } from '../../model/flight/physics'
 import { formatStandSummary } from '../../model/ops/arrival-prep'
+import { runwayVeto } from '../../model/ops/planning'
 import { graphIndex } from '../../model/surface/rails'
 import { AlderSelect } from './AlderSelect'
 import { GlideSlopeIndicator, InlineCommandInput, type CommandChip } from './FlightControlWidgets'
@@ -95,7 +96,11 @@ function actionLabel(
   minSpdKt?: number,
   extendNm?: number,
 ) {
-  if (action === 'handoff') return flight.state === 'CLIMB_OUT' ? 'Contact Departure' : 'Contact Ground'
+  if (action === 'handoff') {
+    if (flight.state === 'CLIMB_OUT') return 'Contact Departure'
+    if (flight.towerContactDue && flight.state === 'HOLD_SHORT') return 'Contact Tower'
+    return 'Contact Ground'
+  }
   if (action === 'cross') return 'Cross ' + flight.crossRunway
   if (action === 'taxi' && destination) return 'Taxi to ' + destination
   if (action === 'minimum' && minSpdKt) return `Min speed (${minSpdKt} kt)`
@@ -818,14 +823,18 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               >
                 {visibleRunways.map(r => {
                   const isOpp = !primaryEnds.includes(r)
+                  const rwyObj = s.runways.find(rw => rw.id === r)
+                  const curRwy = flight.runway ? s.runways.find(rw => rw.id === flight.runway) : undefined
+                  const veto = rwyObj ? runwayVeto(flight, rwyObj, curRwy, w) : ''
                   return (
                     <button
                       key={r}
                       type="button"
                       className={'v3-deck-rwy-btn' + (isOpp ? ' opposite' : '')}
+                      disabled={!!veto}
                       aria-label={'Assign runway ' + r}
                       aria-pressed={!!flight.runway && flight.runway === r}
-                      title={isOpp ? `Opposite direction ${r} (check tailwind)` : `Assign runway ${r}`}
+                      title={veto || (isOpp ? `Opposite direction ${r} (check tailwind)` : `Assign runway ${r}`)}
                       onMouseEnter={() => setHoverRwy(r)}
                       onMouseLeave={() => setHoverRwy('')}
                       onFocus={() => setHoverRwy(r)}
@@ -837,6 +846,15 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                   )
                 })}
               </div>
+              {visibleRunways.every(r => {
+                const rwyObj = s.runways.find(rw => rw.id === r)
+                const curRwy = flight.runway ? s.runways.find(rw => rw.id === flight.runway) : undefined
+                return !!rwyObj && !!runwayVeto(flight, rwyObj, curRwy, w)
+              }) && (
+                <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--v3-warn)' }}>
+                  No runway meets limits for {flight.type} right now. Hold or extend, wait for calmer wind, or go around.
+                </p>
+              )}
             </div>
           )}
 

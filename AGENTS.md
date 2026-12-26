@@ -34,9 +34,8 @@ This repository is a Vite + React + TypeScript ATC and Airport CEO–class airpo
 ## 3. Mandatory Verification & Guardrails Gate
 
 Before concluding any code or airport data change:
-1. Run `npm run guardrails` and ensure **0 hard failures**.
-2. Run `npm run typecheck`, `npm run validate:airports`, and `npm test`.
-3. For any non-trivial simulation, physics, airport chart, or Airport CEO change, invoke the **Guardrails Reviewer** (`.agents/skills/realism-guardrails/SKILL.md` / `.agents/agents/guardrails.md`).
+1. Run `npm run gate` (compact runner for `guardrails`, `typecheck`, `validate:airports`, `map:check`, and `test`) and ensure **0 hard failures**. Use `npm run gate -- --quick` during iteration, full `npm run gate` before finishing.
+2. For any non-trivial simulation, physics, airport chart, or Airport CEO change, invoke the **Guardrails Reviewer** (`.agents/skills/realism-guardrails/SKILL.md` / `.agents/agents/guardrails.md`).
 
 ## 4. Operating Modes: Plan & Build
 
@@ -52,11 +51,21 @@ This workspace operates in two explicit modes (full runbook: `.agents/skills/pla
    - Execute only the approved plan's ordered atomic steps; pause and switch back to `PLAN` mode if a blocker, broken invariant, or scope expansion appears.
    - Complete the mandatory verification gate in Section 3 (plus `npm run build && npm run verify:build` when assets/bundle/build config change, and `realism-guardrails` when simulation/geometry/canvas change).
 
-## 5. Repo Map (Low-Token Navigation)
+## 5. Repo Map & Token-Saving Harness Scripts
 
-- Before grepping blindly or reading large files, check `docs/REPO_MAP.md` (master index + hotspot/file manifest) or the detailed shards under `docs/repo-map/*.md`, then read only the target `:start-end` line range.
-- Update and query on demand (zero-dependency syntax-only TypeScript AST scan, < 1s):
-  - `npm run map` — rebuild `docs/REPO_MAP.md` and `docs/repo-map/*.md`
-  - `npm run map -- --check` — verify map matches current source
-  - `npm run map -- --file <path>` — live breakdown of one file
-  - `npm run map -- --find <query>` — search symbols, blocks, CSS & tests
+Prefer these zero-dependency scripts over blind repo greps, full-file reads on large files, ad-hoc `console.log` debugging, or verbose `npm test` output:
+
+| When you need to... | Run | Notes |
+| :--- | :--- | :--- |
+| Orient on a task or locate owning files/shards | Read `docs/REPO_MAP.md`, or `npm run map -- --find <query>` / `--file <path>` | Check shards in `docs/repo-map/*.md` before reading source. Run `npm run map` after adding/renaming files or symbols; `--check` verifies freshness. |
+| Read one function, method, type, range, or CSS rule | `npm run peek -- <file>:<symbol\|L1-L2\|selector>` | Use on large files (`surface-engine.ts`, `landside.ts`, `Game.tsx`, `alder-v3.css`) instead of reading 500+ lines. Add `--list` to list symbols, `--max N` or `--all` to expand. |
+| Check who breaks before editing a file or export | `npm run impact -- <file\|symbol\|file:symbol>` | Always run before changing shared hotspots (`src/model/types.ts`, `src/controller/core.ts`, `src/model/brain/*`). Use `--depth N` or `--json`. |
+| Search stylesheets or verify no CSS cascade accretion | `npm run css -- <query>` | Use before editing `src/view/styles/*.css`. Add `--dupes`, `--important`, `--tokens`, or `--file <name>`. |
+| Run only tests affected by your edit during iteration | `npm run test:slice -- --changed \| <file>` | Runs dot-reporter Vitest on impacted suites; stops at barrel files by default (`--barrel` expands, `--all` lifts 25-suite cap, `--dry` previews). |
+| Brief a reviewer/subagent or self-check your patch | `npm run diff:brief` | Maps `git diff` hunks to AST symbols, fan-in, tests, `!important`, `console.log`, and `AGENTS.md` rules. Use `--staged` or `--base <ref>`. |
+| Run the verification gate with minimal stdout | `npm run gate` | 1 line per pass (`--quick` swaps full `test` for `test:slice --changed`; `--skip-tests` / `--skip-map` for fast static checks). |
+| Debug deadlocks, stuck states, GSE transitions, or `NaN` | `npm run trace -- --seed=<s> --airport=ALDER\|EGLL --to=<sec>` | Deterministic headless 60 Hz run sampled at 4 Hz. Narrow with `--from`, `--filter`, `--stuck`, `--gse`, `--max`, `--json`. Do not add `console.log` to `src/model/`. |
+| Lint, render, or WebP-sync `visuals/*.html` diagrams | `npm run diagrams -- --check` (or `npm run diagrams`) | Checks for visible headings and code names (incl. `<script>` literals), renders only stale PNGs at exact `viewBox` size, and syncs mapped `public/diagrams/*.webp`. Use `--force` or `<slug...>`. |
+| Run fast production-reliability checks before launch/release | `npm run audit:static` | Checks unguarded `localStorage`/`sessionStorage`, missing `useEffect` cleanup, `VITE_` secret leaks, SW nav strategy, hot `console.log`, and `api/` Redis patterns (`--strict`, `--json`). |
+
+Default workflow: `REPO_MAP` / `map --find` → `impact` → `peek` → edit → `test:slice --changed` + `css --dupes` (if CSS) → `diff:brief` → `npm run gate`.

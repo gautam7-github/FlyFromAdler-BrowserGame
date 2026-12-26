@@ -6,6 +6,7 @@ import type { View } from '../canvas/map'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { Icon, type Panel } from '../components/Chrome'
 import { time, wind, type Preferences } from '../../controller/core'
+import { ABBREVIATION_TIPS, explainWeatherMode } from '../../controller/aviationGlossary'
 import type { DeskScope } from './tokens'
 
 const ROLE_OPTIONS: readonly AlderSelectOption<DeskScope>[] = [
@@ -233,7 +234,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
                 (activeRunways.length === 0 ? ' danger' : '')
               }
               aria-label="Weather and runways"
-              title={`${s.weather.lvp ? 'Low visibility procedures' : s.weather.vmc ? 'VMC' : 'IMC'}, ${s.weather.surface.toLowerCase()}, open weather and runway settings`}
+              title={`${explainWeatherMode(s.weather.lvp, s.weather.vmc)} ${ABBREVIATION_TIPS.QNH} Surface: ${s.weather.surface.toLowerCase()}. Open weather and runway settings.`}
               onClick={() => onOpen('weather')}
             >
               <Icon name="weather" size={13} />

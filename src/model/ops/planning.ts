@@ -43,21 +43,21 @@ export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather,
  const start={x:a.x,y:a.y,h:a.track}
  const ahead=(to.threshold.x-a.x)*Math.sin(to.heading)+(to.threshold.y-a.y)*Math.cos(to.heading)
  const parallel=!!from&&Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
- const direct=a.state!=='GO_AROUND'&&(!from?ahead>4*NM&&Math.abs(delta(a.track-to.heading))<=105*DEG:Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM)
+ const direct=a.state!=='GO_AROUND'&&(!from?ahead>2.5*NM&&Math.abs(delta(a.track-to.heading))<=135*DEG:Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM)
  const kind=parallel&&direct?'SIDESTEP':direct?'INTERCEPT':'PATTERN'
  const nominalKt=clamp(perf[a.type].vapp/KT+45,85,190)
  const v=Math.max(a.gs,(nominalKt+w.windSpeed+12)*KT)
  const r=Math.max(750,v*v/(G*Math.tan(25*DEG)))
- const baseFaf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):8.15*NM
+ const baseFaf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):6.0*NM
  const faf=opts?.requestedFafM!==undefined?clamp(Math.max(baseFaf,opts.requestedFafM),1.0*NM,12.5*NM):baseFaf
  const fix={...locate(to,to.displaced-faf),h:to.heading}
  let segments:Segment[]=[]
  if(kind==='PATTERN'){
   let best=Infinity
-  // Fly a genuine parallel downwind, quarter turns and straight base.
+  // Fly a compact parallel downwind, quarter turns and straight base.
   for(const side of [-1,1]){
    const base=1.25*NM,width=2*r+base
-   const legLen=Math.max(1.5*NM,faf-2.8*NM)
+   const legLen=Math.max(1.5*NM,faf-3.2*NM)
    const entry={...offset(fix,legLen,side*width),h:fix.h+Math.PI}
    const lead=dubins(start,entry,r)
    const path=[...lead,{...entry,k:0,length:legLen}]
