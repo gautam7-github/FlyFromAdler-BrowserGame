@@ -10,7 +10,7 @@ export type Phase = 'PARKED_AT_STAND'|'PUSHING_BACK'|'READY_TO_TAXI'|'HOLD_AFTER
 export type RadioStage='QUEUED'|'ATC_TX'|'PILOT_PAUSE'|'PILOT_READBACK'|'CREW_PREP'|'READBACK_CHECK'|null
 export type RampStage='PARKING_SHUTDOWN'|'DEBOARDING'|'GROUND_SERVICING'|'DISPATCH_WAIT'|'BOARDING_AND_LOAD'|'BRIDGE_EXTENDING'|'BRIDGE_RETRACTING'|'STAIRS_APPROACHING'|'PAX_BUS_ARRIVAL'|'PAX_BUS_DEPARTURE'|'STAIRS_CLEAR'|'SERVICE_CLEAR'|'FUEL_DELAY'|'FUEL_SPILL'|'READY_FOR_PUSHBACK'|'TUG_APPROACH'|'TUG_CONNECT'|'PUSHING_BACK'|'ENGINE_START'|'TUG_DISCONNECT'|null
 export type Mechanical='BRAKE_RELEASE'|'CROSS_BREAKAWAY'|'LINEUP_RELEASE'|'STABILISING'|'TOGA'|'GA_SPOOL'|''
-export type Action = 'assign'|'pushback'|'taxi'|'hold'|'land'|'lineup'|'takeoff'|'immediate'|'cross'|'goaround'|'abort'|'expedite'|'handoff'|'speed'|'altitude'|'landafter'|'extend'|'heading'|'minimum'|'intersection'|'sayagain'|'correct'|'conditionalLineup'|'conditionalCross'|'lahso'|'visual'|'release'|'reverse'
+export type Action = 'assign'|'pushback'|'taxi'|'hold'|'land'|'lineup'|'takeoff'|'immediate'|'cross'|'goaround'|'abort'|'expedite'|'handoff'|'speed'|'altitude'|'landafter'|'extend'|'heading'|'minimum'|'intersection'|'sayagain'|'correct'|'conditionalLineup'|'conditionalCross'|'lahso'|'visual'|'traffic'|'release'|'reverse'
 export interface Point { x:number; y:number }
 export interface Weather {
  windDir:number; windSpeed:number; gust:number; visibility:number; ceiling:number; temperature:number; pressure:number; surface:Surface;

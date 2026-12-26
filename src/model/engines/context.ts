@@ -76,6 +76,7 @@ export const phrase: Record<Action, string> = {
   conditionalCross: 'cross',
   lahso: 'cleared to land and hold short',
   visual: 'maintain visual separation',
+  traffic: 'report traffic in sight',
   release: 'request departure release',
   reverse: 'hold position, reverse tow approved with tug and escort',
 }

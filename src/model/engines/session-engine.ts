@@ -232,6 +232,27 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     return s.time + (ctx.uk && arr && scale >= 0.9 ? Math.min(115 / scale, requested) : requested)
   }
 
+  function trafficTarget(a: Flight, arg?: string): Flight | undefined {
+    const want = String(arg ?? '').trim().toUpperCase()
+    const pool = ctx.s.aircraft.filter(b => b !== a && b.state !== 'HANDED_OFF' && b.z > 20 * FT)
+    if (want) return pool.find(b => b.id.toUpperCase() === want || b.callsign.toUpperCase() === want)
+    return pool.sort((x, y) => range(a, x) - range(a, y) || (x.id < y.id ? -1 : 1))[0]
+  }
+
+  function trafficInfo(a: Flight, b: Flight) {
+    const s = ctx.s
+    const dM = range(a, b)
+    const bearing = Math.atan2(b.x - a.x, b.y - a.y)
+    const relDeg = ((((bearing - a.heading) / DEG) % 360) + 540) % 360 - 180
+    const clock = (((Math.round((((bearing - a.heading) / DEG) % 360 + 360) % 360 / 30) % 12) + 12) % 12) || 12
+    const altDiffFt = Math.round((b.z - a.z) / FT / 100) * 100
+    const altText = altDiffFt === 0 ? 'same altitude' : `${Math.abs(altDiffFt).toLocaleString()} feet ${altDiffFt > 0 ? 'above' : 'below'}`
+    const distNm = Math.max(0.1, dM / NM)
+    const maxVisM = s.weather.lvp ? 0 : Math.min(s.weather.visibility, ctx.o.night ? 8 * NM : 12 * NM)
+    const inSight = s.weather.vmc && !s.weather.lvp && dM <= maxVisM && Math.abs(relDeg) <= 135
+    return { clock, distNm, altText, inSight }
+  }
+
   function actions(id: string): Action[] {
     const s = ctx.s
     const a = s.aircraft.find(x => x.id === id)
@@ -254,6 +275,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         if (ir && ctx.engines.safety.lahsoPoint(a, ir)) list.push('lahso')
       }
       if (a.runway && !a.visualTraffic && ctx.engines.safety.visualTarget(a)) list.push('visual')
+      if (a.z > 20 * FT && trafficTarget(a)) list.push('traffic')
       list.push('goaround')
       if (a.state !== 'FLARE') {
         list.push('speed', 'altitude')
@@ -313,10 +335,12 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           : [...release, 'takeoff', 'immediate', ...(s.changeRequired || deiceTakeoffBlockReason(s.deice, a, s.time) ? ['abort' as const] : [])]
       case 'TAKEOFF_ROLL':
         return ['abort']
-      case 'CLIMB_OUT':
-        return a.z >= 1000 * FT ? ['handoff', 'heading', 'speed', 'altitude'] : ['heading', 'speed', 'altitude']
+      case 'CLIMB_OUT': {
+        const traffic = trafficTarget(a) ? (['traffic'] as const) : ([] as const)
+        return a.z >= 1000 * FT ? ['handoff', 'heading', 'speed', 'altitude', ...traffic] : ['heading', 'speed', 'altitude', ...traffic]
+      }
       case 'GO_AROUND':
-        return ['heading', 'speed', 'altitude']
+        return ['heading', 'speed', 'altitude', ...(trafficTarget(a) ? (['traffic'] as const) : [])]
       case 'ROLLOUT':
         return [...(s.time - a.rolled < 2.8 ? ['goaround' as const] : []), ...(a.expedited ? [] : ['expedite' as const])]
       default:
@@ -370,6 +394,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       return ctx.engines.safety.conditionalTarget(a, act === 'conditionalCross' ? 'cross' : 'lineup') ? '' : 'Conditional clearance unavailable.'
     }
     if (act === 'visual') return ctx.engines.safety.visualTarget(a) ? '' : 'Unable, traffic not in sight.'
+    if (act === 'traffic') return trafficTarget(a, arg !== undefined ? String(arg) : undefined) ? '' : 'No airborne traffic to report.'
     if (act === 'cross' && !ctx.engines.surface.crossingEdge(a)) return 'Not at a connected runway crossing.'
     if (['land', 'landafter', 'lahso', 'visual'].includes(act) && !a.runway) return 'Assign a runway first.'
     const r = ctx.engines.weather.runIfAssigned(act === 'cross' ? a.crossRunway : a.runway)
@@ -599,6 +624,15 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       enqueue(s, a, act, 'traffic ' + lead.callsign + ' in sight? Maintain visual separation behind ' + lead.callsign)
       return ok('Requesting traffic in sight.')
     }
+    if (act === 'traffic') {
+      const peer = trafficTarget(a, arg !== undefined ? String(arg) : undefined)
+      if (!peer) return fail('No airborne traffic to report.')
+      const info = trafficInfo(a, peer)
+      a.argument = peer.id
+      const text = `traffic ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles, ${peer.type}, ${info.altText}, report traffic in sight`
+      enqueue(s, a, act, text)
+      return ok(text)
+    }
     if (act === 'pushback') {
       const arc = ctx.engines.surface.pushEdge(a)!,
         face = pushbackFacing(ctx.surface.sample(arc, arc.length).heading + Math.PI)
@@ -714,6 +748,25 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       }
       a.visualTraffic = b.id
       ctx.engines.comms.log(a.callsign, 'Traffic ' + b.callsign + ' in sight, maintaining visual separation.', 'success')
+      return
+    }
+    if (act === 'traffic') {
+      const b = trafficTarget(a, arg !== undefined ? String(arg) : undefined)
+      if (!b) {
+        ctx.engines.comms.log(a.callsign, 'Negative contact, traffic no longer airborne.', 'warning')
+        return
+      }
+      const info = trafficInfo(a, b)
+      if (!info.inSight) {
+        ctx.engines.comms.log(a.callsign, `Negative contact, looking for ${b.callsign}.`, 'warning')
+        return
+      }
+      if (ctx.engines.safety.visualPair(a, b)) a.visualTraffic = b.id
+      ctx.engines.comms.log(
+        a.callsign,
+        `Traffic in sight, ${b.callsign} (${b.type}), ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles.`,
+        'success'
+      )
       return
     }
     if (act === 'assign' ? ctx.engines.weather.runwayChoices(a.id).length === 0 : !actions(a.id).includes(act)) {

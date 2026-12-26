@@ -111,11 +111,41 @@ export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,pre
   }
   g.strokeStyle=edge;g.lineWidth=Math.max(1.2,1.6/z)
   g.beginPath();g.roundRect(ax+4,ay+4,aw-8,ah-8,ar-4);g.stroke()
-  // West de-ice extension wing projecting west of main apron (no internal line over open taxilane)
+  // West de-ice extension wing projecting west of main apron (lead-in, stop line, blast chevron, drains, booth & glycol totes)
   g.fillStyle=tac?'#1a242d':mixHex(apronMat.nightHex,wet?'#2e363e':'#363f48',d)
   g.fillRect(-3150,-710,134,200)
   g.strokeStyle=edge;g.lineWidth=Math.max(1.1,1.4/z)
   g.beginPath();g.moveTo(-3020,-710);g.lineTo(-3150,-710);g.lineTo(-3150,-510);g.lineTo(-3020,-510);g.stroke()
+  if(z>.2){
+   // Lead-in centerlines + hold/stop bars + glycol retention drain grates + blast chevrons
+   for(const dy of [-650,-570]){
+    line(g,-3024,dy,-3134,dy,'#f5cb58',Math.max(0.9,1.2/z))
+    line(g,-3118,dy-18,-3118,dy+18,'#ef4444',Math.max(1,1.5/z))
+    g.strokeStyle='#f5cb58';g.lineWidth=Math.max(0.8,1.1/z)
+    g.beginPath();g.moveTo(-3142,dy-14);g.lineTo(-3132,dy);g.lineTo(-3142,dy+14);g.stroke()
+   }
+   drawSvgAsset(g,'stands/apron-drain-grate',-3086,-610,104,4,{zoom:z})
+   drawSvgAsset(g,'buildings/deice-control-booth',-3132,-688,16,12,{zoom:z})
+   drawSvgAsset(g,'ground-equipment/deice-fluid-tote',-3100,-692,8,8,{zoom:z})
+   drawSvgAsset(g,'ground-equipment/deice-fluid-tote',-3088,-692,8,8,{zoom:z})
+  }
+  // Isolated security stand (ICAO §3.14 >= 100 m clear of buildings/fuel mains) & acoustic run-up blast pen
+  g.fillStyle=tac?'#1a242d':mixHex(apronMat.nightHex,wet?'#2e363e':'#363f48',d)
+  g.fillRect(2128,-560,84,84)
+  g.strokeStyle='#ef4444';g.lineWidth=Math.max(0.9,1.2/z);g.setLineDash([5,4])
+  g.strokeRect(2132,-556,76,76);g.setLineDash([])
+  if(z>.22){
+   text(g,'ISO',2170,-518,'#fca5a5',Math.max(8,10/Math.min(1.5,z)),'center',700)
+  }
+  // Acoustic U-shaped jet-blast run-up pen east of cargo ramp
+  g.fillStyle=tac?'#1a242d':mixHex(apronMat.nightHex,wet?'#2e363e':'#363f48',d)
+  g.fillRect(2128,-320,90,90)
+  g.strokeStyle='#94a3b8';g.lineWidth=Math.max(1.8,2.6/z)
+  g.beginPath();g.moveTo(2132,-234);g.lineTo(2214,-234);g.lineTo(2214,-316);g.lineTo(2132,-316);g.stroke()
+  if(z>.22){
+   line(g,2132,-275,2200,-275,'#f5cb58',Math.max(0.8,1.1/z))
+   text(g,'RUN-UP',2172,-298,'#cbd5e1',Math.max(7.5,9/Math.min(1.5,z)),'center',700)
+  }
  }
  function coat(w:number,color:string,other=color,broken=false){
   g.strokeStyle=color;g.lineWidth=Math.max(w,3/z);g.stroke(lane)
@@ -323,8 +353,9 @@ export function paintHolds(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,now:nu
     line(g,-half,i*pitch,half,i*pitch,'#ffce52',width)
    }
    g.setLineDash([])
-   // LVP red stop bar stays on clear dark asphalt at 3.0 * pitch; warning box sits behind it at 3.8 * pitch.
-   if(open&&!clear&&s.weather.lvp)for(let i=-4;i<=4;i++)dot(g,i*half/4,3*pitch,1.7,'#ff425c')
+   // Red stop bar lights in LVP or whenever the guarded runway is occupied/LUAW/closed.
+   const rwyBusy=s.runways.some(r=>(r.id===n.runway||r.reciprocal===n.runway)&&(r.status==='OCCUPIED'||r.status==='LUAW'||r.status==='CLOSED'))
+   if(open&&!clear&&(s.weather.lvp||rwyBusy))for(let i=-4;i<=4;i++)dot(g,i*half/4,3*pitch,1.7,'#ff425c')
    if(clear)line(g,-half,3*pitch,half,3*pitch,active,2)
    if(open&&z>.42){
     g.fillStyle='#991b1b'

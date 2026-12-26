@@ -280,13 +280,13 @@ export function stripGroup(a:Aircraft) {
 }
 export const commands: Record<Action,[string,string]> = {
  assign:['RWY','Assign runway'],pushback:['P','Approve Pushback'],taxi:['T','Taxi'],hold:['H','Hold position'],
- land:['C','Clear to land'],lineup:['L','Line up & wait'],takeoff:['K','Takeoff'],immediate:['I','Immediate'],cross:['X','Cross Runway'],goaround:['G','Go around'],abort:['A','Abort takeoff'],expedite:['E','Expedite vacate'],handoff:['H','Handoff'],speed:['S','Speed'],altitude:['','Altitude'],landafter:['F','Land after'],extend:['D','Extend'],heading:['Y','Heading'],minimum:['M','Min speed'],intersection:['J','Intersection'],sayagain:['','Say again'],correct:['','Correct readback'],conditionalLineup:['','Line up behind'],conditionalCross:['','Cross behind'],lahso:['','Offer game LAHSO'],visual:['','Maintain visual separation'],release:['','Request departure release'],reverse:['','Reverse tow']
+ land:['C','Clear to land'],lineup:['L','Line up & wait'],takeoff:['K','Takeoff'],immediate:['I','Immediate'],cross:['X','Cross Runway'],goaround:['G','Go around'],abort:['A','Abort takeoff'],expedite:['E','Expedite vacate'],handoff:['H','Handoff'],speed:['S','Speed'],altitude:['','Altitude'],landafter:['F','Land after'],extend:['D','Extend'],heading:['Y','Heading'],minimum:['M','Min speed'],intersection:['J','Intersection'],sayagain:['','Say again'],correct:['','Correct readback'],conditionalLineup:['','Line up behind'],conditionalCross:['','Cross behind'],lahso:['','Offer game LAHSO'],visual:['','Maintain visual separation'],traffic:['','Report traffic'],release:['','Request departure release'],reverse:['','Reverse tow']
 }
 export const byKey = Object.fromEntries(Object.entries(commands).filter(([, [key]])=>key).map(([a,[k]])=>[k,a])) as Record<string,Action>
 export function keyAction(key:string,actions:Action[]):Action{
  return key==='Q'||key==='H'&&actions.includes('hold')?'hold':byKey[key]
 }
-const aliases:Record<string,Action>={LAND:'land',CTL:'land',C2L:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',APPREQ:'release',REV:'reverse',REVERSE:'reverse',TOWBACK:'reverse'}
+const aliases:Record<string,Action>={LAND:'land',CTL:'land',C2L:'land',CTO:'takeoff',LUAW:'lineup',TO:'takeoff',TKOF:'takeoff',GA:'goaround',RTO:'abort',CROSS:'cross',HDG:'heading',SPD:'speed',ALT:'altitude',CLB:'altitude',CLIMB:'altitude',DES:'altitude',DESCEND:'altitude',FL:'altitude',HANDOFF:'handoff',MIN:'minimum',EXT:'extend',LA:'landafter',IMMEDIATE:'immediate',EXP:'expedite',SAYAGAIN:'sayagain',CORRECT:'correct',BEHIND:'conditionalLineup',CROSSBEHIND:'conditionalCross',LAHSO:'lahso',VISUAL:'visual',TRAFFIC:'traffic',SIGHT:'traffic',APPREQ:'release',REV:'reverse',REVERSE:'reverse',TOWBACK:'reverse'}
 export type Parsed = {id:string;action:Action;arg?:string|number}|{error:string}
 export function parseCommand(src:string,aircraft:Aircraft[],selected?:Aircraft):Parsed {
  const words=src.trim().toUpperCase().split(/\s+/)
@@ -400,11 +400,11 @@ export function phaseProgress(a:Aircraft,now:number){
  return end>start&&now<end?Math.max(0,(now-start)/(end-start)):null
 }
 export function dockActions(available:Action[]){
- const basics=available.filter(a=>a!=='conditionalLineup'&&a!=='conditionalCross'&&a!=='lahso'&&a!=='visual')
+ const basics=available.filter(a=>a!=='conditionalLineup'&&a!=='conditionalCross'&&a!=='lahso'&&a!=='visual'&&a!=='traffic')
  const emergency=basics.filter(a=>a==='abort'||a==='goaround')
  return [...basics.filter(a=>a!=='assign'&&a!=='reverse'&&a!=='abort'&&a!=='goaround').slice(0,4-emergency.length),...emergency]
 }
-const phrase:Partial<Record<Action,string>>={assign:'RWY',pushback:'PUSH',taxi:'TAXI',takeoff:'CTO',land:'CTL',landafter:'LA',hold:'HOLD',lineup:'LUAW',speed:'SPD',altitude:'ALT',cross:'CROSS',goaround:'GA',abort:'RTO',heading:'HDG',minimum:'MIN',extend:'EXT',expedite:'EXP',intersection:'J',release:'APPREQ',reverse:'REV'}
+const phrase:Partial<Record<Action,string>>={assign:'RWY',pushback:'PUSH',taxi:'TAXI',takeoff:'CTO',land:'CTL',landafter:'LA',hold:'HOLD',lineup:'LUAW',speed:'SPD',altitude:'ALT',cross:'CROSS',goaround:'GA',abort:'RTO',heading:'HDG',minimum:'MIN',extend:'EXT',expedite:'EXP',intersection:'J',traffic:'TRAFFIC',release:'APPREQ',reverse:'REV'}
 export function completeCommand(raw:string,aircraft:Aircraft[],selected:Aircraft|undefined,actions:(id:string)=>Action[],choices:(id:string)=>string[],taxiways:string[],stands:string[]){
  if(!raw.trim())return ''
  const words=raw.trimStart().toUpperCase().split(/\s+/),prefix=words.pop()!

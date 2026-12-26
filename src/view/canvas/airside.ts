@@ -24,6 +24,10 @@ function ensureAirsideWarmed() {
     'buildings/fire-station-bay',
     'buildings/hangar-bay-door',
     'buildings/radar-dish-smr',
+    'buildings/windsock-mast',
+    'buildings/deice-control-booth',
+    'ground-equipment/deice-fluid-tote',
+    'stands/apron-drain-grate',
   ])
 }
 
@@ -490,6 +494,33 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
 export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true, solar?: SolarState) {
   const st = solar ?? getSolarState(s.zulu, isNight ? 'Night' : 'Day')
   const ops = s.airside
+  // Animated SMR surface-movement radar dish atop Beacon Tower + wind-aligned illuminated windsocks at runway ends.
+  if ((s.airport ?? '').toUpperCase() === 'ALDER' && c.scale >= 0.16) {
+    const twrP = project(c, alderToWorld(ALDER_GRID.tower.x, ALDER_GRID.tower.y))
+    const smrSize = Math.max(8, 12 * c.scale)
+    g.save()
+    g.translate(twrP.x, twrP.y)
+    g.rotate((s.time * Math.PI) % (Math.PI * 2))
+    drawSvgAsset(g, 'buildings/radar-dish-smr', 0, 0, smrSize, smrSize, { zoom: c.scale })
+    g.restore()
+
+    const windRad = ((s.weather.windDir + 180) * Math.PI) / 180
+    const sockSize = Math.max(7, 10 * c.scale)
+    for (const [gx, gy] of [
+      [ALDER_GRID.northStrip.startX + 180, ALDER_GRID.northStrip.y + 135],
+      [ALDER_GRID.northStrip.endX - 180, ALDER_GRID.northStrip.y + 135],
+      [ALDER_GRID.southStrip.startX + 180, ALDER_GRID.southStrip.y - 135],
+      [ALDER_GRID.southStrip.endX - 180, ALDER_GRID.southStrip.y - 135],
+    ] as const) {
+      const sp = project(c, alderToWorld(gx, gy))
+      if (sp.x < -30 || sp.x > c.w + 30 || sp.y < -30 || sp.y > c.h + 30) continue
+      g.save()
+      g.translate(sp.x, sp.y)
+      g.rotate(windRad)
+      drawSvgAsset(g, 'buildings/windsock-mast', 0, 0, sockSize, sockSize, { zoom: c.scale })
+      g.restore()
+    }
+  }
   if (ops && c.scale >= 0.1) {
     if (c.scale > 0.24) {
       for (const path of ops.roads) {

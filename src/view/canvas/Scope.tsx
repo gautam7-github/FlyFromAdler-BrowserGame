@@ -523,6 +523,21 @@ export function Scope(props:Props){
     }else{
      paintAircraftModel(g,x,y,a,c.scale,s.time,color,picked,quiet,solar.isNight,solar)
     }
+    if(!mini){
+     const waitSince=a.state==='PARKED_AT_STAND'?a.rampSince:a.since
+     const waitingOver30s=decision(a)&&s.time-(waitSince||0)>30
+     const conflictImminent=!!a.tcas&&(a.tcas.phase==='TA'||a.tcas.phase==='RA_PENDING'||a.tcas.phase==='RA_ACTIVE')
+     const alertActive=s.alertUntil>s.time&&!!s.alert&&s.alert.includes(a.callsign)
+     // Subtle pulsing amber halo for silent >30s clearance waits (deterministic on s.time)
+     if(waitingOver30s){
+      const pulse=0.5+0.5*Math.sin(s.time*Math.PI*1.2)
+      ring(g,x,y,radius+3+pulse*4,`rgba(245,158,11,${(0.28+pulse*0.34).toFixed(2)})`,1.8)
+     }
+     // Thin red ring strictly when anti-collision beacon is on or separation conflict is imminent
+     if(a.beacon||conflictImminent||alertActive){
+      ring(g,x,y,radius+2,'rgba(239,68,68,0.85)',1.2)
+     }
+    }
     if(a.emergency&&!mini){
      drawAlertTriangle(g,x+radius+2,y-radius+2,7.5,solar.isNight)
     }

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fly from ALDER Agentic Harness Signal Schematic</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 960px; height: 582px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 582px; background: #FFFFFF; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 960 582" width="960" height="582" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ai" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#111111" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#6E747A" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#B83B28" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="582" fill="#FFFFFF"/>
+
+  <!-- Subtle engineering drafting tick marks across top margin -->
+  <g stroke="#E6EAEE" stroke-width="0.8">
+    <line x1="52" y1="22" x2="52" y2="30"/>
+    <line x1="138" y1="22" x2="138" y2="30"/>
+    <line x1="240" y1="22" x2="240" y2="30"/>
+    <line x1="398" y1="22" x2="398" y2="30"/>
+    <line x1="562" y1="22" x2="562" y2="30"/>
+    <line x1="726" y1="22" x2="726" y2="30"/>
+    <line x1="886" y1="22" x2="886" y2="30"/>
+  </g>
+
+  <!-- Subtle recessed bed under main signal rail -->
+  <line x1="36" y1="226" x2="924" y2="226" stroke="#F1F3F5" stroke-width="6"/>
+
+  <!-- ACT 1: UPPER PLAN BRANCH (READ-ONLY) -->
+  <path d="M 240 212 L 240 86 L 348 86" fill="none" stroke="#6E747A" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+  <rect x="218" y="156" width="44" height="14" fill="#FFFFFF"/>
+  <text x="240" y="166" font-size="8.6" font-weight="600" fill="#575B5F" text-anchor="middle">PLAN</text>
+
+  <!-- PLAN node -->
+  <circle cx="284" cy="86" r="5" fill="#FFFFFF" stroke="#575B5F" stroke-width="1.35"/>
+  <text x="284" y="54" font-size="10.0" font-weight="600" fill="#111111" text-anchor="middle">Read-Only Plan</text>
+  <text x="284" y="67" font-size="8.5" fill="#575B5F" text-anchor="middle">MECE Planner</text>
+  <text x="284" y="106" font-size="8.2" fill="#7B8086" text-anchor="middle">Zero source edits</text>
+  <text x="284" y="118" font-size="8.2" fill="#7B8086" text-anchor="middle">Blueprint &amp; risks</text>
+
+  <!-- User Approval signal bar aligned straight above its drop to the BUILD rail -->
+  <line x1="354" y1="70" x2="354" y2="100" stroke="#B83B28" stroke-width="2.4"/>
+  <circle cx="354" cy="68" r="2.8" fill="#B83B28"/>
+  <text x="354" y="45" font-size="9.3" font-weight="600" fill="#B83B28" text-anchor="middle">Approval</text>
+  <text x="354" y="57" font-size="8.0" fill="#575B5F" text-anchor="middle">Sign-off</text>
+
+  <!-- Straight drop from Approval bar onto main BUILD rail (clear of Execute node) -->
+  <path d="M 354 100 L 354 221" fill="none" stroke="#6E747A" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+
+  <!-- ACT 2: POST-EDIT LIFECYCLE HOOK (HERO RED INTERLOCK) -->
+  <rect x="466" y="56" width="166" height="58" fill="#FFFFFF" stroke="#B83B28" stroke-width="1.25"/>
+  <text x="549" y="75" font-size="10.2" font-weight="600" fill="#B83B28" text-anchor="middle">Post-Edit Guard Hook</text>
+  <text x="549" y="89" font-size="8.5" fill="#111111" text-anchor="middle">Static rules on every source edit</text>
+  <text x="549" y="102" font-size="8.1" fill="#575B5F" text-anchor="middle">Pre-command gate also enabled</text>
+
+  <!-- Trigger arrow from Execute->Iterate rail UP into Hook -->
+  <path d="M 406 226 L 494 226 L 494 118" fill="none" stroke="#111111" stroke-width="1.35" marker-end="url(#ai)"/>
+  <rect x="468" y="156" width="52" height="14" fill="#FFFFFF"/>
+  <text x="494" y="166" font-size="8.5" fill="#111111" text-anchor="middle">after edit</text>
+
+  <!-- Subtle bypass rail for non-source edits -->
+  <line x1="494" y1="226" x2="554" y2="226" stroke="#C8CFD6" stroke-width="1" stroke-dasharray="3 3"/>
+
+  <!-- Hook FAIL arrow back straight into Execute node -->
+  <path d="M 466 86 L 398 86 L 398 214" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
+  <rect x="374" y="156" width="48" height="14" fill="#FFFFFF"/>
+  <text x="398" y="166" font-size="8.4" font-weight="600" fill="#B83B28" text-anchor="middle">violation</text>
+
+  <!-- Hook PASS arrow straight down into Iterate node -->
+  <path d="M 562 114 L 562 214" fill="none" stroke="#111111" stroke-width="1.35" marker-end="url(#ai)"/>
+  <rect x="544" y="156" width="36" height="14" fill="#FFFFFF"/>
+  <text x="562" y="166" font-size="8.5" fill="#111111" text-anchor="middle">clean</text>
+
+  <!-- MAIN SIGNAL SPINE (y = 226) -->
+  <line x1="56" y1="226" x2="128" y2="226" stroke="#111111" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="145" y1="226" x2="224" y2="226" stroke="#111111" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="254" y1="226" x2="387" y2="226" stroke="#111111" stroke-width="1.45" marker-end="url(#ai)"/>
+  <rect x="280" y="206" width="40" height="13" fill="#FFFFFF"/>
+  <text x="300" y="216" font-size="8.4" font-weight="600" fill="#111111" text-anchor="middle">BUILD</text>
+
+  <line x1="570" y1="226" x2="689" y2="226" stroke="#111111" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="696" y1="226" x2="756" y2="226" stroke="#111111" stroke-width="1.6"/>
+  <line x1="756" y1="226" x2="872" y2="226" stroke="#111111" stroke-width="1.45" marker-end="url(#ai)"/>
+  <rect x="786" y="206" width="58" height="13" fill="#FFFFFF"/>
+  <text x="815" y="216" font-size="8.4" font-weight="600" fill="#111111" text-anchor="middle">all PASS</text>
+
+  <!-- STATION NODES ON MAIN SPINE (zero text above spine where arrows land) -->
+  <!-- 0. Request -->
+  <circle cx="52" cy="226" r="4.5" fill="#111111"/>
+
+  <!-- 1. Orient -->
+  <circle cx="138" cy="226" r="6.5" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+  <circle cx="138" cy="226" r="2.2" fill="#111111"/>
+
+  <!-- Mode Switch diamond -->
+  <polygon points="240,213 253,226 240,239 227,226" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+  <circle cx="240" cy="226" r="2.2" fill="#111111"/>
+
+  <!-- 2. Execute -->
+  <circle cx="398" cy="226" r="6.5" fill="#B83B28"/>
+  <circle cx="398" cy="226" r="2.3" fill="#FFFFFF"/>
+
+  <!-- 3. Iterate -->
+  <circle cx="562" cy="226" r="6.5" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+  <circle cx="562" cy="226" r="2.4" fill="#111111"/>
+
+  <!-- 4. Verify Gate (3 vertical interlocking signal bars) -->
+  <line x1="696" y1="205" x2="696" y2="245" stroke="#111111" stroke-width="2.4"/>
+  <line x1="726" y1="205" x2="726" y2="245" stroke="#B83B28" stroke-width="2.4"/>
+  <line x1="756" y1="205" x2="756" y2="245" stroke="#111111" stroke-width="2.4"/>
+  <circle cx="696" cy="202" r="2.6" fill="#111111"/>
+  <circle cx="726" cy="202" r="2.6" fill="#B83B28"/>
+  <circle cx="756" cy="202" r="2.6" fill="#111111"/>
+
+  <!-- 5. Sync & Ship -->
+  <circle cx="886" cy="226" r="9.5" fill="#FFFFFF" stroke="#111111" stroke-width="1.3"/>
+  <circle cx="886" cy="226" r="5" fill="#111111"/>
+
+  <!-- ALIGNED STATION TITLES & DESCRIPTORS (ALL ON ONE BASELINE BELOW SPINE) -->
+  <!-- 0. Request -->
+  <text x="52" y="256" font-size="10.2" font-weight="600" fill="#111111" text-anchor="middle">Request</text>
+  <text x="52" y="272" font-size="8.4" fill="#575B5F" text-anchor="middle">User task</text>
+  <text x="52" y="285" font-size="8.2" fill="#7B8086" text-anchor="middle">Prompt or</text>
+  <text x="52" y="298" font-size="8.2" fill="#7B8086" text-anchor="middle">mode tag</text>
+
+  <!-- 1. Orient -->
+  <text x="138" y="256" font-size="10.5" font-weight="600" fill="#111111" text-anchor="middle" class="num">1. Orient</text>
+  <text x="138" y="272" font-size="8.5" fill="#111111" text-anchor="middle">Repo Map + 10 shards</text>
+  <text x="138" y="285" font-size="8.3" fill="#575B5F" text-anchor="middle">Slice Reader</text>
+  <text x="138" y="298" font-size="8.3" fill="#575B5F" text-anchor="middle">Impact Graph</text>
+  <text x="138" y="311" font-size="8.3" fill="#575B5F" text-anchor="middle">CSS Finder</text>
+  <text x="138" y="324" font-size="8.2" fill="#7B8086" text-anchor="middle">Match domain skills</text>
+
+  <!-- Mode Switch -->
+  <text x="240" y="256" font-size="10.0" font-weight="600" fill="#111111" text-anchor="middle">Mode</text>
+  <text x="240" y="272" font-size="8.3" fill="#575B5F" text-anchor="middle">Plan or</text>
+  <text x="240" y="285" font-size="8.2" fill="#7B8086" text-anchor="middle">direct edit</text>
+
+  <!-- 2. Execute -->
+  <text x="398" y="256" font-size="10.5" font-weight="600" fill="#B83B28" text-anchor="middle" class="num">2. Execute</text>
+  <text x="398" y="272" font-size="8.5" fill="#111111" text-anchor="middle">Minimal scoped edits</text>
+  <text x="398" y="285" font-size="8.3" fill="#575B5F" text-anchor="middle">Model · View · Data</text>
+  <text x="398" y="298" font-size="8.3" fill="#575B5F" text-anchor="middle">CSS &amp; airport builders</text>
+  <text x="398" y="311" font-size="8.2" fill="#7B8086" text-anchor="middle">Respect MVC fences</text>
+
+  <!-- 3. Iterate -->
+  <text x="562" y="256" font-size="10.5" font-weight="600" fill="#111111" text-anchor="middle" class="num">3. Iterate</text>
+  <text x="562" y="272" font-size="8.5" fill="#111111" text-anchor="middle">Scoped Test Slice</text>
+  <text x="562" y="285" font-size="8.3" fill="#575B5F" text-anchor="middle">Diff Brief</text>
+  <text x="562" y="298" font-size="8.3" fill="#575B5F" text-anchor="middle">CSS Duplicate Check</text>
+  <text x="562" y="311" font-size="8.2" fill="#7B8086" text-anchor="middle" class="num">Headless 60 Hz Tracer</text>
+
+  <!-- 4. Verify Gate -->
+  <text x="726" y="256" font-size="10.5" font-weight="600" fill="#111111" text-anchor="middle" class="num">4. Verify Gate</text>
+  <text x="726" y="272" font-size="8.5" fill="#111111" text-anchor="middle" class="num">5-Stage Gate · 94 suites</text>
+  <text x="726" y="285" font-size="8.3" fill="#B83B28" text-anchor="middle">Realism Reviewer</text>
+  <text x="726" y="298" font-size="8.3" fill="#575B5F" text-anchor="middle">Static Reliability Audit</text>
+  <text x="726" y="311" font-size="8.2" fill="#7B8086" text-anchor="middle" class="num">Build &amp; Precache &lt; 2.5 MB</text>
+  <text x="726" y="324" font-size="8.2" fill="#7B8086" text-anchor="middle">Stress &amp; Monte Carlo</text>
+
+  <!-- 5. Sync & Ship -->
+  <text x="886" y="256" font-size="10.5" font-weight="600" fill="#111111" text-anchor="middle" class="num">5. Sync &amp; Ship</text>
+  <text x="886" y="272" font-size="8.5" fill="#111111" text-anchor="middle">Refresh Repo Map</text>
+  <text x="886" y="285" font-size="8.3" fill="#575B5F" text-anchor="middle">Lint &amp; Sync Diagrams</text>
+  <text x="886" y="298" font-size="8.3" fill="#575B5F" text-anchor="middle">Verified Handoff</text>
+  <text x="886" y="311" font-size="8.2" fill="#7B8086" text-anchor="middle">Offline checks pass</text>
+
+  <!-- RETURN FEEDBACK RAILS (BELOW DESCRIPTORS, ZERO TEXT CROSSING) -->
+  <!-- Inner fast loop: Iterate -> Execute -->
+  <path d="M 562 324 L 562 354 L 404 354 L 404 324" fill="none" stroke="#575B5F" stroke-width="1.15" stroke-dasharray="3.5 2.5" marker-end="url(#ag)"/>
+  <rect x="437" y="347" width="92" height="13" fill="#FFFFFF"/>
+  <text x="483" y="356.5" font-size="8.3" fill="#575B5F" text-anchor="middle">fast edit-test loop</text>
+
+  <!-- Failure / block return rail: Verify Gate -> Execute & Orient -->
+  <path d="M 726 336 L 726 384 L 152 384 L 152 336" fill="none" stroke="#B83B28" stroke-width="1.25" marker-end="url(#ar)"/>
+  <line x1="388" y1="384" x2="388" y2="324" stroke="#B83B28" stroke-width="1.15" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
+  <rect x="478" y="377" width="142" height="13" fill="#FFFFFF"/>
+  <text x="549" y="386.5" font-size="8.4" font-weight="600" fill="#B83B28" text-anchor="middle">BLOCK / fail → fix or re-plan</text>
+
+  <!-- Outer continuity rail: Ship -> Orient (next task starts indexed) -->
+  <path d="M 886 324 L 886 414 L 122 414 L 122 336" fill="none" stroke="#8A939C" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+  <rect x="410" y="407" width="186" height="13" fill="#FFFFFF"/>
+  <text x="503" y="416.5" font-size="8.3" fill="#575B5F" text-anchor="middle">updated index &amp; diagrams feed next task</text>
+
+  <!-- HARNESS INVENTORY BAND (HAIRLINES ONLY, NO CARDS) -->
+  <line x1="36" y1="444" x2="924" y2="444" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="36" y="468" font-size="10.2" font-weight="600" fill="#111111">Rules &amp; Modes</text>
+  <text x="36" y="484" font-size="8.6" fill="#575B5F">Workspace rules · Plan &amp; Build</text>
+  <text x="36" y="498" font-size="8.4" fill="#7B8086">Deterministic model · read-only view</text>
+
+  <line x1="258" y1="456" x2="258" y2="510" stroke="#E4E8EC" stroke-width="1"/>
+
+  <text x="278" y="468" font-size="10.2" font-weight="600" fill="#111111" class="num">3 Specialist Roles</text>
+  <text x="278" y="484" font-size="8.6" fill="#575B5F">MECE Planner · Guardrails · Realism</text>
+  <text x="278" y="498" font-size="8.4" fill="#7B8086">Independent read-only verdicts</text>
+
+  <line x1="490" y1="456" x2="490" y2="510" stroke="#E4E8EC" stroke-width="1"/>
+
+  <text x="510" y="468" font-size="10.2" font-weight="600" fill="#111111" class="num">29 Domain Skills</text>
+  <text x="510" y="484" font-size="8.6" fill="#575B5F" class="num">6 Taxi · 6 Stand · 11 Surface · 6 Core</text>
+  <text x="510" y="498" font-size="8.4" fill="#7B8086">Loaded on demand per task domain</text>
+
+  <line x1="720" y1="456" x2="720" y2="510" stroke="#E4E8EC" stroke-width="1"/>
+
+  <text x="740" y="468" font-size="10.2" font-weight="600" fill="#111111" class="num">23 Tool Scripts</text>
+  <text x="740" y="484" font-size="8.6" fill="#575B5F" class="num">12 Quality · 5 Airport · 3 Asset</text>
+  <text x="740" y="498" font-size="8.4" fill="#7B8086" class="num">2 QA · 1 Build verifier</text>
+
+  <!-- FOOTER HAIRLINE + MAX 2 FOOTNOTES -->
+  <line x1="36" y1="530" x2="924" y2="530" stroke="#D8DCE0" stroke-width="1"/>
+  <text x="36" y="550" font-size="9.0" fill="#575B5F" class="num">Index layer: 1 master repo map + 10 layer shards, rebuilt on demand with zero extra dependencies.</text>
+  <text x="36" y="565" font-size="9.0" fill="#575B5F" class="num">Red marks safety interlocks; dashed gray marks read-only or return paths. Build budget: &lt; 2.5 MB gzip across 94 test suites.</text>
+</svg>
+</body>
+</html>

@@ -536,6 +536,7 @@ function paintHelipad(g: Context, n: GraphNode, z: number, solar: SolarState) {
   const tlofR = 19
   g.save()
   g.translate(n.x, -n.y)
+  if (n.heading) g.rotate(n.heading)
 
   if (!drawSvgAsset(g, 'buildings/helipad-fato-tlof', 0, 0, 68, 68, { zoom: z })) {
     // Fallback vector pad while SVG decodes or on DOM-less mock canvases.
@@ -585,6 +586,7 @@ function paintRemoteBay(g: Context, n: GraphNode, z: number, solar: SolarState) 
 
   g.save()
   g.translate(n.x, -n.y)
+  if (n.heading) g.rotate(n.heading)
 
   // Chamfered concrete remote apron pad
   g.fillStyle = pal.slab
