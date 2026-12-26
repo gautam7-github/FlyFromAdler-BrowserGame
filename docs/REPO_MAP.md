@@ -39,7 +39,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 171 TS/TSX (48315L, 1953 mapped entries), 9 CSS, 4 JSON, 15 scripts, 88 tests.
+Totals: 171 TS/TSX (48477L, 1953 mapped entries), 9 CSS, 4 JSON, 15 scripts, 88 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
@@ -189,7 +189,7 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/surface/vehicle-kinematics.ts` (873L, in:2s/2t, out:3, syms:28) -> `model-domain.md`
 - `src/model/types.ts` (400L, in:92s/16t, out:0, syms:66) -> `model-core.md`
 - `src/offline.ts` (9L, in:0s/0t, out:0, syms:0) -> `controller.md`
-- `src/pages/architecture.tsx` (230L, in:0s/1t, out:1, syms:1) -> `controller.md`
+- `src/pages/architecture.tsx` (392L, in:0s/1t, out:1, syms:1) -> `controller.md`
 - `src/pages/privacy.tsx` (280L, in:0s/1t, out:1, syms:2) -> `controller.md`
 - `src/view/assets/manifest.ts` (747L, in:1s/1t, out:0, syms:5) -> `view-canvas.md`
 - `src/view/assets/registry.ts` (40L, in:2s/2t, out:1, syms:4) -> `view-canvas.md`

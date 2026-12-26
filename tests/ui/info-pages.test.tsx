@@ -61,6 +61,16 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).toContain(SITE_METADATA.repositoryUrl)
     expect(html).toContain('MIT License')
     expect(html).not.toContain('href="#"')
+    for (const file of [
+      '01_game_architecture.webp',
+      '02_runtime_tick_loop.webp',
+      '03_architecture_exploded.webp',
+      '04_engines_horology.webp',
+      '09_land_to_takeoff_ops.webp',
+    ]) {
+      expect(html).toContain(`./diagrams/${file}`)
+      expect(fs.existsSync(path.join(ROOT, 'public', 'diagrams', file))).toBe(true)
+    }
   })
 
   it('keeps SITE_INVENTORY synchronized with live registries and asset manifests', () => {
