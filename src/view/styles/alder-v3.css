@@ -187,10 +187,11 @@
    Functional grouping:
      toolbar   — Session, desk, view, aerodrome, clock/speed & global utilities
      rail      — Map overlays (top) & workspace pane toggles (bottom)
-     leftdesk  — Queue & extra panels (top-left) + 15 NM Radar scope (bottom-left)
+     leftdesk  — Queue & extra panels (top-left)
+     radar     — 15 NM Radar scope (bottom-left, shares row height with dock)
      field     — Orthographic airfield canvas & camera bar
-     dock      — Timetable & Radio dock (bottom-center)
-     rightdesk — Active Flight Strips (top-right) + Flight Control panel (bottom-right) */
+     dock      — Flight control, Timetable & Radio dock (bottom-center)
+     rightdesk — Active Flight Strips (right) */
 .play.alder-v3 {
   position: fixed;
   inset: 0;
@@ -200,7 +201,7 @@
   grid-template-areas:
     "toolbar toolbar  toolbar toolbar"
     "rail    leftdesk field   rightdesk"
-    "rail    leftdesk dock    rightdesk";
+    "rail    radar    dock    rightdesk";
   background: var(--v3-chrome);
   color: var(--v3-ink);
   font-family: var(--v3-font-sans);
@@ -413,19 +414,17 @@
   z-index: 30;
 }
 
+.play.alder-v3.radar-hidden .v3-left-desk {
+  grid-row: 2 / 4;
+}
+
 .v3-left-menu {
-  flex: 0 1 auto;
-  max-height: 52%;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--v3-panel);
   overflow: hidden;
-}
-
-.play.alder-v3.radar-hidden .v3-left-menu {
-  flex: 1 1 auto;
-  max-height: none;
 }
 
 .v3-left-menu-head {
@@ -466,55 +465,6 @@
   padding: 10px;
   font-size: 11.5px;
   color: var(--ink-secondary);
-}
-
-.v3-control-pane {
-  flex: 1 1 54%;
-  min-height: 260px;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-top: 1px solid var(--v3-hairline);
-  background: var(--bg-surface);
-  overflow: hidden;
-  container-type: inline-size;
-}
-
-.play.alder-v3.strips-folded .v3-control-pane {
-  flex: 1 1 auto;
-  border-top: 0;
-}
-
-.v3-control-pane .v3-deck-hero-top {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.v3-control-pane .v3-ws-tabs {
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  min-height: 32px;
-  gap: 4px 8px;
-  padding: 4px 8px;
-}
-
-.v3-control-pane .v3-ws-tab-metrics {
-  margin-left: 0;
-  padding-left: 0;
-  gap: 10px;
-}
-
-.v3-control-pane .v3-ws-body {
-  overflow: visible;
-}
-
-.v3-control-pane .v3-deck-hero-vecs {
-  gap: 5px;
-  padding: 8px;
-}
-
-.v3-control-pane .v3-deck-hv-card {
-  padding: 7px 6px 6px;
 }
 
 .play.alder-v3 button:hover:not(:disabled) {
@@ -3272,21 +3222,30 @@
   font-weight: 600;
 }
 
-/* Radar Scope (U60–U62) — 15 NM flight-path tracing panel on the left desk */
+/* Radar Scope (U60–U62) — 15 NM flight-path tracing panel aligned to dock row height */
 .v3-radar-pane {
-  flex: 1 1 48%;
+  grid-area: radar;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 200px;
+  min-height: 0;
   background: var(--v3-panel);
   border-top: 1px solid var(--v3-hairline);
+  border-right: 1px solid var(--v3-hairline);
   overflow: hidden;
+  z-index: 30;
 }
 
 .play.alder-v3.left-menu-hidden .v3-radar-pane {
-  flex: 1 1 auto;
+  grid-column: 2 / 3;
+  grid-row: 2 / 4;
   border-top: 0;
+}
+
+.v3-radar-pane .v3-radar-head {
+  flex: 0 0 36px;
+  padding: 0 8px 0 10px;
+  background: var(--bg-canvas);
 }
 
 .v3-radar-scope {
@@ -3674,6 +3633,7 @@
   }
 
   .play.alder-v3[data-tab="field"] .v3-left-desk,
+  .play.alder-v3[data-tab="field"] .v3-radar-pane,
   .play.alder-v3[data-tab="field"] .v3-right-desk,
   .play.alder-v3[data-tab="field"] .v3-dock {
     display: none;
@@ -3686,7 +3646,6 @@
   }
   .play.alder-v3[data-tab="panels"] .v3-left-menu {
     flex: 1 1 auto;
-    max-height: none;
   }
   .play.alder-v3[data-tab="panels"] .v3-field,
   .play.alder-v3[data-tab="panels"] .v3-right-desk,
@@ -3702,6 +3661,7 @@
   }
   .play.alder-v3[data-tab="strips"] .v3-field,
   .play.alder-v3[data-tab="strips"] .v3-left-desk,
+  .play.alder-v3[data-tab="strips"] .v3-radar-pane,
   .play.alder-v3[data-tab="strips"] .v3-dock {
     display: none;
   }
@@ -3714,23 +3674,22 @@
   }
   .play.alder-v3[data-tab="timetable"] .v3-field,
   .play.alder-v3[data-tab="timetable"] .v3-left-desk,
+  .play.alder-v3[data-tab="timetable"] .v3-radar-pane,
   .play.alder-v3[data-tab="timetable"] .v3-right-desk,
   .play.alder-v3[data-tab="radio"] .v3-field,
   .play.alder-v3[data-tab="radio"] .v3-left-desk,
+  .play.alder-v3[data-tab="radio"] .v3-radar-pane,
   .play.alder-v3[data-tab="radio"] .v3-right-desk {
     display: none;
   }
 
-  .play.alder-v3[data-tab="radar"] .v3-left-desk {
+  .play.alder-v3[data-tab="radar"] .v3-radar-pane {
     display: flex;
     grid-area: field;
+    border-top: 0;
     border-right: 0;
   }
-  .play.alder-v3[data-tab="radar"] .v3-radar-pane {
-    flex: 1 1 auto;
-    border-top: 0;
-  }
-  .play.alder-v3[data-tab="radar"] .v3-left-menu,
+  .play.alder-v3[data-tab="radar"] .v3-left-desk,
   .play.alder-v3[data-tab="radar"] .v3-field,
   .play.alder-v3[data-tab="radar"] .v3-right-desk,
   .play.alder-v3[data-tab="radar"] .v3-dock {
@@ -4127,6 +4086,13 @@ dialog .dialog-box > header {
 
 .v3-dock-panel .v3-action-console.docked {
   border-top: 0;
+}
+
+.v3-dock-fc-empty {
+  margin: 0;
+  padding: 14px 12px;
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
 .v3-fc-col {

@@ -154,8 +154,8 @@ export function Game(props: Props) {
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
-  const [dockTab, setDockTabState] = useState<'radio' | 'timetable'>(() =>
-    initialUrl.dock === 'radio' ? 'radio' : 'timetable',
+  const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() =>
+    initialUrl.dock === 'radio' || initialUrl.dock === 'control' ? initialUrl.dock : 'timetable',
   )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
@@ -172,7 +172,7 @@ export function Game(props: Props) {
     setDeskState(d)
     syncGameUrl({ desk: d })
   }
-  const setDockTab = (tab: 'radio' | 'timetable') => {
+  const setDockTab = (tab: 'control' | 'radio' | 'timetable') => {
     setDockTabState(tab)
     syncGameUrl({ dock: tab })
   }
@@ -512,6 +512,11 @@ export function Game(props: Props) {
       dir(Math.round(a.assignedHeading) || 220)
       setSpeedReq(a.speedTarget > 0 ? Math.round(a.speedTarget) : Math.max(60, kt(a.ias) || 160))
       setAltReq(a.assignedAltitude ?? Math.max(1000, Math.round((Math.round(a.z * 3.28084) || 3000) / 500) * 500))
+      setDockTab('control')
+      setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+      if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('timetable')
+    } else if (dockTab === 'control') {
+      setDockTab('timetable')
     }
   }
 
@@ -661,13 +666,14 @@ export function Game(props: Props) {
   const activeCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF').length
   const airsideCount = (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST').length
   const hasLeftPane = leftMenuOpen || radarOpen
-  const hasRightPane = stripsOpen || !!flight
+  const hasRightPane = stripsOpen
   const dockShown = dockSize !== 'hidden'
+  const showRow3 = dockShown || (leftMenuOpen && radarOpen)
   const railOffset = railOpen ? 48 : 0
   const shellStyle = {
     '--v3-rail-w': `${railOffset}px`,
     '--v3-left-w': hasLeftPane ? `${leftW}px` : '0px',
-    '--v3-dock-h': dockShown ? `${bottomH}px` : '0px',
+    '--v3-dock-h': showRow3 ? `${bottomH}px` : '0px',
     '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
   } as React.CSSProperties
 
@@ -745,44 +751,43 @@ export function Game(props: Props) {
         onOpenLegend={() => openModal({ kind: 'legend' })}
       />
 
-      {hasLeftPane && (
-        <aside className="v3-left-desk" aria-label="Queue, panels and radar">
-          {leftMenuOpen && (
-            <AlderLeftPane
-              s={s}
-              selected={selected}
-              onSelect={choose}
-              onLocate={id => show(0, 'airport', id)}
-              addingStrip={pickerOpen}
-              onToggleAddStrip={() => setPickerOpen(v => !v)}
-              picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
-              hasExtraStrips={workspaceStrips.length > 0}
-              onCollapse={() => setLeftMenuOpen(false)}
-              extraStrips={
-                <WorkspaceStripStack
-                  items={workspaceStrips}
-                  s={s}
-                  flight={flight}
-                  choose={choose}
-                  onRemove={removeWorkspaceStrip}
-                  onMove={moveWorkspaceStrip}
-                  onUpdateNote={updateStripNote}
-                  onCommand={runInlineCommand}
-                />
-              }
-            />
-          )}
-          {radarOpen && (
-            <AlderRadarConsole
-              sim={sim}
-              prefs={prefs}
-              selected={selected}
-              traces={traces}
-              onSelectFlight={choose}
-              onCollapse={() => setRadarOpen(false)}
-            />
-          )}
+      {leftMenuOpen && (
+        <aside className="v3-left-desk" aria-label="Queue and panels">
+          <AlderLeftPane
+            s={s}
+            selected={selected}
+            onSelect={choose}
+            onLocate={id => show(0, 'airport', id)}
+            addingStrip={pickerOpen}
+            onToggleAddStrip={() => setPickerOpen(v => !v)}
+            picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
+            hasExtraStrips={workspaceStrips.length > 0}
+            onCollapse={() => setLeftMenuOpen(false)}
+            extraStrips={
+              <WorkspaceStripStack
+                items={workspaceStrips}
+                s={s}
+                flight={flight}
+                choose={choose}
+                onRemove={removeWorkspaceStrip}
+                onMove={moveWorkspaceStrip}
+                onUpdateNote={updateStripNote}
+                onCommand={runInlineCommand}
+              />
+            }
+          />
         </aside>
+      )}
+
+      {radarOpen && (
+        <AlderRadarConsole
+          sim={sim}
+          prefs={prefs}
+          selected={selected}
+          traces={traces}
+          onSelectFlight={choose}
+          onCollapse={() => setRadarOpen(false)}
+        />
       )}
 
       <main id="v3-field-region" className="v3-field" aria-label="Airport field">
@@ -967,7 +972,7 @@ export function Game(props: Props) {
         </div>
       </main>
 
-      <aside className="v3-right-desk" aria-label="Flight strips and flight control">
+      <aside className="v3-right-desk" aria-label="Flight strips">
         <AlderStripRail
           s={s}
           selected={selected}
@@ -990,67 +995,23 @@ export function Game(props: Props) {
           hard={hard}
           onTogglePause={togglePause}
         />
-        {flight && (
-          <div className="v3-control-pane" aria-label="Flight control">
-            <AlderActionConsole
-              s={s}
-              flight={flight}
-              actions={actions}
-              dock={dock}
-              choices={choices}
-              route={route}
-              proposal={proposal}
-              hoverRwy={hoverRwy}
-              setHoverRwy={hover}
-              intend={intend}
-              direction={direction}
-              setDirection={dir}
-              speedReq={speedReq}
-              setSpeedReq={setSpeedReq}
-              altReq={altReq}
-              setAltReq={setAltReq}
-              paused={paused}
-              expected={expected}
-              onLocate={() => show(0, 'airport', flight.id)}
-              onClose={() => choose('')}
-              onInspect={() => openModal({ kind: 'entity' })}
-              onRun={run}
-              onIssue={(action, arg) => issue(flight.id, action, arg)}
-              onCancel={() => {
-                const cancelled = flight.pending
-                const r = sim.cancel(flight.id)
-                if (!r.ok) notify(r.message)
-                else if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
-                refresh()
-              }}
-              onFollowMe={enabled => {
-                const r = sim.setFollowMe?.(flight.id, enabled)
-                if (r) notify(r.message)
-                refresh()
-              }}
-              standChoices={sim.standChoices?.(flight.id) ?? []}
-              onAssignStand={standId => {
-                const r = sim.assignStand?.(flight.id, standId)
-                if (r) notify(r.message)
-                refresh()
-              }}
-              onSetExitMode={mode => {
-                const r = sim.setExitPreference?.(flight.id, mode)
-                if (r) notify(r.message)
-                refresh()
-              }}
-              detailTab={detailTab}
-              setDetailTab={setDetailTab}
-              onOpenComposer={openComposer}
-              onOpenCli={radioFocus}
-            />
-          </div>
-        )}
       </aside>
 
-      <section className="v3-dock v3-dock-host" aria-label="Timetable and radio dock">
+      <section className="v3-dock v3-dock-host" aria-label="Flight control, timetable and radio dock">
         <div className="v3-dock-tabs">
           <div className="mac-tab-track" role="tablist" aria-label="Bottom dock views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'control'}
+              className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
+              onClick={() => {
+                setDockTab('control')
+                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+              }}
+            >
+              Flight control
+            </button>
             <button
               type="button"
               role="tab"
@@ -1088,6 +1049,67 @@ export function Game(props: Props) {
             <Icon name="close" size={12} />
           </button>
         </div>
+
+        {dockTab === 'control' && (
+          <div className="v3-dock-panel v3-dock-fc-slot">
+            {flight ? (
+              <AlderActionConsole
+                s={s}
+                flight={flight}
+                actions={actions}
+                dock={dock}
+                choices={choices}
+                route={route}
+                proposal={proposal}
+                hoverRwy={hoverRwy}
+                setHoverRwy={hover}
+                intend={intend}
+                direction={direction}
+                setDirection={dir}
+                speedReq={speedReq}
+                setSpeedReq={setSpeedReq}
+                altReq={altReq}
+                setAltReq={setAltReq}
+                paused={paused}
+                expected={expected}
+                onLocate={() => show(0, 'airport', flight.id)}
+                onClose={() => choose('')}
+                onInspect={() => openModal({ kind: 'entity' })}
+                onRun={run}
+                onIssue={(action, arg) => issue(flight.id, action, arg)}
+                onCancel={() => {
+                  const cancelled = flight.pending
+                  const r = sim.cancel(flight.id)
+                  if (!r.ok) notify(r.message)
+                  else if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+                  refresh()
+                }}
+                onFollowMe={enabled => {
+                  const r = sim.setFollowMe?.(flight.id, enabled)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                standChoices={sim.standChoices?.(flight.id) ?? []}
+                onAssignStand={standId => {
+                  const r = sim.assignStand?.(flight.id, standId)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                onSetExitMode={mode => {
+                  const r = sim.setExitPreference?.(flight.id, mode)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                detailTab={detailTab}
+                setDetailTab={setDetailTab}
+                onOpenComposer={openComposer}
+                onOpenCli={radioFocus}
+              />
+            ) : (
+              <p className="v3-dock-fc-empty">No flight selected.</p>
+            )}
+          </div>
+        )}
 
         <div className="v3-dock-panel v3-dock-radio-slot" style={dockTab === 'radio' ? undefined : { display: 'none' }}>
           <AlderRadioConsole
@@ -1168,22 +1190,31 @@ export function Game(props: Props) {
         />
       )}
 
-      {dockShown && (
+      {showRow3 && (
         <button
           type="button"
           className="v3-resize-h"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Resize bottom timetable and radio dock"
+          aria-label="Resize radar and bottom dock"
           aria-valuemin={140}
           aria-valuemax={500}
           aria-valuenow={bottomH}
           title="Drag or press Up/Down to resize. Double-click to reset."
-          style={{
-            bottom: bottomH - 3,
-            left: railOffset + (hasLeftPane ? leftW : 0),
-            right: hasRightPane ? rightW : 0,
-          }}
+          style={
+            dockShown
+              ? {
+                  bottom: bottomH - 3,
+                  left: railOffset + (leftMenuOpen && radarOpen ? 0 : hasLeftPane ? leftW : 0),
+                  right: hasRightPane ? rightW : 0,
+                }
+              : {
+                  bottom: bottomH - 3,
+                  left: railOffset,
+                  width: leftW,
+                  right: 'auto',
+                }
+          }
           onPointerDown={startDragBottom}
           onDoubleClick={() => setBottomH(DOCK_HEIGHTS.md)}
           onKeyDown={e => {

@@ -33,7 +33,6 @@ export function ArchitecturePage() {
         <div className="info-doc-header-inner">
           <a className="info-doc-brand" href="./">
             <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
-            <span>{SITE_METADATA.appName}</span>
           </a>
           <nav className="info-doc-nav" aria-label="Site documentation">
             <a href="./">Play game</a>

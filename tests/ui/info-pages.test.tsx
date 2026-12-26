@@ -46,6 +46,24 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).toContain('No real-world airline endorses')
     expect(html).toContain(`${Object.keys(AIRLINE_LIVERIES).length} fictional carrier liveries`)
     expect(html).toContain(`${ALDER_CARRIERS.length} active`)
+    expect(html).toContain('aria-label="Privacy policy sections"')
+    expect(html).toContain('class="pp-mobile-toc"')
+    expect(html).toContain('class="pp-sidebar"')
+    for (const secId of [
+      'pp-summary',
+      'pp-operator',
+      'pp-airlines',
+      'pp-storage',
+      'pp-url',
+      'pp-apis',
+      'pp-hosting',
+      'pp-uk',
+    ]) {
+      expect(html).toContain(`href="#${secId}"`)
+      expect(html).toContain(`id="${secId}"`)
+    }
+    expect(html).toContain('href="#pp-clear-data"')
+    expect(html).toContain('id="pp-clear-data"')
     for (const entry of LOCAL_STORAGE_INVENTORY) {
       expect(html).toContain(entry.key)
     }
