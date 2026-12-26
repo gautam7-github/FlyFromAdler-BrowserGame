@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 64" fill="none" role="img" aria-label="Fly from ALDER — Alder Island International Airport">
+  <!-- Alder dual-runway & departure mark -->
+  <g>
+    <rect x="0" y="0" width="64" height="64" rx="14" fill="#141413"/>
+    <rect x="11" y="39" width="42" height="4" rx="1" fill="#FAF9F6"/>
+    <rect x="11" y="49" width="42" height="4" rx="1" fill="#FAF9F6" opacity="0.68"/>
+    <rect x="19" y="45" width="5" height="2" rx="0.5" fill="#F04E45"/>
+    <rect x="29.5" y="45" width="5" height="2" rx="0.5" fill="#F04E45"/>
+    <rect x="40" y="45" width="5" height="2" rx="0.5" fill="#F04E45"/>
+    <g transform="translate(34 21) rotate(-26)">
+      <path d="M18 0 L7 -2.4 L-2 -14 L-6 -14 L-1 -2.4 L-10 -2 L-14.5 -7 L-17 -7 L-14.5 0 L-17 7 L-14.5 7 L-10 2 L-1 2.4 L-6 14 L-2 14 L7 2.4 Z" fill="#F04E45"/>
+    </g>
+  </g>
+
+  <!-- Crisp Swiss/Editorial wordmark -->
+  <text x="80" y="46" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-0.8" fill="#141413">
+    Fly from <tspan fill="#F04E45">ALDER</tspan>
+  </text>
+</svg>

@@ -10,7 +10,7 @@ export default defineConfig({
     closeBundle() {
       const dir = resolve("dist");
       const assets = readdirSync(resolve(dir, "assets")).sort().map((file) => "./assets/" + file);
-      const precache = ["./index.html", "./privacy.html", "./architecture.html", "./tower.svg", "./aeroheathrow-logo.svg", "./aeroheathrow-icon.png", "./manifest.webmanifest", ...assets];
+      const precache = ["./index.html", "./privacy.html", "./architecture.html", "./alder-icon.svg", "./alder-logo.svg", "./alder-icon.png", "./manifest.webmanifest", ...assets];
       const id = assets.join(",").replace(/[^a-z0-9]/gi, "");
       const template = readFileSync("scripts/build/service-worker.js", "utf8");
       writeFileSync(resolve(dir, "sw.js"), template

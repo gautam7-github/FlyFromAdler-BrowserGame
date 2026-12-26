@@ -2,14 +2,14 @@
   "id": "./",
   "name": "Fly from ALDER",
   "short_name": "Fly from ALDER",
-  "description": "Single-player Tower and Ground air traffic control simulator at Adler Island International Airport (ALDER).",
+  "description": "Single-player Tower and Ground air traffic control simulator at Alder Island International Airport (ALDER).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F9F9FF",
-  "theme_color": "#004E9F",
+  "background_color": "#F4F3EF",
+  "theme_color": "#F4F3EF",
   "icons": [
-    { "src": "./aeroheathrow-icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./tower.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "./alder-icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./alder-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

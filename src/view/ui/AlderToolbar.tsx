@@ -174,7 +174,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
               title={`Fly from ALDER (${getAirport(s.airport).meta.name})`}
               onClick={onAirportInfo}
             >
-              <img src="./aeroheathrow-logo.svg" alt="Fly from ALDER" />
+              <img src="./alder-logo.svg" alt="Fly from ALDER" />
               <b style={{ display: 'none' }}>{s.airport}</b>
             </button>
           </ToolbarItem>

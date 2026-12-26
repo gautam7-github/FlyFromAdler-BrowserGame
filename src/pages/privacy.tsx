@@ -36,7 +36,7 @@ export function PrivacyPage() {
       <header className="info-doc-header">
         <div className="info-doc-header-inner">
           <a className="info-doc-brand" href="./">
-            <img src="./aeroheathrow-logo.svg" alt={SITE_METADATA.appName} />
+            <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
             <span>{SITE_METADATA.appName}</span>
           </a>
           <nav className="info-doc-nav" aria-label="Site documentation">
