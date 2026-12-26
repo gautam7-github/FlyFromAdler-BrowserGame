@@ -36,6 +36,7 @@ export function ArchitecturePage() {
           </a>
           <nav className="info-doc-nav" aria-label="Site documentation">
             <a href="./">Play game</a>
+            <a href="./how-to-play.html">How to play</a>
             <a href="./architecture.html" aria-current="page">
               Architecture and internals
             </a>

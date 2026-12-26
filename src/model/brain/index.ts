@@ -283,5 +283,6 @@ export function createAirportBrain(
       return control.session.record(() => environment.runwayConfig.configureWeather(copy))
     },
     changeConfiguration: () => control.session.record(environment.runwayConfig.changeConfiguration),
+    dispose: () => ctx.physics?.dispose(),
   }
 }

@@ -98,6 +98,7 @@ export function PrivacyPage() {
           </a>
           <nav className="info-doc-nav" aria-label="Site documentation">
             <a href="./">Play game</a>
+            <a href="./how-to-play.html">How to play</a>
             <a href="./architecture.html">Architecture and internals</a>
             <a href="./privacy.html" aria-current="page">
               Privacy policy

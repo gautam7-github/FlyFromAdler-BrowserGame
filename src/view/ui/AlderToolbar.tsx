@@ -448,6 +448,16 @@ export function AlderToolbar(props: AlderToolbarProps) {
                   </button>
                   <a
                     role="menuitem"
+                    href="./how-to-play.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <ToolbarGlyph kind="legend" size={14} />
+                    <span>How to play</span>
+                  </a>
+                  <a
+                    role="menuitem"
                     href="./architecture.html"
                     target="_blank"
                     rel="noopener noreferrer"

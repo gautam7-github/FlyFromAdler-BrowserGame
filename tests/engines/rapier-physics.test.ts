@@ -91,9 +91,23 @@ describe('Rapier2D Rigid-Body Physics Engine (AirportBrain)', () => {
     physics.dispose()
   })
 
-  it('runs full AirportBrain simulation seamlessly with Rapier2D active', () => {
+  it('runs full AirportBrain simulation seamlessly with Rapier2D active and disposes idempotently', () => {
     const sim = createSimulation({ airport: 'ALDER', seed: 'RAPIER01' })
     sim.step(10)
     expect(sim.state.gse?.vehicles.length).toBe(75)
+    expect(typeof sim.dispose).toBe('function')
+    expect(() => sim.dispose?.()).not.toThrow()
+    expect(() => sim.dispose?.()).not.toThrow()
+  })
+
+  it('marks disposed physics worlds inactive and ignores subsequent calls safely', () => {
+    const physics = createBrainPhysicsWorld()
+    expect(physics.active).toBe(true)
+    physics.dispose()
+    expect(physics.active).toBe(false)
+    expect(() => physics.dispose()).not.toThrow()
+    expect(() => physics.stepWorld()).not.toThrow()
+    expect(() => physics.releaseVehicle('missing')).not.toThrow()
+    expect(() => syncPhysicsToVehicles(physics, [])).not.toThrow()
   })
 })

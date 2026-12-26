@@ -14,6 +14,7 @@ import {
 } from '../../src/controller/siteInfo'
 import aircraftJson from '../../src/model/data/aircraft.json'
 import { Launch } from '../../src/view/components/Chrome'
+import { HowToPlayPage } from '../../src/pages/how-to-play'
 import { PrivacyPage } from '../../src/pages/privacy'
 import { ArchitecturePage } from '../../src/pages/architecture'
 import { AIRLINE_LIVERIES } from '../../src/model/data/airlines'
@@ -159,6 +160,7 @@ describe('Dedicated privacy and architecture pages', () => {
       <Launch start={() => {}} prefs={prefDefaults} open={() => {}} />,
     )
     expect(launchHtml).toContain('class="ws-launch-footer"')
+    expect(launchHtml).toContain('href="./how-to-play.html"')
     expect(launchHtml).toContain('href="./architecture.html"')
     expect(launchHtml).toContain('href="./privacy.html"')
     expect(launchHtml.indexOf('ws-launch-card')).toBeLessThan(launchHtml.indexOf('ws-launch-footer'))
@@ -169,8 +171,43 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(radioSrc).not.toContain('Japan Air')
   })
 
+  it('renders HowToPlayPage with left index menu, arrival/departure steps, shortcuts, CLI, and penalties', () => {
+    const html = renderToStaticMarkup(<HowToPlayPage />)
+    expect(html).toContain('aria-label="How to play sections"')
+    expect(html).toContain('class="pp-mobile-toc"')
+    expect(html).toContain('class="pp-sidebar"')
+    for (const secId of [
+      'htp-start',
+      'htp-screen',
+      'htp-arrival',
+      'htp-departure',
+      'htp-situations',
+      'htp-keys',
+      'htp-cli',
+      'htp-scoring',
+    ]) {
+      expect(html).toContain(`href="#${secId}"`)
+      expect(html).toContain(`id="${secId}"`)
+    }
+    expect(html).toContain('First arrival: step by step')
+    expect(html).toContain('First departure: step by step')
+    expect(html).toContain('Fly From ADLER desktop workspace layout')
+    expect(html).toContain('Arrival flight path from first contact to stand turnaround')
+    expect(html).toContain('Departure clearance flow from stand to radar handoff')
+    expect(html).toContain('ALDER runway direction flips into the wind')
+    expect(html).toContain('./diagrams/09_land_to_takeoff_ops.webp')
+    for (const file of ['workspace-overview.webp', 'flight-control-row.webp', 'radar-view.webp']) {
+      expect(html).toContain(`./guide/${file}`)
+      expect(fs.existsSync(path.join(ROOT, 'public', 'guide', file))).toBe(true)
+    }
+    expect(html).toContain('REV 60')
+    expect(html).toContain('Runway incursion')
+    expect(html).toContain('href="./"')
+    expect(html).not.toContain('href="#"')
+  })
+
   it('keeps dedicated HTML pages free of external URLs except documented links and includes MIT LICENSE', () => {
-    for (const file of ['privacy.html', 'architecture.html']) {
+    for (const file of ['how-to-play.html', 'privacy.html', 'architecture.html']) {
       const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
       expect(html).toContain('<div id="root"></div>')
       expect(html).toContain('<noscript>')

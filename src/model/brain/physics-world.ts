@@ -90,6 +90,7 @@ export function createBrainPhysicsWorld(airport?: AirportModule): BrainPhysicsWo
   // Top-down 2D plane: zero gravity, fixed 60 Hz deterministic timestep
   const world = new RAPIER.World({ x: 0, y: 0 })
   world.timestep = 1 / 60
+  let disposed = false
 
   // 1. Register solid static colliders for Terminal Buildings & Active Runway Barriers
   for (const zone of exclusionZones) {
@@ -212,6 +213,7 @@ export function createBrainPhysicsWorld(airport?: AirportModule): BrainPhysicsWo
   }
 
   function releaseVehicle(vehicleId: string) {
+    if (disposed) return
     const rig = rigs.get(vehicleId)
     if (!rig) return
     if (rig.dollies) {
@@ -274,6 +276,7 @@ export function createBrainPhysicsWorld(airport?: AirportModule): BrainPhysicsWo
   }
 
   function stepVehicle(v: GseVehicle, desiredSpeed: number, desiredHeading: number, targetPos?: Point) {
+    if (disposed) return
     const wantKinematic = targetPos !== undefined
     let rig = rigs.get(v.id)
     if (!rig || rig.kinematic !== wantKinematic) {
@@ -343,6 +346,7 @@ export function createBrainPhysicsWorld(airport?: AirportModule): BrainPhysicsWo
   }
 
   function syncBackToVehicles(vehicles: GseVehicle[]) {
+    if (disposed) return
     for (const v of vehicles) {
       if (v.state === 'PARKED_IN_HANGAR') {
         if (rigs.has(v.id)) releaseVehicle(v.id)
@@ -374,13 +378,18 @@ export function createBrainPhysicsWorld(airport?: AirportModule): BrainPhysicsWo
   }
 
   return {
-    active: true,
+    get active() {
+      return !disposed
+    },
     stepVehicle,
     releaseVehicle,
     stepWorld() {
+      if (disposed) return
       world.step()
     },
     dispose() {
+      if (disposed) return
+      disposed = true
       world.free()
       rigs.clear()
     },

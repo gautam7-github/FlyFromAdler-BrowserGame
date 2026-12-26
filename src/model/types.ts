@@ -395,5 +395,6 @@ export interface Simulation {
  assignStand?(id:string,standId:string):Result; setExitPreference?(id:string,mode:'auto'|'early'|'full'):Result; standChoices?(id:string):string[];
  exportSave():SavedSession; loadSave?(saved:SavedSession):boolean;
  cancelTimetableMovement?(movementId:string):Result;
- exportTelemetry():unknown
+ exportTelemetry():unknown;
+ dispose?():void
 }

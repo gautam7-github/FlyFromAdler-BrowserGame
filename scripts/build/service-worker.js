@@ -30,6 +30,7 @@ self.addEventListener("fetch", (event) => {
     const routes = new Map([
       [scope.pathname, "./index.html"],
       [scope.pathname + "index.html", "./index.html"],
+      [scope.pathname + "how-to-play.html", "./how-to-play.html"],
       [scope.pathname + "privacy.html", "./privacy.html"],
       [scope.pathname + "architecture.html", "./architecture.html"],
     ]);

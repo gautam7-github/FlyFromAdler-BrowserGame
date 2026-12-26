@@ -140,6 +140,7 @@ function App() {
     save('last', o)
     setShiftThemeOverride(resolveShiftThemeOverride(o))
     recorded.current = null
+    sim?.dispose?.()
     load(scene)
     next(n => n + 1)
     setModal(null)
@@ -160,6 +161,7 @@ function App() {
     if (!prefs.muted) unlock()
     const scene = createSimulation(target.payload.options)
     if (!scene.loadSave?.(target.payload)) {
+      scene.dispose?.()
       clearSavedShift()
       void clearSavedShiftSecure()
       notify('Saved shift is incompatible with the current airport layout. Start a new shift.')
@@ -167,6 +169,7 @@ function App() {
     }
     setShiftThemeOverride(resolveShiftThemeOverride(target.payload.options))
     recorded.current = null
+    sim?.dispose?.()
     load(scene)
     next(n => n + 1)
     setModal(null)
@@ -196,6 +199,7 @@ function App() {
   }
 
   const reset = () => {
+    sim?.dispose?.()
     load(null)
     setShiftThemeOverride(null)
     setModal(null)
