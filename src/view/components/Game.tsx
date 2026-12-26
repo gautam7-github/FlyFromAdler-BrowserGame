@@ -7,7 +7,7 @@ import { Icon, WindRose, atisWord, type ActiveModal, type Panel } from './Chrome
 import { readUrlState, writeUrlState } from '../../controller/urlState'
 import {
   AUTOSAVE_INTERVAL_MS,
-  saveShift,
+  saveShiftSecure,
   commands,
   byKey,
   keyAction,
@@ -309,17 +309,19 @@ export function Game(props: Props) {
   }
 
   const handleSave = (reason: 'manual' | 'auto' = 'manual') => {
-    const rec = saveShift(sim, reason)
-    if (!rec) {
-      if (reason === 'manual') notify('Could not save shift.')
-      return
-    }
-    setLastSavedAt(rec.savedAt)
-    notify(
-      reason === 'auto'
-        ? 'Autosaved shift ' + time(sim.state.zulu % 86400, true) + 'Z'
-        : 'Shift saved ' + time(sim.state.zulu % 86400, true) + 'Z',
-    )
+    void saveShiftSecure(sim, reason).then(({ record, encrypted }) => {
+      if (!record) {
+        if (reason === 'manual') notify('Could not save shift.')
+        return
+      }
+      setLastSavedAt(record.savedAt)
+      const tag = encrypted ? ' (encrypted)' : ''
+      notify(
+        reason === 'auto'
+          ? 'Autosaved shift ' + time(sim.state.zulu % 86400, true) + 'Z' + tag
+          : 'Shift saved ' + time(sim.state.zulu % 86400, true) + 'Z' + tag,
+      )
+    })
   }
 
   useEffect(() => {

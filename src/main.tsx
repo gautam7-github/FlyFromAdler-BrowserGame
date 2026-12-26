@@ -18,6 +18,8 @@ import {
   applyShiftThemePref,
   loadSavedShift,
   clearSavedShift,
+  clearSavedShiftSecure,
+  validOptions,
   type Preferences,
   type HistoryEntry,
   type SavedShiftRecord,
@@ -150,11 +152,16 @@ function App() {
       notify('No saved shift found.')
       return
     }
+    if (!validOptions(target.payload.options)) {
+      notify('Saved shift options are invalid or unsupported.')
+      return
+    }
     silence()
     if (!prefs.muted) unlock()
     const scene = createSimulation(target.payload.options)
     if (!scene.loadSave?.(target.payload)) {
       clearSavedShift()
+      void clearSavedShiftSecure()
       notify('Saved shift is incompatible with the current airport layout. Start a new shift.')
       return
     }
@@ -235,7 +242,13 @@ function App() {
         )}
         {modalKind === 'settings' && (
           <Dialog title="Settings" close={close}>
-            <Settings prefs={effectivePrefs} set={setPrefs} sim={sim} notify={notify} />
+            <Settings
+              prefs={effectivePrefs}
+              set={setPrefs}
+              sim={sim}
+              notify={notify}
+              onImportSave={rec => resumeSaved(rec)}
+            />
             {msg && <p role="status">{msg}</p>}
           </Dialog>
         )}

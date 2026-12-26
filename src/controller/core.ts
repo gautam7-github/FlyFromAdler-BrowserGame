@@ -138,6 +138,7 @@ export const formatMechanical = (m: Mechanical): string => (m ? mechanicalLabels
 export const formatFlightState = (state: Phase): string => flightStateLabels[state] ?? state.replaceAll('_', ' ')
 export const formatTimetableStatus = (status: TimetableStatus): string => timetableStatusLabels[status] ?? status.replaceAll('_', ' ')
 import { STORAGE_PREFIX, clearAllLocalData } from './siteInfo'
+import { deleteEncryptedShift, loadEncryptedShift, safeJsonParse, saveEncryptedShift } from './secureSave'
 export { STORAGE_PREFIX, clearAllLocalData }
 export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
@@ -150,11 +151,11 @@ export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Prefere
 }
 export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
 export function save(key:string, val:unknown) {try {localStorage.setItem(STORAGE_PREFIX+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
-export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
+export function buildShiftRecord(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
  const payload = sim.exportSave?.()
  if (!payload) return null
  const s = sim.state
- const record: SavedShiftRecord = {
+ return {
   savedAt: Date.now(),
   reason,
   meta: {
@@ -172,8 +173,27 @@ export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual')
   },
   payload,
  }
+}
+export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
+ const record = buildShiftRecord(sim, reason)
+ if (!record) return null
  save('savedShift', record)
  return record
+}
+export async function saveShiftSecure(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): Promise<{ record: SavedShiftRecord | null; encrypted: boolean }> {
+ const record = buildShiftRecord(sim, reason)
+ if (!record) return { record: null, encrypted: false }
+ const res = await saveEncryptedShift(record)
+ if (res.ok) return { record, encrypted: true }
+ // Fallback only when IndexedDB/Web Crypto is unavailable (e.g., restricted context)
+ save('savedShift', record)
+ return { record, encrypted: false }
+}
+export async function loadSavedShiftSecure(): Promise<{ record: SavedShiftRecord | null; tampered: boolean; migrated: boolean }> {
+ return loadEncryptedShift(() => loadSavedShift())
+}
+export async function clearSavedShiftSecure(): Promise<void> {
+ await deleteEncryptedShift()
 }
 export function loadSavedShift(): SavedShiftRecord | null {
  const raw = restore<SavedShiftRecord | null>('savedShift', null)
@@ -183,7 +203,7 @@ export function loadSavedShift(): SavedShiftRecord | null {
 export function clearSavedShift() {
  try { localStorage.removeItem(STORAGE_PREFIX + 'savedShift') } catch { /* ignore */ }
 }
-function validOptions(o:Options){
+export function validOptions(o:Options){
  if(!o||!Object.hasOwn(airports,o.airport)||!Object.hasOwn(modes,o.mode)||!Object.hasOwn(difficulties,o.difficulty)||!Object.hasOwn(presets,o.preset))return false
  if(![15,30,60].includes(o.duration)||typeof o.seed!=='string'||!Number.isFinite(o.traffic)||o.traffic<0||o.traffic>2)return false
  if(o.turnaroundRate!==undefined&&![1,2].includes(o.turnaroundRate))return false
@@ -199,7 +219,9 @@ function validOptions(o:Options){
 }
 export function restore<T>(key:string, fallback:T):T {
  try{
-  const data=JSON.parse(localStorage.getItem(STORAGE_PREFIX+key)??'null')
+  const raw=localStorage.getItem(STORAGE_PREFIX+key)
+  if(!raw)return fallback
+  const data=safeJsonParse<any>(raw)
   if(!data||typeof data!=='object')return fallback
   if(key==='history')return (Array.isArray(data)?data.filter((row:HistoryEntry)=>row&&validOptions(row.options)&&
    typeof row.id==='string'&&typeof row.completed==='boolean'&&typeof row.grade==='string'&&

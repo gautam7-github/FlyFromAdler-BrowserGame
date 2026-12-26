@@ -1,6 +1,9 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  AIRCRAFT_DIRECTORY,
+  AIRLINE_DIRECTORY,
+  ALDER_EXTRA_CARRIERS,
   LIVE_ENGINES,
   QUALITY_GATES,
   RUNTIME_FLOW_STEPS,
@@ -18,6 +21,7 @@ export function ArchitecturePage() {
   const orchestratorCount = SITE_INVENTORY.orchestrators
   const svgCount = SITE_INVENTORY.svgAssets
   const liveryCount = SITE_INVENTORY.fictionalLiveries
+  const alderActive = AIRLINE_DIRECTORY.filter(entry => entry[5] !== null)
 
   return (
     <div className="info-doc-page">
@@ -50,8 +54,8 @@ export function ArchitecturePage() {
           city sixty times a second.
         </p>
         <p className="info-doc-sublead">
-          Start with the short story below, then open any deep-dive section when you want the code
-          paths and exact trade-offs.
+          Read the short overview below for the big ideas, then open any deep-dive section when you
+          want the exact physics, rosters, or code paths.
         </p>
 
         <section className="info-doc-section" aria-labelledby="ai-metrics">
@@ -66,17 +70,17 @@ export function ArchitecturePage() {
               <span>Fictional airline liveries</span>
             </div>
             <div className="info-doc-metric">
+              <strong>{SITE_INVENTORY.aircraftTypes}</strong>
+              <span>Simulated aircraft types</span>
+            </div>
+            <div className="info-doc-metric">
               <strong>{meceStats.domainCount}</strong>
               <span>MECE domain descriptors</span>
             </div>
-            <div className="info-doc-metric">
-              <strong>{orchestratorCount}</strong>
-              <span>Saga orchestrator descriptors</span>
-            </div>
           </div>
           <p>
-            Every number above is checked against the live registries and asset manifests during
-            testing, so what you read here stays honest as the project grows.
+            Every count here is checked directly against the live registries, fleet data, and asset
+            manifests during testing so the documentation stays accurate as the game changes.
           </p>
         </section>
 
@@ -92,7 +96,7 @@ export function ArchitecturePage() {
             pixel is. It never touches <code className="info-doc-code">Math.random()</code> or the
             system clock — it uses its own seeded generator and deterministic hashes instead. That
             means giving it the same seed and the same clearances produces the same airport shift
-            every time, which makes bug reproduction and 30-second rewinds genuinely dependable.
+            every time, which makes bugs easy to reproduce and 30-second rewinds dependable.
           </p>
           <p>
             On the other side sit the React interface and the 2D canvas. They read snapshots of the
@@ -108,7 +112,8 @@ export function ArchitecturePage() {
             </a>
             <figcaption>
               High-level separation between UI, controller, deterministic model, and read-only
-              canvas (live codebase: 171 TS/TSX files, 70 test suites, 470 passing tests).
+              canvas. (Earlier plate labeled TWR CTRL; the current build runs 71 test suites and
+              476 tests.)
             </figcaption>
           </figure>
         </section>
@@ -116,18 +121,17 @@ export function ArchitecturePage() {
         <section className="info-doc-section" aria-labelledby="ai-heartbeat">
           <h2 id="ai-heartbeat">The heartbeat: why not run everything every frame?</h2>
           <p>
-            An airport does not need to recalculate every single rule at the same speed. Ground
-            vehicles steering around tight stand corners and aircraft tracking curved taxiway fillets
-            need smooth, sixty-times-a-second updates. Pilot collision-avoidance logic (TCAS) and
-            wake checks are comfortably responsive at four times a second. Fuel burn, weather drift,
-            and timetable forecasts only need to tick once per second.
+            An airport does not need to recalculate every rule at the same speed. Ground vehicles
+            steering around tight stand corners and aircraft tracking curved taxiway fillets need
+            smooth sixty-times-a-second updates. Pilot collision-avoidance logic (TCAS) and wake
+            checks stay responsive at four times a second. Fuel burn, weather drift, and timetable
+            forecasts only need to tick once per second.
           </p>
           <p>
-            Splitting work by cadence keeps the frame budget calm on laptops and phones while
-            reserving the fastest loop for motion that your eyes actually notice. And when a
-            controller types a command, it does not teleport the aircraft onto a new heading — it
-            drops into the radio queue, waits for transmission and readback time, and only then
-            changes the flight&apos;s plan.
+            Splitting work by cadence keeps frame times calm on laptops and phones while saving the
+            fastest loop for motion your eyes actually catch. When you send a clearance, the plane
+            does not teleport onto a new heading either — it waits in the radio queue for
+            transmission and readback time before flying the change.
           </p>
           <figure className="info-doc-figure info-doc-figure-spaced">
             <a href="./diagrams/02_runtime_tick_loop.webp" target="_blank" rel="noopener noreferrer">
@@ -149,13 +153,13 @@ export function ArchitecturePage() {
           <p>
             It is tempting in an ATC game to delete a plane once it parks and spawn a fresh one at
             the runway when traffic feels light. Here, each arriving airframe stays on the board. It
-            lands, vacates onto a taxiway, rolls to an available compatible stand, opens doors via
-            jetbridge or airstairs, turns around with baggage and fuel trucks, flips into a
-            departure, pushes back with a tug, taxis out, and climbs away.
+            lands, vacates onto a taxiway, rolls to a compatible stand, opens doors via jetbridge or
+            airstairs, turns around with baggage and fuel trucks, flips into a departure, pushes
+            back with a tug, taxis out, and climbs away.
           </p>
           <p>
-            If a stand is blocked or a fuel hose is still connected, the state machine holds the
-            pushback instead of letting the aircraft clip straight through a service truck.
+            If a stand is blocked or a fuel hose is still hooked up, pushback simply waits instead
+            of letting the aircraft clip straight through a service truck.
           </p>
           <figure className="info-doc-figure info-doc-figure-spaced">
             <a href="./diagrams/09_land_to_takeoff_ops.webp" target="_blank" rel="noopener noreferrer">
@@ -175,18 +179,208 @@ export function ArchitecturePage() {
         <section className="info-doc-section" aria-labelledby="ai-deeper">
           <h2 id="ai-deeper">Go deeper</h2>
           <p>
-            Open only the parts you care about — each section unpacks the implementation details
-            behind the overview above.
+            Just like a good game manual, everything else folds away until you need it. Open any
+            section below to read the details.
           </p>
 
           <div className="info-doc-disclosures">
+            <details className="info-doc-details">
+              <summary>Physics and rendering</summary>
+              <div className="info-doc-details-body">
+                <p>
+                  The goal is simple: aircraft and ground trucks should feel heavy, predictable, and
+                  grounded in the real geometry of the island — while still staying crisp on a phone
+                  screen.
+                </p>
+                <h3 className="info-doc-subhead">In the air</h3>
+                <p>
+                  Airspeed reacts to altitude and temperature through a density ratio before the
+                  wind triangle turns true airspeed into real groundspeed. Turns curve naturally
+                  from bank angle rather than snapping to a new compass heading. Arrivals fly a
+                  3.0° glideslope into the runway threshold, get sequenced onto a per-runway FIFO
+                  and final-distance arrival queue (auto-holding trailing traffic so established
+                  aircraft keep clean separation), and carry a 4 Hz TCAS II v7.1 pilot brain that
+                  reacts to danger-close traffic after realistic crew delays. Helicopters run
+                  traffic-advisory-only logic so they never execute fixed-wing climbs into a pad.
+                </p>
+                <h3 className="info-doc-subhead">On the ground</h3>
+                <p>
+                  Taxiing aircraft follow smooth circular corner fillets between taxiway edges so
+                  nosewheels round turns instead of pivoting on the spot. Pushback locks reserve
+                  the lane behind the tail based on wingspan separation. Support trucks (tugs, fuel
+                  bowsers, catering loaders, baggage trains, buses, and fire tenders) run Pure
+                  Pursuit and Ackermann steering with articulated trailer hitches, backed by a 60 Hz
+                  Rapier2D WASM rigid-body collision layer that falls back cleanly if WASM cannot
+                  start. Passengers and ramp crews stream through a typed-array pool capped at 2,000
+                  people so the simulation avoids garbage-collection pauses during busy waves.
+                </p>
+                <h3 className="info-doc-subhead">How the canvas draws it</h3>
+                <p>
+                  Every frame, the HiDPI 2D canvas reads the latest snapshot and paints strictly
+                  from bottom to top: surrounding water and seawall, graded turf and safety overruns,
+                  dark asphalt runways and light concrete aprons, painted stop bars and red stand
+                  envelopes, terminal roofs and glass jetbridges, vehicles and aircraft with shadow
+                  offsets, and finally dynamic day/dusk/night lighting plus labels. Zoomed radar
+                  views add recorded flight paths stored inside a read-only 240-sample ring buffer
+                  per aircraft.
+                </p>
+              </div>
+            </details>
+
+            <details className="info-doc-details">
+              <summary>All airlines ({liveryCount} fictional liveries)</summary>
+              <div className="info-doc-details-body">
+                <p>
+                  Every airline in the game is invented from scratch — no real-world carrier logos,
+                  trademarks, or endorsements. Colour chips show each carrier&apos;s tail and accent
+                  tones from <code className="info-doc-code">src/model/data/airlines.ts</code>.
+                </p>
+                <h3 className="info-doc-subhead">
+                  Active at Alder Island ({alderActive.length + ALDER_EXTRA_CARRIERS.length}{' '}
+                  operators)
+                </h3>
+                <div className="info-doc-swatch-grid">
+                  {alderActive.map(([icao, name, radio, tail, accent, terminal]) => (
+                    <div key={icao} className="info-doc-airline-chip">
+                      <span
+                        className="info-doc-swatch"
+                        style={{ background: tail }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="info-doc-swatch"
+                        style={{ background: accent }}
+                        aria-hidden="true"
+                      />
+                      <div className="info-doc-airline-meta">
+                        <strong>{name}</strong>
+                        <span>
+                          {icao} / {radio} / Pier {terminal}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {ALDER_EXTRA_CARRIERS.map(([icao, name, terminal]) => (
+                    <div key={icao} className="info-doc-airline-chip">
+                      <span
+                        className="info-doc-swatch"
+                        style={{ background: '#3b82f6' }}
+                        aria-hidden="true"
+                      />
+                      <div className="info-doc-airline-meta">
+                        <strong>{name}</strong>
+                        <span>
+                          {icao} / Fallback livery / Pier {terminal}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  FreightLine and SilverWing Jets fly at Alder today using the neutral fallback
+                  charter livery until dedicated liveries are added.
+                </p>
+                <h3 className="info-doc-subhead">Full livery registry ({liveryCount} entries)</h3>
+                <div className="info-doc-table-wrap">
+                  <table className="info-doc-table">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Airline</th>
+                        <th>Radio callsign</th>
+                        <th>Colors</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {AIRLINE_DIRECTORY.map(([icao, name, radio, tail, accent]) => (
+                        <tr key={icao}>
+                          <td className="info-doc-num">{icao}</td>
+                          <td>
+                            <strong>{name}</strong>
+                          </td>
+                          <td>{radio}</td>
+                          <td>
+                            <span
+                              className="info-doc-swatch"
+                              style={{ background: tail, display: 'inline-block', marginRight: 6 }}
+                              title={`Tail ${tail}`}
+                            />
+                            <span
+                              className="info-doc-swatch"
+                              style={{ background: accent, display: 'inline-block' }}
+                              title={`Accent ${accent}`}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+
+            <details className="info-doc-details">
+              <summary>All airplanes ({SITE_INVENTORY.aircraftTypes} simulated types)</summary>
+              <div className="info-doc-details-body">
+                <p>
+                  Type data lives in <code className="info-doc-code">src/model/data/aircraft.json</code>
+                  . Every row directly shapes gameplay: wingspan controls stand compatibility and
+                  pushback locks, wake class (L, M, H, J) drives separation timers, runway length
+                  decides where jets rotate or stop, and crosswind limits determine safe landings
+                  when a weather front rolls across the island.
+                </p>
+                <p>
+                  Standard ICAO designators are used purely as descriptive physics references —
+                  never implying endorsement by any aircraft manufacturer.
+                </p>
+                <div className="info-doc-table-wrap">
+                  <table className="info-doc-table">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Class</th>
+                        <th>Wake</th>
+                        <th>Span</th>
+                        <th>Length</th>
+                        <th>Vapp</th>
+                        <th>Vr</th>
+                        <th>Climb</th>
+                        <th>Runway</th>
+                        <th>X-wind</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {AIRCRAFT_DIRECTORY.map(
+                        ([type, wake, span, length, vapp, vr, climb, req, xwind, kind]) => (
+                          <tr key={type}>
+                            <td className="info-doc-num">
+                              <strong>{type}</strong>
+                            </td>
+                            <td>{kind}</td>
+                            <td className="info-doc-num">{wake}</td>
+                            <td className="info-doc-num">{span} m</td>
+                            <td className="info-doc-num">{length} m</td>
+                            <td className="info-doc-num">{vapp} kt</td>
+                            <td className="info-doc-num">{vr} kt</td>
+                            <td className="info-doc-num">{climb} fpm</td>
+                            <td className="info-doc-num">{req} m</td>
+                            <td className="info-doc-num">{xwind} kt</td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+
             <details className="info-doc-details">
               <summary>Layer stack and engine sizing diagrams</summary>
               <div className="info-doc-details-body">
                 <p>
                   These two plates zoom inside the simulation box: first as a stack of layers from
-                  React chrome down to airport JSON, then as a rough visual proportion of how much
-                  code sits in each engine around <code className="info-doc-code">AirportBrain</code>.
+                  React chrome down to airport data, then as a visual proportion of how much code
+                  sits in each engine around <code className="info-doc-code">AirportBrain</code>.
                 </p>
                 <div className="info-doc-flow" role="list" aria-label="Runtime flow layers">
                   {RUNTIME_FLOW_STEPS.map(step => (
@@ -212,6 +406,7 @@ export function ArchitecturePage() {
                     </a>
                     <figcaption>
                       Exploded isometric stack from UI chrome down to validated airport data.
+                      (Earlier snapshot plate.)
                     </figcaption>
                   </figure>
                   <figure className="info-doc-figure">
@@ -227,8 +422,8 @@ export function ArchitecturePage() {
                       />
                     </a>
                     <figcaption>
-                      Relative size of the live engine modules and wired IGOM helpers around the
-                      60 Hz kernel.
+                      Relative size of the core engine modules around the 60 Hz kernel. (Earlier
+                      snapshot plate.)
                     </figcaption>
                   </figure>
                 </div>
@@ -239,9 +434,9 @@ export function ArchitecturePage() {
               <summary>Every engine actually running today</summary>
               <div className="info-doc-details-body">
                 <p>
-                  These are the modules executing during a real shift — from approach control and
-                  Rapier2D ground-vehicle collisions to the typed-array pedestrian pool and radar
-                  path ring buffer.
+                  These modules execute during every real shift — from approach control and Rapier2D
+                  ground-vehicle collisions to the typed-array pedestrian pool and radar trail ring
+                  buffer.
                 </p>
                 <div className="info-doc-table-wrap">
                   <table className="info-doc-table">
@@ -274,7 +469,7 @@ export function ArchitecturePage() {
               <summary>What is live code versus planned scaffolding</summary>
               <div className="info-doc-details-body">
                 <p>
-                  If you browse the repository, you will notice folders numbered{' '}
+                  If you browse the repository, you will see folders numbered{' '}
                   <code className="info-doc-code">01-airspace</code> through{' '}
                   <code className="info-doc-code">13-apoc-governance</code>. It would be misleading
                   to pretend all thirteen domains are already full simulations, so here is the
@@ -289,9 +484,9 @@ export function ArchitecturePage() {
                   <code className="info-doc-code">tick</code> callbacks yet.
                 </p>
                 <p>
-                  Real gameplay runs in the live engines listed in the section above plus four
-                  directly wired IGOM helpers. The {orchestratorCount} saga orchestrators sit ready
-                  as zero-mutation intent producers flushed through the event bus each tick.
+                  Actual gameplay runs in the live engines above plus four directly wired IGOM
+                  helpers. The {orchestratorCount} saga orchestrators sit ready as zero-mutation
+                  intent producers flushed through the event bus each tick.
                 </p>
               </div>
             </details>
@@ -302,27 +497,27 @@ export function ArchitecturePage() {
                 <p>
                   The build ships as three standalone pages:{' '}
                   <code className="info-doc-code">index.html</code> for the simulator,{' '}
-                  <code className="info-doc-code">architecture.html</code> for this walkthrough, and{' '}
-                  <code className="info-doc-code">privacy.html</code> for data disclosures. Splitting{' '}
-                  <code className="info-doc-code">siteInfo.ts</code> into its own tiny chunk keeps
-                  the documentation pages light — opening this page or the privacy notice never
-                  downloads the Rapier2D physics WASM bundle or the game canvas.
+                  <code className="info-doc-code">architecture.html</code> for this guide, and{' '}
+                  <code className="info-doc-code">privacy.html</code> for data disclosures.
+                  Isolating <code className="info-doc-code">siteInfo.ts</code> in its own tiny chunk
+                  keeps both documentation pages light — reading them never downloads Rapier2D WASM
+                  or the game canvas.
                 </p>
                 <ul className="info-doc-list">
                   <li>
                     <strong>Offline service worker:</strong>{' '}
                     <code className="info-doc-code">./sw.js</code> precaches every shipped file
-                    except itself and returns the matching cached page if you lose connectivity.
+                    except itself and returns the matching cached page if you go offline.
                   </li>
                   <li>
                     <strong>Strict size budget:</strong>{' '}
                     <code className="info-doc-code">npm run verify:build</code> fails if the whole
-                    compressed build reaches 2,500,000 bytes gzip or if any heavy game chunk leaks
-                    into the documentation pages.
+                    compressed build reaches 2,500,000 bytes gzip or if heavy game chunks leak into
+                    the documentation pages.
                   </li>
                 </ul>
                 <p>
-                  Before changes land, six static checks keep the architectural lines from blurring:
+                  Before changes land, six static checks keep the architectural boundaries clean:
                 </p>
                 <div className="info-doc-table-wrap">
                   <table className="info-doc-table">

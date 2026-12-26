@@ -4,10 +4,14 @@ import { createSimulation, getAirport, listAirports } from '../../model'
 import {
   TRAFFIC_DENSITY_LEVELS,
   defaults,
+  buildShiftRecord,
   densityForTraffic,
   trafficForDensity,
+  download,
   loadSavedShift,
+  loadSavedShiftSecure,
   clearSavedShift,
+  clearSavedShiftSecure,
   modes,
   pad,
   restore,
@@ -18,6 +22,11 @@ import {
   type Preferences,
   type SavedShiftRecord,
 } from '../../controller/core'
+import {
+  MIN_PASSPHRASE_LENGTH,
+  exportPassphraseSave,
+  importPassphraseSave,
+} from '../../controller/secureSave'
 import { createUrlStateDebouncer, readUrlState, writeUrlState } from '../../controller/urlState'
 import { lightCircuits, lightLevel } from '../canvas/lighting'
 import { Scope } from '../canvas/Scope'
@@ -228,15 +237,55 @@ export function Settings({
   set,
   sim,
   notify,
+  onImportSave,
 }: {
   prefs: Preferences
   set: (v: Preferences) => void
   sim?: Simulation | null
   notify?: (msg: string) => void
+  onImportSave?: (record: SavedShiftRecord) => void
 }) {
   const update = (x: Partial<Preferences>) => set({ ...prefs, ...x })
   const [, redraw] = useState(0)
+  const [passphrase, setPassphrase] = useState('')
+  const [saveMsg, setSaveMsg] = useState('')
+  const [busy, setBusy] = useState(false)
   const s = sim?.state
+
+  async function handleExportEncrypted() {
+    if (!sim) return
+    setBusy(true)
+    setSaveMsg('')
+    try {
+      const record = buildShiftRecord(sim, 'manual')
+      if (!record) throw new Error('Shift export unavailable.')
+      const encrypted = await exportPassphraseSave(record, passphrase)
+      download(`${sim.state.seed}.alder-save.json`, encrypted, 'application/json')
+      setSaveMsg('Exported encrypted save file (PBKDF2 + AES-256-GCM).')
+      notify?.('Encrypted save exported.')
+    } catch (e) {
+      setSaveMsg(e instanceof Error ? e.message : 'Could not export encrypted save.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleImportEncrypted(file?: File) {
+    if (!file) return
+    setBusy(true)
+    setSaveMsg('')
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error('Encrypted save file is too large.')
+      const record = await importPassphraseSave(await file.text(), passphrase)
+      setPassphrase('')
+      setSaveMsg('Encrypted save verified and loaded.')
+      onImportSave?.(record)
+    } catch (e) {
+      setSaveMsg(e instanceof Error ? e.message : 'Could not unlock encrypted save.')
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <div className="v3-settings">
       {sim && s && (
@@ -351,6 +400,47 @@ export function Settings({
             />
           )}
         </div>
+      </section>
+
+      <section className="v3-settings-group">
+        <h3>Encrypted save file</h3>
+        <div className="field">
+          <label htmlFor="save-passphrase">Passphrase (minimum {MIN_PASSPHRASE_LENGTH} characters, never stored)</label>
+          <input
+            id="save-passphrase"
+            type="password"
+            className="v3-save-passphrase"
+            autoComplete="new-password"
+            value={passphrase}
+            onChange={e => setPassphrase(e.target.value)}
+            placeholder="Enter passphrase to lock or unlock"
+          />
+        </div>
+        <div className="v3-save-actions">
+          {sim && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || passphrase.length < MIN_PASSPHRASE_LENGTH}
+              onClick={() => void handleExportEncrypted()}
+            >
+              Export encrypted save
+            </button>
+          )}
+          <label className="secondary v3-save-import-lbl">
+            Import encrypted save
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={busy || !passphrase}
+              onChange={e => {
+                void handleImportEncrypted(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </label>
+        </div>
+        {saveMsg && <small role="status">{saveMsg}</small>}
       </section>
     </div>
   )
@@ -688,10 +778,40 @@ export function Launch({
     return { record: rec, stale: false }
   })
   const [staleSaveNotice, setStaleSaveNotice] = useState(initialSave.stale)
+  const [tamperedSaveNotice, setTamperedSaveNotice] = useState(false)
   const [savedShift, setSavedShift] = useState<SavedShiftRecord | null>(initialSave.record)
   useEffect(() => {
-    if (initialSave.stale) clearSavedShift()
+    if (initialSave.stale) void clearSavedShiftSecure()
   }, [initialSave.stale])
+  useEffect(() => {
+    let active = true
+    void loadSavedShiftSecure().then(res => {
+      if (!active) return
+      if (res.tampered) {
+        setSavedShift(null)
+        setTamperedSaveNotice(true)
+        return
+      }
+      if (!res.record) return
+      const expectedSchema = typeof airportMod.data.schemaVersion === 'string' ? airportMod.data.schemaVersion : undefined
+      const expectedHash = typeof airportMod.data.layoutHash === 'string' ? airportMod.data.layoutHash : undefined
+      const sameAirport = res.record.payload?.options?.airport?.toUpperCase() === airportMod.meta.id.toUpperCase()
+      if (
+        sameAirport &&
+        ((expectedSchema && res.record.payload.schemaVersion !== expectedSchema) ||
+          (expectedHash && res.record.payload.layoutHash !== expectedHash))
+      ) {
+        void clearSavedShiftSecure()
+        setSavedShift(null)
+        setStaleSaveNotice(true)
+        return
+      }
+      setSavedShift(res.record)
+    })
+    return () => {
+      active = false
+    }
+  }, [airportMod.data.layoutHash, airportMod.data.schemaVersion, airportMod.meta.id])
   const history = useMemo(() => restore<HistoryEntry[]>('history', []), [])
   const last = history[0]
   const [zoom, resetZoom] = useState(0)
@@ -808,6 +928,24 @@ export function Launch({
                 </div>
               )}
 
+              {tamperedSaveNotice && !savedShift && (
+                <div className="ws-resume-card" role="alert">
+                  <span className="ws-resume-label">Saved shift failed integrity check and was blocked</span>
+                  <button
+                    type="button"
+                    className="ws-resume-discard"
+                    title="Clear damaged save"
+                    aria-label="Clear damaged save"
+                    onClick={() => {
+                      void clearSavedShiftSecure()
+                      setTamperedSaveNotice(false)
+                    }}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              )}
+
               {hasResume && savedShift && resumeSaved && (
                 <div className="ws-resume-card">
                   <span className="ws-resume-label">Saved shift</span>
@@ -826,6 +964,7 @@ export function Launch({
                     aria-label="Discard saved shift"
                     onClick={() => {
                       clearSavedShift()
+                      void clearSavedShiftSecure()
                       setSavedShift(null)
                     }}
                   >

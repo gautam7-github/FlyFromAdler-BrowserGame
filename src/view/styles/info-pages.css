@@ -10,7 +10,7 @@
   padding: 8px 16px;
   border-top: 1px solid #d6d4cc;
   background: #f4f3ef;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   font-size: 12px;
 }
 
@@ -35,7 +35,7 @@
   min-height: 100vh;
   background: #f4f3ef;
   color: #141413;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -237,7 +237,7 @@
 }
 
 .info-doc-code {
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 12px;
   color: #141413;
   background: #eeece6;
@@ -270,7 +270,7 @@
 
 .info-doc-metric strong {
   display: block;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 20px;
   font-weight: 700;
   color: #141413;
@@ -314,7 +314,7 @@
 }
 
 .info-doc-flow-src {
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 11px;
   color: #5c5b57;
   overflow-wrap: anywhere;
@@ -384,7 +384,7 @@
 
 .info-doc-details summary::after {
   content: "+";
-  font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 16px;
   font-weight: 500;
   color: #5c5b57;
@@ -414,6 +414,65 @@
 
 .info-doc-details-body p {
   margin: 0;
+}
+
+.info-doc-subhead {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #141413;
+}
+
+.info-doc-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+}
+
+.info-doc-airline-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #d6d4cc;
+  border-radius: 4px;
+  background: #f4f3ef;
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+.info-doc-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(20, 20, 19, 0.2);
+  flex-shrink: 0;
+}
+
+.info-doc-airline-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.info-doc-airline-meta strong {
+  font-size: 12.5px;
+  color: #141413;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.info-doc-airline-meta span {
+  font-size: 11px;
+  color: #5c5b57;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+.info-doc-num {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .info-doc-actions {

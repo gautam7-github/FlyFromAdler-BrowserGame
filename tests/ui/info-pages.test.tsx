@@ -4,7 +4,15 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearAllLocalData, prefDefaults } from '../../src/controller/core'
-import { LOCAL_STORAGE_INVENTORY, SITE_INVENTORY, SITE_METADATA } from '../../src/controller/siteInfo'
+import {
+  AIRCRAFT_DIRECTORY,
+  AIRLINE_DIRECTORY,
+  ALDER_EXTRA_CARRIERS,
+  LOCAL_STORAGE_INVENTORY,
+  SITE_INVENTORY,
+  SITE_METADATA,
+} from '../../src/controller/siteInfo'
+import aircraftJson from '../../src/model/data/aircraft.json'
 import { Launch } from '../../src/view/components/Chrome'
 import { PrivacyPage } from '../../src/pages/privacy'
 import { ArchitecturePage } from '../../src/pages/architecture'
@@ -53,8 +61,13 @@ describe('Dedicated privacy and architecture pages', () => {
 
     expect(html).toContain(`<strong>${SVG_ASSETS.length}</strong>`)
     expect(html).toContain(`<strong>${Object.keys(AIRLINE_LIVERIES).length}</strong>`)
+    expect(html).toContain(`<strong>${Object.keys(aircraftJson).length}</strong>`)
     expect(html).toContain(`<strong>${mece.domainCount}</strong>`)
-    expect(html).toContain(`<strong>${orchestrators}</strong>`)
+    expect(html).toContain('Physics and rendering')
+    expect(html).toContain('All airlines')
+    expect(html).toContain('All airplanes')
+    expect(html).toContain('A388')
+    expect(html).toContain('Albion Airways')
     expect(html).toContain(`${mece.subEngineCount} tick-rate slots`)
     expect(html).toContain('without attaching')
     expect(html).toContain('tick</code> callbacks')
@@ -83,6 +96,14 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(SITE_INVENTORY.meceSubEngines).toBe(mece.subEngineCount)
     expect(SITE_INVENTORY.meceByRate).toEqual(mece.byRate)
     expect(SITE_INVENTORY.orchestrators).toBe(orchestrators)
+    expect(SITE_INVENTORY.aircraftTypes).toBe(Object.keys(aircraftJson).length)
+    expect(AIRLINE_DIRECTORY.map(e => e[0]).sort()).toEqual(Object.keys(AIRLINE_LIVERIES).sort())
+    expect(AIRCRAFT_DIRECTORY.map(e => e[0]).sort()).toEqual(Object.keys(aircraftJson).sort())
+    const activeAlderIcaos = [
+      ...AIRLINE_DIRECTORY.filter(e => e[5] !== null).map(e => e[0]),
+      ...ALDER_EXTRA_CARRIERS.map(e => e[0]),
+    ].sort()
+    expect(activeAlderIcaos).toEqual(ALDER_CARRIERS.map(c => c.icao).sort())
   })
 
   it('clears strictly tower.1.* keys and handles blocked localStorage safely', () => {

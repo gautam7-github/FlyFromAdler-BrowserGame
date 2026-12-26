@@ -7,7 +7,7 @@ import {
   SITE_INVENTORY,
   SITE_METADATA,
   URL_PARAM_GROUPS,
-  clearAllLocalData,
+  clearAllBrowserData,
 } from '../controller/siteInfo'
 import '../view/styles/info-pages.css'
 
@@ -17,13 +17,15 @@ export function PrivacyPage() {
   const liveryCount = SITE_INVENTORY.fictionalLiveries
   const alderCarrierCount = SITE_INVENTORY.alderCarriers
 
-  function handleClear() {
-    const res = clearAllLocalData()
+  async function handleClear() {
+    const res = await clearAllBrowserData()
     setConfirming(false)
     setStatus(
-      res.ok
-        ? `Removed ${res.removed} saved item${res.removed === 1 ? '' : 's'} with the tower.1. prefix.`
-        : 'Could not clear browser storage in this browser context.',
+      res.ok && res.idbCleared
+        ? `Removed ${res.removed} local storage item${res.removed === 1 ? '' : 's'} and wiped the encrypted save database.`
+        : res.ok
+          ? `Removed ${res.removed} local storage item${res.removed === 1 ? '' : 's'}. Close other game tabs to finish wiping IndexedDB.`
+          : 'Could not clear browser storage in this browser context.',
     )
   }
 
@@ -103,11 +105,16 @@ export function PrivacyPage() {
         <section className="info-doc-section" aria-labelledby="pp-storage">
           <h2 id="pp-storage">Browser storage on your device</h2>
           <p>
-            The game stores state only in browser <code className="info-doc-code">localStorage</code>{' '}
-            under the <code className="info-doc-code">tower.1.</code> prefix. It uses zero cookies,
-            zero <code className="info-doc-code">sessionStorage</code>, and zero{' '}
-            <code className="info-doc-code">indexedDB</code>. Nothing stored locally is uploaded to
-            the developer.
+            Preferences live in browser <code className="info-doc-code">localStorage</code> under the{' '}
+            <code className="info-doc-code">tower.1.</code> prefix. Active shift saves are stored in{' '}
+            <code className="info-doc-code">IndexedDB</code> encrypted with{' '}
+            <code className="info-doc-code">AES-256-GCM</code> using a non-extractable per-origin
+            Web Crypto key. Optional portable save exports use{' '}
+            <code className="info-doc-code">PBKDF2-SHA256</code> (600,000 iterations) plus{' '}
+            <code className="info-doc-code">AES-256-GCM</code> with a passphrase you choose (never
+            stored). The app uses zero cookies and zero{' '}
+            <code className="info-doc-code">sessionStorage</code>. Nothing is uploaded to the
+            developer.
           </p>
           <div className="info-doc-table-wrap">
             <table className="info-doc-table">
@@ -148,7 +155,7 @@ export function PrivacyPage() {
             ) : (
               <>
                 <button type="button" className="info-doc-btn danger" onClick={handleClear}>
-                  Confirm clear tower.1.* keys
+                  Confirm clear local data &amp; encrypted saves
                 </button>
                 <button type="button" className="info-doc-btn" onClick={() => setConfirming(false)}>
                   Cancel
@@ -157,9 +164,13 @@ export function PrivacyPage() {
             )}
           </div>
           <p className="info-doc-note">
-            Clearing removes only <code className="info-doc-code">tower.1.</code> keys so other sites
-            or apps on the same origin remain untouched. Other open game tabs keep in-memory state
-            until closed and may autosave again.
+            Clearing removes <code className="info-doc-code">tower.1.</code> keys and deletes the{' '}
+            <code className="info-doc-code">fly-from-adler-secure-saves</code> IndexedDB database
+            (including the non-extractable encryption key), leaving other sites on the same origin
+            untouched. In a browser-only app, no client-side key can block the device owner using
+            DevTools, so strict HTTP Content Security Policy headers protect against script
+            injection. Other open game tabs keep in-memory state until closed and may autosave
+            again.
           </p>
           {status && (
             <p className="info-doc-status" role="status">

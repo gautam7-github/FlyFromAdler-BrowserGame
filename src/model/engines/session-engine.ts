@@ -1220,17 +1220,38 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       const raw = structuredClone(saved.state) as Record<string, unknown>
       // M06: Strict airport & layout-hash isolation (an EGLL save can never load into ALDER or vice versa).
       const savedAirport = typeof raw.airport === 'string' ? raw.airport.toUpperCase() : saved.options?.airport?.toUpperCase()
-      if (savedAirport && savedAirport !== ctx.s.airport.toUpperCase()) return false
+      if (!savedAirport || savedAirport !== ctx.s.airport.toUpperCase()) return false
       const expectedSchema = typeof ctx.airport.data.schemaVersion === 'string' ? ctx.airport.data.schemaVersion : undefined
       const expectedHash = typeof ctx.airport.data.layoutHash === 'string' ? ctx.airport.data.layoutHash : undefined
       if (expectedSchema && saved.schemaVersion !== expectedSchema) return false
       if (expectedHash && saved.layoutHash !== expectedHash) return false
+      if (raw.issuedIds !== undefined && !Array.isArray(raw.issuedIds)) return false
       const ids = Array.isArray(raw.issuedIds) ? (raw.issuedIds as string[]) : []
-      raw.issuedIds = new Set<string>(ids)
-      ctx.s = raw as unknown as State
-      // Validate persisted taxiTurn fillets so corrupted saves never crash or jump.
-      for (const a of ctx.s.aircraft) {
-        const f = a.taxiTurn
+      if (ids.length > 5000 || ids.some(id => typeof id !== 'string' || id.length > 128)) return false
+      if (!Array.isArray(raw.aircraft) || raw.aircraft.length > 500) return false
+      if (!Array.isArray(raw.runways) || raw.runways.length === 0 || raw.runways.length > 16) return false
+      if (typeof raw.time !== 'number' || !Number.isFinite(raw.time) || raw.time < 0) return false
+      if (typeof raw.zulu !== 'number' || !Number.isFinite(raw.zulu)) return false
+      if (typeof raw.ticks !== 'number' || !Number.isFinite(raw.ticks) || raw.ticks < 0) return false
+      if (typeof raw.rng !== 'number' || !Number.isFinite(raw.rng)) return false
+      const seenIds = new Set<string>()
+      const occupiedStands = new Set<string>()
+      // Validate aircraft bounds, uniqueness, & taxiTurn fillets on clone BEFORE mutating live ctx.s.
+      for (const item of raw.aircraft) {
+        if (!item || typeof item !== 'object') return false
+        const a = item as Record<string, unknown>
+        if (typeof a.id !== 'string' || typeof a.callsign !== 'string') return false
+        if (seenIds.has(a.id)) return false
+        seenIds.add(a.id)
+        for (const numKey of ['x', 'y', 'z', 'heading', 'gs'] as const) {
+          if (typeof a[numKey] !== 'number' || !Number.isFinite(a[numKey])) return false
+        }
+        if ((a.z as number) < 0 || (a.gs as number) < 0) return false
+        if (a.state === 'PARKED_AT_STAND' && typeof a.stand === 'string' && a.stand) {
+          if (occupiedStands.has(a.stand)) return false
+          occupiedStands.add(a.stand)
+        }
+        const f = a.taxiTurn as Record<string, unknown> | undefined
         if (!f) continue
         const fromE = typeof f.fromEdgeId === 'string' ? ctx.surface.edges.get(f.fromEdgeId) : undefined
         const toE = typeof f.toEdgeId === 'string' ? ctx.surface.edges.get(f.toEdgeId) : undefined
@@ -1240,48 +1261,59 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           !!fromE &&
           !!toE &&
           fromE.target === toE.source &&
-          Number.isFinite(f.radius) &&
-          f.radius > 0 &&
-          Number.isFinite(f.arcLen) &&
-          f.arcLen > 0 &&
-          Number.isFinite(f.progress) &&
-          f.progress >= 0 &&
-          f.progress <= f.arcLen &&
-          Number.isFinite(f.startHeading) &&
-          Number.isFinite(f.endHeading) &&
-          Number.isFinite(f.entrySetback) &&
-          f.entrySetback >= 0 &&
-          f.entrySetback <= fromE.length &&
-          Number.isFinite(f.exitOffset) &&
-          f.exitOffset >= 0 &&
-          f.exitOffset <= toE.length &&
+          typeof f.radius === 'number' && Number.isFinite(f.radius) && f.radius > 0 &&
+          typeof f.arcLen === 'number' && Number.isFinite(f.arcLen) && f.arcLen > 0 &&
+          typeof f.progress === 'number' && Number.isFinite(f.progress) && f.progress >= 0 && f.progress <= f.arcLen &&
+          typeof f.startHeading === 'number' && Number.isFinite(f.startHeading) &&
+          typeof f.endHeading === 'number' && Number.isFinite(f.endHeading) &&
+          typeof f.entrySetback === 'number' && Number.isFinite(f.entrySetback) && f.entrySetback >= 0 && f.entrySetback <= fromE.length &&
+          typeof f.exitOffset === 'number' && Number.isFinite(f.exitOffset) && f.exitOffset >= 0 && f.exitOffset <= toE.length &&
           finPt(f.entry) &&
           finPt(f.exit) &&
           finPt(f.center) &&
           (f.sign === 1 || f.sign === -1)
         if (!valid) a.taxiTurn = undefined
       }
-      ctx.accumulator = 0
-      ctx.snapshots.length = 0
-      ctx.journal.length = 0
-      orchestrators.reset()
-      for (const a of ctx.s.aircraft) {
-        if (a.tcas && (!Number.isFinite(a.tcas.targetVsFpm) || !Number.isFinite(a.tcas.currentVsFpm))) {
-          a.tcas = undefined
+      raw.issuedIds = new Set<string>(ids)
+      const prevS = ctx.s
+      const prevAcc = ctx.accumulator
+      const prevSnapshots = ctx.snapshots.slice()
+      const prevJournal = ctx.journal.slice()
+      try {
+        ctx.s = raw as unknown as State
+        ctx.accumulator = 0
+        ctx.snapshots.length = 0
+        ctx.journal.length = 0
+        orchestrators.reset()
+        for (const a of ctx.s.aircraft) {
+          if (a.tcas && (!Number.isFinite(a.tcas.targetVsFpm) || !Number.isFinite(a.tcas.currentVsFpm))) {
+            a.tcas = undefined
+          }
         }
+        if (!ctx.s.arrivalQueues || typeof ctx.s.arrivalQueues !== 'object' || Array.isArray(ctx.s.arrivalQueues)) {
+          rebuildQueuesFromAircraft(ctx.s)
+        } else {
+          const openRunways = new Set(ctx.s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
+          reconcileArrivalQueues(ctx.s, openRunways)
+        }
+        ctx.planeBrains?.sync(ctx.s.aircraft)
+        ctx.engines.surface.refreshGrid()
+        ctx.engines.gate.tick()
+        ctx.realism?.enforceTick()
+        snap()
+        return true
+      } catch {
+        ctx.s = prevS
+        ctx.accumulator = prevAcc
+        ctx.snapshots.length = 0
+        ctx.snapshots.push(...prevSnapshots)
+        ctx.journal.length = 0
+        ctx.journal.push(...prevJournal)
+        orchestrators.reset()
+        ctx.planeBrains?.sync(ctx.s.aircraft)
+        ctx.engines.surface.refreshGrid()
+        return false
       }
-      if (!ctx.s.arrivalQueues || typeof ctx.s.arrivalQueues !== 'object' || Array.isArray(ctx.s.arrivalQueues)) {
-        rebuildQueuesFromAircraft(ctx.s)
-      } else {
-        const openRunways = new Set(ctx.s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
-        reconcileArrivalQueues(ctx.s, openRunways)
-      }
-      ctx.planeBrains?.sync(ctx.s.aircraft)
-      ctx.engines.surface.refreshGrid()
-      ctx.engines.gate.tick()
-      ctx.realism?.enforceTick()
-      snap()
-      return true
     } catch {
       return false
     }
