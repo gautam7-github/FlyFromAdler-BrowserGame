@@ -71,8 +71,42 @@ const PHONETICS = [
   'Uniform', 'Victor', 'Whiskey', 'X-ray', 'Yankee', 'Zulu'
 ]
 
-const PREFERRED_VOICE_NAMES = /Daniel|Serena|Martha|Arthur|Oliver|Kate|Samantha|Alex|Karen|Moira|Google UK|Google US|Natural|Enhanced|Premium/i
-const NOVELTY_VOICE_NAMES = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox/i
+const NEURAL_VOICE_NAMES = /\b(Natural|Online|Neural|Premium|Enhanced|Siri)\b|Google (UK|US) English|\b(Ava|Allison|Zoe|Nathan|Evan|Matilda|Sonia|Libby|Ryan|Aria|Guy|Jenny|Emma|Andrew|Brian)\b/i
+const CLEAR_VOICE_NAMES = /\b(Daniel|Serena|Martha|Arthur|Oliver|Kate|Samantha|Alex|Karen|Moira|Tessa|Fiona|Rishi|Veena)\b/i
+const NOVELTY_VOICE_NAMES = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Compact|eSpeak|Festival|Fred|Good News|Jester|Junior|Kathy|Organ|pico|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox/i
+
+/** Higher score = more natural, higher-clarity voice for the target locale. */
+export function rankSpeechVoice(v: Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService'>, lang: string): number {
+  if (NOVELTY_VOICE_NAMES.test(v.name)) return -1
+  const vLang = v.lang.toLowerCase()
+  const target = lang.toLowerCase().slice(0, 5)
+  const exactLocale = vLang.startsWith(target)
+  const sameBase = vLang.startsWith(target.slice(0, 2))
+  const isEn = vLang.startsWith('en')
+  const localeScore = exactLocale ? 40 : sameBase ? 28 : isEn ? 16 : 0
+  const qualityScore = NEURAL_VOICE_NAMES.test(v.name) ? 100 : CLEAR_VOICE_NAMES.test(v.name) ? 50 : 10
+  const cloudBonus = v.localService === false && isEn ? 12 : 0
+  return localeScore + qualityScore + cloudBonus
+}
+
+/** Deterministically pick the highest-tier natural voice matching locale, rotating within top tier. */
+export function selectBestVhfVoice<T extends Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService'>>(
+  voices: readonly T[],
+  lang: string,
+  pitchSeed: number
+): T | null {
+  let bestScore = -1
+  const scored: { v: T; score: number }[] = []
+  for (const v of voices) {
+    const score = rankSpeechVoice(v, lang)
+    if (score < 0) continue
+    if (score > bestScore) bestScore = score
+    scored.push({ v, score })
+  }
+  if (!scored.length) return null
+  const top = scored.filter(x => x.score >= bestScore - 12).map(x => x.v)
+  return top[Math.abs(Math.floor(pitchSeed * 100)) % top.length] ?? top[0] ?? null
+}
 
 function hash32(s: string): number {
   let h = 2166136261
@@ -223,17 +257,24 @@ export function createVhfCommsQueue() {
   let noiseBuf: AudioBuffer | null = null
   let stopActiveCarrier: (() => void) | null = null
 
+  let cachedVoices: SpeechSynthesisVoice[] = []
+
+  function refreshVoices() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    const next = window.speechSynthesis.getVoices()
+    if (next.length) cachedVoices = next
+  }
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    refreshVoices()
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoices)
+    }
+  }
+
   function pickVoice(lang: string, pitchSeed: number): SpeechSynthesisVoice | null {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null
-    const all = window.speechSynthesis.getVoices().filter(v => !NOVELTY_VOICE_NAMES.test(v.name))
-    if (!all.length) return null
-    const langPrefix = lang.toLowerCase().slice(0, 5)
-    const preferred = all.filter(v => v.lang.toLowerCase().startsWith(langPrefix) && PREFERRED_VOICE_NAMES.test(v.name))
-    const byLang = all.filter(v => v.lang.toLowerCase().startsWith(langPrefix))
-    const enPreferred = all.filter(v => v.lang.toLowerCase().startsWith('en') && PREFERRED_VOICE_NAMES.test(v.name))
-    const enAny = all.filter(v => v.lang.toLowerCase().startsWith('en'))
-    const pool = preferred.length ? preferred : byLang.length ? byLang : enPreferred.length ? enPreferred : enAny.length ? enAny : all
-    return pool[Math.floor(pitchSeed * 100) % pool.length] ?? pool[0] ?? null
+    refreshVoices()
+    return selectBestVhfVoice(cachedVoices, lang, pitchSeed)
   }
 
   function drain(ctx: AudioContext | undefined, voiceEnabled: boolean) {
@@ -270,7 +311,14 @@ export function createVhfCommsQueue() {
     u.pitch = profile.pitch
     u.volume = 1.0 // Full crisp vocal clarity above subtle VHF air bed
     const chosen = pickVoice(profile.lang, profile.pitch)
-    if (chosen) u.voice = chosen
+    if (chosen) {
+      u.voice = chosen
+      // Keep neural/enhanced voices near unity pitch to avoid synthetic formant warping.
+      if (NEURAL_VOICE_NAMES.test(chosen.name)) {
+        u.pitch = Math.round((0.97 + (profile.pitch - 0.92) * 0.3) * 100) / 100
+        u.rate = Math.round(Math.min(1.06, Math.max(0.96, profile.rate)) * 100) / 100
+      }
+    }
 
     const finish = () => {
       if (!busy) return

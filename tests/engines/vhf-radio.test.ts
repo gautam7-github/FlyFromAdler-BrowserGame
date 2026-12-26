@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue } from '../../src/controller/audio/vhf-radio'
+import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue, selectBestVhfVoice } from '../../src/controller/audio/vhf-radio'
 
 describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
   it('speaks Heathrow airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
@@ -50,5 +50,21 @@ describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
     q.enqueue({ id: '1', from: 'RAMP', text: 'Chocks on', level: 'info', channel: 'INTPH' }, undefined, false)
     expect(q.pendingCount()).toBe(0)
     q.clear()
+  })
+
+  it('prefers natural/neural voices over legacy compact voices and filters novelty synths', () => {
+    const voices = [
+      { name: 'Albert', lang: 'en-US', localService: true },
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'eSpeak English', lang: 'en-GB', localService: true },
+      { name: 'Microsoft Libby Online (Natural) - English (United Kingdom)', lang: 'en-GB', localService: false },
+      { name: 'Samantha', lang: 'en-US', localService: true },
+      { name: 'Ava (Premium)', lang: 'en-US', localService: true },
+    ]
+    const uk = selectBestVhfVoice(voices, 'en-GB', 0.94)
+    expect(uk?.name).toContain('Natural')
+    const us = selectBestVhfVoice(voices, 'en-US', 1.01)
+    expect(us?.name).toBe('Ava (Premium)')
+    expect(selectBestVhfVoice([voices[0], voices[2]], 'en-GB', 1.0)).toBeNull()
   })
 })
