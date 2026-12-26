@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { formatAuthority, formatRadioStage, ft, getPhase, kt, runwayName, time } from '../../controller/core'
+import { formatTcasBadge } from '../../model/brain/tcas'
+import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import { V3_COLORS } from './tokens'
 
 const LOG_PAGE_SIZE = 10
@@ -134,6 +136,8 @@ export function EntityInspectorDialog({
   const gate = flight.stand ? s.gates?.gates[flight.stand] : undefined
 
   const flightLogs = s.radio.filter(m => m.aircraftId === flight.id || m.from === flight.callsign)
+  const queueEntry = getArrivalQueueEntry(s, flight.id)
+  const tcasBadge = formatTcasBadge(flight.tcas)
   const commandsPassed = flightLogs.filter(m => m.from === 'TOWER' || m.from === 'SYSTEM' || m.channel === 'INTPH')
   const movements = s.stats.history.filter(h => h.callsign === flight.callsign)
   const incidents = s.stats.incidents.filter(inc => inc.callsign === flight.callsign)
@@ -177,6 +181,22 @@ export function EntityInspectorDialog({
             {flight.clearanceLimitNodeId && (
               <div className="v3-strip-kv"><span>Limit</span><strong className="v3-num">{flight.clearanceLimitNodeId}</strong></div>
             )}
+            <div className="v3-strip-kv">
+              <span>TCAS</span>
+              <strong className="v3-num">
+                {flight.flightDeck?.tcasMode ?? 'STBY'}
+                {flight.tcas ? ` SL${flight.tcas.sl}` : ''}
+                {tcasBadge ? ` ${tcasBadge}` : ''}
+              </strong>
+            </div>
+            <div className="v3-strip-kv">
+              <span>Arrival queue</span>
+              <strong className="v3-num">
+                {queueEntry
+                  ? `#${queueEntry.rank} ${queueEntry.runway}${queueEntry.spacingNm > 0 ? ` (${queueEntry.spacingNm.toFixed(1)} NM)` : ''}`
+                  : '—'}
+              </strong>
+            </div>
             {linked && (
               <div className="v3-strip-kv"><span>Rotation</span><strong className="v3-num">{linked.rotationId}</strong></div>
             )}

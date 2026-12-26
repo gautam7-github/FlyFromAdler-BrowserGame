@@ -1,6 +1,7 @@
 import type { EngineContext, Flight } from '../context'
 import type { GateRecord, GateSystemState, JetbridgeArm, RampStage } from '../../types'
 import { standService } from '../../surface/ramp'
+import { evaluateVdgsStage } from '../03-gate-turnaround/vdgs-marshalling-sub'
 
 const DOCKED_STAGES = new Set<RampStage>([
   'DEBOARDING',
@@ -192,15 +193,20 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
       if (occupant) {
         gate.occupiedBy = occupant.id
         gate.reservedBy = undefined
+        const vdgs = evaluateVdgsStage(gate, occupant, false, 0)
+        gate.vdgsStage = vdgs.stage
+        gate.vdgsExpectedType = vdgs.expectedType
+        gate.vdgsMarshallerFallback = vdgs.marshallerFallback
         if (occupant.state === 'PUSHING_BACK') {
           gate.status = 'PUSHBACK'
           gate.vdgsState = 'OFF'
+          gate.vdgsStage = 'OFF'
         } else if (occupant.rampStage === 'READY_FOR_PUSHBACK') {
           gate.status = 'READY'
           gate.vdgsState = 'OK'
         } else {
           gate.status = 'TURNAROUND'
-          gate.vdgsState = occupant.rampStage === 'PARKING_SHUTDOWN' ? 'STOP' : 'OK'
+          gate.vdgsState = vdgs.legacyState
         }
         syncStand(standId, occupant)
 
@@ -212,19 +218,39 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
         gate.occupiedBy = undefined
         gate.reservedBy = inbound.id
         gate.status = 'OCCUPIED'
-        gate.vdgsState = 'GUIDING'
+        const standNode = ctx.surface.nodes.get(standId)
+        const distM = standNode ? Math.hypot(inbound.x - standNode.x, inbound.y - standNode.y) : 90
+        const eraObstructed =
+          !!standNode &&
+          !!ctx.s.gse?.vehicles.some(
+            v =>
+              v.state !== 'PARKED_IN_HANGAR' &&
+              v.flightId !== inbound.id &&
+              Math.hypot(v.x - standNode.x, v.y - standNode.y) < 22
+          )
+        const vdgs = evaluateVdgsStage(gate, inbound, eraObstructed, distM)
+        gate.vdgsState = vdgs.legacyState
+        gate.vdgsStage = vdgs.stage
+        gate.vdgsExpectedType = vdgs.expectedType
+        gate.vdgsMarshallerFallback = vdgs.marshallerFallback
         syncStand(standId, undefined)
       } else if (reserver) {
         gate.occupiedBy = undefined
         gate.reservedBy = reserver.id
         gate.status = 'RESERVED'
         gate.vdgsState = 'OFF'
+        gate.vdgsStage = 'OFF'
+        gate.vdgsExpectedType = reserver.type
+        gate.vdgsMarshallerFallback = false
         syncStand(standId, undefined)
       } else {
         gate.occupiedBy = undefined
         gate.reservedBy = undefined
         gate.status = 'AVAILABLE'
         gate.vdgsState = 'OFF'
+        gate.vdgsStage = 'OFF'
+        gate.vdgsExpectedType = ''
+        gate.vdgsMarshallerFallback = false
         syncStand(standId, undefined)
       }
     }

@@ -1,6 +1,9 @@
 {
   "name": "twr-ctrl",
   "version": "0.5.0",
+  "license": "MIT",
+  "author": "Gautam Bansal (ProdiGiniX Solutions)",
+  "repository": "https://github.com/gautam7-github/FlyFromAdler-BrowserGame",
   "private": true,
   "type": "module",
   "scripts": {

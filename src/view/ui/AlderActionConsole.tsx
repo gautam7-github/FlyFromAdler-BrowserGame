@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
 import { isHeliType } from '../../model/airports/alder/fleet'
+import { formatTcasBadge } from '../../model/brain/tcas'
+import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import {
   computeExtendNm,
   computeMinApproachKt,
@@ -572,6 +574,14 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     return { value: id, label: formatStandSummary(n, id) }
   })
   const distTarget = isHeli ? (flight.stand || 'R01') : activeRwy || 'RWY'
+  const queueEntry = getArrivalQueueEntry(s, flight.id)
+  const queueRanks = new Map<string, number>()
+  for (const list of Object.values(s.arrivalQueues ?? {})) {
+    for (const e of list) queueRanks.set(e.aircraftId, e.rank)
+  }
+  const tcasBadge = formatTcasBadge(flight.tcas)
+  const tcasIsRa = flight.tcas?.phase === 'RA_ACTIVE' || flight.tcas?.phase === 'RA_PENDING'
+  const tcasIsTa = flight.tcas?.phase === 'TA'
 
   return (
     <section
@@ -596,6 +606,11 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
           </span>
           {flight.priority && <span className="v3-deck-badge warn">Priority</span>}
           {flight.emergency && <span className="v3-deck-badge danger">Emergency</span>}
+          {queueEntry && (
+            <span className="v3-deck-badge" title={`Arrival sequence on runway ${queueEntry.runway}`}>
+              #{queueEntry.rank} {queueEntry.runway}
+            </span>
+          )}
           <div className="v3-toolbar-grow" />
           <button type="button" className="v3-btn v3-deck-head-btn" onClick={onOpenComposer}>
             Composer
@@ -629,6 +644,16 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
 
       <div className="v3-deck-body v3-ws-split">
         <div className="v3-fc-col v3-ws-left">
+          {(tcasIsRa || tcasIsTa) && (
+            <div className={'v3-receipt-line ' + (tcasIsRa ? 'error' : 'warn')} role={tcasIsRa ? 'alert' : 'status'}>
+              <strong>TCAS {tcasBadge}</strong>
+              <span>
+                {flight.tcas?.intruderCallsign ? ` vs ${flight.tcas.intruderCallsign}` : ''}
+                {flight.tcas?.tauS !== undefined ? ` (${Math.round(flight.tcas.tauS)} s tau)` : ''}
+              </span>
+            </div>
+          )}
+
           {heard && (
             <div className="v3-receipt-line error" role="alert">
               <div>
@@ -920,7 +945,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
           <div className="v3-ws-body">
             {detailTab === 'approach' && (
               <div className="v3-ws-approach-full">
-                <GlideSlopeIndicator flight={flight} runway={rwyObj} traffic={s.aircraft} isHeli={isHeli} />
+                <GlideSlopeIndicator flight={flight} runway={rwyObj} traffic={s.aircraft} isHeli={isHeli} queueRanks={queueRanks} />
                 {approachPresets.length > 0 && (
                   <div className="v3-approach-presets" aria-label="Approach adjustments">
                     {approachPresets.map(p => (

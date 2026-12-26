@@ -14,6 +14,8 @@ import {recordRender} from '../../controller/telemetry/frameBudget'
 import {nearest,ease,decision,hazards,pathLength} from './instruments'
 import type {Action} from '../../model/types'
 import type {FlightTrace} from '../../model/engines/flight-trace-engine'
+import {formatTcasBadge} from '../../model/brain/tcas'
+import {getArrivalQueueEntry} from '../../model/ops/arrival-queue'
 import {useEffect,useRef} from 'react'
 import type { Simulation,Aircraft,Point,RoutePreview } from '../../model/types'
 import { getPhase,ft,kt,nm,deg,time,type Preferences } from '../../controller/core'
@@ -523,6 +525,30 @@ export function Scope(props:Props){
     }
     if(a.emergency&&!mini){
      drawAlertTriangle(g,x+radius+2,y-radius+2,7.5,solar.isNight)
+    }
+    if(!mini&&a.tcas&&(a.tcas.phase==='TA'||a.tcas.phase==='RA_PENDING'||a.tcas.phase==='RA_ACTIVE')){
+     const isRa=a.tcas.phase==='RA_ACTIVE'||a.tcas.phase==='RA_PENDING'
+     const tc=isRa?'#f04e45':'#f59e0b'
+     if(isRa){
+      // Red diamond ring + TCAS RA glyph (dual-coded shape + color + text)
+      const dr=radius+6
+      g.save();g.translate(x,y);g.beginPath();g.moveTo(0,-dr);g.lineTo(dr,0);g.lineTo(0,dr);g.lineTo(-dr,0);g.closePath()
+      g.strokeStyle=tc;g.lineWidth=1.8;g.stroke();g.restore()
+     }else{
+      // Amber circle ring for TCAS TA
+      ring(g,x,y,radius+5,tc,1.5)
+     }
+     const tLabel=formatTcasBadge(a.tcas)
+     if(tLabel)text(g,tLabel,x,y-radius-8,tc,9,'center')
+     const peer=a.tcas.intruderId?s.aircraft.find(p=>p.id===a.tcas!.intruderId):undefined
+     if(peer&&a.id<peer.id&&peer.z>0){
+      const pp=project(c,peer)
+      g.save();g.setLineDash([4,3]);line(g,x,y,pp.x,pp.y,tc+'bb',1.3);g.restore()
+     }
+    }
+    if(radar&&!mini&&a.kind==='arrival'&&a.runway){
+     const qe=getArrivalQueueEntry(s,a.id)
+     if(qe)text(g,`#${qe.rank}`,x-radius-3,y+radius+2,'#e2e8f0',8.5,'right')
     }
     if(mini)continue
     if(!radar&&!off){

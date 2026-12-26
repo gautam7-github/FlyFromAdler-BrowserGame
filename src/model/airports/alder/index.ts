@@ -70,6 +70,8 @@ export const ALDER_EXCLUSION_ZONES: ExclusionBox[] = [
   { id: 'PIER_C', kind: 'TERMINAL', minX: ALDER_GRID.pierC.minX - 4200, maxX: ALDER_GRID.pierC.maxX - 4200, minY: ALDER_GRID.pierC.minY - 2800, maxY: ALDER_GRID.pierC.maxY - 2800 },
   { id: 'ALDER_TWR_BLDG', kind: 'TERMINAL', minX: ALDER_GRID.tower.x - 19 - 4200, maxX: ALDER_GRID.tower.x + 19 - 4200, minY: ALDER_GRID.tower.y - 19 - 2800, maxY: ALDER_GRID.tower.y + 19 - 2800 },
   { id: 'FUEL_FARM_BOX', kind: 'TERMINAL', minX: ALDER_GRID.fuelFarm.x - 72 - 4200, maxX: ALDER_GRID.fuelFarm.x + 72 - 4200, minY: ALDER_GRID.fuelFarm.y - 48 - 2800, maxY: ALDER_GRID.fuelFarm.y + 48 - 2800 },
+  // Active Code F de-ice pad apron around DEICE_PAD (1400, 3440); clear of ALDER_WEST_SVC (1160) & ALDER_NORTH_SVC (3540).
+  { id: 'WEST_DEICE_PAD', kind: 'TERMINAL', minX: 1280 - 4200, maxX: 1520 - 4200, minY: 3360 - 2800, maxY: 3510 - 2800 },
 ]
 
 const northSpineWorldY = NORTH_SVC_Y - 2800

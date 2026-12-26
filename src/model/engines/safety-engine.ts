@@ -18,6 +18,7 @@ import { independentFinals, physicalOverlap, runwayIntersection, towerAirborne, 
 import { opsRunwayBlocked } from '../surface/airside'
 import { availableExit } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
+import { getArrivalQueueEntry } from '../ops/arrival-queue'
 import { isHeliType } from '../airports/alder/fleet'
 import {
   apair,
@@ -249,6 +250,19 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
       b.metered = 0
       if (b.distance < 2.95 * NM) continue
       let cap = Infinity
+      // Cap speed against assigned queue leader (prevents pre-final #2/#3 overtaking #1).
+      const qEntry = getArrivalQueueEntry(s, b.id)
+      if (qEntry?.leadId && b.fms?.kind !== 'HOLD') {
+        const qLead = s.aircraft.find(x => x.id === qEntry.leadId)
+        if (qLead && inbound(qLead) && qLead.runway === b.runway) {
+          const reqQ = qEntry.spacingNm * NM
+          const marginQ = b.distance - qLead.distance - reqQ
+          if (marginQ <= 2.5 * NM) {
+            const dvQ = clamp((marginQ - 320) / 70, -14, 25)
+            cap = Math.min(cap, b.ias + (qLead.gs - b.gs + dvQ) * 0.85)
+          }
+        }
+      }
       for (const a of s.aircraft) {
         if (a === b || !inbound(a) || isHeliType(a.type) || !a.runway || a.distance >= b.distance) continue
         const req = (a.runway === b.runway ? wakeDistance(asWake(a), b.wake, false, s.weather.lvp) : s.weather.lvp ? 6 : s.weather.vmc ? 1.5 : 1.8) * NM

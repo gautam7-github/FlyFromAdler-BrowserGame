@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
 import { isHeliType } from '../../model/airports/alder/fleet'
+import { formatTcasBadge } from '../../model/brain/tcas'
+import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import { Icon } from '../components/Chrome'
 import {
   commands,
@@ -43,10 +45,6 @@ export interface AlderStripRailProps {
   onNext: () => void
   onInspect?: (id: string) => void
   onCollapse?: () => void
-  onAddStrip?: () => void
-  addingStrip?: boolean
-  picker?: React.ReactNode
-  extraStrips?: React.ReactNode
   feed?: { nextAt: number | null; pending: number; admitted: number }
   paused?: boolean
   hard?: boolean
@@ -106,10 +104,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
     onLocate,
     onNext,
     onCollapse,
-    onAddStrip,
-    addingStrip,
-    picker,
-    extraStrips,
     feed,
     paused = false,
     hard = false,
@@ -229,7 +223,16 @@ export function AlderStripRail(props: AlderStripRailProps) {
     const isCross = a.state === 'HOLD_SHORT' && !!a.crossRunway
     const isHeli = isHeliType(a.type)
     const unassignedArr = a.kind === 'arrival' && !runwayName(a) && !isHeli
-    const rwyTag = isCross ? `Cross ${a.crossRunway}` : runwayName(a) ? `RWY ${runwayName(a)}` : unassignedArr ? 'RWY TBD' : ''
+    const qEntry = getArrivalQueueEntry(s, a.id)
+    const tcasBadge = formatTcasBadge(a.tcas)
+    const tcasIsRa = a.tcas?.phase === 'RA_ACTIVE' || a.tcas?.phase === 'RA_PENDING'
+    const rwyTag = isCross
+      ? `Cross ${a.crossRunway}`
+      : runwayName(a)
+        ? `RWY ${runwayName(a)}${qEntry ? ` #${qEntry.rank}` : ''}`
+        : unassignedArr
+          ? 'RWY TBD'
+          : ''
     const alt = a.z > 0 ? `${Math.round(a.z * 3.28084).toLocaleString()} ft` : '0 ft'
     const dist = a.z > 0 && a.distance > 0 ? `${nm(a.distance)} NM` : a.stand || 'GND'
 
@@ -263,6 +266,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
               {a.type}/{a.wake}
             </span>
             {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
+            {tcasBadge && (
+              <span
+                className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
+                aria-label={`TCAS ${tcasBadge}`}
+              >
+                {tcasBadge}
+              </span>
+            )}
             {!a.emergency && a.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
             {isErr && <span className="v3-deck-badge danger">VERIFY</span>}
             {rwyTag && (
@@ -364,20 +375,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
                 <Icon name="focus" size={14} />
                 <span>{searching ? 'Hide search' : 'Search strips'}</span>
               </button>
-              {onAddStrip && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  aria-expanded={addingStrip}
-                  onClick={() => {
-                    setMenuOpen(false)
-                    onAddStrip()
-                  }}
-                >
-                  <Icon name="plus" size={14} />
-                  <span>Add strip</span>
-                </button>
-              )}
               <button
                 type="button"
                 role="menuitem"
@@ -407,8 +404,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
           )}
         </div>
       </header>
-
-      {addingStrip && picker}
 
       {searching && (
         <div className="v3-strips-filters">
@@ -575,8 +570,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
             )}
           </div>
         )}
-
-        {extraStrips}
       </div>
 
       <div className="v3-strip-foot-slot">

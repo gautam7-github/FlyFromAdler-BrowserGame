@@ -10,6 +10,7 @@ import { DEG, FT, clamp, makeRunways, weatherDefaults } from '../flight/physics'
 import { createBrainEventBus } from './event-bus'
 import { createBrainRealismEnforcer } from './realism-enforcer'
 import { createBrainPhysicsWorld } from './physics-world'
+import { createPlaneBrainRegistry } from './plane-brain'
 export {
   buildPlaneGuidebook,
   createPlaneBrain,
@@ -21,6 +22,20 @@ export {
   type PlaneCategory,
   type PlaneGuidebook,
 } from './plane-brain'
+export {
+  TCAS_DESCEND_INHIBIT_AGL_FT,
+  TCAS_INC_VS_FPM,
+  TCAS_INITIAL_DELAY_S,
+  TCAS_RA_INHIBIT_AGL_FT,
+  TCAS_REVERSAL_DELAY_S,
+  TCAS_STD_VS_FPM,
+  createInitialTcasState,
+  evaluateTcasPair,
+  formatTcasBadge,
+  getTcasThresholds,
+  tcasSensitivityLevel,
+  updateTcasAdvisories,
+} from './tcas'
 import {
   createAirportOpsEngine,
   createInitialGseState,
@@ -165,6 +180,7 @@ export function createAirportBrain(
     airside: newAirside(makeRunways(o.airport, initialReverse, maintenance), !!o.emergencies, getAirport(o.airport).airside.facilities),
     gse: createInitialGseState(o.airport),
     gates: { gates: {} },
+    arrivalQueues: {},
     landside: createInitialLandsideState(o.airport, o.seed),
     airportOps: createAirportOperationsEngine({ airport: o.airport, seed: o.seed }).snapshot(0),
   }
@@ -193,6 +209,7 @@ export function createAirportBrain(
     telemetry,
     journal,
     bus,
+    planeBrains: createPlaneBrainRegistry(),
     accumulator: 0,
     engines: {} as EngineRegistry,
   }

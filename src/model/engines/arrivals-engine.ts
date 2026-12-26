@@ -19,7 +19,7 @@ import { feasibleSpeedRange } from '../flight/envelope'
 import { opsRunwayBlocked } from '../surface/airside'
 import { exitClear } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
-import { advanceCourse, planHoldOrbit } from '../ops/planning'
+import { advanceCourse, planCourse, planHoldOrbit } from '../ops/planning'
 import type { ArrivalFixSpec } from '../airports/alder/procedures'
 import {
   nextScheduledArrival,
@@ -29,6 +29,8 @@ import {
   syncTimetableTouchdown,
 } from '../ops/timetable'
 import { isHeliType } from '../airports/alder/fleet'
+import { completeTcasRecovery, hasActiveTcasRa, stepTcasVertical } from '../brain/tcas'
+import { canReleaseQueueHold, dequeueArrival, getArrivalQueueEntry, releaseQueueHold } from '../ops/arrival-queue'
 import {
   DT,
   arrivalGate,
@@ -272,7 +274,18 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     const w = s.weather
     const env = feasibleSpeedRange(a.type)
     if (a.fms?.kind === 'HOLD') {
+      const prevZ = a.z
+      const prevPitch = a.pitch
       advanceCourse(a, a.fms, undefined, w, s.variation, ctx.elev, DT)
+      const ra = stepTcasVertical({ ...a, z: prevZ, pitch: prevPitch }, DT, s.time)
+      if (ra.active && ra.nextZ !== undefined) {
+        a.z = ra.nextZ
+        if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
+      } else if (a.tcas?.phase === 'CLEAR_OF_CONFLICT') {
+        const rate = Math.min(perf[a.type].climb, (1500 * FT) / 60)
+        a.z = toward(prevZ, a.fms.z0, rate * DT)
+        if (Math.abs(a.z - a.fms.z0) < 60 * FT) completeTcasRecovery(a)
+      }
       if (a.holdReminderAt !== undefined && s.time >= a.holdReminderAt) {
         a.holdReminderAt = s.time + 60
         ctx.engines.comms.log(
@@ -284,7 +297,20 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       return
     }
     if (a.fms) {
-      if (advanceCourse(a, a.fms, undefined, w, s.variation, ctx.elev, DT)) {
+      const prevZ = a.z
+      const prevPitch = a.pitch
+      const fmsZ0 = a.fms.z0
+      const done = advanceCourse(a, a.fms, undefined, w, s.variation, ctx.elev, DT)
+      const ra = stepTcasVertical({ ...a, z: prevZ, pitch: prevPitch }, DT, s.time)
+      if (ra.active && ra.nextZ !== undefined) {
+        a.z = ra.nextZ
+        if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
+      } else if (a.tcas?.phase === 'CLEAR_OF_CONFLICT') {
+        const rate = Math.min(perf[a.type].climb, (1500 * FT) / 60)
+        a.z = toward(prevZ, fmsZ0, rate * DT)
+        if (Math.abs(a.z - fmsZ0) < 60 * FT) completeTcasRecovery(a)
+      }
+      if (done) {
         a.fms = undefined
         a.distance = Math.hypot(a.x, a.y)
       }
@@ -307,8 +333,17 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.distance = Math.hypot(a.x, a.y)
     const targetZ = a.assignedAltitude !== undefined ? a.assignedAltitude * FT : Math.max(3000 * FT, a.z)
     const oldZ = a.z
-    a.z = toward(a.z, targetZ, ((600 * FT) / 60) * DT)
-    a.pitch = Math.atan2(a.z - oldZ, Math.max(1, a.gs * DT))
+    const ra = stepTcasVertical(a, DT, s.time)
+    if (ra.active && ra.nextZ !== undefined) {
+      a.z = ra.nextZ
+      if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
+    } else {
+      a.z = toward(a.z, targetZ, ((600 * FT) / 60) * DT)
+      a.pitch = Math.atan2(a.z - oldZ, Math.max(1, a.gs * DT))
+      if (a.tcas?.phase === 'CLEAR_OF_CONFLICT' && Math.abs(a.z - targetZ) < 60 * FT) {
+        completeTcasRecovery(a)
+      }
+    }
     a.bank = 0
     if (distM <= 10.5 * NM) {
       const holdBaseFt = Math.max(3500, Math.round(a.z / FT / 500) * 500)
@@ -378,6 +413,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       s.wakes.push({ time: s.time, runway: r.id, wake: asWake(a), heading: a.track, low: true, source: 'low' })
     }
     ctx.engines.surface.releaseToAir(a)
+    dequeueArrival(s, a.id)
     a.cleared = false
     a.exitMode = 'auto'
     a.expedited = false
@@ -426,9 +462,47 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
     const s = ctx.s
     if (a.fms) {
+      const prevZ = a.z
+      const prevPitch = a.pitch
+      const fmsKind = a.fms.kind
+      const fmsZ0 = a.fms.z0
+      // Auto-release queue-gated holding orbits at 1 Hz using projected course distance (rank #1 always releases; never mid-RA).
+      if (fmsKind === 'HOLD' && s.ticks % 60 === 0 && !hasActiveTcasRa(a) && a.tcas?.phase !== 'RA_PENDING') {
+        const qEntry = getArrivalQueueEntry(s, a.id)
+        const shouldCheck = !!qEntry && (!!qEntry.queueHold || (qEntry.rank === 1 && !a.holdingAtFix))
+        if (shouldCheck && canReleaseQueueHold(s, a, qEntry!, r)) {
+          releaseQueueHold(s, a.id)
+          const lead = qEntry!.leadId ? s.aircraft.find(x => x.id === qEntry!.leadId) : undefined
+          const requestedFafM = qEntry!.requestedFafM > 0 ? qEntry!.requestedFafM : undefined
+          a.fms = planCourse(a, undefined, r, s.weather, requestedFafM ? { requestedFafM } : undefined)
+          a.distance = a.fms.length + a.fms.final
+          ctx.engines.comms.log(
+            a.callsign,
+            `Leaving hold, joining runway ${r.id} approach number ${qEntry!.rank}${lead ? ` behind ${lead.callsign}` : ''}.`,
+            'info',
+          )
+          return
+        }
+      }
       const completed = advanceCourse(a, a.fms, r, s.weather, s.variation, ctx.elev, DT)
+      // Sync RA phase/timers cleanly from pre-advance altitude so advanceCourse never double-integrates VS.
+      const ra = stepTcasVertical({ ...a, z: prevZ, pitch: prevPitch }, DT, s.time)
+      if (ra.active && ra.nextZ !== undefined) {
+        a.z = ra.nextZ
+        if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
+      } else if (a.tcas?.phase === 'CLEAR_OF_CONFLICT') {
+        const targetZ = fmsKind === 'PATTERN' || fmsKind === 'HOLD' ? fmsZ0 : thresholdHeight(r) + a.distance * glide(r)
+        if (fmsKind !== 'PATTERN' && fmsKind !== 'HOLD' && Math.abs(prevZ - targetZ) > 450 * FT) {
+          goAround(a, 'TCAS RA recovery')
+          return
+        }
+        const rate = Math.min(perf[a.type].climb, (1500 * FT) / 60)
+        a.z = toward(prevZ, targetZ, rate * DT)
+        a.pitch = Math.atan2(a.z - prevZ, Math.max(1, a.gs * DT))
+        if (Math.abs(a.z - targetZ) < 60 * FT) completeTcasRecovery(a)
+      }
       a.travel = along(r, a)
-      if (a.distance < 6 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
+      if (fmsKind !== 'HOLD' && a.distance < 6 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
       if (completed) {
         a.distance = a.fms.final
         a.travel = r.displaced - a.distance
@@ -446,7 +520,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       a.speedOverride = 0
       a.speedTarget = 0
     }
-    if (a.distance < 4 * NM && a.assignedAltitude !== undefined) {
+    if (a.distance < 4 * NM && a.assignedAltitude !== undefined && !hasActiveTcasRa(a)) {
       const gsZ = th + a.distance * gs
       if (Math.abs(a.z - gsZ) <= 450 * FT) {
         a.assignedAltitude = undefined
@@ -469,22 +543,47 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     ctx.engines.session.place(a, r, a.travel + a.gs * DT)
     if (a.distance >= 0) {
       const gsZ = th + a.distance * gs
+      const ra = stepTcasVertical(a, DT, s.time)
       const heldAlt = a.assignedAltitude !== undefined && a.distance >= 4 * NM
+      const targetZ = heldAlt ? a.assignedAltitude! * FT : gsZ
+      const climbRate = perf[a.type].climb * clamp(1 - (w.temperature - 15) * 0.005, 0.78, 1.12)
+      const descendRate = Math.min(climbRate, (1500 * FT) / 60)
       let nextZ = gsZ
-      if (heldAlt) {
-        const targetZ = a.assignedAltitude! * FT
-        const climbRate = perf[a.type].climb * clamp(1 - (w.temperature - 15) * 0.005, 0.78, 1.12)
-        const descendRate = Math.min(climbRate, (1500 * FT) / 60)
-        nextZ = a.z < targetZ ? Math.min(targetZ, a.z + climbRate * DT) : Math.max(targetZ, a.z - descendRate * DT)
-        a.pitch = nextZ > a.z + 1e-4 ? Math.atan(climbRate / Math.max(20, a.tas)) : nextZ < a.z - 1e-4 ? -Math.atan(descendRate / Math.max(20, a.tas)) : 0
+      let raPitch: number | undefined
+      if (ra.active && ra.nextZ !== undefined) {
+        nextZ = ra.nextZ
+        raPitch = ra.nextPitch
+      } else {
+        if (a.tcas?.phase === 'CLEAR_OF_CONFLICT') {
+          if (!heldAlt && (Math.abs(a.z - gsZ) > 450 * FT || (a.distance < 4 * NM && Math.abs(a.z - gsZ) > 200 * FT))) {
+            goAround(a, 'TCAS RA recovery')
+            return
+          }
+          const rate = a.z < targetZ ? climbRate : descendRate
+          nextZ = toward(a.z, targetZ, rate * DT)
+          raPitch = Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT))
+          if (Math.abs(nextZ - targetZ) < 60 * FT) completeTcasRecovery(a)
+        } else if (heldAlt) {
+          nextZ = a.z < targetZ ? Math.min(targetZ, a.z + climbRate * DT) : Math.max(targetZ, a.z - descendRate * DT)
+          a.pitch = nextZ > a.z + 1e-4 ? Math.atan(climbRate / Math.max(20, a.tas)) : nextZ < a.z - 1e-4 ? -Math.atan(descendRate / Math.max(20, a.tas)) : 0
+        } else if (Math.abs(a.z - gsZ) > 100 * FT) {
+          // Never snap vertically after an RA drops below 1,000 ft AGL: slew smoothly or go around if low.
+          if (a.z / FT < 1000 && a.distance < 4 * NM) {
+            goAround(a, 'Unstable glideslope after TCAS')
+            return
+          }
+          nextZ = toward(a.z, gsZ, (a.z < gsZ ? climbRate : descendRate) * DT)
+          raPitch = Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT))
+        }
       }
       const target = perf[a.type].vapp + Math.max(0, w.gust - w.windSpeed) * KT * 0.5 + a.approachMargin * KT
-      const reason = heldAlt ? '' : unstableReason(a, gsZ, target)
+      const reason = heldAlt || ra.active || a.tcas?.phase === 'CLEAR_OF_CONFLICT' ? '' : unstableReason(a, gsZ, target)
       if (reason) {
         goAround(a, reason)
         return
       }
       a.z = nextZ
+      if (raPitch !== undefined) a.pitch = raPitch
       const maxTailwind = w.surface === 'DRY' ? 15 : 10
       if (a.z <= 1000 * FT && (w.shear > 0 || r.headwind < -maxTailwind || Math.abs(r.crosswind) > perf[a.type].limit)) {
         goAround(a, w.shear > 0 ? 'Wind shear' : 'Wind limits')
@@ -552,6 +651,10 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         }
       }
     } else {
+      if (hasActiveTcasRa(a) || Math.abs(a.z - th) > 100 * FT) {
+        goAround(a, hasActiveTcasRa(a) ? 'TCAS RA recovery' : 'Unstable threshold height')
+        return
+      }
       if (prev >= 0) {
         a.entered = s.time
         ctx.engines.session.setPhase(a, 'FLARE')
@@ -570,6 +673,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         a.heading = a.track = r.heading
         a.rolled = s.time
         a.plannedExit = false
+        dequeueArrival(s, a.id)
         ctx.engines.session.setPhase(a, 'ROLLOUT')
         syncTimetableTouchdown(s, a)
       }

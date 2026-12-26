@@ -301,4 +301,10 @@ describe('UI compliance regressions', () => {
     expect(htmlAssigned).toContain('value="3500"')
     expect(htmlAssigned).toContain('Target')
   })
+
+  it('constrains native modal dialog-box so WeatherPanel and Lighting controls scroll cleanly', () => {
+    const css = fs.readFileSync(path.join(STYLES_DIR, 'alder-v3.css'), 'utf8')
+    expect(css).toMatch(/\.v3-modal-dialog\s+\.dialog-box\s*\{[^}]*display:\s*flex[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
+    expect(css).toMatch(/\.v3-modal-body\s*\{[^}]*flex:\s*1\s+1\s+auto[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/s)
+  })
 })

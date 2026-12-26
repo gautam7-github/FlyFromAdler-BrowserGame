@@ -9,6 +9,8 @@ export interface AlderLeftRailProps {
   toggleWx: () => void
   prefs: Preferences
   setPrefs: (p: Preferences) => void
+  leftMenuOpen: boolean
+  toggleLeftMenu: () => void
   stripsOpen: boolean
   toggleStrips: () => void
   dockSize: DockSize
@@ -16,6 +18,25 @@ export interface AlderLeftRailProps {
   radarOpen: boolean
   toggleRadar: () => void
   onOpenLegend: () => void
+}
+
+export function PanelsGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M9 12h12" />
+    </svg>
+  )
 }
 
 function LegendGlyph({ size = 16 }: { size?: number }) {
@@ -71,6 +92,8 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
     toggleWx,
     prefs,
     setPrefs,
+    leftMenuOpen,
+    toggleLeftMenu,
     stripsOpen,
     toggleStrips,
     dockSize,
@@ -126,6 +149,22 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
 
       <div className="v3-rail-group" role="group" aria-label="Panels">
         <RailButton
+          customGlyph={<PanelsGlyph size={16} />}
+          label="Toggle queue and panels"
+          title="Queue and panels"
+          description="Show or hide arrival queue and extra workspace panels."
+          pressed={leftMenuOpen}
+          onClick={toggleLeftMenu}
+        />
+        <RailButton
+          icon="radar"
+          label="Toggle radar panel"
+          title="Radar"
+          description="Show or hide the radar scope and flight paths."
+          pressed={radarOpen}
+          onClick={toggleRadar}
+        />
+        <RailButton
           icon="strips"
           label="Toggle flight strips"
           title="Flight strips"
@@ -140,14 +179,6 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
           description="Show or hide the movement board and timeline."
           pressed={dockSize !== 'hidden'}
           onClick={toggleDock}
-        />
-        <RailButton
-          icon="radar"
-          label="Toggle radar panel"
-          title="Radar"
-          description="Show or hide the radar scope and flight paths."
-          pressed={radarOpen}
-          onClick={toggleRadar}
         />
       </div>
     </aside>

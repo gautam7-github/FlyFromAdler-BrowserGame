@@ -14,11 +14,13 @@ export function GlideSlopeIndicator({
   runway,
   traffic = [],
   isHeli = false,
+  queueRanks,
 }: {
   flight: Aircraft
   runway?: Runway
   traffic?: readonly Aircraft[]
   isHeli?: boolean
+  queueRanks?: ReadonlyMap<string, number>
 }) {
   const maxAltFt = 6000
   const maxDistNm = 20
@@ -179,7 +181,7 @@ export function GlideSlopeIndicator({
                 fill="var(--ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
-                {p.callsign} {gapText}
+                {queueRanks?.get(p.id) ? `#${queueRanks.get(p.id)} ` : ''}{p.callsign} {gapText}
               </text>
             </g>
           )

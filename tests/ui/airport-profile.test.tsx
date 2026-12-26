@@ -18,7 +18,7 @@ describe('AirportProfile model builder & UI', () => {
     expect(profile.variationDeg).toBe(10)
     expect(profile.counts.runwayStrips).toBe(2)
     expect(profile.counts.runwayEnds).toBe(4)
-    expect(profile.counts.taxiways).toBe(34)
+    expect(profile.counts.taxiways).toBe(35)
     expect(profile.counts.exits).toBe(16)
     expect(profile.counts.activeStands).toBe(45)
     expect(profile.parking.contactGates).toBe(38)

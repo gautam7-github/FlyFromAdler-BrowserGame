@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'rea
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
 import {
+  TRAFFIC_DENSITY_LEVELS,
   defaults,
+  densityForTraffic,
+  trafficForDensity,
   loadSavedShift,
   clearSavedShift,
   modes,
@@ -405,13 +408,9 @@ const SURFACE_OPTIONS = [
 export function Sliders({
   weather,
   set,
-  traffic,
-  onTraffic,
 }: {
   weather: Weather
   set: (v: Partial<Weather>) => void
-  traffic?: number
-  onTraffic?: (v: number) => void
 }) {
   function slider(
     label: string,
@@ -443,7 +442,6 @@ export function Sliders({
 
   return (
     <div className="sliders">
-      {onTraffic && slider('Traffic', (traffic ?? 1) * 100, 0, 200, 10, '%', v => onTraffic(v / 100))}
       {slider('Direction', weather.windDir, 0, 359, 1, '°', windDir => set({ windDir }))}
       {slider('Wind', weather.windSpeed, 0, 40, 1, ' kt', windSpeed => set({ windSpeed, gust: windSpeed }))}
       {slider('Visibility', weather.visibility, 100, 16000, 100, ' m', visibility => set({ visibility }))}
@@ -616,7 +614,7 @@ function loadInitialOptions(): Options {
     ...(url.night !== undefined ? { night: url.night } : {}),
     ...(url.emg !== undefined ? { emergencies: url.emg } : {}),
     ...(url.maint !== undefined ? { maintenance: url.maint } : {}),
-    ...(url.traffic !== undefined ? { traffic: url.traffic } : {}),
+    ...(url.traffic !== undefined ? { traffic: url.traffic, trafficDensity: densityForTraffic(url.traffic) } : {}),
   }
 }
 
@@ -898,8 +896,6 @@ export function Launch({
               <Sliders
                 weather={s.weather}
                 set={patch => update({ weather: { ...o.weather, ...patch } })}
-                traffic={o.traffic}
-                onTraffic={traffic => update({ traffic })}
               />
             </div>
           )}
@@ -918,6 +914,16 @@ export function Launch({
             )}
 
             <div className="ws-ctrl">
+              <span>Traffic</span>
+              <Segment<'light' | 'medium' | 'heavy' | 'ultra'>
+                label="Traffic density"
+                value={densityForTraffic(o.traffic)}
+                choices={TRAFFIC_DENSITY_LEVELS.map(l => [l.id, l.label])}
+                onChange={tier => update({ trafficDensity: tier, traffic: trafficForDensity(tier) })}
+              />
+            </div>
+
+            <div className="ws-ctrl">
               <span>Mode</span>
               <Segment<Options['mode']>
                 label="Mode"
@@ -934,6 +940,7 @@ export function Launch({
                     difficulty: mode === 'sandbox' ? 'practice' : o.difficulty,
                     weather: undefined,
                     traffic: 1,
+                    trafficDensity: 'medium',
                   })
                 }
               />
@@ -1026,13 +1033,6 @@ export function Launch({
                   aria-label="More options"
                 >
                   <div className="ws-pop-toggles">
-                    {!sandbox && (
-                      <Toggle
-                        label="Peak traffic"
-                        checked={o.traffic === 1.25}
-                        set={on => update({ traffic: on ? 1.25 : 1 })}
-                      />
-                    )}
                     <Toggle label="Night" checked={!!o.night} set={night => update({ night })} />
                     <Toggle
                       label="Emergencies"
@@ -1093,6 +1093,10 @@ export function Launch({
               </button>
             </div>
           </div>
+          <footer className="ws-launch-footer" aria-label="Documentation and legal">
+            <a href="./architecture.html">Architecture and internals</a>
+            <a href="./privacy.html">Privacy policy</a>
+          </footer>
         </section>
       </main>
     </div>

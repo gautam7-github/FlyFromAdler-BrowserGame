@@ -16,9 +16,10 @@ export interface Weather {
  windDir:number; windSpeed:number; gust:number; visibility:number; ceiling:number; temperature:number; pressure:number; surface:Surface;
  lvp:boolean; vmc:boolean; atis:string; metar:string; rvr:number[]; shear:number
 }
+export type TrafficDensity = 'light' | 'medium' | 'heavy' | 'ultra'
 export interface Options {
  airport:Airport; mode:Mode; difficulty:Difficulty; duration:15|30|60; seed:string; preset:Preset;
- conditionalDrill?:boolean; emptyStart?:boolean; turnaroundRate?:1|2; traffic:number; weather?:Partial<Weather>; emergencies?:boolean; maintenance?:boolean; night?:boolean
+ conditionalDrill?:boolean; emptyStart?:boolean; turnaroundRate?:1|2; traffic:number; trafficDensity?:TrafficDensity; igomStrict?:boolean; weather?:Partial<Weather>; emergencies?:boolean; maintenance?:boolean; night?:boolean
 }
 export interface Runway {
  id:string; reciprocal:string; start:Point; end:Point; threshold:Point; heading:number; length:number; width:number;
@@ -35,12 +36,136 @@ export interface GraphEdge {
 export interface SurfaceGraph {nodes:GraphNode[];edges:GraphEdge[]}
 export interface RoutePreview {points:Point[];destination:string;via:string[];limit:string;nodeId:string}
 export type Authority='PUSHBACK'|'TAXI_ROUTE'|'CROSS_RWY'|'LINE_UP'|'TAKEOFF'|'LAND'|null
+export type VdgsStage = 'OFF' | 'STAND_READY' | 'CAPTURE' | 'AZIMUTH' | 'CLOSING_RATE' | 'STOP_OK' | 'FAULT_OBST'
+export type IgomPhase =
+  | 'TAXI_IN'
+  | 'ON_BLOCK_SETUP'
+  | 'DEPLANING'
+  | 'SERVICING'
+  | 'BOARDING_LOAD'
+  | 'DOOR_CLOSE_ARM'
+  | 'PUSHBACK_START'
+  | 'TAXI_OUT'
+  | 'TAKEOFF_CLIMB'
+export type DoorSynoptic = 'OPEN' | 'AMBER' | 'GREEN'
+export interface IgomTurnState {
+  phase: IgomPhase
+  tier: 'ULCC' | 'NARROW_BASE' | 'HUB_MEDIUM' | 'WIDE_LONG' | 'HELI' | 'CARGO'
+  targetDurationS: number
+  chocksPlaced: boolean
+  conesPlaced: boolean
+  gpuConnected: boolean
+  pcaConnected: boolean
+  apuRunning: boolean
+  walkAroundDone: boolean
+  slidesDisarmed: boolean
+  slidesArmed: boolean
+  doorSynoptic: DoorSynoptic
+  tailStandRequired: boolean
+  tailStandPlaced: boolean
+  holdInspected: boolean
+  aftFirstOffload: boolean
+  paxOnboardFuelSafe: boolean
+  aaaBagMatchDone: boolean
+  loadsheetSigned: boolean
+  zfwKg?: number
+  towKg?: number
+  macPct?: number
+  eraClear: boolean
+  isCargo?: boolean
+  bypassPinInserted: boolean
+  headsetConnected: boolean
+  saluteGiven: boolean
+  taxiLightFlashAck: boolean
+  deiceRequired: boolean
+  hotExpiresAt?: number
+  hotExpired?: boolean
+}
+export interface FlightDeckState {
+  afterLandingDone: boolean
+  afterStartDone: boolean
+  engineCooldownUntil: number
+  setiActive: boolean
+  setoActive: boolean
+  landingLights: boolean
+  taxiLight: boolean
+  strobesAuto: boolean
+  tcasMode: 'STBY' | 'TA_RA'
+  wxRadarOn: boolean
+  flapsSet: boolean
+  callouts: string[]
+  sidFlapsRetracted: boolean
+  handoffAltFt: number
+  tsat?: number
+  ctot?: number
+  pdcIssued?: boolean
+}
+export interface DeicePadSlot {
+  flightId: string
+  padNodeId: string
+  stage: 'QUEUED' | 'TYPE_I' | 'TYPE_IV' | 'DONE'
+  progress: number
+  rigIds: string[]
+  startedAt: number
+  hotExpiresAt?: number
+}
+export interface DeiceState {
+  active: boolean
+  glycolRunoffPct: number
+  slots: Record<string, DeicePadSlot>
+  queue: string[]
+}
+export type TcasSensitivityLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export type TcasAdvisoryKind =
+  | 'NONE'
+  | 'TA'
+  | 'CLIMB'
+  | 'DESCEND'
+  | 'LEVEL_OFF'
+  | 'INCREASE_CLIMB'
+  | 'INCREASE_DESCEND'
+  | 'CLEAR_OF_CONFLICT'
+export interface TcasState {
+  sl: TcasSensitivityLevel
+  phase: 'INHIBIT' | 'CLEAR' | 'TA' | 'RA_PENDING' | 'RA_ACTIVE' | 'CLEAR_OF_CONFLICT'
+  advisory: TcasAdvisoryKind
+  targetVsFpm: number
+  currentVsFpm: number
+  pendingAdvisory?: TcasAdvisoryKind
+  pendingTargetVsFpm?: number
+  intruderId?: string
+  intruderCallsign?: string
+  tauS?: number
+  vertTauS?: number
+  reactAt: number
+  lastSenseChangeAt: number
+  inhibited: boolean
+  reversal?: boolean
+  announced?: boolean
+}
+export interface ArrivalQueueEntry {
+  aircraftId: string
+  callsign: string
+  runway: string
+  rank: number
+  queuedAt: number
+  queueSeq?: number
+  requestedFafM: number
+  spacingNm: number
+  leadId?: string
+  holdRequired: boolean
+  queueHold?: boolean
+  stage: 'QUEUED' | 'INTERCEPTING' | 'FINAL'
+}
 export interface Aircraft extends Point {
  fms?:Pick<import('./ops/planning').Course,'kind'>
  radioSince:number; mechanicalSince:number; radioStage:RadioStage; radioUntil:number; rampStage:RampStage; rampSince:number; rampUntil:number; turnaroundEnd:number
  conditional?:{action:'lineup'|'cross';lead:string;callsign:string;runway:string;edge:string;at:number;ready:boolean;passed?:boolean};
- visualTraffic?:string; lahsoLimit?:number; readbackError?:string; groundContactDue?:boolean; towerContactDue?:boolean; frequency?:'TWR'|'GND'|'DEP';
+ visualTraffic?:string; lahsoLimit?:number; readbackError?:string; groundContactDue?:boolean; towerContactDue?:boolean; frequency?:'TWR'|'GND'|'RMP'|'DEP';
  flow?:{required:boolean;slot:number;releaseUntil?:number};
+ igom?:IgomTurnState;
+ flightDeck?:FlightDeckState;
+ tcas?:TcasState;
  registration:string; livery:string; sid:string; beacon:boolean; mechanical:Mechanical; mechanicalUntil:number; approachMargin:number
 
  stand:string; movementId?:string; lvpHold?:string; exitMode?:'auto'|'early'|'full'; arrivalFix?:string; holdingAtFix?:boolean; holdReminderAt?:number; followMe?:Point&{heading:number;waiting:boolean}; taxiTurn?:import('./surface/taxi-turn-fillet').TaxiTurnFillet; recoveryTow?:{blockerId:string;startedAt:number;targetProgress:number;engaged:boolean;tugClass:'NARROW'|'WIDE'|'SUPER';tugId?:string;mode?:'RECOVERY'|'ATC_REVERSE';status?:'DISPATCHING'|'CONNECTING'|'TOWING'|'DISCONNECTING';escortRequired?:boolean;escortSaved?:boolean;priorEdgeId?:string;disconnectAt?:number;reverseRemainingM?:number}; authority:Authority; nodeId:string; edgeId:string; edgeProgress:number; parkingBrake:boolean; clearanceLimitNodeId:string
@@ -116,6 +241,10 @@ export interface GateRecord {
  reservedBy?: string
  bridges: JetbridgeArm[]
  vdgsState: 'OFF' | 'GUIDING' | 'STOP' | 'OK'
+ vdgsStage?: VdgsStage
+ vdgsExpectedType?: string
+ vdgsMarshallerFallback?: boolean
+ verticalGapNote?: string
 }
 export interface GateSystemState {
  gates: Record<string, GateRecord>
@@ -228,6 +357,9 @@ export interface SimState {
  airside?:import('./surface/airside').AirsideState;
  gse?:GseState;
  gates?:GateSystemState;
+ deice?:DeiceState;
+ arrivalQueues?:Record<string,ArrivalQueueEntry[]>;
+ arrivalQueueSeq?:number;
  landside?:LandsideState;
  airportOps?:import('./realism').AirportOpsSummary;
  arrivalFeed?:{nextAt:number|null;pending:number;admitted:number};

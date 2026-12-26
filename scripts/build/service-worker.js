@@ -26,9 +26,17 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     const url = new URL(request.url);
     const scope = new URL(self.registration.scope);
-    if (url.origin !== scope.origin || (url.pathname !== scope.pathname && url.pathname !== scope.pathname + "index.html")) return;
+    if (url.origin !== scope.origin) return;
+    const routes = new Map([
+      [scope.pathname, "./index.html"],
+      [scope.pathname + "index.html", "./index.html"],
+      [scope.pathname + "privacy.html", "./privacy.html"],
+      [scope.pathname + "architecture.html", "./architecture.html"],
+    ]);
+    const target = routes.get(url.pathname);
+    if (!target) return;
     event.respondWith(fetch(request).catch(async () => {
-      const response = await (await caches.open(cacheName)).match("./index.html");
+      const response = await (await caches.open(cacheName)).match(target);
       return response || Response.error();
     }));
   } else if (allowed.has(request.url)) {

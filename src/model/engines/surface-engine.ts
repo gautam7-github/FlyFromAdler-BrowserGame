@@ -1,5 +1,5 @@
 import type { Aircraft, Authority, GraphEdge, GraphNode, Phase, Point, Result, RoutePreview, Runway } from '../types'
-import { DEG, KT, NM, along, clamp, delta, lateral, range, toward } from '../flight/physics'
+import { DEG, FT, KT, NM, along, clamp, delta, lateral, range, toward } from '../flight/physics'
 import { arrivalBrake } from '../flight/arrival'
 import { availableExit } from '../surface/exit-availability'
 import { syncTimetableInBlock, syncTimetableRunwayChanged } from '../ops/timetable'
@@ -7,7 +7,8 @@ import { spanLimit } from '../surface/rails'
 import { catHoldSetback, standService } from '../surface/ramp'
 import { blastBehind, taxiDynamics, taxiLimit } from '../surface/surface-control'
 import { aircraftTurnEnvelope, planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
-import { coursePoints, planCourse, runwayVeto } from '../ops/planning'
+import { coursePoints, planCourse, planHoldOrbit, runwayVeto } from '../ops/planning'
+import { computeQueueSlot, enqueueArrival, shouldAutoHoldForSequence } from '../ops/arrival-queue'
 import { isHeliType } from '../airports/alder/fleet'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
 import {
@@ -314,14 +315,28 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         result.reason = 'Use RWY and a runway identifier.'
         return result
       }
-      const course = id === a.runway && a.state !== 'GO_AROUND' ? a.fms : planCourse(a, current, r, s.weather)
-      result.kind = course?.kind ?? 'FINAL'
+      const slot = isHeliType(a.type) ? undefined : computeQueueSlot(s, a, id)
+      const course =
+        id === a.runway && a.state !== 'GO_AROUND'
+          ? a.fms
+          : planCourse(a, current, r, s.weather, slot && slot.requestedFafM > 0 ? { requestedFafM: slot.requestedFafM } : undefined)
+      const autoHoldPreview =
+        !!slot && !!course && shouldAutoHoldForSequence(s, slot, course.length + course.final)
+      result.kind = autoHoldPreview ? 'HOLD' : (course?.kind ?? 'FINAL')
       result.points = coursePoints(a, r, course)
+      const seqNote = slot && slot.rank > 0 ? `, number ${slot.rank} in sequence` : ''
       result.phrase =
         'expect runway ' +
         pretty(id) +
+        seqNote +
         ', ' +
-        (result.kind === 'PATTERN' ? 'join downwind, base and final' : result.kind === 'SIDESTEP' ? 'sidestep' : 'intercept final')
+        (autoHoldPreview
+          ? 'hold clear until spaced'
+          : result.kind === 'PATTERN'
+            ? 'join downwind, base and final'
+            : result.kind === 'SIDESTEP'
+              ? 'sidestep'
+              : 'intercept final')
     } else {
       const p = projectedPlan(a, request)
       if (!p && a.state === 'TAXI_OUT') {
@@ -364,12 +379,28 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       r = ctx.engines.weather.run(id)
     if (a.kind === 'arrival') {
       if (a.runway === id && a.state !== 'GO_AROUND') return
-      a.fms = planCourse(a, ctx.engines.weather.runIfAssigned(a.runway), r, ctx.s.weather)
+      const slot = isHeliType(a.type) ? undefined : computeQueueSlot(ctx.s, a, id)
+      const course = planCourse(
+        a,
+        ctx.engines.weather.runIfAssigned(a.runway),
+        r,
+        ctx.s.weather,
+        slot && slot.requestedFafM > 0 ? { requestedFafM: slot.requestedFafM } : undefined,
+      )
+      const projectedDistM = course.length + course.final
+      const autoHold = !!slot && shouldAutoHoldForSequence(ctx.s, slot, projectedDistM)
+      if (autoHold) {
+        const radius = Math.max(1850, (a.gs * a.gs) / (9.80665 * Math.tan(25 * DEG)))
+        a.fms = planHoldOrbit(a, a.track, radius, Math.max(a.z, 3500 * FT), 1)
+        a.distance = Math.max(a.distance, projectedDistM)
+      } else {
+        a.fms = course
+        a.distance = projectedDistM
+      }
       a.runway = id
       a.holdingAtFix = false
       a.holdReminderAt = undefined
       syncTimetableRunwayChanged(ctx.s, a, id)
-      a.distance = a.fms.length + a.fms.final
       a.cleared = false
       a.clearedAfter = false
       a.lahsoLimit = undefined
@@ -378,7 +409,20 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       a.speedOverride = 0
       a.speedTarget = 0
       a.assignedAltitude = undefined
-      ctx.engines.session.setPhase(a, a.distance > 6 * NM ? 'APPROACH' : 'FINAL')
+      ctx.engines.session.setPhase(a, !autoHold && a.distance <= 6 * NM ? 'FINAL' : 'APPROACH')
+      if (!isHeliType(a.type)) {
+        const entry = enqueueArrival(ctx.s, a, id, ctx.s.time, autoHold)
+        if (autoHold && entry) {
+          const lead = entry.leadId ? ctx.s.aircraft.find(x => x.id === entry.leadId) : undefined
+          ctx.engines.comms.log(
+            a.callsign,
+            `Sequence #${entry.rank} for runway ${pretty(id)}, holding clear until spaced${lead ? ` behind ${lead.callsign}` : ''}.`,
+            'warning',
+          )
+        } else if (entry?.holdRequired) {
+          ctx.engines.comms.log(a.callsign, `Sequence #${entry.rank} exceeds ${id} ILS join — expect extended pattern/hold.`, 'warning')
+        }
+      }
     } else if (a.state === 'TAXI_OUT') {
       a.amendment = argument
       a.assigned = true

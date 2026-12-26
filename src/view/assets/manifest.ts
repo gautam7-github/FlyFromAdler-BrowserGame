@@ -735,6 +735,8 @@ export const SVG_ASSETS: readonly SvgAssetSpec[] = [
   { key: 'vehicles/veh-crew-van', category: 'vehicles', widthM: 2.0, lengthM: 5.6, label: 'Flight Crew Shuttle Van' },
   { key: 'ground-equipment/wheel-chock-pair', category: 'ground-equipment', widthM: 0.9, lengthM: 0.5, label: 'Aircraft Wheel Chock Pair' },
   { key: 'jetbridges/jb-frosted-pane', category: 'jetbridges', widthM: 2.8, lengthM: 2.5, label: 'Frosted Glass Jetbridge Roof Segment' },
+  { key: 'ground-equipment/tail-stand-strut', category: 'ground-equipment', widthM: 1.8, lengthM: 1.8, label: 'Aircraft Tail-Tip Prevention Stand' },
+  { key: 'ground-equipment/bypass-pin-rbf', category: 'ground-equipment', widthM: 0.6, lengthM: 1.2, label: 'Steering Bypass Pin with RBF Streamer' },
 ] as const
 
 export type SvgAssetKey = (typeof SVG_ASSETS)[number]['key']

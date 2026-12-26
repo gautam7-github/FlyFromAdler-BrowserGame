@@ -204,6 +204,69 @@ scanPattern(simFiles, /r\.id\s*===\s*['"]28L['"]/, (file, line) => {
 })
 
 // ---------------------------------------------------------------------------
+// HARD GATE 6: MECE 13-Domain Isolation & Zero-Mutation Orchestrators
+// ---------------------------------------------------------------------------
+const enginesDir = path.join(srcDir, 'model', 'engines')
+const domainFolders = fs.existsSync(enginesDir)
+  ? fs.readdirSync(enginesDir).filter(n => /^(0[1-9]|1[0-3])-/.test(n))
+  : []
+for (const folder of domainFolders) {
+  const dFiles = walk(path.join(enginesDir, folder), ['.ts', '.tsx'])
+  scanPattern(
+    dFiles,
+    /(from\s+|import\s*\(\s*|^\s*import\s+)['"](?:\.\.\/)+((0[1-9]|1[0-3])-[^'"/]+|orchestrators)/,
+    (file, line, text) => {
+      errors.push({
+        rule: 'mece-no-cross-domain-import',
+        file: rel(file),
+        line,
+        message: `Domain ${folder} must not import sibling domains or orchestrators: ${text.slice(0, 80)}`
+      })
+    }
+  )
+  scanPattern(dFiles, /flight-trace-engine/, (file, line, text) => {
+    errors.push({
+      rule: 'mece-trace-isolated',
+      file: rel(file),
+      line,
+      message: `flight-trace-engine must stay outside EngineRegistry/domains: ${text.slice(0, 80)}`
+    })
+  })
+}
+
+const orchDir = path.join(enginesDir, 'orchestrators')
+if (fs.existsSync(orchDir)) {
+  const oFiles = walk(orchDir, ['.ts', '.tsx'])
+  scanPattern(
+    oFiles,
+    /\bstate(?:\.[a-zA-Z0-9_]+|\[[^\]]+\])+\s*(=[^=]|(\+\+|--|\+=|-=)|\.(push|pop|shift|unshift|splice)\s*\()|\bdelete\s+state\b|\bObject\.assign\s*\(\s*state\b/,
+    (file, line, text) => {
+      errors.push({
+        rule: 'mece-orchestrator-read-only',
+        file: rel(file),
+        line,
+        message: `Orchestrators must never mutate SimState directly: ${text.slice(0, 80)}`
+      })
+    }
+  )
+}
+
+for (const regFile of [
+  path.join(srcDir, 'model', 'brain', 'engine-registry.ts'),
+  path.join(enginesDir, 'mece-domains.ts'),
+]) {
+  if (!fs.existsSync(regFile)) continue
+  scanPattern([regFile], /flight-trace-engine/, (file, line, text) => {
+    errors.push({
+      rule: 'mece-trace-isolated',
+      file: rel(file),
+      line,
+      message: `flight-trace-engine must stay outside EngineRegistry: ${text.slice(0, 80)}`
+    })
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 const summary = {

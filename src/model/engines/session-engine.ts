@@ -10,6 +10,13 @@ import { clearCommand, emergency, enqueue, newOperations } from '../ops/operatio
 import { initTrafficConfig } from '../ops/init-traffic'
 import { isHeliType } from '../airports/alder/fleet'
 import { syncTimetableDiverted, tickTimetableForecasts } from '../ops/timetable'
+import { createDefaultOrchestratorRegistry } from './orchestrators'
+import { createDefaultMeceEngineRegistry } from './mece-domains'
+import { updateFlightDeckFlow } from './01-airspace/flight-deck-flow-sub'
+import { igomPushbackBlockReason, updateIgomTurnState } from './03-gate-turnaround/turnaround-igom-sub'
+import { createInitialDeiceState, deiceTakeoffBlockReason, stepDeicingSubEngine } from './08-airfield-integrity/winter-deicing-sub'
+import { hasActiveTcasRa, updateTcasAdvisories } from '../brain/tcas'
+import { dequeueArrival, rebuildQueuesFromAircraft, reconcileArrivalQueues } from '../ops/arrival-queue'
 import {
   DT,
   arrivalGate,
@@ -318,6 +325,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     if (act === 'speed') return checkSpeedFeasibility(a, Number(arg ?? (Math.round(a.ias / KT) || 160)))
     if (act === 'altitude') return checkAltitudeFeasibility(a, Number(arg ?? 3000))
     if (act === 'pushback') {
+      const igomStrict = ctx.o.igomStrict ?? ctx.o.difficulty !== 'practice'
+      const igomBlocked = igomPushbackBlockReason(a, s.time, igomStrict)
+      if (igomBlocked) return igomBlocked
       const blocked = serviceBlock(a)
       if (blocked) return blocked
       const e = ctx.engines.surface.pushEdge(a)
@@ -424,6 +434,8 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         return 'Traffic on short final. Hold position.'
       }
       if (take) {
+        const hotBlocked = deiceTakeoffBlockReason(s.deice, a, s.time)
+        if (hotBlocked) return hotBlocked
         const p = perf[a.type]
         const lineup = a.state === 'LINE_UP' ? Math.max(0, a.offsetTime - s.time + a.since) : (act === 'immediate' ? 15 : 20) + (a.lvpHold ? 18 : 0)
         const roll = ((2 * p.required * 0.76) / p.vr) * (1 - (r.headwind * KT) / p.vr) + 5
@@ -820,7 +832,14 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'altitude': {
         const targetFt = Math.round(Number(arg) || 3000)
         a.assignedAltitude = targetFt
-        if (inbound(a) && r) {
+        if (hasActiveTcasRa(a) || a.tcas?.phase === 'RA_PENDING') {
+          ctx.engines.comms.log(
+            a.callsign,
+            `Unable, responding to TCAS RA — will resume ${targetFt} feet when clear of conflict.`,
+            'warning',
+            true,
+          )
+        } else if (inbound(a) && r) {
           const gsZ = thresholdHeight(r) + a.distance * glide(r)
           if (Math.abs(targetFt - gsZ / FT) > 500) a.cleared = false
           ctx.engines.comms.log(a.callsign, `${targetFt >= a.z / FT ? 'Climbing' : 'Descending'} to ${targetFt} feet — request further descent before 4 DME.`)
@@ -965,6 +984,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (a.fuel < 0) {
         ctx.engines.safety.penalty(a, 'Diverted on fuel', 150, 3)
         syncTimetableDiverted(s, a, 'Diverted')
+        dequeueArrival(s, a.id)
         setPhase(a, 'HANDED_OFF')
         return
       }
@@ -1032,6 +1052,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     while (ctx.journal.length && ctx.journal[0].tick < ctx.snapshots[0].at) ctx.journal.shift()
   }
 
+  const orchestrators = createDefaultOrchestratorRegistry()
+  const meceRegistry = createDefaultMeceEngineRegistry()
+
   function tick() {
     const s = ctx.s
     s.ticks++
@@ -1047,17 +1070,43 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       advance(a)
       if (a.state === 'HANDED_OFF') remove = true
     }
-    if (remove) s.aircraft = s.aircraft.filter(a => a.state !== 'HANDED_OFF')
+    if (remove) {
+      for (const a of s.aircraft) {
+        if (a.state === 'HANDED_OFF') dequeueArrival(s, a.id)
+      }
+      s.aircraft = s.aircraft.filter(a => a.state !== 'HANDED_OFF')
+    }
+    ctx.planeBrains?.sync(s.aircraft)
+    if (!s.deice) s.deice = createInitialDeiceState()
+    const elevFt = ctx.data.elevationFt ?? 0
+    const igomStrict = ctx.o.igomStrict ?? ctx.o.difficulty !== 'practice'
+    for (let i = 0; i < s.aircraft.length; i++) {
+      updateFlightDeckFlow(s.aircraft[i], s.time, elevFt)
+    }
+    if (s.ticks % 60 === 0) {
+      for (let i = 0; i < s.aircraft.length; i++) {
+        updateIgomTurnState(s.aircraft[i], s.time, igomStrict, ctx.o.turnaroundRate ?? 1, s.deice.active)
+      }
+      stepDeicingSubEngine(s.deice, s.weather, s.aircraft, s.time, 1, 'DEICE_PAD')
+    }
+    meceRegistry.step(s.ticks, DT)
+    orchestrators.flush(ctx.bus, s)
     ctx.engines.gate.tick()
     ctx.engines.gse.tick()
     ctx.engines.landside.tick()
     ctx.realism?.enforceTick()
     if (s.ticks % 15 === 0) {
+      const tcasCallouts = updateTcasAdvisories(s.aircraft, s.time, elevFt)
+      for (const c of tcasCallouts) {
+        ctx.engines.comms.log(c.callsign, c.text, c.level, c.level === 'alert')
+      }
       if (s.airside) tickAirside(s.airside, s, ctx.engines.comms.log)
       ctx.engines.safety.status()
       ctx.engines.safety.safety()
     }
     if (s.ticks % 60 !== 0) return
+    const openRunways = new Set(s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
+    reconcileArrivalQueues(s, openRunways)
     ctx.engines.comms.pilotAwareness()
     ctx.engines.weather.evolve()
     ctx.engines.safety.meter()
@@ -1110,6 +1159,8 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     ctx.frames.splice(0, ctx.frames.length, ...chosen.frames)
     ctx.telemetry.length = Math.min(ctx.telemetry.length, chosen.count)
     while (ctx.journal.length && ctx.journal.at(-1)!.tick >= chosen.at) ctx.journal.pop()
+    orchestrators.reset()
+    ctx.planeBrains?.sync(ctx.s.aircraft)
     ctx.engines.surface.refreshGrid()
     return true
   }
@@ -1123,6 +1174,8 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     ctx.s = structuredClone(chosen.state)
     if (previouslyRecovered) ctx.s.recovered = true
     ctx.accumulator = 0
+    orchestrators.reset()
+    ctx.planeBrains?.sync(ctx.s.aircraft)
     ctx.engines.surface.refreshGrid()
     while (ctx.snapshots.length && ctx.snapshots.at(-1)!.at > chosen.at) ctx.snapshots.pop()
     ctx.frames.splice(0, ctx.frames.length, ...chosen.frames)
@@ -1211,6 +1264,19 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       ctx.accumulator = 0
       ctx.snapshots.length = 0
       ctx.journal.length = 0
+      orchestrators.reset()
+      for (const a of ctx.s.aircraft) {
+        if (a.tcas && (!Number.isFinite(a.tcas.targetVsFpm) || !Number.isFinite(a.tcas.currentVsFpm))) {
+          a.tcas = undefined
+        }
+      }
+      if (!ctx.s.arrivalQueues || typeof ctx.s.arrivalQueues !== 'object' || Array.isArray(ctx.s.arrivalQueues)) {
+        rebuildQueuesFromAircraft(ctx.s)
+      } else {
+        const openRunways = new Set(ctx.s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
+        reconcileArrivalQueues(ctx.s, openRunways)
+      }
+      ctx.planeBrains?.sync(ctx.s.aircraft)
       ctx.engines.surface.refreshGrid()
       ctx.engines.gate.tick()
       ctx.realism?.enforceTick()

@@ -2,6 +2,7 @@ import type { Result, Runway, Weather } from '../types'
 import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flight/physics'
 import { isHeliType } from '../airports/alder/fleet'
 import { significantAtis, weatherSensors } from '../flight/arrival'
+import { migrateQueuesOnConfigChange } from '../ops/arrival-queue'
 import { crossing, fail, inbound, occupying, ok, type EngineContext, type WeatherEngine } from './context'
 
 export const WEATHER_DRIFT_BOUNDS = {
@@ -273,6 +274,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
         a.runway = match?.id || r.id
       }
     }
+    migrateQueuesOnConfigChange(s, s.runways)
     refreshWeather(true)
     ctx.engines.comms.log('ATIS', 'Runway configuration changed: ' + s.config + '. Confirm all arrival clearances.', 'success')
     return ok('Active: ' + s.config)
@@ -293,6 +295,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
       if (busy) return fail('Clear traffic off runway ' + r.id + ' (and short final inside 3 NM) before closing it.')
     }
     r.active = mode
+    migrateQueuesOnConfigChange(s, s.runways)
     refreshWeather(true)
     const label = mode === 'CLOSED' ? 'closed' : mode === 'ARR' ? 'arrival only' : mode === 'DEP' ? 'departure only' : 'mixed operations'
     ctx.engines.comms.log('ATIS', 'Runway ' + r.id + ' is now ' + label + '.', mode === 'CLOSED' ? 'warning' : 'success')
@@ -321,6 +324,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const flipped: Runway = { ...structuredClone(template), active: current.active, status: current.active === 'CLOSED' ? 'CLOSED' : 'FREE' }
     s.runways[idx] = flipped
     s.reverse = s.runways.every((r, i) => r.id === ctx.airport.data.strips[i]?.[1]?.id)
+    migrateQueuesOnConfigChange(s, s.runways)
     refreshWeather(true)
     ctx.engines.comms.log('ATIS', 'Runway ' + current.id + ' reversed — now operating as runway ' + flipped.id + '.', 'success')
     return ok('Active runway end: ' + flipped.id)

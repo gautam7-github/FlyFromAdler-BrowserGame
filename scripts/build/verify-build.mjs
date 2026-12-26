@@ -9,12 +9,17 @@ const files = readdirSync(build, {recursive:true,withFileTypes:true})
   .filter((x) => x.isFile())
   .map((x) => join(x.parentPath, x.name))
 const size = files.reduce((total, path) => total + gzipSync(readFileSync(path)).length, 0)
-const entry = readFileSync(join(build,'index.html'),'utf8')
-assert.match(entry, /<div id="root"/)
-assert.match(entry, /<script[^>]+type="module"[^>]+src="\.\/assets\//)
-assert.doesNotMatch(entry, /src="\/src\//)
-for (const [, url] of entry.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
-  assert(existsSync(resolve(build,url)), 'Unresolved asset: ' + url)
+for (const page of ['index.html', 'privacy.html', 'architecture.html']) {
+  const entry = readFileSync(join(build, page), 'utf8')
+  assert.match(entry, /<div id="root"/, 'Missing root div in ' + page)
+  assert.match(entry, /<script[^>]+type="module"[^>]+src="\.\/assets\//, 'Missing bundled module script in ' + page)
+  assert.doesNotMatch(entry, /src="\/src\//, 'Unbundled /src/ script in ' + page)
+  if (page !== 'index.html') {
+    assert.doesNotMatch(entry, /rapier-physics|model-engine|view-canvas|svg-assets/, 'Heavy game chunk leaked into ' + page)
+  }
+  for (const [, url] of entry.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
+    assert(existsSync(resolve(build, url)), 'Unresolved asset in ' + page + ': ' + url)
+  }
 }
 const worker = readFileSync(join(build,'sw.js'),'utf8')
 new Script(worker)

@@ -185,22 +185,22 @@
 
 /* Master Workstation Grid Shell (U01, P17)
    Functional grouping:
-     toolbar — Session, desk, view, aerodrome, clock/speed & global utilities
-     rail    — Map overlays (top) & workspace pane toggles (bottom)
-     field   — Orthographic airfield canvas, camera bar & selected-flight console
-     dock    — Full-width Timetable Grid (all 11 columns visible)
-     strips  — Active Flight Strips (top-right controller desk)
-     radar   — 15 NM radar scope with flight path tracing beneath Strips (bottom-right) */
+     toolbar   — Session, desk, view, aerodrome, clock/speed & global utilities
+     rail      — Map overlays (top) & workspace pane toggles (bottom)
+     leftdesk  — Queue & extra panels (top-left) + 15 NM Radar scope (bottom-left)
+     field     — Orthographic airfield canvas & camera bar
+     dock      — Timetable & Radio dock (bottom-center)
+     rightdesk — Active Flight Strips (top-right) + Flight Control panel (bottom-right) */
 .play.alder-v3 {
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-rows: 48px minmax(200px, 1fr) var(--v3-dock-h, 232px);
-  grid-template-columns: var(--v3-rail-w, 48px) minmax(240px, 1fr) var(--v3-strip-w, 360px);
+  grid-template-columns: var(--v3-rail-w, 48px) var(--v3-left-w, 280px) minmax(240px, 1fr) var(--v3-strip-w, 360px);
   grid-template-areas:
-    "toolbar toolbar toolbar"
-    "rail    field   strips"
-    "rail    dock    radar";
+    "toolbar toolbar  toolbar toolbar"
+    "rail    leftdesk field   rightdesk"
+    "rail    leftdesk dock    rightdesk";
   background: var(--v3-chrome);
   color: var(--v3-ink);
   font-family: var(--v3-font-sans);
@@ -351,20 +351,15 @@
   }
 }
 
-.play.alder-v3.strips-folded.radar-hidden {
+.play.alder-v3.left-hidden {
+  --v3-left-w: 0px;
+}
+
+.play.alder-v3.right-hidden {
   --v3-strip-w: 0px;
 }
 
-.play.alder-v3.strips-folded:not(.radar-hidden) .v3-radar-pane {
-  grid-row: 2 / 4;
-  border-top: 0;
-}
-
-.play.alder-v3.radar-hidden:not(.strips-folded) .v3-strips {
-  grid-row: 2 / 4;
-}
-
-.play.alder-v3.dock-hidden.radar-hidden {
+.play.alder-v3.dock-hidden {
   --v3-dock-h: 0px;
 }
 
@@ -372,17 +367,154 @@
   grid-row: 2 / 4;
 }
 
-.play.alder-v3.dock-hidden .v3-dock {
+.play.alder-v3.dock-hidden .v3-dock,
+.play.alder-v3.radar-hidden .v3-radar-pane,
+.play.alder-v3.left-hidden .v3-left-desk,
+.play.alder-v3.right-hidden .v3-right-desk {
   display: none;
 }
 
-.play.alder-v3.radar-hidden .v3-radar-pane {
-  display: none;
-}
-
-.play.alder-v3.strips-folded.radar-hidden .v3-field,
-.play.alder-v3.strips-folded.radar-hidden .v3-dock {
+.play.alder-v3.left-hidden .v3-field,
+.play.alder-v3.left-hidden .v3-dock {
   grid-column: 2 / 4;
+}
+
+.play.alder-v3.right-hidden .v3-field,
+.play.alder-v3.right-hidden .v3-dock {
+  grid-column: 3 / 5;
+}
+
+.play.alder-v3.left-hidden.right-hidden .v3-field,
+.play.alder-v3.left-hidden.right-hidden .v3-dock {
+  grid-column: 2 / 5;
+}
+
+.v3-left-desk {
+  grid-area: leftdesk;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--v3-panel);
+  border-right: 1px solid var(--v3-hairline);
+  overflow: hidden;
+  z-index: 30;
+}
+
+.v3-right-desk {
+  grid-area: rightdesk;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--v3-panel);
+  border-left: 1px solid var(--v3-hairline);
+  overflow: hidden;
+  z-index: 30;
+}
+
+.v3-left-menu {
+  flex: 0 1 auto;
+  max-height: 52%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--v3-panel);
+  overflow: hidden;
+}
+
+.play.alder-v3.radar-hidden .v3-left-menu {
+  flex: 1 1 auto;
+  max-height: none;
+}
+
+.v3-left-menu-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 10px;
+  min-height: 36px;
+  background: var(--v3-chrome);
+  border-bottom: 1px solid var(--v3-hairline);
+}
+
+.v3-left-menu-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--v3-ink);
+  white-space: nowrap;
+}
+
+.play.alder-v3 button.v3-left-add-btn {
+  height: var(--ctrl-h-sm);
+  padding: 0 8px;
+  font-size: 11px;
+  gap: 4px;
+}
+
+.v3-left-menu-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.v3-left-menu-empty {
+  margin: 0;
+  padding: 10px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.v3-control-pane {
+  flex: 1 1 54%;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--v3-hairline);
+  background: var(--bg-surface);
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.play.alder-v3.strips-folded .v3-control-pane {
+  flex: 1 1 auto;
+  border-top: 0;
+}
+
+.v3-control-pane .v3-deck-hero-top {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.v3-control-pane .v3-ws-tabs {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  min-height: 32px;
+  gap: 4px 8px;
+  padding: 4px 8px;
+}
+
+.v3-control-pane .v3-ws-tab-metrics {
+  margin-left: 0;
+  padding-left: 0;
+  gap: 10px;
+}
+
+.v3-control-pane .v3-ws-body {
+  overflow: visible;
+}
+
+.v3-control-pane .v3-deck-hero-vecs {
+  gap: 5px;
+  padding: 8px;
+}
+
+.v3-control-pane .v3-deck-hv-card {
+  padding: 7px 6px 6px;
 }
 
 .play.alder-v3 button:hover:not(:disabled) {
@@ -1048,7 +1180,8 @@
   color: var(--v3-ink-dim);
 }
 
-.v3-popover button {
+.v3-popover button,
+.v3-popover a {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1061,14 +1194,17 @@
   color: var(--v3-ink);
   font-size: 13px;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.v3-popover button svg {
+.v3-popover button svg,
+.v3-popover a svg {
   flex-shrink: 0;
 }
 
-.v3-popover button:hover:enabled {
+.v3-popover button:hover:enabled,
+.v3-popover a:hover {
   background: var(--v3-select);
   color: var(--v3-accent);
 }
@@ -2678,15 +2814,17 @@
 
 /* --- Right Strip Rail (U35–U42, P08) ------------------------------------- */
 .v3-strips {
-  grid-area: strips;
+  flex: 1 1 46%;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
+  min-height: 140px;
   background: var(--v3-panel);
-  border-left: 1px solid var(--v3-hairline);
   overflow: hidden;
-  z-index: 30;
+}
+
+.play.alder-v3.control-hidden .v3-strips {
+  flex: 1 1 auto;
 }
 
 .play.alder-v3.strips-folded .v3-strips {
@@ -3134,19 +3272,21 @@
   font-weight: 600;
 }
 
-/* Radar Scope (U60–U62) — 15 NM flight-path tracing panel below Strips */
+/* Radar Scope (U60–U62) — 15 NM flight-path tracing panel on the left desk */
 .v3-radar-pane {
-  grid-area: radar;
+  flex: 1 1 48%;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  height: 100%;
+  min-height: 200px;
   background: var(--v3-panel);
-  border-left: 1px solid var(--v3-hairline);
   border-top: 1px solid var(--v3-hairline);
   overflow: hidden;
-  z-index: 30;
+}
+
+.play.alder-v3.left-menu-hidden .v3-radar-pane {
+  flex: 1 1 auto;
+  border-top: 0;
 }
 
 .v3-radar-scope {
@@ -3533,53 +3673,66 @@
     display: flex;
   }
 
-  .play.alder-v3[data-tab="field"] .v3-strips,
-  .play.alder-v3[data-tab="field"] .v3-dock,
-  .play.alder-v3[data-tab="field"] .v3-radar-pane {
+  .play.alder-v3[data-tab="field"] .v3-left-desk,
+  .play.alder-v3[data-tab="field"] .v3-right-desk,
+  .play.alder-v3[data-tab="field"] .v3-dock {
     display: none;
   }
 
-  .play.alder-v3[data-tab="strips"] .v3-strips {
+  .play.alder-v3[data-tab="panels"] .v3-left-desk {
+    display: flex;
+    grid-area: field;
+    border-right: 0;
+  }
+  .play.alder-v3[data-tab="panels"] .v3-left-menu {
+    flex: 1 1 auto;
+    max-height: none;
+  }
+  .play.alder-v3[data-tab="panels"] .v3-field,
+  .play.alder-v3[data-tab="panels"] .v3-right-desk,
+  .play.alder-v3[data-tab="panels"] .v3-dock,
+  .play.alder-v3[data-tab="panels"] .v3-radar-pane {
+    display: none;
+  }
+
+  .play.alder-v3[data-tab="strips"] .v3-right-desk {
     display: flex;
     grid-area: field;
     border-left: 0;
   }
   .play.alder-v3[data-tab="strips"] .v3-field,
-  .play.alder-v3[data-tab="strips"] .v3-dock,
-  .play.alder-v3[data-tab="strips"] .v3-radar-pane {
+  .play.alder-v3[data-tab="strips"] .v3-left-desk,
+  .play.alder-v3[data-tab="strips"] .v3-dock {
     display: none;
   }
 
-  .play.alder-v3[data-tab="timetable"] .v3-dock {
-    display: flex;
-    grid-area: field;
-    border-top: 0;
-  }
-  .play.alder-v3[data-tab="timetable"] .v3-field,
-  .play.alder-v3[data-tab="timetable"] .v3-strips,
-  .play.alder-v3[data-tab="timetable"] .v3-radar-pane {
-    display: none;
-  }
-
+  .play.alder-v3[data-tab="timetable"] .v3-dock,
   .play.alder-v3[data-tab="radio"] .v3-dock {
     display: flex;
     grid-area: field;
     border-top: 0;
   }
+  .play.alder-v3[data-tab="timetable"] .v3-field,
+  .play.alder-v3[data-tab="timetable"] .v3-left-desk,
+  .play.alder-v3[data-tab="timetable"] .v3-right-desk,
   .play.alder-v3[data-tab="radio"] .v3-field,
-  .play.alder-v3[data-tab="radio"] .v3-strips,
-  .play.alder-v3[data-tab="radio"] .v3-radar-pane {
+  .play.alder-v3[data-tab="radio"] .v3-left-desk,
+  .play.alder-v3[data-tab="radio"] .v3-right-desk {
     display: none;
   }
 
-  .play.alder-v3[data-tab="radar"] .v3-radar-pane {
+  .play.alder-v3[data-tab="radar"] .v3-left-desk {
     display: flex;
     grid-area: field;
-    border-left: 0;
+    border-right: 0;
+  }
+  .play.alder-v3[data-tab="radar"] .v3-radar-pane {
+    flex: 1 1 auto;
     border-top: 0;
   }
+  .play.alder-v3[data-tab="radar"] .v3-left-menu,
   .play.alder-v3[data-tab="radar"] .v3-field,
-  .play.alder-v3[data-tab="radar"] .v3-strips,
+  .play.alder-v3[data-tab="radar"] .v3-right-desk,
   .play.alder-v3[data-tab="radar"] .v3-dock {
     display: none;
   }
@@ -5388,7 +5541,7 @@ dialog .dialog-box > header {
 }
 
 .v3-modal-dialog {
-  max-height: 88vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
@@ -5396,9 +5549,20 @@ dialog .dialog-box > header {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
+  color-scheme: light;
+}
+
+.v3-modal-dialog .dialog-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 88dvh;
+  overflow: hidden;
 }
 
 .v3-modal-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5432,11 +5596,9 @@ button.v3-modal-close:hover:not(:disabled) {
   color: var(--ink-primary);
 }
 
-.v3-modal-dialog {
-  color-scheme: light;
-}
-
 .v3-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -5771,6 +5933,131 @@ dialog.v3-modal-dialog.wide {
   font-size: 11.5px;
   color: var(--ink-secondary);
   font-weight: 500;
+}
+
+/* Per-runway FIFO Arrival Queue Panel */
+.v3-aq {
+  border-bottom: 1px solid var(--v3-hairline);
+  background: var(--v3-panel);
+}
+
+.v3-aq-head {
+  justify-content: space-between;
+}
+
+.v3-aq-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--v3-ink);
+}
+
+.v3-aq-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.v3-aq-group {
+  border-top: 1px solid var(--v3-hairline);
+}
+
+.v3-aq-rwy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: var(--bg-surface-sunken);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  font-family: var(--font-mono);
+}
+
+.v3-aq-rwy-meta {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--ink-tertiary);
+}
+
+.v3-aq-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 0;
+  border-top: 1px solid var(--v3-hairline);
+  background: var(--v3-panel);
+  color: var(--v3-ink);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.v3-aq-row:hover {
+  background: var(--bg-surface-hover);
+}
+
+.v3-aq-row.selected {
+  background: var(--bg-surface-hover);
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.v3-aq-rank {
+  min-width: 22px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--v3-ink);
+}
+
+.v3-aq-cs {
+  font-weight: 700;
+  font-family: var(--font-display);
+  white-space: nowrap;
+}
+
+.v3-aq-type {
+  font-size: 10px;
+  color: var(--v3-ink-2);
+  white-space: nowrap;
+}
+
+.v3-aq-spacer {
+  flex: 1 1 auto;
+}
+
+.v3-aq-stage {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--bg-surface-sunken);
+  color: var(--v3-ink-2);
+}
+
+.v3-aq-stage.ok {
+  background: var(--accent-emerald-tint);
+  color: var(--accent-emerald);
+}
+
+.v3-aq-stage.warn {
+  background: var(--accent-amber-tint);
+  color: var(--accent-amber);
+}
+
+.v3-aq-dist,
+.v3-aq-gap {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--v3-ink-2);
+  white-space: nowrap;
+}
+
+.v3-aq-gap {
+  color: var(--ink-tertiary);
 }
 
 /* Reduced Motion (Visual Tokens) */

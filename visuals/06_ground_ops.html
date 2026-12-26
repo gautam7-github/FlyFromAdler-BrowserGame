@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TWR CTRL Ground Ops Map</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 960px; height: 660px; background: #FFFFFF; color: #111111; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 660px; background: #FFFFFF; }
+  .mono { font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 660" width="960" height="660" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="gi" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#111111" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="gr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="gg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#6E7378" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="660" fill="#FFFFFF"/>
+  <text x="40" y="42" font-size="19" font-weight="600" fill="#111111" letter-spacing="-0.02em">Ground ops couples conserved GSE vehicles, jetbridge arms, and beacon safety</text>
+  <line x1="40" y1="58" x2="920" y2="58" stroke="#D8DCE0" stroke-width="1"/>
+  <text x="40" y="80" font-size="10" fill="#575B5F" class="mono">gse-engine.ts · airport-ops-engine.ts · jetbridge-sub-engine.ts · surface-engine.ts · physics-world.ts</text>
+  <text x="920" y="80" font-size="10" fill="#575B5F" text-anchor="end">Dispatch check: <tspan class="mono">0.5 s (%30)</tspan> · Physics: <tspan class="mono">60 Hz</tspan></text>
+
+  <!-- ==================== TRACK 1: PUSHBACK & TUG FSM ==================== -->
+  <text x="40" y="122" font-size="12" font-weight="600" fill="#111111">Pushback &amp; tug</text>
+  <text x="40" y="137" font-size="9.3" fill="#575B5F" class="mono">kind: 'TUG'</text>
+  <text x="40" y="150" font-size="9.1" fill="#7B8086">NARROW / WIDE / SUPER</text>
+
+  <text x="166" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">PARKED_IN_HANGAR</text>
+  <text x="166" y="136" font-size="9" fill="#7B8086">bay slot in depot</text>
+  <line x1="166" y1="145" x2="278" y2="145" stroke="#111111" stroke-width="1"/>
+  <line x1="281" y1="127" x2="298" y2="127" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="303" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">DISPATCHED</text>
+  <text x="303" y="136" font-size="9" fill="#7B8086">drives to nose</text>
+  <line x1="303" y1="145" x2="386" y2="145" stroke="#111111" stroke-width="1"/>
+  <line x1="389" y1="127" x2="406" y2="127" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="411" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">TUG_CONNECTED</text>
+  <text x="411" y="136" font-size="9" fill="#575B5F"><tspan class="num">8 s</tspan> / <tspan class="num">12 s</tspan> H · beacon ON</text>
+  <line x1="411" y1="145" x2="528" y2="145" stroke="#B83B28" stroke-width="1.15"/>
+  <line x1="531" y1="127" x2="548" y2="127" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="553" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">TOWING</text>
+  <text x="553" y="136" font-size="9" fill="#575B5F"><tspan class="num">25 s</tspan> / <tspan class="num">40 s</tspan> H · push arc</text>
+  <line x1="553" y1="145" x2="660" y2="145" stroke="#111111" stroke-width="1"/>
+  <line x1="663" y1="127" x2="680" y2="127" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="685" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">TUG_DISCONNECT</text>
+  <text x="685" y="136" font-size="9" fill="#7B8086">pin clear · recall</text>
+  <line x1="685" y1="145" x2="788" y2="145" stroke="#111111" stroke-width="1"/>
+  <line x1="791" y1="127" x2="808" y2="127" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="813" y="121" font-size="9.8" font-weight="600" fill="#111111" class="mono">ENGINE_START</text>
+  <text x="813" y="136" font-size="9" fill="#575B5F"><tspan class="num">15 s</tspan> / <tspan class="num">25 s</tspan> H → taxi</text>
+  <line x1="813" y1="145" x2="916" y2="145" stroke="#111111" stroke-width="1"/>
+
+  <!-- Notes for powerOut & ATC_REVERSE -->
+  <text x="166" y="167" font-size="9.2" fill="#7B8086">Shortcuts: <tspan class="mono">powerOut</tspan> remote stands skip pushback directly to <tspan class="mono">ENGINE_START</tspan> · <tspan class="mono">recoveryTow.mode === 'ATC_REVERSE'</tspan> reuses tug for blocked-nose recovery.</text>
+
+  <line x1="40" y1="188" x2="920" y2="188" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== TRACK 2: BAGGAGE & FUEL TRUCK FSM ==================== -->
+  <text x="40" y="232" font-size="12" font-weight="600" fill="#111111">Baggage &amp; fuel</text>
+  <text x="40" y="247" font-size="9.3" fill="#575B5F" class="mono">BAGGAGE · FUEL</text>
+  <text x="40" y="260" font-size="9.1" fill="#7B8086">predictive staging</text>
+  <text x="40" y="273" font-size="9.1" fill="#7B8086">bicycle + dollies</text>
+
+  <!-- Main horizontal pipeline -->
+  <text x="166" y="230" font-size="9.8" font-weight="600" fill="#111111" class="mono">DISPATCHED</text>
+  <text x="166" y="244" font-size="9" fill="#575B5F">when ETA ≤ drive + buffer</text>
+  <line x1="166" y1="254" x2="296" y2="254" stroke="#111111" stroke-width="1"/>
+  <line x1="300" y1="236" x2="320" y2="236" stroke="#111111" stroke-width="1.2" marker-end="url(#gi)"/>
+
+  <text x="326" y="230" font-size="9.8" font-weight="600" fill="#111111" class="mono">STAGED_AT_STAND</text>
+  <text x="326" y="244" font-size="9" fill="#575B5F">waits <tspan class="mono">!flight.beacon</tspan></text>
+  <line x1="326" y1="254" x2="446" y2="254" stroke="#111111" stroke-width="1"/>
+
+  <!-- Split into Baggage & Fuel parallel sub-tracks -->
+  <path d="M 450 236 L 468 236 L 468 220 L 486 220" fill="none" stroke="#111111" stroke-width="1.15" marker-end="url(#gi)"/>
+  <path d="M 450 236 L 468 236 L 468 262 L 486 262" fill="none" stroke="#111111" stroke-width="1.15" marker-end="url(#gi)"/>
+
+  <text x="492" y="218" font-size="9.5" font-weight="500" fill="#111111" class="mono">DEBOARDING_BAGS → LOADING_BAGS</text>
+  <text x="492" y="231" font-size="8.9" fill="#7B8086">offload 45/70/95 s · load 50/75/105 s (M/H/J)</text>
+
+  <text x="492" y="260" font-size="9.5" font-weight="500" fill="#111111" class="mono">FUELING</text>
+  <text x="545" y="260" font-size="9" fill="#7B8086">55 / 85 / 120 s (M/H/J) · hydrant or bowser</text>
+
+  <!-- Merge to RETURNING -->
+  <path d="M 738 220 L 760 220 L 760 236 L 782 236" fill="none" stroke="#111111" stroke-width="1.15" marker-end="url(#gi)"/>
+  <path d="M 738 262 L 760 262 L 760 236 L 782 236" fill="none" stroke="#111111" stroke-width="1.15"/>
+
+  <text x="790" y="230" font-size="9.8" font-weight="600" fill="#111111" class="mono">RETURNING</text>
+  <text x="790" y="244" font-size="9" fill="#575B5F">back to depot bay</text>
+  <text x="790" y="256" font-size="8.9" fill="#7B8086">releases Rapier rig</text>
+  <line x1="790" y1="264" x2="914" y2="264" stroke="#111111" stroke-width="1"/>
+
+  <!-- Focal ESA_HOLD Safety Pause Loop -->
+  <rect x="326" y="290" width="234" height="44" fill="none" stroke="#B83B28" stroke-width="1.15"/>
+  <text x="338" y="309" font-size="10" font-weight="600" fill="#B83B28" class="mono">ESA_HOLD</text>
+  <text x="404" y="309" font-size="9.2" fill="#111111">Beacon-on safety pause</text>
+  <text x="338" y="324" font-size="8.9" fill="#575B5F">freezes bags/fuel until <tspan class="mono">!flight.beacon</tspan></text>
+  <path d="M 498 270 L 498 288" fill="none" stroke="#B83B28" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#gr)"/>
+  <path d="M 380 290 L 380 260" fill="none" stroke="#B83B28" stroke-width="1.1" marker-end="url(#gr)"/>
+
+  <!-- Fuel Farm FIFO Gantry Queue branch -->
+  <rect x="606" y="290" width="314" height="44" fill="none" stroke="#8A939C" stroke-width="1"/>
+  <text x="618" y="309" font-size="10" font-weight="600" fill="#111111" class="mono">REFUELING_AT_FARM</text>
+  <text x="742" y="309" font-size="9.2" fill="#575B5F">FIFO gantry queue</text>
+  <text x="618" y="324" font-size="8.9" fill="#575B5F">bowser <tspan class="mono">fuelPct &lt; threshold</tspan> → refill to <tspan class="num">100%</tspan> → recall</text>
+  <path d="M 656 268 L 656 288" fill="none" stroke="#6E7378" stroke-width="1.1" stroke-dasharray="3 2.5" marker-end="url(#gg)"/>
+
+  <line x1="40" y1="358" x2="920" y2="358" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== TRACK 3: JETBRIDGE ARM FSM ==================== -->
+  <text x="40" y="398" font-size="12" font-weight="600" fill="#111111">Jetbridge arms</text>
+  <text x="40" y="413" font-size="9.3" fill="#575B5F" class="mono">jetbridge-sub</text>
+  <text x="40" y="426" font-size="9.1" fill="#7B8086">L1 (M/L) · L1+L2 (H/J)</text>
+
+  <circle cx="176" cy="406" r="3.5" fill="#1F2328"/>
+  <line x1="180" y1="406" x2="312" y2="406" stroke="#111111" stroke-width="1.25" marker-end="url(#gi)"/>
+  <circle cx="318" cy="406" r="3.5" fill="#1F2328"/>
+  <line x1="322" y1="406" x2="466" y2="406" stroke="#B83B28" stroke-width="1.35" marker-end="url(#gr)"/>
+  <circle cx="472" cy="406" r="4" fill="#B83B28"/>
+  <line x1="476" y1="406" x2="624" y2="406" stroke="#111111" stroke-width="1.25" marker-end="url(#gi)"/>
+  <circle cx="630" cy="406" r="3.5" fill="#1F2328"/>
+  <line x1="634" y1="406" x2="778" y2="406" stroke="#6E7378" stroke-width="1.25" marker-end="url(#gg)"/>
+  <circle cx="784" cy="406" r="3.5" fill="#6E7378"/>
+
+  <text x="176" y="426" font-size="9.8" font-weight="600" fill="#111111" class="mono">RETRACTED</text>
+  <text x="176" y="439" font-size="8.9" fill="#7B8086">ext = 0.0</text>
+
+  <text x="318" y="426" font-size="9.8" font-weight="600" fill="#111111" class="mono">EXTENDING</text>
+  <text x="318" y="439" font-size="8.9" fill="#7B8086">L2 staggered 15%</text>
+
+  <text x="472" y="426" font-size="9.8" font-weight="600" fill="#B83B28" class="mono">DOCKED</text>
+  <text x="472" y="439" font-size="8.9" fill="#575B5F">DEBOARD → BOARD</text>
+
+  <text x="630" y="426" font-size="9.8" font-weight="600" fill="#111111" class="mono">RETRACTING</text>
+  <text x="630" y="439" font-size="8.9" fill="#7B8086">doors closed</text>
+
+  <text x="784" y="426" font-size="9.8" font-weight="600" fill="#575B5F" class="mono">RETRACTED</text>
+  <text x="784" y="439" font-size="8.9" fill="#7B8086">pushback allowed</text>
+
+  <text x="166" y="464" font-size="9.3" fill="#575B5F">Physical invariant: <tspan class="mono">gate.bridges.length === gate.installedBridges</tspan> always. Remote stands keep <tspan class="mono">installedBridges = 0</tspan> and use stairs + apron buses.</text>
+
+  <line x1="40" y1="486" x2="920" y2="486" stroke="#D8DCE0" stroke-width="1"/>
+
+  <!-- ==================== BOTTOM STRIP: SURFACE TAXIWAY & STAND GUARDS ==================== -->
+  <text x="40" y="520" font-size="12" font-weight="600" fill="#111111">Taxi &amp; stand guards</text>
+  <text x="40" y="535" font-size="9.3" fill="#575B5F" class="mono">surface-engine.ts</text>
+
+  <text x="166" y="518" font-size="10.5" font-weight="600" fill="#111111">Route planning</text>
+  <text x="166" y="533" font-size="9.1" fill="#575B5F" class="mono">plan() · previewRoute()</text>
+  <text x="166" y="546" font-size="8.9" fill="#7B8086">span limit + one-way edges</text>
+
+  <line x1="340" y1="504" x2="340" y2="554" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="356" y="518" font-size="10.5" font-weight="600" fill="#111111">Corner &amp; spacing</text>
+  <text x="356" y="533" font-size="9.1" fill="#575B5F" class="mono">railStep() · filletCurveSpeedCap()</text>
+  <text x="356" y="546" font-size="8.9" fill="#7B8086">trafficAhead() + spatial grid %6=1</text>
+
+  <line x1="572" y1="504" x2="572" y2="554" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="588" y="518" font-size="10.5" font-weight="600" fill="#111111">Stand conflict locks</text>
+  <text x="588" y="533" font-size="9.1" fill="#575B5F" class="mono">standFree() · marsConflictIds</text>
+  <text x="588" y="546" font-size="8.9" fill="#7B8086">standBuffers[id] = time + <tspan class="num">300 s</tspan></text>
+
+  <line x1="772" y1="504" x2="772" y2="554" stroke="#D8DCE0" stroke-width="1"/>
+
+  <text x="788" y="518" font-size="10.5" font-weight="600" fill="#111111">Physics sync</text>
+  <text x="788" y="533" font-size="9.1" fill="#575B5F" class="mono">Rapier 2D rig</text>
+  <text x="788" y="546" font-size="8.9" fill="#7B8086">optional when init</text>
+
+  <line x1="40" y1="582" x2="920" y2="582" stroke="#ECEFF2" stroke-width="1"/>
+  <text x="40" y="604" font-size="9.5" fill="#575B5F"><tspan class="mono">standServiceReady(flightId)</tspan> holds pushback while any vehicle is in <tspan class="mono">DEBOARDING_BAGS</tspan>, <tspan class="mono">LOADING_BAGS</tspan>, <tspan class="mono">FUELING</tspan>, or <tspan class="mono">SERVICING</tspan>.</text>
+  <text x="40" y="622" font-size="9.5" fill="#7B8086">Nearby moving aircraft pause servicing every <tspan class="num">0.25 s</tspan> (<tspan class="mono">67 m</tspan> beacon-on / <tspan class="mono">55 m</tspan> off + <tspan class="mono">0.5·span</tspan>) and shift <tspan class="mono">turnaroundEnd</tspan> identically.</text>
+</svg>
+</body>
+</html>

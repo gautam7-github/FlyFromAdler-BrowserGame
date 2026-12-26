@@ -39,7 +39,7 @@ export function planHoldOrbit(a:Aircraft,heading:number,radius:number,targetZ:nu
  const seg:Segment={x:a.x,y:a.y,h:heading,k:turnDir/radius,length}
  return {kind:'HOLD',segments:[seg],length,s:0,final:0,z0:targetZ}
 }
-export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather):Course{
+export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather,opts?:{requestedFafM?:number}):Course{
  const start={x:a.x,y:a.y,h:a.track}
  const ahead=(to.threshold.x-a.x)*Math.sin(to.heading)+(to.threshold.y-a.y)*Math.cos(to.heading)
  const parallel=!!from&&Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
@@ -47,7 +47,8 @@ export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather)
  const kind=parallel&&direct?'SIDESTEP':direct?'INTERCEPT':'PATTERN'
  const v=Math.max(a.gs,(190+w.windSpeed+12)*KT)
  const r=Math.max(1800,v*v/(G*Math.tan(25*DEG)))
- const faf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):8.15*NM
+ const baseFaf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):8.15*NM
+ const faf=opts?.requestedFafM!==undefined?clamp(Math.max(baseFaf,opts.requestedFafM),1.0*NM,12.5*NM):baseFaf
  const fix={...locate(to,to.displaced-faf),h:to.heading}
  let segments:Segment[]=[]
  if(kind==='PATTERN'){
@@ -55,9 +56,10 @@ export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather)
   // Fly a genuine parallel downwind, quarter turns and straight base.
   for(const side of [-1,1]){
    const base=1.25*NM,width=2*r+base
-   const entry={...offset(fix,faf-2.8*NM,side*width),h:fix.h+Math.PI}
+   const legLen=Math.max(1.5*NM,faf-2.8*NM)
+   const entry={...offset(fix,legLen,side*width),h:fix.h+Math.PI}
    const lead=dubins(start,entry,r)
-   const path=[...lead,{...entry,k:0,length:faf-2.8*NM}]
+   const path=[...lead,{...entry,k:0,length:legLen}]
    const add=(k:number,length:number)=>{
     const last=path.at(-1)!
     path.push({...sample(last,last.length),k,length})

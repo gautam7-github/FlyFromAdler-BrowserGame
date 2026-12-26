@@ -49,7 +49,7 @@ const AIRLINE_TELEPHONY: Record<string, { name: string; lang: string }> = {
   BSP: { name: 'Bosphorus', lang: 'en-GB' },
   STR: { name: 'Straits', lang: 'en-GB' },
   HRB: { name: 'Harbour', lang: 'en-GB' },
-  SNS: { name: 'Japan Air', lang: 'en-GB' },
+  SNS: { name: 'Sunrise', lang: 'en-GB' },
   NPN: { name: 'Pacific Crest', lang: 'en-GB' },
   DKN: { name: 'Deccan Airways', lang: 'en-GB' },
   SYM: { name: 'Siamwing', lang: 'en-GB' },
@@ -60,7 +60,7 @@ const AIRLINE_TELEPHONY: Record<string, { name: string; lang: string }> = {
   SXR: { name: 'Southern Cross Air', lang: 'en-AU' },
   LBR: { name: 'Liberty', lang: 'en-US' },
   CRS: { name: 'Crestline', lang: 'en-US' },
-  TRN: { name: 'Delta', lang: 'en-US' },
+  TRN: { name: 'Meridian', lang: 'en-US' },
   MPL: { name: 'MapleJet', lang: 'en-US' },
 }
 

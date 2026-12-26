@@ -3,7 +3,7 @@ import type { Difficulty, Mode, Preset } from '../model/types'
 export type UrlView = 'airport' | 'radar' | 'weather'
 export type UrlDeskScope = 'BOTH' | 'TWR' | 'GND'
 export type UrlDockTab = 'control' | 'radio' | 'timetable'
-export type UrlMobileTab = 'field' | 'strips' | 'timetable' | 'radio' | 'radar'
+export type UrlMobileTab = 'field' | 'panels' | 'strips' | 'timetable' | 'radio' | 'radar'
 export type UrlDetailTab = 'approach' | 'vectors' | 'console'
 export type UrlStripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
 export type UrlTimetableKind = 'ALL' | 'arrival' | 'departure'
@@ -129,7 +129,7 @@ const PRESETS: readonly Preset[] = ['calm', 'crosswind', 'front', 'fog']
 const VIEWS: readonly UrlView[] = ['airport', 'radar', 'weather']
 const DESKS: readonly UrlDeskScope[] = ['BOTH', 'TWR', 'GND']
 const DOCKS: readonly UrlDockTab[] = ['control', 'radio', 'timetable']
-const MTABS: readonly UrlMobileTab[] = ['field', 'strips', 'timetable', 'radio', 'radar']
+const MTABS: readonly UrlMobileTab[] = ['field', 'panels', 'strips', 'timetable', 'radio', 'radar']
 const DTABS: readonly UrlDetailTab[] = ['approach', 'vectors', 'console']
 const STRIP_FILTERS: readonly UrlStripFilter[] = ['ALL', 'NEEDS', 'ARR', 'DEP', 'GND']
 const TT_KINDS: readonly UrlTimetableKind[] = ['ALL', 'arrival', 'departure']

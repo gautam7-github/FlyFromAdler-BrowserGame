@@ -15,7 +15,7 @@ export interface AlderRadarConsoleProps {
 }
 
 /**
- * Bottom-right radar pane displaying live airspace targets and recorded paths.
+ * Bottom-left radar pane displaying live airspace targets and recorded paths.
  */
 export function AlderRadarConsole(props: AlderRadarConsoleProps) {
   const { sim, prefs, selected, traces, onSelectFlight, onCollapse } = props

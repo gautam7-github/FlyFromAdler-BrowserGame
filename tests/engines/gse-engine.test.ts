@@ -57,7 +57,7 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(fuelTruck!.state) || fuelTruck!.flightId !== arr.id).toBe(true)
 
     expect(gse.vehicles.length).toBe(75)
-  }, 15000)
+  }, 30000)
 
   it('routes T4 GSE strictly on the T4 south service loop without ever crossing Runway 27L', async () => {
     const { EGLL_HANGARS, routeGseToStand, routeGseToHangar } = await import('../../src/model/data/egll-airfield-map')

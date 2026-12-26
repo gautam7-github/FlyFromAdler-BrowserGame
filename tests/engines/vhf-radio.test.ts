@@ -12,6 +12,12 @@ describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
     expect(formatCap413Speech('CRN4, vacate via A3, contact Ground 121.905.')).toBe(
       'Crown Gulf four, vacate via Alfa tree, contact Ground one two one decimal niner zero fife.'
     )
+    expect(formatCap413Speech('SNS12, runway 26R, cleared to land.')).toBe(
+      'Sunrise one two, runway two six right, cleared to land.'
+    )
+    expect(formatCap413Speech('TRN804, hold short runway 26L.')).toBe(
+      'Meridian eight zero four, hold short runway two six left.'
+    )
     // Unknown 3-letter prefix falls back to NATO letters cleanly
     expect(formatCap413Speech('TNG295, runway 9L, heading 35, taxi via A3.')).toBe(
       'Tango November Golf two niner fife, runway zero niner left, heading zero tree fife, taxi via Alfa tree.'

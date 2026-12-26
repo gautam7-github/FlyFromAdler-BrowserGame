@@ -171,7 +171,12 @@ describe('terminal arrival fixes & explicit runway assignment (ALDER)', () => {
     s2.callsign = 'ST2'
     s2.z = s1.z + 1000 * FT
     simStack.state.aircraft.push(s2)
+    // Place s1 genuinely inbound on 26R (10 NM east of threshold via travel).
     s1.runway = '26R'
+    s1.x = 20000
+    s1.y = 1300
+    s1.distance = 10 * NM
+    ;(s1 as unknown as { travel: number }).travel = -10 * NM
     simStack.state.aircraft[0].z = s1.z
     // Spawn another NORMO flight by forcing next timetable entry / seq=1
     const s3Row = simStack.state.timetable!.find(r => r.kind === 'arrival' && !r.admitted)!

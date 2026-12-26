@@ -10,7 +10,7 @@ export default defineConfig({
     closeBundle() {
       const dir = resolve("dist");
       const assets = readdirSync(resolve(dir, "assets")).sort().map((file) => "./assets/" + file);
-      const precache = ["./index.html", "./tower.svg", "./aeroheathrow-logo.svg", "./aeroheathrow-icon.png", "./manifest.webmanifest", ...assets];
+      const precache = ["./index.html", "./privacy.html", "./architecture.html", "./tower.svg", "./aeroheathrow-logo.svg", "./aeroheathrow-icon.png", "./manifest.webmanifest", ...assets];
       const id = assets.join(",").replace(/[^a-z0-9]/gi, "");
       const template = readFileSync("scripts/build/service-worker.js", "utf8");
       writeFileSync(resolve(dir, "sw.js"), template
@@ -22,10 +22,16 @@ export default defineConfig({
     target: "es2022",
     chunkSizeWarningLimit: 3600,
     rollupOptions: {
+      input: {
+        main: resolve("index.html"),
+        privacy: resolve("privacy.html"),
+        architecture: resolve("architecture.html"),
+      },
       output: {
         manualChunks(id) {
           if (id.includes("@dimforge/rapier2d")) return "rapier-physics";
           if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) return "react-vendor";
+          if (id.includes("/src/controller/siteInfo")) return "site-info";
           if (id.includes("/src/model/data/")) return "airport-data";
           if (id.includes("/src/view/assets/")) return "svg-assets";
           if (id.includes("/src/model/")) return "model-engine";

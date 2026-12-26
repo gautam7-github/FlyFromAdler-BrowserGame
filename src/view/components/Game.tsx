@@ -25,9 +25,10 @@ import {
 import { recordPhysics } from '../../controller/telemetry/frameBudget'
 import { airports as layouts } from '../../model/flight/physics'
 import { sound, clickTone } from '../../controller/audio/audio'
-import { DOCK_HEIGHTS, STRIP_WIDTH_STD, STRIP_WIDTH_WIDE, type DeskScope, type DockSize, type MobileWorkspaceTab } from '../ui/tokens'
+import { DOCK_HEIGHTS, LEFT_WIDTH_STD, LEFT_WIDTH_WIDE, STRIP_WIDTH_STD, STRIP_WIDTH_WIDE, type DeskScope, type DockSize, type MobileWorkspaceTab } from '../ui/tokens'
 import { AlderToolbar } from '../ui/AlderToolbar'
-import { AlderLeftRail } from '../ui/AlderLeftRail'
+import { AlderLeftRail, PanelsGlyph } from '../ui/AlderLeftRail'
+import { AlderLeftPane } from '../ui/AlderLeftPane'
 import { AlderStripRail } from '../ui/AlderStripRail'
 import { AlderTimetableGrid } from '../ui/AlderTimetableGrid'
 import { AlderRadioConsole } from '../ui/AlderRadioConsole'
@@ -143,13 +144,19 @@ export function Game(props: Props) {
   const [paused, pause] = useState(s.options.difficulty === 'practice')
   const [guide, setGuide] = useState(() => (prefs.tutorial && s.options.traffic > 0 ? 0 : prompts.length))
 
-  const savedLayout = restore<{ rightW?: number; bottomH?: number; railOpen?: boolean }>('layout.v4', {})
+  const savedLayout = restore<{ leftW?: number; rightW?: number; bottomH?: number; railOpen?: boolean; leftMenuOpen?: boolean }>('layout.v4', {})
+  const defaultLeftW = typeof innerWidth === 'number' && innerWidth >= 1440 ? LEFT_WIDTH_WIDE : LEFT_WIDTH_STD
+  const defaultRightW = typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD
   const [railOpen, setRailOpen] = useState(() => savedLayout.railOpen ?? true)
-  const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? (typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD))))
+  const [leftMenuOpen, setLeftMenuOpen] = useState(() => savedLayout.leftMenuOpen ?? true)
+  const [leftW, setLeftW] = useState(() => Math.min(480, Math.max(220, savedLayout.leftW ?? defaultLeftW)))
+  const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? defaultRightW)))
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
-  const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() => initialUrl.dock ?? 'control')
+  const [dockTab, setDockTabState] = useState<'radio' | 'timetable'>(() =>
+    initialUrl.dock === 'radio' ? 'radio' : 'timetable',
+  )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
   const [mobileTab, setMobileTabState] = useState<MobileWorkspaceTab>(() => initialUrl.mtab ?? 'field')
@@ -165,7 +172,7 @@ export function Game(props: Props) {
     setDeskState(d)
     syncGameUrl({ desk: d })
   }
-  const setDockTab = (tab: 'control' | 'radio' | 'timetable') => {
+  const setDockTab = (tab: 'radio' | 'timetable') => {
     setDockTabState(tab)
     syncGameUrl({ dock: tab })
   }
@@ -184,16 +191,39 @@ export function Game(props: Props) {
   const traces = traceEngine.current.all().filter(tr => activeTraceIds.has(tr.id))
 
   useEffect(() => {
-    save('layout.v4', { rightW, bottomH, railOpen })
-  }, [rightW, bottomH, railOpen])
+    save('layout.v4', { leftW, rightW, bottomH, railOpen, leftMenuOpen })
+  }, [leftW, rightW, bottomH, railOpen, leftMenuOpen])
 
+  const clampLeftW = (v: number) => {
+    const vp = typeof innerWidth === 'number' ? innerWidth : 1280
+    const maxW = Math.max(220, vp - (railOpen ? 48 : 0) - rightW - 260)
+    return Math.round(Math.min(480, maxW, Math.max(220, v)))
+  }
   const clampRightW = (v: number) => {
-    const maxW = Math.max(280, (typeof innerWidth === 'number' ? innerWidth : 1280) - 360)
+    const vp = typeof innerWidth === 'number' ? innerWidth : 1280
+    const maxW = Math.max(260, vp - (railOpen ? 48 : 0) - (leftMenuOpen || radarOpen ? leftW : 0) - 260)
     return Math.round(Math.min(560, maxW, Math.max(260, v)))
   }
   const clampBottomH = (v: number) => {
     const maxH = Math.max(180, (typeof innerHeight === 'number' ? innerHeight : 800) - 220)
     return Math.round(Math.min(500, maxH, Math.max(140, v)))
+  }
+
+  function startDragLeft(e: React.PointerEvent<HTMLButtonElement>) {
+    e.preventDefault()
+    const target = e.currentTarget
+    target.setPointerCapture(e.pointerId)
+    const startX = e.clientX
+    const startW = leftW
+    const move = (ev: PointerEvent) => setLeftW(clampLeftW(startW + (ev.clientX - startX)))
+    const up = () => {
+      target.removeEventListener('pointermove', move)
+      target.removeEventListener('pointerup', up)
+      target.removeEventListener('pointercancel', up)
+    }
+    target.addEventListener('pointermove', move)
+    target.addEventListener('pointerup', up)
+    target.addEventListener('pointercancel', up)
   }
 
   function startDragRight(e: React.PointerEvent<HTMLButtonElement>) {
@@ -477,8 +507,6 @@ export function Game(props: Props) {
     select(id)
     const a = s.aircraft.find(q => q.id === id)
     if (a) {
-      setDockTab('control')
-      setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
       dir(Math.round(a.assignedHeading) || 220)
       setSpeedReq(a.speedTarget > 0 ? Math.round(a.speedTarget) : Math.max(60, kt(a.ias) || 160))
       setAltReq(a.assignedAltitude ?? Math.max(1000, Math.round((Math.round(a.z * 3.28084) || 3000) / 500) * 500))
@@ -552,10 +580,12 @@ export function Game(props: Props) {
   function resetLayout() {
     const wide = typeof innerWidth === 'number' ? innerWidth >= 1024 : true
     setRailOpen(true)
+    setLeftMenuOpen(true)
+    setLeftW(typeof innerWidth === 'number' && innerWidth >= 1440 ? LEFT_WIDTH_WIDE : LEFT_WIDTH_STD)
     setRightW(typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD)
     setBottomH(DOCK_HEIGHTS.md)
     setStripsOpen(typeof innerWidth === 'number' ? innerWidth >= 900 : true)
-    setDockTab('control')
+    setDockTab('timetable')
     setDockSize(wide ? 'md' : 'hidden')
     setRadarOpen(wide)
     setMobileTab('field')
@@ -628,12 +658,14 @@ export function Game(props: Props) {
   const alert = s.time < s.alertUntil ? s.alert : ''
   const activeCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF').length
   const airsideCount = (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST').length
-  const hasRightPane = stripsOpen || radarOpen
+  const hasLeftPane = leftMenuOpen || radarOpen
+  const hasRightPane = stripsOpen || !!flight
   const dockShown = dockSize !== 'hidden'
-  const hasBottomPane = dockShown || radarOpen
+  const railOffset = railOpen ? 48 : 0
   const shellStyle = {
-    '--v3-rail-w': railOpen ? '48px' : '0px',
-    '--v3-dock-h': hasBottomPane ? `${bottomH}px` : '0px',
+    '--v3-rail-w': `${railOffset}px`,
+    '--v3-left-w': hasLeftPane ? `${leftW}px` : '0px',
+    '--v3-dock-h': dockShown ? `${bottomH}px` : '0px',
     '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
   } as React.CSSProperties
 
@@ -642,7 +674,11 @@ export function Game(props: Props) {
       className={
         'play alder-v3' +
         (!railOpen ? ' rail-hidden' : '') +
+        (!leftMenuOpen ? ' left-menu-hidden' : '') +
+        (!hasLeftPane ? ' left-hidden' : '') +
         (!stripsOpen ? ' strips-folded' : '') +
+        (!flight ? ' control-hidden' : '') +
+        (!hasRightPane ? ' right-hidden' : '') +
         (!dockShown ? ' dock-hidden' : '') +
         (!radarOpen ? ' radar-hidden' : '')
       }
@@ -693,17 +729,59 @@ export function Game(props: Props) {
         toggleWx={() => weatherOpen(v => !v)}
         prefs={prefs}
         setPrefs={setPrefs}
+        leftMenuOpen={leftMenuOpen}
+        toggleLeftMenu={() => setLeftMenuOpen(v => !v)}
         stripsOpen={stripsOpen}
         toggleStrips={() => setStripsOpen(v => !v)}
         dockSize={dockSize}
         toggleDock={() => {
           setDockTab('timetable')
-          setDockSize('md')
+          setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
         }}
         radarOpen={radarOpen}
         toggleRadar={toggleRadarPanel}
         onOpenLegend={() => openModal({ kind: 'legend' })}
       />
+
+      {hasLeftPane && (
+        <aside className="v3-left-desk" aria-label="Queue, panels and radar">
+          {leftMenuOpen && (
+            <AlderLeftPane
+              s={s}
+              selected={selected}
+              onSelect={choose}
+              onLocate={id => show(0, 'airport', id)}
+              addingStrip={pickerOpen}
+              onToggleAddStrip={() => setPickerOpen(v => !v)}
+              picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
+              hasExtraStrips={workspaceStrips.length > 0}
+              onCollapse={() => setLeftMenuOpen(false)}
+              extraStrips={
+                <WorkspaceStripStack
+                  items={workspaceStrips}
+                  s={s}
+                  flight={flight}
+                  choose={choose}
+                  onRemove={removeWorkspaceStrip}
+                  onMove={moveWorkspaceStrip}
+                  onUpdateNote={updateStripNote}
+                  onCommand={runInlineCommand}
+                />
+              }
+            />
+          )}
+          {radarOpen && (
+            <AlderRadarConsole
+              sim={sim}
+              prefs={prefs}
+              selected={selected}
+              traces={traces}
+              onSelectFlight={choose}
+              onCollapse={() => setRadarOpen(false)}
+            />
+          )}
+        </aside>
+      )}
 
       <main id="v3-field-region" className="v3-field" aria-label="Airport field">
         <Scope
@@ -887,96 +965,31 @@ export function Game(props: Props) {
         </div>
       </main>
 
-      <AlderStripRail
-        s={s}
-        selected={selected}
-        desk={desk}
-        ready={ready}
-        parked={parked}
-        toggleRamp={() => setParked(v => !v)}
-        pin={pin}
-        togglePin={() => setPin(v => !v)}
-        choose={choose}
-        onLocate={id => show(0, 'airport', id)}
-        onNext={next}
-        onInspect={id => {
-          choose(id)
-          openModal({ kind: 'entity' })
-        }}
-        onCollapse={() => setStripsOpen(false)}
-        onAddStrip={() => setPickerOpen(v => !v)}
-        addingStrip={pickerOpen}
-        picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
-        extraStrips={
-          <WorkspaceStripStack
-            items={workspaceStrips}
-            s={s}
-            flight={flight}
-            choose={choose}
-            onRemove={removeWorkspaceStrip}
-            onMove={moveWorkspaceStrip}
-            onUpdateNote={updateStripNote}
-            onCommand={runInlineCommand}
-          />
-        }
-        feed={feed}
-        paused={paused}
-        hard={hard}
-        onTogglePause={togglePause}
-      />
-
-      <section className="v3-dock v3-dock-host" aria-label="Flight control and timetable dock">
-        <div className="v3-dock-tabs">
-          <div className="mac-tab-track" role="tablist" aria-label="Bottom dock views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'control'}
-              className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
-              onClick={() => setDockTab('control')}
-            >
-              Flight control
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'radio'}
-              className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
-              onClick={() => {
-                setDockTab('radio')
-                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-              }}
-            >
-              Radio
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'timetable'}
-              className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
-              onClick={() => {
-                setDockTab('timetable')
-                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-              }}
-            >
-              Timetable
-            </button>
-          </div>
-          <div className="v3-toolbar-grow" />
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn"
-            style={{ width: 24, height: 24 }}
-            aria-label="Hide bottom dock"
-            title="Hide bottom dock"
-            onClick={() => setDockSize('hidden')}
-          >
-            <Icon name="close" size={12} />
-          </button>
-        </div>
-
-        <div className="v3-dock-panel" style={dockTab === 'control' ? undefined : { display: 'none' }}>
-          {flight ? (
+      <aside className="v3-right-desk" aria-label="Flight strips and flight control">
+        <AlderStripRail
+          s={s}
+          selected={selected}
+          desk={desk}
+          ready={ready}
+          parked={parked}
+          toggleRamp={() => setParked(v => !v)}
+          pin={pin}
+          togglePin={() => setPin(v => !v)}
+          choose={choose}
+          onLocate={id => show(0, 'airport', id)}
+          onNext={next}
+          onInspect={id => {
+            choose(id)
+            openModal({ kind: 'entity' })
+          }}
+          onCollapse={() => setStripsOpen(false)}
+          feed={feed}
+          paused={paused}
+          hard={hard}
+          onTogglePause={togglePause}
+        />
+        {flight && (
+          <div className="v3-control-pane" aria-label="Flight control">
             <AlderActionConsole
               s={s}
               flight={flight}
@@ -1029,11 +1042,49 @@ export function Game(props: Props) {
               onOpenComposer={openComposer}
               onOpenCli={radioFocus}
             />
-          ) : (
-            <div style={{ padding: '16px 20px', color: '#5C5B57', fontSize: 13 }}>
-              Select an aircraft to view flight controls.
-            </div>
-          )}
+          </div>
+        )}
+      </aside>
+
+      <section className="v3-dock v3-dock-host" aria-label="Timetable and radio dock">
+        <div className="v3-dock-tabs">
+          <div className="mac-tab-track" role="tablist" aria-label="Bottom dock views">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'timetable'}
+              className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
+              onClick={() => {
+                setDockTab('timetable')
+                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+              }}
+            >
+              Timetable
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dockTab === 'radio'}
+              className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
+              onClick={() => {
+                setDockTab('radio')
+                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+              }}
+            >
+              Radio
+            </button>
+          </div>
+          <div className="v3-toolbar-grow" />
+          <button
+            type="button"
+            className="v3-toolbar-icon-btn"
+            style={{ width: 24, height: 24 }}
+            aria-label="Hide bottom dock"
+            title="Hide bottom dock"
+            onClick={() => setDockSize('hidden')}
+          >
+            <Icon name="close" size={12} />
+          </button>
         </div>
 
         <div className="v3-dock-panel v3-dock-radio-slot" style={dockTab === 'radio' ? undefined : { display: 'none' }}>
@@ -1073,14 +1124,24 @@ export function Game(props: Props) {
         </div>
       </section>
 
-      {radarOpen && (
-        <AlderRadarConsole
-          sim={sim}
-          prefs={prefs}
-          selected={selected}
-          traces={traces}
-          onSelectFlight={choose}
-          onCollapse={() => setRadarOpen(false)}
+      {hasLeftPane && (
+        <button
+          type="button"
+          className="v3-resize-v"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize left queue and radar pane"
+          aria-valuemin={220}
+          aria-valuemax={480}
+          aria-valuenow={leftW}
+          title="Drag or press Left/Right to resize. Double-click to reset."
+          style={{ left: railOffset + leftW - 3 }}
+          onPointerDown={startDragLeft}
+          onDoubleClick={() => setLeftW(defaultLeftW)}
+          onKeyDown={e => {
+            if (e.key === 'ArrowLeft') setLeftW(w => clampLeftW(w - 16))
+            if (e.key === 'ArrowRight') setLeftW(w => clampLeftW(w + 16))
+          }}
         />
       )}
 
@@ -1097,7 +1158,7 @@ export function Game(props: Props) {
           title="Drag or press Left/Right to resize. Double-click to reset."
           style={{ right: rightW - 3 }}
           onPointerDown={startDragRight}
-          onDoubleClick={() => setRightW(STRIP_WIDTH_STD)}
+          onDoubleClick={() => setRightW(defaultRightW)}
           onKeyDown={e => {
             if (e.key === 'ArrowLeft') setRightW(w => clampRightW(w + 16))
             if (e.key === 'ArrowRight') setRightW(w => clampRightW(w - 16))
@@ -1105,18 +1166,22 @@ export function Game(props: Props) {
         />
       )}
 
-      {hasBottomPane && (
+      {dockShown && (
         <button
           type="button"
           className="v3-resize-h"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="Resize bottom dock and radar pane"
+          aria-label="Resize bottom timetable and radio dock"
           aria-valuemin={140}
           aria-valuemax={500}
           aria-valuenow={bottomH}
           title="Drag or press Up/Down to resize. Double-click to reset."
-          style={{ bottom: bottomH - 3 }}
+          style={{
+            bottom: bottomH - 3,
+            left: railOffset + (hasLeftPane ? leftW : 0),
+            right: hasRightPane ? rightW : 0,
+          }}
           onPointerDown={startDragBottom}
           onDoubleClick={() => setBottomH(DOCK_HEIGHTS.md)}
           onKeyDown={e => {
@@ -1135,6 +1200,18 @@ export function Game(props: Props) {
         >
           <Icon name="airport" size={16} />
           <span>Field</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'panels'}
+          onClick={() => {
+            setLeftMenuOpen(true)
+            setMobileTab('panels')
+          }}
+        >
+          <PanelsGlyph size={16} />
+          <span>Panels</span>
         </button>
         <button
           type="button"

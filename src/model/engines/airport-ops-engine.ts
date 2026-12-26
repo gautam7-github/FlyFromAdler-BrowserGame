@@ -2,6 +2,8 @@ import type { Aircraft, Runway } from '../types'
 import { range } from '../flight/physics'
 import { turnaround } from '../ops/operations'
 import { initTrafficConfig } from '../ops/init-traffic'
+import { computeLoadsheet, createInitialIgomState, isCargoFlight } from './03-gate-turnaround/turnaround-igom-sub'
+import { isHeliType } from '../airports/alder/fleet'
 import { spanLimit } from '../surface/rails'
 import { fuelEvent, serviceSchedule, standService } from '../surface/ramp'
 import { syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
@@ -263,6 +265,26 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     if (a.seq >= bankReady()) startTurn(a, true)
     else {
       stage(a, 'READY_FOR_PUSHBACK')
+      const ig = createInitialIgomState(a, ctx.o.turnaroundRate ?? 1)
+      const cargo = isCargoFlight(a.stand, a.type, a.livery, ig.isCargo)
+      const heli = isHeliType(a.type)
+      const ls = computeLoadsheet(a.type, a.wake)
+      a.igom = {
+        ...ig,
+        phase: 'DOOR_CLOSE_ARM',
+        isCargo: cargo,
+        chocksPlaced: true,
+        walkAroundDone: true,
+        apuRunning: true,
+        aaaBagMatchDone: true,
+        loadsheetSigned: true,
+        zfwKg: ls.zfwKg,
+        towKg: ls.towKg,
+        macPct: ls.macPct,
+        slidesArmed: !cargo && !heli,
+        doorSynoptic: 'GREEN',
+        eraClear: true,
+      }
       syncTimetableOutboundReady(ctx.s, a)
       ctx.engines.comms.log(a.callsign, 'At stand ' + a.stand + ', ready for pushback.')
     }

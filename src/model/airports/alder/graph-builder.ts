@@ -256,6 +256,9 @@ export function buildAlderDataset(): AirportDataset {
   // End exits offset ±40 m from HOLD_SHORT links so vacates never collide head-on with departures.
   addHoldEntry('08L', 'A1', 1400, '08L:THR', true)
   addHoldEntry('08L', 'A2', 1580, '08L:BYP', true)
+  // Remote winter de-icing pad inside westDeice (clear of 08L RSA & Pier A)
+  addNode({ id: 'DEICE_PAD', kind: 'TAXI_JUNCTION', ...p(1400, 3440), label: 'DEICE', stopTurn: true })
+  addPair(idAt('B', 1400), 'DEICE_PAD', 'TAXIWAY', 'DEICE', 80, 12)
   addHoldEntry('26R', 'A7', 5020, '26R:BYP', true)
   addHoldEntry('26R', 'A8', 5200, '26R:THR', true)
   addExit('08L:R1', '08L', 'A5', 3479, 3739, true, 45, 'B')

@@ -4,6 +4,8 @@ import { opsRunwayBlocked } from '../surface/airside'
 import { declaredDistances, headingDiverges, takeoffLength } from '../surface/surface-control'
 import { feasibleSpeedRange } from '../flight/envelope'
 import { syncTimetableTakeoff } from '../ops/timetable'
+import { deiceTakeoffBlockReason } from './08-airfield-integrity/winter-deicing-sub'
+import { completeTcasRecovery, stepTcasVertical } from '../brain/tcas'
 import {
   DT,
   asWake,
@@ -68,6 +70,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
       lastWake(s, r, a) > 0 ||
       ctx.engines.safety.blocking(r, a) ||
       departureFlow(a) ||
+      deiceTakeoffBlockReason(s.deice, a, s.time) ||
       !validTakeoffDistance(a, r)
     ) {
       a.authority = 'LINE_UP'
@@ -178,10 +181,21 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     const descendRate = Math.min(climbRate, (1200 * FT) / 60)
     if (ga && t < a.spoolDuration) {
       a.z = Math.max(0.5, a.z - (a.goAroundDrop * DT) / a.spoolDuration)
-    } else if (a.z < top) {
-      a.z = Math.min(top, a.z + DT * climbRate)
-    } else if (a.z > top) {
-      a.z = Math.max(top, a.z - DT * descendRate)
+    } else {
+      const ra = stepTcasVertical(a, DT, s.time)
+      if (ra.active && ra.nextZ !== undefined) {
+        a.z = ra.nextZ
+        if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
+      } else {
+        if (a.z < top) {
+          a.z = Math.min(top, a.z + DT * climbRate)
+        } else if (a.z > top) {
+          a.z = Math.max(top, a.z - DT * descendRate)
+        }
+        if (a.tcas?.phase === 'CLEAR_OF_CONFLICT' && Math.abs(a.z - top) < 60 * FT) {
+          completeTcasRecovery(a)
+        }
+      }
     }
     if (ga && a.trackTarget === r.heading && t > (ctx.uk ? 65 : 17)) a.trackTarget = (a.assignedHeading + s.variation) * DEG
     if (ga && t > 110) a.trackTarget = delta(r.heading + Math.PI)
@@ -204,7 +218,9 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     const wind = windTriangle(a.tas, a.track, (w.windDir + s.variation) * DEG, w.windSpeed * KT)
     a.heading = wind.heading
     a.gs = wind.gs
-    a.pitch = Math.abs(a.z - top) < 2 ? 0 : a.z < top ? Math.atan(climbRate / a.tas) : -Math.atan(descendRate / a.tas)
+    if (!a.tcas || a.tcas.phase !== 'RA_ACTIVE') {
+      a.pitch = Math.abs(a.z - top) < 2 ? 0 : a.z < top ? Math.atan(climbRate / a.tas) : -Math.atan(descendRate / a.tas)
+    }
     a.x += Math.sin(a.track) * a.gs * DT
     a.y += Math.cos(a.track) * a.gs * DT
     a.travel = along(r, a)

@@ -222,6 +222,13 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
           }
         }
       }
+      // Code F DEICE_PAD taxiway crossing across ALDER_NORTH_SVC at x=1400.
+      for (const side of [-1, 1] as const) {
+        const cp = project(c, alderToWorld(1400 + side * 42, 3540))
+        if (cp.x >= -30 && cp.x <= c.w + 30 && cp.y >= -30 && cp.y <= c.h + 30) {
+          g.fillRect(cp.x - barT * 0.5, cp.y - roadWidth * 0.5, barT, roadWidth)
+        }
+      }
     }
     g.restore()
   }

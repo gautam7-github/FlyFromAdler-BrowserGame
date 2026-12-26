@@ -1,4 +1,5 @@
 import { airportNamesMap, DEFAULT_AIRPORT_ID } from '../model/airports'
+import { formatTcasBadge } from '../model/brain/tcas'
 import type { Action, Aircraft, Authority, Mechanical, Options, Phase, RadioStage, RampStage, SavedSession, SimState, Simulation, Weather, Mode, Difficulty, Preset } from '../model/types'
 import type { TimetableStatus } from '../model/ops/timetable'
 
@@ -22,7 +23,25 @@ export interface SavedShiftRecord {
  payload: SavedSession
 }
 
-export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:30,preset:'calm',seed:'',traffic:1,turnaroundRate:1}
+export const TRAFFIC_DENSITY_LEVELS = [
+  { id: 'light', label: 'Light', value: 0.6 },
+  { id: 'medium', label: 'Medium', value: 1.0 },
+  { id: 'heavy', label: 'Heavy', value: 1.5 },
+  { id: 'ultra', label: 'Ultra', value: 2.0 },
+] as const
+
+export function trafficForDensity(density: 'light' | 'medium' | 'heavy' | 'ultra'): number {
+  return TRAFFIC_DENSITY_LEVELS.find(l => l.id === density)?.value ?? 1.0
+}
+
+export function densityForTraffic(traffic: number): 'light' | 'medium' | 'heavy' | 'ultra' {
+  if (traffic >= 1.75) return 'ultra'
+  if (traffic >= 1.25) return 'heavy'
+  if (traffic >= 0.8) return 'medium'
+  return 'light'
+}
+
+export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:30,preset:'calm',seed:'',traffic:1,trafficDensity:'medium',turnaroundRate:1}
 export const airports: Record<string, string> = airportNamesMap()
 export const modes:Record<Mode,string> = {shift:'Shift',endless:'Endless',sandbox:'Sandbox'}
 export const difficulties:Record<Difficulty,string> = {practice:'Practice',ranked:'Ranked',hardcore:'Hardcore'}
@@ -118,6 +137,8 @@ export const formatRampStage = (stage: RampStage): string => (stage ? rampStageL
 export const formatMechanical = (m: Mechanical): string => (m ? mechanicalLabels[m] ?? m.replaceAll('_', ' ') : '')
 export const formatFlightState = (state: Phase): string => flightStateLabels[state] ?? state.replaceAll('_', ' ')
 export const formatTimetableStatus = (status: TimetableStatus): string => timetableStatusLabels[status] ?? status.replaceAll('_', ' ')
+import { STORAGE_PREFIX, clearAllLocalData } from './siteInfo'
+export { STORAGE_PREFIX, clearAllLocalData }
 export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
 export const resolveShiftThemeOverride=(options?:{night?:boolean}):'Night'|null=>options?.night?'Night':null
@@ -128,7 +149,7 @@ export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Prefere
  return {prefs:nextPrefs,override:null}
 }
 export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
-export function save(key:string, val:unknown) {try {localStorage.setItem('tower.1.'+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
+export function save(key:string, val:unknown) {try {localStorage.setItem(STORAGE_PREFIX+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
 export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
  const payload = sim.exportSave?.()
  if (!payload) return null
@@ -160,12 +181,13 @@ export function loadSavedShift(): SavedShiftRecord | null {
  return raw
 }
 export function clearSavedShift() {
- try { localStorage.removeItem('tower.1.savedShift') } catch { /* ignore */ }
+ try { localStorage.removeItem(STORAGE_PREFIX + 'savedShift') } catch { /* ignore */ }
 }
 function validOptions(o:Options){
  if(!o||!Object.hasOwn(airports,o.airport)||!Object.hasOwn(modes,o.mode)||!Object.hasOwn(difficulties,o.difficulty)||!Object.hasOwn(presets,o.preset))return false
  if(![15,30,60].includes(o.duration)||typeof o.seed!=='string'||!Number.isFinite(o.traffic)||o.traffic<0||o.traffic>2)return false
  if(o.turnaroundRate!==undefined&&![1,2].includes(o.turnaroundRate))return false
+ if(o.trafficDensity!==undefined&&!['light','medium','heavy','ultra'].includes(o.trafficDensity))return false
  if(o.weather!==undefined){
   if(!o.weather||typeof o.weather!=='object'||Array.isArray(o.weather))return false
   for(const [k,v] of Object.entries(o.weather)){
@@ -177,7 +199,7 @@ function validOptions(o:Options){
 }
 export function restore<T>(key:string, fallback:T):T {
  try{
-  const data=JSON.parse(localStorage.getItem('tower.1.'+key)??'null')
+  const data=JSON.parse(localStorage.getItem(STORAGE_PREFIX+key)??'null')
   if(!data||typeof data!=='object')return fallback
   if(key==='history')return (Array.isArray(data)?data.filter((row:HistoryEntry)=>row&&validOptions(row.options)&&
    typeof row.id==='string'&&typeof row.completed==='boolean'&&typeof row.grade==='string'&&
@@ -198,6 +220,7 @@ export const wind=(w:Weather)=>deg(w.windDir)+' '+Math.round(w.windSpeed)+' KT'
 export const irange=(v:number,range:number)=>Math.round(v/range)*range
 export const runwayName=(a:Aircraft)=>a.crossRunway && a.state==='HOLD_SHORT'?a.crossRunway:a.runway
 export function getPhase(a:Aircraft) {
+ if(a.tcas&&(a.tcas.phase==='RA_PENDING'||a.tcas.phase==='RA_ACTIVE'))return formatTcasBadge(a.tcas)
  if(a.emergency)return a.emergency
  if(a.radioStage)return formatRadioStage(a.radioStage)
  if(a.pending)return 'Queued'

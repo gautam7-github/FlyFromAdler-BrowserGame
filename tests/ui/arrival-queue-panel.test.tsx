@@ -1,0 +1,121 @@
+import React from 'react'
+import { vi, describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
+import { enqueueArrival } from '../../src/model/ops/arrival-queue'
+import { NM } from '../../src/model/flight/physics'
+import { prefDefaults } from '../../src/controller/core'
+import { Game } from '../../src/view/components/Game'
+import { AlderStripRail } from '../../src/view/ui/AlderStripRail'
+import { ArrivalQueuePanel } from '../../src/view/ui/ArrivalQueuePanel'
+
+vi.mock('../../src/view/canvas/Scope', () => ({ Scope: () => null }))
+
+describe('ArrivalQueuePanel UI', () => {
+  it('stays hidden when no aircraft are queued (cold start)', () => {
+    const cold = createSimulation({ airport: 'ALDER', seed: 'UICOLDQ1', mode: 'sandbox', traffic: 0 })
+    const html = renderToStaticMarkup(
+      <ArrivalQueuePanel s={cold.state} selected="" onSelect={() => {}} />,
+    )
+    expect(html).toBe('')
+  })
+
+  it('renders per-runway FIFO rank order (#1 before #2), spacing, clearance, and TCAS badge', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIAQ0001', mode: 'sandbox' })
+    const s = sim.state
+    const arrs = s.aircraft.filter(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')
+    const [first, second] = arrs
+    first.runway = second.runway = '26R'
+    first.distance = 11 * NM
+    second.distance = 7 * NM
+    first.fms = second.fms = { kind: 'INTERCEPT' }
+    first.cleared = true
+    first.state = second.state = 'APPROACH'
+    second.tcas = {
+      sl: 4,
+      phase: 'TA',
+      advisory: 'TA',
+      targetVsFpm: 0,
+      currentVsFpm: 0,
+      reactAt: 0,
+      lastSenseChangeAt: 0,
+      inhibited: false,
+    }
+    enqueueArrival(s, first, '26R', 10)
+    enqueueArrival(s, second, '26R', 20)
+
+    const html = renderToStaticMarkup(
+      <ArrivalQueuePanel s={s} selected={first.id} onSelect={() => {}} />,
+    )
+    expect(html).toContain('Arrival queue')
+    expect(html).toContain('RWY 26R')
+    expect(html).toContain('#1')
+    expect(html).toContain('#2')
+    expect(html).toContain('Lead')
+    expect(html).toContain('min ')
+    expect(html).toContain('CLR')
+    expect(html).toContain('TA')
+    expect(html.indexOf(first.callsign)).toBeLessThan(html.indexOf(second.callsign))
+  })
+
+  it('decouples ArrivalQueuePanel from AlderStripRail and mounts queue and radar on the left desk', () => {
+    vi.stubGlobal('innerWidth', 1440)
+    try {
+      const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIDECPL1', mode: 'sandbox' })
+      const arr = sim.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
+      arr.runway = '26R'
+      arr.distance = 10 * NM
+      arr.fms = { kind: 'INTERCEPT' }
+      arr.state = 'APPROACH'
+      enqueueArrival(sim.state, arr, '26R', 10)
+
+      const noop = () => {}
+      const stripHtml = renderToStaticMarkup(
+        <AlderStripRail
+          s={sim.state}
+          selected=""
+          desk="BOTH"
+          ready={new Set()}
+          parked={false}
+          toggleRamp={noop}
+          pin={false}
+          togglePin={noop}
+          choose={noop}
+          onLocate={noop}
+          onNext={noop}
+        />,
+      )
+      expect(stripHtml).not.toContain('v3-aq')
+      expect(stripHtml).not.toContain('Arrival queue')
+
+      const gameHtml = renderToStaticMarkup(
+        <Game
+          sim={sim}
+          prefs={prefDefaults}
+          setPrefs={noop}
+          modal={null}
+          openModal={noop}
+          open={noop}
+          notify={noop}
+          end={noop}
+        />,
+      )
+      const leftIdx = gameHtml.indexOf('class="v3-left-desk"')
+      const aqIdx = gameHtml.indexOf('class="v3-aq"')
+      const radarIdx = gameHtml.indexOf('class="v3-radar-pane"')
+      const mainIdx = gameHtml.indexOf('id="v3-field-region"')
+      const rightIdx = gameHtml.indexOf('class="v3-right-desk"')
+      const dockIdx = gameHtml.indexOf('v3-dock-host')
+      expect(leftIdx).toBeGreaterThan(-1)
+      expect(aqIdx).toBeGreaterThan(leftIdx)
+      expect(aqIdx).toBeLessThan(mainIdx)
+      expect(radarIdx).toBeGreaterThan(leftIdx)
+      expect(radarIdx).toBeLessThan(mainIdx)
+      expect(rightIdx).toBeGreaterThan(mainIdx)
+      expect(dockIdx).toBeGreaterThan(rightIdx)
+      expect(gameHtml).not.toContain('>Flight control</button>')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

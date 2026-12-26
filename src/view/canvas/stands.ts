@@ -1283,13 +1283,22 @@ function paintTug(g: Context, c: Camera, a: Aircraft, s: SimState) {
   const stage = a.rampStage
   const recoveryActive = !!a.recoveryTow?.engaged
   if (!recoveryActive && (a.state !== 'PUSHING_BACK' || stage === 'ENGINE_START')) return
+  const p = project(c, a)
+  const noseY = -a.length * 0.42
+  // Render bypass pin RBF streamer on nose gear even when a live GSE tug replaces the silhouette.
+  if (c.scale > 0.55 && (a.igom?.bypassPinInserted || stage === 'TUG_CONNECT' || stage === 'PUSHING_BACK')) {
+    g.save()
+    g.translate(p.x, p.y)
+    g.rotate(a.heading)
+    g.scale(c.scale, c.scale)
+    drawSvgAsset(g, 'ground-equipment/bypass-pin-rbf', -2.2, noseY + 0.8, 0.9, 1.8, { zoom: c.scale })
+    g.restore()
+  }
   // Live dispatched GSE tug replaces the cosmetic pushback/reverse silhouette so there is never a double tug.
   if (s.gse?.vehicles.some(v => v.kind === 'TUG' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR')) {
     return
   }
   const t = a.rampUntil > a.rampSince ? clamp((s.time - a.rampSince) / (a.rampUntil - a.rampSince), 0, 1) : 1
-  const p = project(c, a)
-  const noseY = -a.length * 0.42
   let x = 0
   let y = noseY
   let heading = 0
@@ -1395,6 +1404,7 @@ export function paintStandState(
       const yTop = -wallDist
       const mastY = isAlder ? yTop + 3.2 : -41.5
       const vdgsY = isAlder ? yTop + 2.6 : -35.4
+      const equipY = isAlder ? yTop + 3.8 : -40.3
       // Night/dusk apron floodlight ground cone cast from head-of-stand mast onto the stand
       if (!isMarsChild && st.nightFactor > 0.14 && !n.remoteOps && n.bridges !== 0) {
         const coneAlpha = clamp(st.nightFactor * (parked ? 0.85 : 0.42), 0, 0.82)
@@ -1405,12 +1415,53 @@ export function paintStandState(
         })
       }
 
-      // Live Safedock VDGS active LED glow when occupied or at night
+      // Live Safedock VDGS 6-stage LED readout (unused SVGs wired cleanly)
+      const gateRec = s.gates?.gates[n.id]
       if (!isMarsChild && n.bridges !== 0 && z > 0.56 && (parked || state === 'IN' || st.nightFactor > 0.4)) {
-        drawSvgAsset(g, 'stands/safedock-vdgs-glow', 0, vdgsY, 10.6, 4.0, {
+        const vKey =
+          gateRec?.vdgsStage === 'FAULT_OBST'
+            ? 'stands/vdgs-msg-stop'
+            : gateRec?.vdgsStage === 'STAND_READY' || gateRec?.vdgsStage === 'CAPTURE'
+              ? 'stands/vdgs-msg-wait'
+              : gateRec?.vdgsStage === 'AZIMUTH'
+                ? 'stands/vdgs-msg-left'
+                : gateRec?.vdgsStage === 'CLOSING_RATE'
+                  ? 'stands/vdgs-msg-slow'
+                  : gateRec?.vdgsStage === 'STOP_OK'
+                    ? (gateRec.vdgsState === 'STOP' ? 'stands/vdgs-msg-stop' : 'stands/vdgs-msg-ok')
+                    : 'stands/safedock-vdgs-glow'
+        drawSvgAsset(g, vKey, 0, vdgsY, 10.6, 4.0, {
           zoom: z,
-          alpha: parked ? 0.95 : 0.65,
+          alpha: parked || gateRec?.vdgsStage === 'FAULT_OBST' ? 0.95 : 0.72,
         })
+        if (gateRec?.vdgsMarshallerFallback) {
+          dot(g, 0, vdgsY + 8.5, 1.3, '#f59e0b')
+        }
+      }
+
+      // IGOM fine apron props (chocks, cones, PCA/400 Hz hoses, tail-stand) at tactical zoom z > 0.55
+      if (parked && a && z > 0.55 && a.igom) {
+        const ig = a.igom
+        const halfL = (a.length || 36) * 0.5
+        const halfSpan = (a.span || 34) * 0.5
+        if (ig.chocksPlaced) {
+          drawSvgAsset(g, 'stands/chocks-placed-pair', 0, -halfL * 0.65, 2.8, 2.8, { zoom: z })
+        }
+        if (ig.conesPlaced) {
+          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, -halfL - 1.2, 1.0, 1.0, { zoom: z })
+          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', -halfSpan - 1.2, 0, 1.0, 1.0, { zoom: z })
+          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', halfSpan + 1.2, 0, 1.0, 1.0, { zoom: z })
+          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, halfL + 1.2, 1.0, 1.0, { zoom: z })
+        }
+        if (ig.tailStandPlaced) {
+          drawSvgAsset(g, 'ground-equipment/tail-stand-strut', 0, halfL * 0.72, 2.2, 2.2, { zoom: z })
+        }
+        if (ig.gpuConnected) {
+          line(g, -4.8, equipY, -1.6, -halfL * 0.68, '#f97316', 0.45)
+        }
+        if (ig.pcaConnected) {
+          line(g, 7.2, equipY, 1.8, -halfL * 0.48, '#eab308', 0.65)
+        }
       }
 
       if (!n.remoteOps && !isMarsChild && n.bridges !== 0) bridge(g, n, b, parked ? a : undefined, progress, s, z)

@@ -37,7 +37,7 @@ export const SPACING_RHYTHM = {
 } as const
 
 export type DockSize = 'hidden' | 'sm' | 'md' | 'lg'
-export type MobileWorkspaceTab = 'field' | 'strips' | 'timetable' | 'radio' | 'radar'
+export type MobileWorkspaceTab = 'field' | 'panels' | 'strips' | 'timetable' | 'radio' | 'radar'
 export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 
 export const DOCK_HEIGHTS: Record<DockSize, number> = {
@@ -47,5 +47,7 @@ export const DOCK_HEIGHTS: Record<DockSize, number> = {
   lg: 320,
 }
 
+export const LEFT_WIDTH_STD = 280
+export const LEFT_WIDTH_WIDE = 304
 export const STRIP_WIDTH_STD = 360
 export const STRIP_WIDTH_WIDE = 376

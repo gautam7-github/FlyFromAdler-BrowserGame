@@ -23,6 +23,7 @@ import type { OpsFlight } from '../ops/operations'
 import type { Course } from '../ops/planning'
 import type { AirportDataset, AirportModule } from '../airports'
 import type { BrainEventBus } from '../brain/event-bus'
+import type { createPlaneBrainRegistry } from '../brain/plane-brain'
 import type { BrainRealismEnforcer } from '../brain/realism-enforcer'
 import type { BrainPhysicsWorld } from '../brain/physics-world'
 
@@ -402,6 +403,7 @@ export interface EngineContext {
   readonly telemetry: unknown[]
   readonly journal: { tick: number; apply: () => Result }[]
   readonly bus: BrainEventBus
+  planeBrains?: ReturnType<typeof createPlaneBrainRegistry>
   realism?: BrainRealismEnforcer
   physics?: BrainPhysicsWorld
   accumulator: number

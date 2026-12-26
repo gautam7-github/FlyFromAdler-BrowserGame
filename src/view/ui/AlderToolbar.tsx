@@ -446,6 +446,26 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     <Icon name="settings" size={14} />
                     <span>Settings</span>
                   </button>
+                  <a
+                    role="menuitem"
+                    href="./architecture.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Icon name="radar" size={14} />
+                    <span>Architecture and internals</span>
+                  </a>
+                  <a
+                    role="menuitem"
+                    href="./privacy.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <ToolbarGlyph kind="legend" size={14} />
+                    <span>Privacy policy</span>
+                  </a>
                   <h4>Exit</h4>
                   <button type="button" role="menuitem" className="danger" onClick={closeAnd(() => onOpen('end'))}>
                     <Icon name="stop" size={14} />

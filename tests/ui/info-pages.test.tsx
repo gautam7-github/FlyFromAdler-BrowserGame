@@ -1,0 +1,134 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clearAllLocalData, prefDefaults } from '../../src/controller/core'
+import { LOCAL_STORAGE_INVENTORY, SITE_INVENTORY, SITE_METADATA } from '../../src/controller/siteInfo'
+import { Launch } from '../../src/view/components/Chrome'
+import { PrivacyPage } from '../../src/pages/privacy'
+import { ArchitecturePage } from '../../src/pages/architecture'
+import { AIRLINE_LIVERIES } from '../../src/model/data/airlines'
+import { ALDER_CARRIERS } from '../../src/model/airports/alder/fleet'
+import { SVG_ASSETS } from '../../src/view/assets/manifest'
+import { createDefaultMeceEngineRegistry } from '../../src/model/engines/mece-domains'
+import { createDefaultOrchestratorRegistry } from '../../src/model/engines/orchestrators'
+
+vi.mock('../../src/view/canvas/Scope', () => ({ Scope: () => null }))
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..')
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Dedicated privacy and architecture pages', () => {
+  it('renders PrivacyPage with publisher details, UK disclaimer, fictional airlines, live counts, and zero localStorage writes', () => {
+    const setItem = vi.fn()
+    vi.stubGlobal('localStorage', { setItem, getItem: () => null, removeItem: () => {}, key: () => null, length: 0 })
+
+    const html = renderToStaticMarkup(<PrivacyPage />)
+    expect(html).toContain('ProdiGiniX Solutions (Not Registered anywhere)')
+    expect(html).toContain('Gautam Bansal')
+    expect(html).toContain('mailto:Gautam.Bansal@warwick.ac.uk')
+    expect(html).toContain('https://github.com/gautam7-github/FlyFromAdler-BrowserGame')
+    expect(html).toContain('MIT License')
+    expect(html).toContain('Vercel')
+    expect(html).toContain('https://vercel.com/legal/privacy-policy')
+    expect(html).toContain('UK GDPR')
+    expect(html).toContain('Data (Use and Access) Act 2025')
+    expect(html).toContain('ico.org.uk')
+    expect(html).toContain('No real-world airline endorses')
+    expect(html).toContain(`${Object.keys(AIRLINE_LIVERIES).length} fictional carrier liveries`)
+    expect(html).toContain(`${ALDER_CARRIERS.length} active`)
+    for (const entry of LOCAL_STORAGE_INVENTORY) {
+      expect(html).toContain(entry.key)
+    }
+    expect(html).not.toContain('href="#"')
+    expect(html).not.toMatch(/Japan Air|Delta/)
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('renders ArchitecturePage with live registry counts and honest scaffolding split', () => {
+    const mece = createDefaultMeceEngineRegistry().stats()
+    const orchestrators = createDefaultOrchestratorRegistry().orchestrators.length
+    const html = renderToStaticMarkup(<ArchitecturePage />)
+
+    expect(html).toContain(`<strong>${SVG_ASSETS.length}</strong>`)
+    expect(html).toContain(`<strong>${Object.keys(AIRLINE_LIVERIES).length}</strong>`)
+    expect(html).toContain(`<strong>${mece.domainCount}</strong>`)
+    expect(html).toContain(`<strong>${orchestrators}</strong>`)
+    expect(html).toContain(`${mece.subEngineCount} tick-rate slots`)
+    expect(html).toContain('without attaching')
+    expect(html).toContain('tick</code> callbacks')
+    expect(html).toContain(SITE_METADATA.repositoryUrl)
+    expect(html).toContain('MIT License')
+    expect(html).not.toContain('href="#"')
+  })
+
+  it('keeps SITE_INVENTORY synchronized with live registries and asset manifests', () => {
+    const mece = createDefaultMeceEngineRegistry().stats()
+    const orchestrators = createDefaultOrchestratorRegistry().orchestrators.length
+    expect(SITE_INVENTORY.svgAssets).toBe(SVG_ASSETS.length)
+    expect(SITE_INVENTORY.fictionalLiveries).toBe(Object.keys(AIRLINE_LIVERIES).length)
+    expect(SITE_INVENTORY.alderCarriers).toBe(ALDER_CARRIERS.length)
+    expect(SITE_INVENTORY.meceDomains).toBe(mece.domainCount)
+    expect(SITE_INVENTORY.meceSubEngines).toBe(mece.subEngineCount)
+    expect(SITE_INVENTORY.meceByRate).toEqual(mece.byRate)
+    expect(SITE_INVENTORY.orchestrators).toBe(orchestrators)
+  })
+
+  it('clears strictly tower.1.* keys and handles blocked localStorage safely', () => {
+    const store = new Map<string, string>([
+      ['tower.1.prefs', '{}'],
+      ['tower.1.savedShift', '{}'],
+      ['other.app.token', 'keep-me'],
+    ])
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return store.size
+      },
+      key: (i: number) => Array.from(store.keys())[i] ?? null,
+      removeItem: (k: string) => store.delete(k),
+    })
+
+    const res = clearAllLocalData()
+    expect(res).toEqual({ ok: true, removed: 2 })
+    expect(store.has('tower.1.prefs')).toBe(false)
+    expect(store.has('tower.1.savedShift')).toBe(false)
+    expect(store.get('other.app.token')).toBe('keep-me')
+
+    vi.stubGlobal('localStorage', {
+      get length() {
+        throw new Error('blocked')
+      },
+      key: () => null,
+      removeItem: () => {},
+    })
+    expect(clearAllLocalData()).toEqual({ ok: false, removed: 0 })
+  })
+
+  it('links Launch footer to standalone pages while preserving 3 top-nav buttons and zero real-airline telephony leaks', () => {
+    const launchHtml = renderToStaticMarkup(
+      <Launch start={() => {}} prefs={prefDefaults} open={() => {}} />,
+    )
+    expect(launchHtml).toContain('class="ws-launch-footer"')
+    expect(launchHtml).toContain('href="./architecture.html"')
+    expect(launchHtml).toContain('href="./privacy.html"')
+    expect(launchHtml.indexOf('ws-launch-card')).toBeLessThan(launchHtml.indexOf('ws-launch-footer'))
+
+    const radioSrc = fs.readFileSync(path.join(ROOT, 'src', 'controller', 'audio', 'vhf-radio.ts'), 'utf8')
+    expect(radioSrc).toContain("SNS: { name: 'Sunrise'")
+    expect(radioSrc).toContain("TRN: { name: 'Meridian'")
+    expect(radioSrc).not.toContain('Japan Air')
+  })
+
+  it('keeps dedicated HTML pages free of external URLs except documented links and includes MIT LICENSE', () => {
+    for (const file of ['privacy.html', 'architecture.html']) {
+      const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
+      expect(html).toContain('<div id="root"></div>')
+      expect(html).toContain('<noscript>')
+      expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com/)
+    }
+    const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8')
+    expect(license).toContain('MIT License')
+    expect(license).toContain('Gautam Bansal (ProdiGiniX Solutions)')
+  })
+})

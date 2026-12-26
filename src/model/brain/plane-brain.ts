@@ -2,7 +2,8 @@ import { KT, perf, wakeDistance, wakeTime } from '../flight/physics'
 import { isDualBridgeType } from '../data/aircraft-doors'
 import { isHeliType, preferredStandSizeFor } from '../airports/alder/fleet'
 import { aircraftTurnEnvelope } from '../surface/taxi-turn-fillet'
-import type { Action, Aircraft, Phase, Runway, Wake, Weather } from '../types'
+import type { Action, Aircraft, ArrivalQueueEntry, Phase, Runway, Wake, Weather } from '../types'
+import { formatTcasBadge } from './tcas'
 
 export type PlaneCategory =
   | 'ROTORCRAFT'
@@ -58,6 +59,8 @@ export interface PlaneBrain {
     arg: string | number | undefined,
     ctx: { aircraft: Aircraft; weather?: Weather; runway?: Runway },
   ): InstructionFeasibility
+  tcasSummary(aircraft: Aircraft): string
+  queueSummary(entry?: ArrivalQueueEntry): string
 }
 
 function classifyCategory(icaoType: string, wake: Wake): PlaneCategory {
@@ -280,6 +283,8 @@ export function createPlaneBrain(aircraft: Aircraft): PlaneBrain {
     guidebook,
     checklist: phase => getPhaseChecklist(guidebook, phase),
     evaluate: (action, arg, ctx) => evaluatePlaneInstruction(guidebook, action, arg, ctx),
+    tcasSummary: ac => formatTcasBadge(ac.tcas),
+    queueSummary: entry => (entry ? `#${entry.rank} ${entry.runway}${entry.spacingNm > 0 ? ` · ${entry.spacingNm.toFixed(1)} NM` : ''}` : ''),
   }
 }
 
