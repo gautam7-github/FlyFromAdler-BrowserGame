@@ -549,7 +549,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           releaseQueueHold(s, a.id)
           const lead = qEntry!.leadId ? s.aircraft.find(x => x.id === qEntry!.leadId) : undefined
           const ilsFloorM =
-            lead && !lead.fms ? lead.distance + Math.max(ILS_QUEUE_RELEASE_GAP_NM, qEntry!.spacingNm) * NM : 0
+            lead && lead.fms?.kind !== 'HOLD' ? lead.distance + Math.max(ILS_QUEUE_RELEASE_GAP_NM, qEntry!.spacingNm) * NM : 0
           const targetFafM = Math.max(qEntry!.requestedFafM, ilsFloorM)
           const requestedFafM = targetFafM > 0 ? targetFafM : undefined
           a.fms = planCourse(a, undefined, r, s.weather, requestedFafM ? { requestedFafM } : undefined)

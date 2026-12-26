@@ -245,5 +245,41 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
     expect(canReleaseQueueHold(s, ilsTrail, ilsEntry)).toBe(false) // 50 ft < 200 ft
     ilsTrail.z = 2800 * FT
     expect(canReleaseQueueHold(s, ilsTrail, ilsEntry)).toBe(true) // 6.2 NM & 250 ft
+
+    // Early inbound release: when #1 is actively inbound to ILS (>= 14 NM, non-HOLD), release #2
+    // if projected gap >= 6 NM AND ETA separation holds; keep held if a much faster #2 would overrun.
+    const inbLead: Aircraft = {
+      ...head,
+      id: 'INB1',
+      callsign: 'INB1',
+      type: 'A320',
+      wake: 'M',
+      runway: '26R',
+      fms: { kind: 'PATTERN' },
+      gs: 180 * 0.514444,
+      distance: 16 * NM,
+    }
+    const inbTrail: Aircraft = {
+      ...trail,
+      id: 'INB2',
+      callsign: 'INB2',
+      type: 'A320',
+      wake: 'M',
+      runway: '26R',
+      fms: { kind: 'HOLD' },
+      gs: 180 * 0.514444,
+      distance: 22.5 * NM,
+    }
+    s.aircraft = [inbLead, inbTrail]
+    s.arrivalQueues = {}
+    enqueueArrival(s, inbLead, '26R', 400, false)
+    const inbEntry = enqueueArrival(s, inbTrail, '26R', 401, true)!
+    expect(canReleaseQueueHold(s, inbTrail, inbEntry)).toBe(true) // 6.5 NM gap, equal speed
+    inbLead.gs = 140 * 0.514444
+    inbTrail.gs = 220 * 0.514444
+    expect(canReleaseQueueHold(s, inbTrail, inbEntry)).toBe(false) // faster trailer would overrun #1
+    inbTrail.distance = 27.5 * NM
+    inbTrail.gs = 185 * 0.514444
+    expect(canReleaseQueueHold(s, inbTrail, inbEntry)).toBe(true) // ETA-safe gap behind inbound #1
   })
 })

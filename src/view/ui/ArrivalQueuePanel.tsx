@@ -83,34 +83,35 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
                     >
                       <div className="v3-aq-row-top">
                         <span className="v3-aq-rank">#{entry.rank}</span>
-                        <AirlineLogo callsign={entry.callsign} size={14} />
-                        <span className="v3-aq-cs">{entry.callsign}</span>
-                        <span className="v3-aq-spacer" />
-                        {tcasBadge && (
+                        <span className="v3-aq-ident">
+                          <AirlineLogo callsign={entry.callsign} size={14} />
+                          <span className="v3-aq-cs">{entry.callsign}</span>
+                        </span>
+                        <span className="v3-aq-badges">
+                          {tcasBadge && (
+                            <span
+                              className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
+                              title={tcasTip(tcasIsRa)}
+                            >
+                              {tcasBadge}
+                            </span>
+                          )}
                           <span
-                            className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
-                            title={tcasTip(tcasIsRa)}
+                            className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}
+                            title={queueStageTip(st.text)}
                           >
-                            {tcasBadge}
+                            {st.text}
                           </span>
-                        )}
-                        <span
-                          className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}
-                          title={queueStageTip(st.text)}
-                        >
-                          {st.text}
                         </span>
                       </div>
                       <div className="v3-aq-row-bot">
                         <span className="v3-aq-type" title={ac ? wakeTip(ac.wake) : undefined}>
                           {ac ? `${ac.type}/${ac.wake}` : '—'}
                         </span>
-                        <span className="v3-aq-metrics">
-                          <span className="v3-aq-dist" title={ABBREVIATION_TIPS.NM}>
-                            {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
-                          </span>
-                          <span className="v3-aq-gap">{gapText}</span>
+                        <span className="v3-aq-dist" title={ABBREVIATION_TIPS.NM}>
+                          {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
                         </span>
+                        <span className="v3-aq-gap">{gapText}</span>
                       </div>
                     </button>
                   )

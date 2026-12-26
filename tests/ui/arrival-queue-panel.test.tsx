@@ -57,8 +57,54 @@ describe('ArrivalQueuePanel UI', () => {
     expect(html).toContain('TA')
     expect(html).toContain('v3-aq-row-top')
     expect(html).toContain('v3-aq-row-bot')
-    expect(html).toContain('v3-aq-metrics')
+    expect(html).toContain('v3-aq-ident')
+    expect(html).toContain('v3-aq-badges')
     expect(html.indexOf(first.callsign)).toBeLessThan(html.indexOf(second.callsign))
+  })
+
+  it('renders aligned slots for all queue stages, TCAS RA, HOLD CLR, and missing aircraft metrics', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIAQALL1', mode: 'sandbox' })
+    const s = sim.state
+    const arrs = s.aircraft.filter(a => a.kind === 'arrival' && !['H135', 'AW139', 'S92'].includes(a.type))
+    const a1 = arrs[0]
+    a1.runway = '26R'
+    a1.distance = 12 * NM
+    a1.cleared = true
+    a1.fms = { kind: 'HOLD' }
+    a1.state = 'APPROACH'
+    a1.tcas = {
+      sl: 4,
+      phase: 'RA_ACTIVE',
+      advisory: 'CLIMB',
+      targetVsFpm: 1500,
+      currentVsFpm: 1000,
+      reactAt: 0,
+      lastSenseChangeAt: 0,
+      inhibited: false,
+    }
+    const base = {
+      queuedAt: 1,
+      runway: '26R',
+      spacingNm: 3,
+      requestedFafM: 15000,
+      holdRequired: false,
+      queueHold: false,
+    }
+    s.arrivalQueues = {
+      '26R': [
+        { ...base, rank: 1, aircraftId: a1.id, callsign: a1.callsign, stage: 'INTERCEPTING', queueHold: true },
+        { ...base, rank: 2, aircraftId: 'MISSING-1', callsign: 'ALB200', stage: 'QUEUED', holdRequired: true },
+        { ...base, rank: 3, aircraftId: 'MISSING-2', callsign: 'VLR300', stage: 'FINAL' },
+        { ...base, rank: 4, aircraftId: 'MISSING-3', callsign: 'NRD400', stage: 'INTERCEPTING' },
+        { ...base, rank: 5, aircraftId: 'MISSING-4', callsign: 'TRN500', stage: 'QUEUED' },
+      ],
+    }
+    const html = renderToStaticMarkup(<ArrivalQueuePanel s={s} selected="" onSelect={() => {}} />)
+    for (const token of ['HOLD CLR', 'RA', 'HOLD', 'FINAL', 'INT', 'QUEUE', 'Lead', 'min 3.0 NM', '—', '#5']) {
+      expect(html).toContain(token)
+    }
+    expect(html).not.toContain('v3-aq-spacer')
+    expect(html).not.toContain('v3-aq-metrics')
   })
 
   it('decouples ArrivalQueuePanel from AlderStripRail and mounts queue and radar on the left desk', () => {

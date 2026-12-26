@@ -237,6 +237,17 @@ export function canReleaseQueueHold(
     }
     return lead.distance <= 3.5 * NM && projectedM >= Math.max(6.5 * NM, lead.distance + gapNeededM)
   }
+  // Once #1 is actively inbound to the ILS (non-HOLD course, even >= 14 NM), release #2 early
+  // when its projected course preserves >= 6 NM (or wake/LVP) gap AND safe ETA spacing against closure.
+  const ilsGapM = Math.max(ILS_QUEUE_RELEASE_GAP_NM, entry.spacingNm) * NM
+  if (projectedM - lead.distance >= ilsGapM) {
+    const leadSpd = Math.max(80 * KT, lead.gs || 0)
+    const trailSpd = Math.max(80 * KT, a.gs || 0)
+    const leadEtaS = lead.distance / leadSpd
+    const trailEtaS = projectedM / trailSpd
+    const minSepS = gapNeededM / Math.max(60 * KT, Math.min(leadSpd, trailSpd))
+    if (trailEtaS - leadEtaS >= minSepS) return true
+  }
   if (lead.distance <= projectedM - gapNeededM && lead.distance < 14 * NM) {
     return true
   }

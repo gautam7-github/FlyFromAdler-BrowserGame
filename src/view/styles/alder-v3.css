@@ -6057,8 +6057,10 @@ dialog.v3-modal-dialog.wide {
   min-width: 0;
   height: 48px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 20px 16px;
   align-content: center;
+  justify-items: stretch;
   row-gap: 2px;
   padding: 0 10px;
   border: 0;
@@ -6073,10 +6075,13 @@ dialog.v3-modal-dialog.wide {
 
 .v3-aq-row-top,
 .v3-aq-row-bot {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 78px;
   align-items: center;
-  gap: 5px;
+  column-gap: 4px;
   overflow: hidden;
 }
 
@@ -6084,26 +6089,40 @@ dialog.v3-modal-dialog.wide {
   height: 20px;
 }
 
-.v3-aq-row-top .v3-airline-logo {
+.v3-aq-ident {
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.v3-aq-ident .v3-airline-logo {
   flex-shrink: 0;
+}
+
+.v3-aq-badges {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .v3-aq-row-bot {
   height: 16px;
-  justify-content: space-between;
-  padding-left: 25px;
-}
-
-.v3-aq-metrics {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
 }
 
 .v3-aq-row:hover {
   background: var(--bg-surface-hover);
+}
+
+.v3-aq-row:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: -2px;
 }
 
 .v3-aq-row.selected {
@@ -6113,32 +6132,34 @@ dialog.v3-modal-dialog.wide {
 }
 
 .v3-aq-rank {
-  min-width: 19px;
-  flex-shrink: 0;
+  justify-self: start;
+  text-align: left;
   font-family: var(--font-mono);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--v3-ink);
+  white-space: nowrap;
 }
 
 .v3-aq-cs {
-  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 700;
   font-family: var(--font-display);
   white-space: nowrap;
 }
 
 .v3-aq-type {
-  min-width: 0;
+  justify-self: start;
+  text-align: left;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--v3-ink-2);
   white-space: nowrap;
-}
-
-.v3-aq-spacer {
-  flex: 1 1 auto;
 }
 
 .v3-aq-stage {
@@ -6172,7 +6193,14 @@ dialog.v3-modal-dialog.wide {
   white-space: nowrap;
 }
 
+.v3-aq-dist {
+  justify-self: center;
+  text-align: center;
+}
+
 .v3-aq-gap {
+  justify-self: end;
+  text-align: right;
   color: var(--ink-tertiary);
 }
 
