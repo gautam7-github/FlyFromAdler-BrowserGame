@@ -373,10 +373,21 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
           penalty(a, (wake ? 'Wake violation' : 'Loss of separation') + ' · ' + b.callsign, wake ? 150 : 250, wake ? 4 : 10, !wake)
           s.lastPairs[key] = s.time
         } else if (h < 1000 * FT && d < (Math.max(needed, 1.5) + 0.5) * NM && s.alertUntil < s.time) {
-          const t = clamp(-(dx * vx + dy * vy) / (vx * vx + vy * vy + 0.001), 0, 45)
-          if (t > 0 && Math.hypot(dx + t * vx, dy + t * vy) < Math.max(needed, 1.5) * NM) {
-            alert('PROXIMITY · ' + a.callsign + ' / ' + b.callsign, 5)
-            ctx.engines.comms.log('STCA', s.alert, 'warning')
+          // Skip false-positive linear STCA when two VMC arrivals fly to distinct parallel runways
+          // and neither has overshot its own strip toward the peer runway.
+          let parallelApproachSafe = false
+          if (arr && parallelDistinct && !s.weather.lvp && !sidestepping && d >= 1.5 * NM && ra && rb) {
+            const raToRb = Math.sign(lateral(ra, rb.threshold))
+            const aSideOk = Math.abs(lateral(ra, a)) < 0.3 * NM || Math.sign(lateral(ra, a)) !== raToRb
+            const bSideOk = Math.abs(lateral(rb, b)) < 0.3 * NM || Math.sign(lateral(rb, b)) === raToRb
+            parallelApproachSafe = aSideOk && bSideOk
+          }
+          if (!parallelApproachSafe) {
+            const t = clamp(-(dx * vx + dy * vy) / (vx * vx + vy * vy + 0.001), 0, 45)
+            if (t > 0 && Math.hypot(dx + t * vx, dy + t * vy) < Math.max(needed, 1.5) * NM) {
+              alert('PROXIMITY · ' + a.callsign + ' / ' + b.callsign, 5)
+              ctx.engines.comms.log('STCA', s.alert, 'warning')
+            }
           }
         }
       }

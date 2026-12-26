@@ -43,7 +43,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 179 TS/TSX (52933L, 2070 mapped entries), 9 CSS, 4 JSON, 25 scripts, 95 tests.
+Totals: 179 TS/TSX (52945L, 2070 mapped entries), 9 CSS, 4 JSON, 25 scripts, 95 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
@@ -149,7 +149,7 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/engines/orchestrators/SecurityAndBorderOrchestrator.ts` (31L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
 - `src/model/engines/orchestrators/TurnaroundOrchestrator.ts` (44L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
 - `src/model/engines/orchestrators/WinterAndDeicingOrchestrator.ts` (32L, in:1s/0t, out:2, syms:1) -> `model-engines.md`
-- `src/model/engines/safety-engine.ts` (433L, in:2s/0t, out:10, syms:19) -> `model-engines.md`
+- `src/model/engines/safety-engine.ts` (444L, in:2s/0t, out:10, syms:19) -> `model-engines.md`
 - `src/model/engines/session-engine.ts` (1500L, in:2s/0t, out:21, syms:34) -> `model-engines.md`
 - `src/model/engines/surface/index.ts` (43L, in:2s/0t, out:5, syms:2) -> `model-engines.md`
 - `src/model/engines/surface-engine.ts` (1933L, in:2s/0t, out:15, syms:49) -> `model-engines.md`
@@ -215,7 +215,7 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/view/canvas/map-symbols.ts` (457L, in:4s/1t, out:2, syms:10) -> `view-canvas.md`
 - `src/view/canvas/map.ts` (534L, in:14s/2t, out:12, syms:26) -> `view-canvas.md`
 - `src/view/canvas/people.ts` (113L, in:1s/1t, out:4, syms:2) -> `view-canvas.md`
-- `src/view/canvas/Scope.tsx` (668L, in:3s/3t, out:20, syms:7) -> `view-canvas.md`
+- `src/view/canvas/Scope.tsx` (669L, in:3s/3t, out:20, syms:7) -> `view-canvas.md`
 - `src/view/canvas/stands.ts` (1541L, in:2s/1t, out:11, syms:25) -> `view-canvas.md`
 - `src/view/canvas/svg-atlas.ts` (220L, in:6s/0t, out:2, syms:14) -> `view-canvas.md`
 - `src/view/canvas/taxiways.ts` (382L, in:2s/0t, out:10, syms:12) -> `view-canvas.md`

@@ -525,16 +525,17 @@ export function Scope(props:Props){
     }
     if(!mini){
      const waitSince=a.state==='PARKED_AT_STAND'?a.rampSince:a.since
-     const waitingOver30s=decision(a)&&s.time-(waitSince||0)>30
+     const waitingOver60s=decision(a)&&s.time-(waitSince||0)>60
      const conflictImminent=!!a.tcas&&(a.tcas.phase==='TA'||a.tcas.phase==='RA_PENDING'||a.tcas.phase==='RA_ACTIVE')
      const alertActive=s.alertUntil>s.time&&!!s.alert&&s.alert.includes(a.callsign)
-     // Subtle pulsing amber halo for silent >30s clearance waits (deterministic on s.time)
-     if(waitingOver30s){
+     const apronBeaconHazard=a.beacon&&(a.state==='PARKED_AT_STAND'||a.state==='PUSHING_BACK')
+     // Subtle pulsing amber halo only for flights waiting >60s for a clearance (deterministic on s.time)
+     if(waitingOver60s){
       const pulse=0.5+0.5*Math.sin(s.time*Math.PI*1.2)
-      ring(g,x,y,radius+3+pulse*4,`rgba(245,158,11,${(0.28+pulse*0.34).toFixed(2)})`,1.8)
+      ring(g,x,y,radius+3+pulse*3,`rgba(245,158,11,${(0.20+pulse*0.26).toFixed(2)})`,1.4)
      }
-     // Thin red ring strictly when anti-collision beacon is on or separation conflict is imminent
-     if(a.beacon||conflictImminent||alertActive){
+     // Thin red ring strictly on apron beacon hazard, TCAS warning, or active alert (never every airborne/taxiing flight)
+     if(apronBeaconHazard||conflictImminent||alertActive){
       ring(g,x,y,radius+2,'rgba(239,68,68,0.85)',1.2)
      }
     }

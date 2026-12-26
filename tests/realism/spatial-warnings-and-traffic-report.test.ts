@@ -122,15 +122,21 @@ describe('Silent spatial warnings & pilot traffic-in-sight reporting', () => {
     // Waiting 10 s with beacon off and no conflict: neither ring.
     expect(renderOnce()).toEqual({ amber: 0, red: 0 })
 
-    // Waiting 45 s: subtle pulsing amber halo appears, still no red ring.
+    // Waiting 45 s with beacon on airborne and no conflict: neither ring.
     a.since = sim.state.time - 45
+    a.beacon = true
+    expect(renderOnce()).toEqual({ amber: 0, red: 0 })
+
+    // Waiting 75 s: subtle pulsing amber halo appears, still no red ring while airborne without conflict.
+    a.since = sim.state.time - 75
     expect(renderOnce()).toEqual({ amber: 1, red: 0 })
 
-    // Anti-collision beacon on: thin red ring appears alongside amber wait halo.
-    a.beacon = true
-    expect(renderOnce()).toEqual({ amber: 1, red: 1 })
+    // Apron beacon hazard (pushing back with beacon on) triggers thin red ring.
+    a.state = 'PUSHING_BACK'
+    expect(renderOnce()).toEqual({ amber: 0, red: 1 })
 
-    // Beacon off but TCAS TA imminent: thin red ring still appears.
+    // Airborne without beacon but TCAS TA imminent: thin red ring appears.
+    a.state = 'APPROACH'
     a.beacon = false
     a.tcas = {
       sl: 4,
