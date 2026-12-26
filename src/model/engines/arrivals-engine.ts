@@ -68,16 +68,23 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
             : v
   }
 
-  function heliPadNode() {
+  function heliPadNode(a?: Flight) {
+    if (a?.stand) {
+      const assigned = ctx.surface.graph.nodes.find(n => n.id === a.stand && n.helipad)
+      if (assigned) return assigned
+    }
+    const pads = ctx.surface.graph.nodes.filter(n => n.helipad)
+    const free = a ? pads.find(n => ctx.engines.airportOps.standFree(n.id, a)) : undefined
     return (
-      ctx.surface.graph.nodes.find(n => n.id === 'R01' && n.helipad) ??
-      ctx.surface.graph.nodes.find(n => n.helipad) ??
+      free ??
+      pads.find(n => n.id === 'HLI00') ??
+      pads[0] ??
       ctx.surface.stands.find(n => n.terminalKind === 'CHARTER')
     )
   }
 
   function setupHeliPattern(a: Flight, r: Runway) {
-    const pad = heliPadNode()
+    const pad = heliPadNode(a)
     const padX = pad?.x ?? r.threshold.x
     const padY = pad?.y ?? r.threshold.y
     // Distinct north-northwest VFR rotorcraft corridor — completely clear of E/W jet ILS approaches.
@@ -114,7 +121,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
 
   function heliApproach(a: Flight, r: Runway) {
     const s = ctx.s
-    const pad = heliPadNode()
+    const pad = heliPadNode(a)
     const padX = pad?.x ?? r.threshold.x
     const padY = pad?.y ?? r.threshold.y
     const dx = padX - a.x
@@ -133,23 +140,73 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
 
     const vCruise = Math.min(95 * KT, Math.max(55 * KT, perf[a.type].vapp * 1.45))
-    const targetSpeed =
+    let targetSpeed =
       distM > 1.2 * NM ? vCruise : distM > 0.35 * NM ? Math.max(35 * KT, (distM / (1.2 * NM)) * vCruise) : Math.max(12 * KT, distM * 0.45)
-    a.ias = toward(a.ias, a.speedOverride === 1 && a.speedTarget > 0 ? clamp(a.speedTarget, 35, 145) * KT : targetSpeed, DT * 3.5)
+    let targetZ = distM <= 18 ? 0 : Math.min(1200 * FT, 90 * FT + distM * 0.16)
+    let steerDir = dir
+
+    // VFR rotorcraft see-and-avoid + TCAS TA response (helicopters are TA-only, no automated RA):
+    // Lower distance-to-pad (tie-broken by id) holds right-of-way so yielding traffic never deadlocks.
+    let threat: Flight | undefined
+    let threatDist = Infinity
+    for (const b of s.aircraft) {
+      if (b === a || b.state === 'HANDED_OFF' || b.z <= 20 * FT) continue
+      const bdx = b.x - a.x
+      const bdy = b.y - a.y
+      const dM = Math.hypot(bdx, bdy)
+      const dzM = Math.abs(b.z - a.z)
+      if (dM >= 0.95 * NM || dzM >= 500 * FT) continue
+      const isTcasIntruder = a.tcas?.intruderId === b.id && a.tcas.phase === 'TA'
+      const relVx = Math.sin(b.track) * b.gs - Math.sin(a.track) * a.gs
+      const relVy = Math.cos(b.track) * b.gs - Math.cos(a.track) * a.gs
+      const closing = dM > 1e-3 ? -((bdx * relVx + bdy * relVy) / dM) : 0
+      if (!isTcasIntruder && closing < -2 && dM > 0.45 * NM) continue
+      const otherDist = isHeliType(b.type) ? b.distance : -1
+      const aHasPriority =
+        isHeliType(b.type) && (distM < otherDist - 5 || (Math.abs(distM - otherDist) <= 5 && a.id < b.id))
+      if (aHasPriority) continue
+      if (dM < threatDist) {
+        threat = b
+        threatDist = dM
+      }
+    }
+
+    if (threat) {
+      const dzThreat = Math.abs(threat.z - a.z)
+      targetZ = Math.min(1400 * FT, Math.max(targetZ, threat.z + 350 * FT))
+      if (threatDist < 0.5 * NM && dzThreat < 350 * FT) {
+        // Right-of-way break to the right (ICAO Annex 2) + hover/slow to let lead land clear.
+        targetSpeed = threatDist < 0.35 * NM ? 0 : Math.min(targetSpeed, 20 * KT)
+        steerDir = dir + (threatDist < 0.25 * NM ? 80 : 50) * DEG
+        if (threatDist < 0.22 * NM && dzThreat < 250 * FT && a.state === 'FINAL') {
+          ctx.engines.session.setPhase(a, 'APPROACH')
+        }
+      } else {
+        targetSpeed = Math.min(targetSpeed, 30 * KT)
+        steerDir = dir + 20 * DEG
+      }
+      if (a.tcas && !a.tcas.announced) {
+        a.tcas.announced = true
+        ctx.engines.comms.log(a.callsign, `Traffic in sight (${threat.callsign}), breaking right and climbing for spacing.`, 'warning')
+      }
+    }
+
+    const desiredSpeed = threat ? targetSpeed : a.speedOverride === 1 && a.speedTarget > 0 ? clamp(a.speedTarget, 35, 145) * KT : targetSpeed
+    a.ias = toward(a.ias, desiredSpeed, DT * (threat ? 6.0 : 3.5))
     a.tas = trueSpeed(a.ias, a.z + ctx.elev, s.weather.temperature)
     a.gs = a.tas
-    a.heading = a.track = dir
-    const stepM = Math.min(distM, a.gs * DT)
-    a.x += Math.sin(dir) * stepM
-    a.y += Math.cos(dir) * stepM
-    const remM = Math.max(0, distM - stepM)
+    a.heading = a.track = steerDir
+    const stepM = threat ? a.gs * DT : Math.min(distM, a.gs * DT)
+    a.x += Math.sin(steerDir) * stepM
+    a.y += Math.cos(steerDir) * stepM
+    const remM = Math.hypot(padX - a.x, padY - a.y)
     a.distance = remM
-    const targetZ = remM <= 18 ? 0 : Math.min(1200 * FT, 90 * FT + remM * 0.16)
-    a.z = toward(a.z, targetZ, Math.max(2.5, (a.z - targetZ) * 0.35 + 2.5) * DT)
-    a.pitch = a.z > 1 ? -0.06 : 0
-    if (remM < 1.2 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
+    const climbRate = targetZ > a.z ? Math.max(4.5, (targetZ - a.z) * 0.45 + 3.0) : Math.max(2.5, (a.z - targetZ) * 0.35 + 2.5)
+    a.z = toward(a.z, targetZ, climbRate * DT)
+    a.pitch = targetZ > a.z + 1 ? 0.08 : a.z > 1 ? -0.06 : 0
+    if (!threat && remM < 1.2 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
 
-    if (remM <= 8 && padFree) {
+    if (!threat && remM <= 8 && padFree) {
       a.x = padX
       a.y = padY
       a.z = 0

@@ -6,7 +6,7 @@ import type { Point } from '../../types'
  * +Y grid north (350° mag). World origin sits at grid centre (4200, 2800) so the
  * simulator camera centres naturally while preserving exact reversible transforms.
  */
-export const ALDER_SCHEMA_VERSION = 'alder-v2.0.0' as const
+export const ALDER_SCHEMA_VERSION = 'alder-v2.1.0' as const
 export const ALDER_GRID_WIDTH_M = 8400
 export const ALDER_GRID_HEIGHT_M = 5600
 export const ALDER_ORIGIN_X = 4200

@@ -164,6 +164,7 @@ export interface Aircraft extends Point {
  visualTraffic?:string; lahsoLimit?:number; readbackError?:string; groundContactDue?:boolean; towerContactDue?:boolean; frequency?:'TWR'|'GND'|'RMP'|'DEP';
  flow?:{required:boolean;slot:number;releaseUntil?:number};
  igom?:IgomTurnState;
+ gseDone?:{BAGGAGE?:boolean;FUEL?:boolean};
  flightDeck?:FlightDeckState;
  tcas?:TcasState;
  registration:string; livery:string; sid:string; beacon:boolean; mechanical:Mechanical; mechanicalUntil:number; approachMargin:number

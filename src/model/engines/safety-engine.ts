@@ -19,6 +19,7 @@ import { opsRunwayBlocked } from '../surface/airside'
 import { availableExit } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
 import { getArrivalQueueEntry } from '../ops/arrival-queue'
+import { syncTimetableCollision } from '../ops/timetable'
 import { isHeliType } from '../airports/alder/fleet'
 import {
   apair,
@@ -329,6 +330,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
         }
         if (physicalOverlap(a, b)) {
           penalty(a, 'Collision with ' + b.callsign, 1000, 100, true)
+          syncTimetableCollision(s, a, b)
           s.lastPairs[key] = s.time
           if (ctx.o.mode === 'shift' && ctx.o.difficulty !== 'practice') {
             s.ended = true

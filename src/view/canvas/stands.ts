@@ -529,7 +529,7 @@ function paintStandConcrete(
   }
 }
 
-/** Dedicated circular/octagonal Helipad FATO/TLOF pad for Charter & Heli annex (R01). */
+/** Dedicated circular/octagonal Helipad FATO/TLOF pad for Charter & Heli annex (HLI00–HLI05). */
 function paintHelipad(g: Context, n: GraphNode, z: number, solar: SolarState) {
   const pal = concretePalette(solar)
   const fatoR = 28

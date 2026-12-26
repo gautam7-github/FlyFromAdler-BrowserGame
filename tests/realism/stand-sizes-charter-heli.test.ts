@@ -5,29 +5,34 @@ import { ALDER_AUTHORED_STANDS, ALDER_INVENTORY_COUNTS } from '../../src/model/a
 
 describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traffic', () => {
   it('assigns SMALL, MEDIUM, LARGE, and HELI stand classes across COMMERCIAL, CHARTER, and CARGO terminals', () => {
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(38)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(5)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(2)
-    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(45)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(55)
+    expect(ALDER_INVENTORY_COUNTS.contact).toBe(76)
+    expect(ALDER_INVENTORY_COUNTS.remote).toBe(14)
+    expect(ALDER_INVENTORY_COUNTS.helipads).toBe(6)
+    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(4)
+    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(94)
+    expect(ALDER_INVENTORY_COUNTS.total).toBe(114)
 
     const nodes = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
     expect(nodes.get('A01')?.standSize).toBe('SMALL')
     expect(nodes.get('A01')?.terminalKind).toBe('COMMERCIAL')
-    expect(nodes.get('A05')?.standSize).toBe('MEDIUM')
-    expect(nodes.get('A05')?.terminalKind).toBe('COMMERCIAL')
+    expect(nodes.get('A09')?.standSize).toBe('MEDIUM')
+    expect(nodes.get('A09')?.terminalKind).toBe('COMMERCIAL')
     expect(nodes.get('B01')?.standSize).toBe('MEDIUM')
     expect(nodes.get('B01')?.terminalKind).toBe('COMMERCIAL')
-    expect(nodes.get('B08')?.standSize).toBe('LARGE')
-    expect(nodes.get('B08')?.marsGroup).toBe('MARS_B08')
-    expect(nodes.get('C06')?.maxCode).toBe('F')
-    expect(nodes.get('C10')?.maxCode).toBe('F')
+    expect(nodes.get('B15')?.standSize).toBe('LARGE')
+    expect(nodes.get('B15')?.marsGroup).toBe('MARS_B15')
+    expect(nodes.get('C11')?.maxCode).toBe('F')
+    expect(nodes.get('C20')?.maxCode).toBe('F')
     expect(nodes.get('C01')?.standSize).toBe('LARGE')
-    expect(nodes.get('R01')?.terminalKind).toBe('CHARTER')
-    expect(nodes.get('R01')?.helipad).toBe(true)
+    for (let i = 0; i < 6; i++) {
+      const id = `HLI${String(i).padStart(2, '0')}`
+      expect(nodes.get(id)?.terminalKind).toBe('CHARTER')
+      expect(nodes.get(id)?.helipad).toBe(true)
+    }
     expect(nodes.get('F01')?.terminalKind).toBe('CARGO')
+    expect(nodes.get('F04')?.terminalKind).toBe('CARGO')
 
-    expect(ALDER_AUTHORED_STANDS.some(s => s.sizeClass === 'HELI' && s.terminalKind === 'CHARTER' && s.helipad)).toBe(true)
+    expect(ALDER_AUTHORED_STANDS.filter(s => s.sizeClass === 'HELI' && s.terminalKind === 'CHARTER' && s.helipad).length).toBe(6)
   })
 
   it('prefers matching aircraft sizes and routes charters & helicopters to the Charter & Heli terminal', () => {
@@ -39,10 +44,11 @@ describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traf
     expect(preferredStandSizeFor('A320', false)).toBe('MEDIUM')
     expect(preferredStandSizeFor('B77W', true)).toBe('LARGE')
 
-    // Heli & charter operators strongly prefer R stands over commercial piers
-    expect(alderStandAffinityRank('R01', 'HLI', false, 'H135')).toBe(0)
+    // Heli & charter operators strongly prefer HLI00–HLI05 pads over commercial piers
+    expect(alderStandAffinityRank('HLI00', 'HLI', false, 'H135')).toBe(0)
+    expect(alderStandAffinityRank('HLI05', 'HLI', false, 'H135')).toBe(0)
     expect(alderStandAffinityRank('A01', 'HLI', false, 'H135')).toBeGreaterThan(0)
-    expect(alderStandAffinityRank('R01', 'CHX', false, 'C510')).toBe(0)
+    expect(alderStandAffinityRank('HLI00', 'CHX', false, 'C510')).toBe(0)
   })
 
   it('includes civil helicopter types and scheduled heli traffic in the cold-start timetable', () => {
@@ -52,6 +58,6 @@ describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traf
     const sim = createSimulation({ mode: 'shift', seed: 'HELITRAFFIC', traffic: 1 })
     const helis = (sim.state.timetable ?? []).filter(m => m.kind === 'arrival' && isHeliType(m.type))
     expect(helis.length).toBeGreaterThanOrEqual(3)
-    expect(helis.every(m => m.plannedStand === 'R01')).toBe(true)
+    expect(helis.every(m => /^HLI0[0-5]$/.test(m.plannedStand ?? ''))).toBe(true)
   })
 })

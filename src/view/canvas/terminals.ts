@@ -641,11 +641,13 @@ export function paintTerminalLabels(
         text(g, style.subtitle, p.x, p.y + h * 0.5 + 8, style.accent, 8.5, 'center', 700)
       }
     }
-    // Reserve R01 helipad circle (drawn directly by stands.ts paintHelipad) so "CHARTER & HELI" never covers it.
-    const padP = project(c, alderToWorld(1320, 2480))
+    // Reserve HLI00–HLI05 helipad circles (drawn directly by stands.ts paintHelipad) so "CHARTER & HELI" never covers them.
     const padR = Math.max(7, 28 * z)
-    if (padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
-      placed.push({ x: padP.x - padR - 4, y: padP.y - padR - 4, w: (padR + 4) * 2, h: (padR + 4) * 2 })
+    for (let i = 0; i < 6; i++) {
+      const padP = project(c, alderToWorld(1320, 2480 + i * 110))
+      if (padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
+        placed.push({ x: padP.x - padR - 4, y: padP.y - padR - 4, w: (padR + 4) * 2, h: (padR + 4) * 2 })
+      }
     }
     const fboBox = ALDER_GRID.westRemote
     const fboP = project(c, alderToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 42))

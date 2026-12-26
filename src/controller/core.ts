@@ -130,6 +130,7 @@ export const timetableStatusLabels: Record<TimetableStatus, string> = {
  DELAYED:'Delayed',
  DIVERTED:'Diverted',
  CANCELLED:'Cancelled',
+ COLLISION:'Collision',
 }
 export const formatRadioStage = (stage: RadioStage): string => (stage ? radioStageLabels[stage] ?? stage.replaceAll('_', ' ') : 'None')
 export const formatAuthority = (authority: Authority): string => (authority ? authorityLabels[authority] ?? authority.replaceAll('_', ' ') : 'None')

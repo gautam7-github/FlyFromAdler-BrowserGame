@@ -151,9 +151,9 @@ export function WorkspaceDiagram() {
       <line x1="276" y1="106" x2="506" y2="106" stroke="#EAB308" strokeWidth="1.2" />
       <line x1="276" y1="194" x2="506" y2="194" stroke="#EAB308" strokeWidth="1.2" />
       {/* Helipad badge */}
-      <rect x="224" y="142" width="34" height="18" rx="3" fill="#141413" opacity="0.82" />
+      <rect x="219" y="142" width="44" height="18" rx="3" fill="#141413" opacity="0.82" />
       <text x="241" y="154" textAnchor="middle" fontFamily={FONT_MONO} fontSize="9" fontWeight="700" fill="#F5C451">
-        R01
+        HLI00
       </text>
       {/* Zoom controls */}
       <rect x="530" y="214" width="44" height="20" rx="4" fill="#FAF9F6" />
@@ -361,7 +361,7 @@ export function ArrivalFlowDiagram() {
         Go-around escape
       </text>
       <text x="740" y="244" textAnchor="end" fontFamily={FONT_SANS} fontSize="10" fill="#5C5B57">
-        Helicopters skip jet queue and fly to R01
+        Helicopters skip jet queue and fly to HLI00–HLI05
       </text>
     </svg>
   )
@@ -500,9 +500,9 @@ export function RunwayWindDiagram() {
       <text x="190" y="123" textAnchor="middle" fontFamily={FONT_SANS} fontSize="10" fill="#5C5B57">
         Piers A · B · C
       </text>
-      <rect x="60" y="110" width="44" height="18" rx="3" fill="#141413" />
+      <rect x="58" y="110" width="48" height="18" rx="3" fill="#141413" />
       <text x="82" y="123" textAnchor="middle" fontFamily={FONT_MONO} fontSize="9.5" fontWeight="700" fill="#F5C451">
-        R01
+        HLI00
       </text>
 
       <rect x="60" y="140" width="260" height="14" rx="2" fill="#1E293B" />
@@ -545,9 +545,9 @@ export function RunwayWindDiagram() {
       <text x="570" y="123" textAnchor="middle" fontFamily={FONT_SANS} fontSize="10" fill="#5C5B57">
         Piers A · B · C
       </text>
-      <rect x="440" y="110" width="44" height="18" rx="3" fill="#141413" />
+      <rect x="438" y="110" width="48" height="18" rx="3" fill="#141413" />
       <text x="462" y="123" textAnchor="middle" fontFamily={FONT_MONO} fontSize="9.5" fontWeight="700" fill="#F5C451">
-        R01
+        HLI00
       </text>
 
       <rect x="440" y="140" width="260" height="14" rx="2" fill="#1E293B" />

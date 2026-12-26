@@ -578,7 +578,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     const n = surfaceIdx.nodes.get(id)
     return { value: id, label: formatStandSummary(n, id) }
   })
-  const distTarget = isHeli ? (flight.stand || 'R01') : activeRwy || 'RWY'
+  const distTarget = isHeli ? (flight.stand || 'HLI00') : activeRwy || 'RWY'
   const queueEntry = getArrivalQueueEntry(s, flight.id)
   const queueRanks = new Map<string, number>()
   for (const list of Object.values(s.arrivalQueues ?? {})) {

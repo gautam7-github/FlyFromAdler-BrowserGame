@@ -7,7 +7,7 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
     const gates = sim.state.gates?.gates
     expect(gates).toBeDefined()
     const allGates = Object.values(gates!)
-    expect(allGates.length).toBe(55)
+    expect(allGates.length).toBe(114)
 
     // Dual-bridge widebody contact stands always have installedBridges === 2 and 2 JetbridgeArm entries
     const dualStands = allGates.filter(g => g.installedBridges === 2)

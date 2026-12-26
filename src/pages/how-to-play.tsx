@@ -23,7 +23,7 @@ const GUIDE_SECTIONS = [
 const GUIDE_META = [
   { label: 'Airport', value: 'ALDER', mono: true },
   { label: 'Runways', value: '08L/26R, 08R/26L', mono: true },
-  { label: 'Helipad', value: 'R01', mono: true },
+  { label: 'Helipads', value: 'HLI00–HLI05', mono: true },
 ] as const
 
 const WORKSPACE_AREAS: readonly [string, string][] = [
@@ -43,7 +43,7 @@ const ARRIVAL_STEPS: readonly { title: string; body: string; tip?: string }[] = 
   {
     title: 'Assign a runway',
     body: 'With the arrival selected, open Flight control and assign an active runway. Hovering a runway previews the approach line on the Field before you click.',
-    tip: 'By default in westerly winds, arrivals and departures use 26R and 26L. When winds shift easterly, traffic flips to 08L and 08R. Helicopters route to R01.',
+    tip: 'By default in westerly winds, arrivals and departures use 26R and 26L. When winds shift easterly, traffic flips to 08L and 08R. Helicopters route to HLI00–HLI05.',
   },
   {
     title: 'Wait for radio readback',
@@ -60,7 +60,7 @@ const ARRIVAL_STEPS: readonly { title: string; body: string; tip?: string }[] = 
   },
   {
     title: 'Taxi to stand (T)',
-    body: 'After touchdown the aircraft slows down, takes a rapid-exit taxiway, and waits past the hold-short line. Select it and issue Taxi (T) to send it to its stand (Concourse A, B, C, remote, cargo, or R01).',
+    body: 'After touchdown the aircraft slows down, takes a rapid-exit taxiway, and waits past the hold-short line. Select it and issue Taxi (T) to send it to its stand (Concourse A, B, C, remote, cargo, or HLI00–HLI05).',
   },
   {
     title: 'Automatic turnaround',
@@ -365,12 +365,12 @@ export function HowToPlayPage() {
                 </div>
               </details>
               <details className="info-doc-details">
-                <summary>Helicopters and charter flights (R01)</summary>
+                <summary>Helicopters and charter flights (HLI00–HLI05)</summary>
                 <div className="info-doc-details-body">
                   <p>
-                    Helicopters use the R01 helipad at the west charter annex rather than the main
-                    jet runways. They do not occupy the fixed-wing arrival queue, so you can handle
-                    them alongside normal runway waves.
+                    Helicopters use the six helipads (HLI00–HLI05) at the west charter annex rather
+                    than the main jet runways. They do not occupy the fixed-wing arrival queue, so
+                    you can handle them alongside normal runway waves.
                   </p>
                 </div>
               </details>

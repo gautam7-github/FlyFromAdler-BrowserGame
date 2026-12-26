@@ -108,22 +108,23 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(alderSim.loadSave!(alderSave)).toBe(true)
   })
 
-  it('M09–M21: passes independent airport validator with 44 midfield stands + 5 MARS + R01 annex & crossing-free 30° RET circulation', () => {
+  it('M09–M21: passes independent airport validator with 88 midfield stands + 10 MARS + HLI00–HLI05 helipads & crossing-free 30° RET circulation', () => {
     const problems = validateAirport(alderAirport.data as unknown as AirportData, {
       facilities: alderAirport.airside.facilities,
     })
     expect(problems).toEqual([])
 
-    // Inventory audit: 38 contact + 4 east remote + 2 cargo = 44 primary spec stands (+ R01 Charter/Heli = 45; + 10 MARS child bays = 55).
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(38)
-    expect(ALDER_INVENTORY_COUNTS.eastRemote).toBe(4)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(2)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(5)
-    expect(ALDER_INVENTORY_COUNTS.marsParents).toBe(5)
-    expect(ALDER_INVENTORY_COUNTS.marsChildren).toBe(10)
-    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(45)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(55)
-    expect(ALDER_INVENTORY_COUNTS.enabledInGreybox).toBe(45)
+    // Inventory audit: 76 contact + 8 east remote + 4 cargo = 88 primary spec stands (+ 6 HLI00–HLI05 helipads = 94; + 20 MARS child bays = 114).
+    expect(ALDER_INVENTORY_COUNTS.contact).toBe(76)
+    expect(ALDER_INVENTORY_COUNTS.eastRemote).toBe(8)
+    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(4)
+    expect(ALDER_INVENTORY_COUNTS.helipads).toBe(6)
+    expect(ALDER_INVENTORY_COUNTS.remote).toBe(14)
+    expect(ALDER_INVENTORY_COUNTS.marsParents).toBe(10)
+    expect(ALDER_INVENTORY_COUNTS.marsChildren).toBe(20)
+    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(94)
+    expect(ALDER_INVENTORY_COUNTS.total).toBe(114)
+    expect(ALDER_INVENTORY_COUNTS.enabledInGreybox).toBe(94)
 
     // Both runways are symmetric 3800 x 60 m for full heavy wet/tailwind margin.
     for (const [r] of alderAirport.data.strips) {
@@ -162,18 +163,19 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(bfsPath(edges, '08L:A6:clear', 'F01', noRwyOrCross)).not.toBeNull()
     expect(bfsPath(edges, 'F01', '08R:D1', noRwyOrCross)).not.toBeNull()
 
-    // Verify MARS conflict symmetry on all 5 Pier B East MARS groups (B08–B12 <-> A/B child bays).
+    // Verify MARS conflict symmetry on all 10 Pier B East MARS groups (B15–B24 <-> A/B child bays).
     const nodeById = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
-    for (const parentId of ['B08', 'B09', 'B10', 'B11', 'B12']) {
+    for (let i = 15; i <= 24; i++) {
+      const parentId = `B${i}`
       const parent = nodeById.get(parentId)!
       expect(parent.marsConflictIds).toEqual([`${parentId}A`, `${parentId}B`])
       expect(nodeById.get(`${parentId}A`)?.marsConflictIds).toEqual([parentId])
       expect(nodeById.get(`${parentId}B`)?.marsConflictIds).toEqual([parentId])
     }
 
-    // Ensure graphIndex builds cleanly with all active stands + MARS nodes.
+    // Ensure graphIndex builds cleanly with all active stands + MARS nodes (76 contact + 20 MARS children + 4 cargo = 100).
     const idx = graphIndex(alderAirport.data.graph)
-    expect(idx.stands.length).toBe(50)
+    expect(idx.stands.length).toBe(100)
   })
 
   it('M04/M24: default ALDER shift starts cold, brings first arrival airborne, and completes same-airframe turnaround back to Tower with zero crossings', () => {
@@ -226,7 +228,7 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     // Ground -> Stand (crossing-free!).
     expect(sim.command(a.id, 'taxi').ok).toBe(true)
     clearPending(sim, a)
-    wait(sim, () => a.state === 'PARKED_AT_STAND', 600, 0.5)
+    wait(sim, () => a.state === 'PARKED_AT_STAND', 900, 0.5)
     expect(a.stand).toMatch(/^[ABRF]\d{2}$/)
 
     // Turnaround -> READY_FOR_PUSHBACK.

@@ -30,7 +30,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
       expect(types.has(req), `missing fleet type ${req}`).toBe(true)
       expect(perf[req]).toBeTruthy()
     }
-    expect(sim.state.timetable!.some(r => r.type === 'A388' && r.plannedStand === 'C06')).toBe(true)
+    expect(sim.state.timetable!.some(r => r.type === 'A388' && r.plannedStand === 'C11')).toBe(true)
     expect(sim.state.timetable!.some(r => r.type === 'B748' && r.plannedStand === 'F01')).toBe(true)
 
     // Stepping past admission spawns the exact scheduled inbound and links live aircraftId only after admission

@@ -5,7 +5,7 @@ import type { Aircraft, ArrivalQueueEntry, Runway, SimState, Wake } from '../typ
 
 /**
  * Pure deterministic per-runway arrival queue & ILS join sequencing manager.
- * - Rotorcraft (`isHeliType`) stay strictly excluded from jet runway queues (`R01` isolated).
+ * - Rotorcraft (`isHeliType`) stay strictly excluded from jet runway queues (`HLI00–HLI05` isolated).
  * - Plain serializable DTOs stored on `SimState.arrivalQueues[runwayId]`.
  * - Tie-breaks deterministically by `(queuedAt, distance, aircraftId)`.
  */

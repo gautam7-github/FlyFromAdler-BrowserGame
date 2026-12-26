@@ -34,15 +34,15 @@ function buildPierStands(): AlderStandAuthored[] {
   const maxY = 3410
   const spanY = maxY - minY - 120 // 1000 m usable face length
 
-  // Concourse A (Code C, 16 total: 8 west A01–A08, 8 east A09–A16; 28 m center-to-wall clears A321 half-length 22.25 m)
-  const aStep = spanY / 7
-  for (let i = 0; i < 8; i++) {
+  // Concourse A (Code C, 32 total: 16 west A01–A16, 16 east A17–A32; 66.7 m pitch, 28 m center-to-wall)
+  const aStep = spanY / 15
+  for (let i = 0; i < 16; i++) {
     out.push({
       id: `A${String(i + 1).padStart(2, '0')}`,
       zone: 'PIER_A',
       terminal: 'Pier A · Northlight',
       terminalKind: 'COMMERCIAL',
-      sizeClass: i < 4 ? 'SMALL' : 'MEDIUM',
+      sizeClass: i < 8 ? 'SMALL' : 'MEDIUM',
       kind: 'STAND',
       gridX: 2132,
       gridY: Math.round(minY + 60 + i * aStep),
@@ -52,9 +52,9 @@ function buildPierStands(): AlderStandAuthored[] {
       enabledInGreybox: true,
     })
   }
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     out.push({
-      id: `A${String(9 + i).padStart(2, '0')}`,
+      id: `A${String(17 + i).padStart(2, '0')}`,
       zone: 'PIER_A',
       terminal: 'Pier A · Northlight',
       terminalKind: 'COMMERCIAL',
@@ -69,9 +69,9 @@ function buildPierStands(): AlderStandAuthored[] {
     })
   }
 
-  // Concourse B West (Code C, 7 total: B01–B07; 28 m center-to-wall)
-  const bwStep = spanY / 6
-  for (let i = 0; i < 7; i++) {
+  // Concourse B West (Code C, 14 total: B01–B14; 76.9 m pitch, 28 m center-to-wall)
+  const bwStep = spanY / 13
+  for (let i = 0; i < 14; i++) {
     out.push({
       id: `B${String(i + 1).padStart(2, '0')}`,
       zone: 'PIER_B',
@@ -88,10 +88,10 @@ function buildPierStands(): AlderStandAuthored[] {
     })
   }
 
-  // Concourse B East (Code E MARS, 5 parents B08–B12 at +44 m wall clearance + 10 Code C child bays sharing parent dual bridges)
-  const beStep = spanY / 4 // 250 m pitch
-  for (let i = 0; i < 5; i++) {
-    const parentId = `B${String(8 + i).padStart(2, '0')}`
+  // Concourse B East (Code E MARS, 10 parents B15–B24 at 111.1 m pitch + 20 Code C child bays sharing parent dual bridges)
+  const beStep = spanY / 9
+  for (let i = 0; i < 10; i++) {
+    const parentId = `B${String(15 + i).padStart(2, '0')}`
     const childL = `${parentId}A`
     const childR = `${parentId}B`
     const marsGroup = `MARS_${parentId}`
@@ -146,9 +146,9 @@ function buildPierStands(): AlderStandAuthored[] {
     })
   }
 
-  // Concourse C West (Code E, 5 total: C01–C05; 44 m center-to-wall clears B77W 36.95 m half-length)
-  const cStep = spanY / 4
-  for (let i = 0; i < 5; i++) {
+  // Concourse C West (Code E, 10 total: C01–C10; 111.1 m pitch, 44 m center-to-wall)
+  const cStep = spanY / 9
+  for (let i = 0; i < 10; i++) {
     out.push({
       id: `C${String(i + 1).padStart(2, '0')}`,
       zone: 'PIER_C',
@@ -165,11 +165,11 @@ function buildPierStands(): AlderStandAuthored[] {
     })
   }
 
-  // Concourse C East (3 Code E + 2 Code F tips: C06 & C10; 44 m center-to-wall clears B748 38.15 m half-length)
-  for (let i = 0; i < 5; i++) {
-    const isSuper = i === 0 || i === 4
+  // Concourse C East (8 Code E + 2 Code F tips: C11 & C20; 111.1 m pitch, 44 m center-to-wall)
+  for (let i = 0; i < 10; i++) {
+    const isSuper = i === 0 || i === 9
     out.push({
-      id: `C${String(6 + i).padStart(2, '0')}`,
+      id: `C${String(11 + i).padStart(2, '0')}`,
       zone: 'PIER_C',
       terminal: 'Pier C · Breakwater',
       terminalKind: 'COMMERCIAL',
@@ -188,19 +188,19 @@ function buildPierStands(): AlderStandAuthored[] {
 }
 
 /**
- * Midfield v2.0.0 master stand inventory:
- * - 44 active midfield/cargo primary stands:
- *     Pier A (16 Code C), Pier B West (7 Code C), Pier B East (5 Code E MARS parents),
- *     Pier C West (5 Code E), Pier C East (3 Code E + 2 Code F),
- *     East Remote (4 Code C: R02–R05), East Cargo (1 Code F F01 + 1 Code E F02)
- * - 10 MARS child Code C positions (B08A/B..B12A/B) sharing Pier B East
- * - 1 Charter & Heli annex (R01) clear of both jet RSAs and approach/departure paths
+ * Midfield v2.1.0 master stand inventory:
+ * - 88 active midfield/cargo primary stands:
+ *     Pier A (32 Code C: A01–A32), Pier B West (14 Code C: B01–B14), Pier B East (10 Code E MARS parents: B15–B24),
+ *     Pier C West (10 Code E: C01–C10), Pier C East (8 Code E + 2 Code F: C11–C20),
+ *     East Remote (8 Code C: R02–R09), East Cargo (2 Code F + 2 Code E: F01–F04)
+ * - 20 MARS child Code C positions (B15A/B..B24A/B) sharing Pier B East
+ * - 6 Charter & Heli pads (HLI00–HLI05) clear of both jet RSAs and approach/departure paths
  */
 export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
   ...buildPierStands(),
-  // Charter & Heli Terminal annex (R01 — clear of 08L/26R & 08R/26L RSAs and approaches)
-  {
-    id: 'R01',
+  // Charter & Heli Terminal annex (HLI00–HLI05 — 110 m pitch, clear of 08L/26R & 08R/26L RSAs and approaches)
+  ...Array.from({ length: 6 }, (_, i): AlderStandAuthored => ({
+    id: `HLI${String(i).padStart(2, '0')}`,
     zone: 'REMOTE',
     terminal: 'Charter & Heli Terminal',
     terminalKind: 'CHARTER',
@@ -208,15 +208,15 @@ export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
     helipad: true,
     kind: 'REMOTE_BAY',
     gridX: 1320,
-    gridY: 2480,
+    gridY: 2480 + i * 110,
     heading: 0,
     maxCode: 'C',
     remoteOps: true,
     powerOut: true,
     enabledInGreybox: true,
-  },
-  // East Remote apron (4 Code C remote stands: R02–R05 offset east on spurs off LR_E so none trap neighbors)
-  ...Array.from({ length: 4 }, (_, i): AlderStandAuthored => ({
+  })),
+  // East Remote apron (8 Code C remote stands: R02–R09 offset east on spurs off LR_E so none trap neighbors)
+  ...Array.from({ length: 8 }, (_, i): AlderStandAuthored => ({
     id: `R${String(i + 2).padStart(2, '0')}`,
     zone: 'REMOTE',
     terminal: 'East Remote',
@@ -224,42 +224,28 @@ export const ALDER_AUTHORED_STANDS: AlderStandAuthored[] = [
     sizeClass: 'MEDIUM',
     kind: 'REMOTE_BAY',
     gridX: 5760,
-    gridY: 2480 + i * 200,
+    gridY: 2420 + i * 100,
     heading: Math.PI / 2,
     maxCode: 'C',
     remoteOps: true,
     powerOut: true,
     enabledInGreybox: true,
   })),
-  // East Cargo apron (F01 Code F, F02 Code E — open freight ramp, zero passenger jetbridges)
-  {
-    id: 'F01',
+  // East Cargo apron (F01/F03 Code F, F02/F04 Code E — open freight ramp, zero passenger jetbridges)
+  ...Array.from({ length: 4 }, (_, i): AlderStandAuthored => ({
+    id: `F${String(i + 1).padStart(2, '0')}`,
     zone: 'CARGO',
     terminal: 'East Cargo',
     terminalKind: 'CARGO',
     sizeClass: 'LARGE',
     kind: 'STAND',
     gridX: 6140,
-    gridY: 2520,
+    gridY: 2410 + i * 220,
     heading: Math.PI / 2,
-    maxCode: 'F',
+    maxCode: i % 2 === 0 ? 'F' : 'E',
     bridges: 0,
     enabledInGreybox: true,
-  },
-  {
-    id: 'F02',
-    zone: 'CARGO',
-    terminal: 'East Cargo',
-    terminalKind: 'CARGO',
-    sizeClass: 'LARGE',
-    kind: 'STAND',
-    gridX: 6140,
-    gridY: 2900,
-    heading: Math.PI / 2,
-    maxCode: 'E',
-    bridges: 0,
-    enabledInGreybox: true,
-  },
+  })),
 ]
 
 export const ALDER_INVENTORY_COUNTS = {
@@ -267,7 +253,8 @@ export const ALDER_INVENTORY_COUNTS = {
     s => !s.isMarsChild && (s.zone === 'PIER_A' || s.zone === 'PIER_B' || s.zone === 'PIER_C'),
   ).length,
   remote: ALDER_AUTHORED_STANDS.filter(s => s.zone === 'REMOTE').length,
-  eastRemote: ALDER_AUTHORED_STANDS.filter(s => s.zone === 'REMOTE' && s.id !== 'R01').length,
+  helipads: ALDER_AUTHORED_STANDS.filter(s => !!s.helipad).length,
+  eastRemote: ALDER_AUTHORED_STANDS.filter(s => s.zone === 'REMOTE' && !s.helipad).length,
   cargo: ALDER_AUTHORED_STANDS.filter(s => s.zone === 'CARGO').length,
   marsParents: ALDER_AUTHORED_STANDS.filter(s => !!s.marsGroup && !s.isMarsChild).length,
   marsChildren: ALDER_AUTHORED_STANDS.filter(s => !!s.isMarsChild).length,

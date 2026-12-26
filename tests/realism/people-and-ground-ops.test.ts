@@ -106,8 +106,8 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
     const pool = createPeoplePool()
     const base = sim.state.aircraft[0]
 
-    // Heli parked on R01: zero jetbridge pax or catering crew
-    const heli = { ...base, id: 'H1', type: 'H135', stand: 'R01', state: 'PARKED_AT_STAND' as const, z: 0, beacon: false, rampStage: 'GROUND_SERVICING' as const }
+    // Heli parked on HLI00: zero jetbridge pax or catering crew
+    const heli = { ...base, id: 'H1', type: 'H135', stand: 'HLI00', state: 'PARKED_AT_STAND' as const, z: 0, beacon: false, rampStage: 'GROUND_SERVICING' as const }
     sim.state.aircraft = [heli]
     rebuildPeoplePool(pool, sim.state, idx.nodes)
     const rolesHeli = Array.from(pool.role.slice(0, pool.count))

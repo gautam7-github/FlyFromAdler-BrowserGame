@@ -997,6 +997,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
 
         const etaAircraft = aircraftEtaToStand(a)
         for (const kind of ['BAGGAGE', 'FUEL'] as const) {
+          if (a.gseDone?.[kind]) continue
           const alreadyAssigned = gse.vehicles.some(v => v.kind === kind && v.flightId === a.id && v.state !== 'RETURNING')
           if (alreadyAssigned) continue
           const pt = stagingPoint(standId, kind)
@@ -1206,6 +1207,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         v.progress = Math.min(1, v.progress + rate * DT)
         v.bagsMoved = Math.round(v.bagsTotal * v.progress)
         if (v.progress >= 1 || flight.rampStage === 'BRIDGE_RETRACTING' || flight.rampStage === 'SERVICE_CLEAR') {
+          flight.gseDone = { ...flight.gseDone, BAGGAGE: true }
           ctx.engines.comms.interphone(flight, `Outbound bags loaded — ${v.id} clearing stand ${v.standId} back to ${v.hangarId}.`)
           recallVehicle(v, gse)
         }
@@ -1221,6 +1223,7 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         v.progress = Math.min(1, v.progress + rate * DT)
         v.fuelDeliveredL = Math.round(v.fuelTargetL * v.progress)
         if (v.progress >= 1 || flight.rampStage === 'SERVICE_CLEAR' || flight.rampStage === 'BRIDGE_RETRACTING') {
+          flight.gseDone = { ...flight.gseDone, FUEL: true }
           ctx.engines.comms.interphone(flight, `Fuelling complete (${Math.round(v.fuelTargetL / 1000)}k L) — ${v.id} disconnecting and returning to ${v.hangarId}.`)
           const role = v.role ?? 'FUEL_BOWSER'
           const burn = GSE_ROLE_SPECS[role].fuelPerJob * Math.max(0.25, v.progress)

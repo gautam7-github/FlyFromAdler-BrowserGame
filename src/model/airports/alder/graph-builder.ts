@@ -29,7 +29,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * - 30-degree rapid-exit taxiways (A1–A8 north, D1–D8 south) + 110 m Code 4F hold-short setbacks
  * - One-way outer/inner collector pairs TWY A (WB), B (EB), C (WB), D (EB) at 100 m CL-to-CL
  * - Dual midfield alleys L1/L2, L3/L4, L5/L6 at 120 m CL-to-CL (zero runway crossings)
- * - 44 primary stands (incl. 5 MARS parents + 10 Code C child bays) + R01 Charter/Heli annex
+ * - 88 primary stands (incl. 10 MARS parents + 20 Code C child bays) + 6 helipads (HLI00–HLI05)
  */
 export function buildAlderDataset(): AirportDataset {
   const nodes: GraphNode[] = []
@@ -135,15 +135,15 @@ export function buildAlderDataset(): AirportDataset {
   // |deltaY| = 240 m => 240 / tan(30°) = 415.7 m -> round to 416 m.
   const retJoinXs = [2234, 3034, 3566, 4366, 2061, 2861, 3739, 4539, 1440, 1620, 4980, 5160]
   const pierXs = [
-    1520,   // Charter & Heli R01 taxilane
+    1520,   // Charter & Heli HLI00–HLI05 taxilane
     2107.5, // Pier A west taxilane
     2422.5, // Pier A east taxilane
     3337.5, // Pier B west taxilane (Code C)
     3687,   // Pier B east taxilane (Code E MARS +43 m push + Code C children +24.5 m push)
     4553,   // Pier C west taxilane (Code E +43 m push)
     4977,   // Pier C east taxilane (Code E/F +43 m push)
-    5680,   // East Remote R02–R05 bypass spine (spurs to x=5760)
-    6097,   // East Cargo F01/F02 taxilane (+43 m push)
+    5680,   // East Remote R02–R09 bypass spine (spurs to x=5760)
+    6097,   // East Cargo F01–F04 taxilane (+43 m push)
   ]
   const alleyXs = [2780, 2900, 4060, 4180, 5280, 5400] // L1/L2, L3/L4, L5/L6 (120 m pairs)
   const collectorXs = Array.from(
@@ -285,7 +285,7 @@ export function buildAlderDataset(): AirportDataset {
   addExit('08R:BYP', '26L', 'D2', 1620, 1620, false, 15, 'D')
   addExit('08R:THR', '26L', 'D1', 1440, 1440, false, 15, 'D')
 
-  // ── 4. Active Stands (44 primary + 10 MARS children + R01 Charter/Heli) ────
+  // ── 4. Active Stands (88 primary + 20 MARS children + HLI00–HLI05) ─────────
   const liveStands = ALDER_AUTHORED_STANDS.filter(s => s.enabledInGreybox)
 
   const addTaxilaneSpine = (spineName: string, gx: number, ys: number[], maxSpan: number) => {
@@ -386,8 +386,8 @@ export function buildAlderDataset(): AirportDataset {
   byZoneSpine(liveStands.filter(s => s.zone === 'PIER_B' && s.heading < 0), 'LB_E', 3687, 65)
   byZoneSpine(liveStands.filter(s => s.zone === 'PIER_C' && s.heading > 0), 'LC_W', 4553, 65)
   byZoneSpine(liveStands.filter(s => s.zone === 'PIER_C' && s.heading < 0), 'LC_E', 4977, 80)
-  byZoneSpine(liveStands.filter(s => s.zone === 'REMOTE' && s.id === 'R01'), 'LR_W', 1520, 36)
-  byZoneSpine(liveStands.filter(s => s.zone === 'REMOTE' && s.id !== 'R01'), 'LR_E', 5680, 36)
+  byZoneSpine(liveStands.filter(s => s.zone === 'REMOTE' && s.helipad), 'LR_W', 1520, 36)
+  byZoneSpine(liveStands.filter(s => s.zone === 'REMOTE' && !s.helipad), 'LR_E', 5680, 36)
   byZoneSpine(liveStands.filter(s => s.zone === 'CARGO'), 'LF_E', 6097, 80)
 
   // ── 5. Runway End Metadata ────────────────────────────────────────────────

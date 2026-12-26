@@ -208,7 +208,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         a.callsign,
         (a.emergency ? 'Pan-Pan, Pan-Pan, hydraulic fault — ' : '') +
           (isHeliType(a.type)
-            ? `${ctx.airport.meta.towerCallsign}, inbound VFR direct helipad ${a.stand || 'R01'}, north corridor, 1,100 feet.`
+            ? `${ctx.airport.meta.towerCallsign}, inbound VFR direct helipad ${a.stand || 'HLI00'}, north corridor, 1,100 feet.`
             : !a.runway
               ? `${ctx.airport.meta.shortName} Approach, inbound ${a.arrivalFix || 'field'}, ${Math.round(a.z / FT).toLocaleString()} feet, with Information ${s.weather.atis}, awaiting runway assignment.`
               : `${ctx.airport.meta.towerCallsign}, established ILS runway ` +

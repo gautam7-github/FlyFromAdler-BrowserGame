@@ -46,14 +46,14 @@ for(const airport of ['ALDER'] as const)for(const theme of ['Obsidian','Dusk','N
     vi.stubGlobal('cancelAnimationFrame',()=>{})
     const sim=createSimulation({airport,seed:'SURFTEST'})
     const nodes=[...surface(sim.state).nodes.values()]
-    expect(nodes.filter(n=>n.kind==='STAND')).toHaveLength(50)
-    expect(nodes.filter(n=>n.kind==='REMOTE_BAY')).toHaveLength(5)
+    expect(nodes.filter(n=>n.kind==='STAND')).toHaveLength(100)
+    expect(nodes.filter(n=>n.kind==='REMOTE_BAY')).toHaveLength(14)
     const control=createSimulation({airport,seed:'SURFTEST'})
     const ready=sim.state.aircraft.find(a=>a.rampStage==='READY_FOR_PUSHBACK')!
     const push=sim.command(ready.id,'pushback')
     expect(push.ok).toBe(true)
     expect(control.command(ready.id,'pushback')).toEqual(push)
-    for(const id of ['A07','R01','26L:D8']){
+    for(const id of ['A07','HLI00','26L:D8']){
       const before=JSON.stringify(sim.state.aircraft)
       const n=nodes.find(n=>n.id===id)!
       const props:Parameters<typeof Scope>[0]={sim,prefs:{...prefDefaults,theme},selected:'',onSelect(){},view:'airport'}

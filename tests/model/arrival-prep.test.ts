@@ -7,13 +7,13 @@ import { graphIndex } from '../../src/model/surface/rails'
 import { KT } from '../../src/model/flight/physics'
 
 describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind)', () => {
-  it('formats stand summaries from graph metadata (distinguishing R01 Charter/Heli vs R02–R05 East Remote)', () => {
+  it('formats stand summaries from graph metadata (distinguishing HLI00 Charter/Heli vs R02–R09 East Remote)', () => {
     const idx = graphIndex(alderAirport.data.graph)
-    expect(formatStandSummary(idx.nodes.get('R01'))).toBe('R01 (Charter & Heli)')
+    expect(formatStandSummary(idx.nodes.get('HLI00'))).toBe('HLI00 (Charter & Heli)')
     expect(formatStandSummary(idx.nodes.get('R02'))).toBe('R02 (Remote Code C)')
     expect(formatStandSummary(idx.nodes.get('A01'))).toBe('A01 (Code C)')
-    expect(formatStandSummary(idx.nodes.get('B08'))).toBe('B08 (Code E MARS)')
-    expect(formatStandSummary(idx.nodes.get('C06'))).toBe('C06 (Code F)')
+    expect(formatStandSummary(idx.nodes.get('B15'))).toBe('B15 (Code E MARS)')
+    expect(formatStandSummary(idx.nodes.get('C11'))).toBe('C11 (Code F)')
     expect(formatStandSummary(idx.nodes.get('F01'))).toBe('F01 (Cargo Code F)')
   })
 
@@ -33,8 +33,8 @@ describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind
     a2.wake = 'M'
     a2.span = 35.8
 
-    // Pick a free MARS parent -> its child bay (e.g. B08A) must be rejected & excluded from choices.
-    const marsParent = ['B08', 'B09', 'B10', 'B11', 'B12'].find(id => sim.standChoices?.(a1.id).includes(id))!
+    // Pick a free MARS parent -> its child bay (e.g. B15A) must be rejected & excluded from choices.
+    const marsParent = ['B15', 'B16', 'B17', 'B18', 'B19', 'B20', 'B21', 'B22', 'B23', 'B24'].find(id => sim.standChoices?.(a1.id).includes(id))!
     expect(marsParent).toBeTruthy()
     const marsChild = `${marsParent}A`
     expect(sim.assignStand?.(a1.id, marsParent).ok).toBe(true)
@@ -48,8 +48,8 @@ describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind
     expect(sim.assignStand?.(a2.id, freeNarrow).ok).toBe(true)
     expect(sim.state.radio.some(r => r.channel === 'INTPH' && r.text.includes(marsParent))).toBe(true)
 
-    // Commercial narrowbody cannot park on helipad/charter R01, and widebody cannot park on Code C R02–R05.
-    expect(sim.assignStand?.(a2.id, 'R01').ok).toBe(false)
+    // Commercial narrowbody cannot park on helipad/charter HLI00, and widebody cannot park on Code C R02–R09.
+    expect(sim.assignStand?.(a2.id, 'HLI00').ok).toBe(false)
     expect(sim.standChoices?.(a1.id)).not.toContain('R02')
     expect(sim.assignStand?.(a1.id, 'R02').ok).toBe(false)
 

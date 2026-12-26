@@ -233,7 +233,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const nowPct = pctAt(absNow)
 
   const statusTone = (statusRaw: string, live: boolean) => {
-    if (statusRaw === 'CANCELLED' || statusRaw === 'DIVERTED' || statusRaw === 'GO_AROUND') return 'danger'
+    if (statusRaw === 'CANCELLED' || statusRaw === 'DIVERTED' || statusRaw === 'GO_AROUND' || statusRaw === 'COLLISION') return 'danger'
     if (statusRaw === 'DELAYED' || statusRaw === 'ADMITTED' || statusRaw === 'AIRBORNE') return 'warn'
     if (statusRaw === 'LANDED' || statusRaw === 'IN_BLOCK' || statusRaw === 'AIRBORNE_DEP' || live) return 'ok'
     return 'idle'

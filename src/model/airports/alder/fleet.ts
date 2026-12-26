@@ -44,7 +44,7 @@ export function alderStandAffinityRank(standId: string, carrier: string, isHeavy
   const pref = preferredStandSizeFor(aircraftType, isHeavy)
   if (c === 'FRT') return id.startsWith('F') ? 0 : 2
   if (CHARTER_CARRIERS.has(c) || pref === 'HELI') {
-    return id.startsWith('R') ? 0 : id.startsWith('A') ? 1 : 2
+    return id.startsWith('HLI') ? 0 : id.startsWith('R') ? 1 : id.startsWith('A') ? 2 : 3
   }
   if (isHeavy) {
     if (id.startsWith('C') || id.startsWith('B') || id.startsWith('F')) return 0

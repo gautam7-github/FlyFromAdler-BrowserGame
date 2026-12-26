@@ -75,8 +75,9 @@ describe('ALDER Airport CEO orthographic visual invariants', () => {
       expect(-cp.y + (cp.depth ?? 0) * 0.5).toBeLessThan(islandMaxY)
     }
 
-    const r01 = ALDER_AUTHORED_STANDS.find(s => s.id === 'R01')
-    expect(r01?.helipad).toBe(true)
+    const hliPads = ALDER_AUTHORED_STANDS.filter(s => s.id.startsWith('HLI'))
+    expect(hliPads.map(s => s.id)).toEqual(['HLI00', 'HLI01', 'HLI02', 'HLI03', 'HLI04', 'HLI05'])
+    expect(hliPads.every(s => s.helipad)).toBe(true)
 
     // Cargo stands F01/F02 have zero passenger jetbridges
     const simCheck = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'GATECHK1' })

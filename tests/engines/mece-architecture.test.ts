@@ -80,8 +80,8 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
   it('tracks IGOM duration tiers, tail-stand (A321), heli/cargo rules, and strict pushback veto', () => {
     expect(resolveIgomTier({ type: 'A320', wake: 'M', livery: 'EZS', stand: 'A01' }).tier).toBe('ULCC')
     expect(resolveIgomTier({ type: 'B738', wake: 'M', livery: 'BAW', stand: 'A02' }).targetDurationS).toBe(2250)
-    expect(resolveIgomTier({ type: 'A388', wake: 'J', livery: 'BAW', stand: 'C06' }).targetDurationS).toBe(7140)
-    expect(resolveIgomTier({ type: 'H135', wake: 'L', livery: 'ALD', stand: 'R01' }).tier).toBe('HELI')
+    expect(resolveIgomTier({ type: 'A388', wake: 'J', livery: 'BAW', stand: 'C11' }).targetDurationS).toBe(7140)
+    expect(resolveIgomTier({ type: 'H135', wake: 'L', livery: 'ALD', stand: 'HLI00' }).tier).toBe('HELI')
     expect(resolveIgomTier({ type: 'B748', wake: 'H', livery: 'FRT', stand: 'F01' }).tier).toBe('CARGO')
     expect(isCargoFlight('', 'B748', 'FRT')).toBe(true)
     expect(computeLoadsheet('C172', 'L').towKg).toBeLessThan(2000)

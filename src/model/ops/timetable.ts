@@ -16,6 +16,7 @@ export type TimetableStatus =
   | 'DELAYED'
   | 'DIVERTED'
   | 'CANCELLED'
+  | 'COLLISION'
 
 export type TimetableReason =
   | 'Awaiting inbound'
@@ -28,6 +29,8 @@ export type TimetableReason =
   | 'Stand changed'
   | 'Runway changed'
   | 'Inbound diverted'
+  | 'Inbound collision'
+  | 'Collision'
   | 'Diverted'
   | 'Cancelled'
   | null
@@ -93,7 +96,7 @@ export interface TimetableMovement {
   updatedAtTick: number
   changedStand?: boolean
   changedRunway?: boolean
-  terminalOutcome?: 'DIVERTED' | 'CANCELLED'
+  terminalOutcome?: 'DIVERTED' | 'CANCELLED' | 'COLLISION'
 }
 
 export const DEFAULT_OPERATING_DATE = '2026-12-22'
@@ -144,19 +147,28 @@ function nominalTurnSec(type: string, rate: 1 | 2): number {
 }
 
 function pickStandFor(carrier: string, type: string, idx: number): string {
-  if (carrier === 'FRT') return type === 'B748' ? 'F01' : 'F02'
-  if (type === 'A388') return idx % 2 === 0 ? 'C06' : 'C10'
-  if (carrier === 'SLV' || carrier === 'HLI' || carrier === 'CHX' || type === 'H135' || type === 'AW139' || type === 'S92') return 'R01'
+  if (carrier === 'FRT') return type === 'B748' ? (idx % 2 === 0 ? 'F01' : 'F03') : idx % 2 === 0 ? 'F02' : 'F04'
+  if (type === 'A388') return idx % 2 === 0 ? 'C11' : 'C20'
+  if (carrier === 'SLV' || carrier === 'HLI' || carrier === 'CHX' || type === 'H135' || type === 'AW139' || type === 'S92') {
+    return `HLI${String(idx % 6).padStart(2, '0')}`
+  }
   const wake = perf[type]?.wake ?? 'M'
   if (wake === 'H' || wake === 'J') {
-    const wide = ['B08', 'B09', 'B10', 'B11', 'B12', 'C01', 'C02', 'C03', 'C04', 'C05', 'C07', 'C08', 'C09']
+    const wide = [
+      'B15', 'B16', 'B17', 'B18', 'B19', 'B20', 'B21', 'B22', 'B23', 'B24',
+      'C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10',
+      'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'C18', 'C19',
+    ]
     return wide[idx % wide.length]
   }
   if (['AT76', 'DH8D', 'CRJ9', 'E75L', 'E190'].includes(type)) {
-    const small = ['A01', 'A02', 'A03', 'A04']
+    const small = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08']
     return small[idx % small.length]
   }
-  const medium = ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07']
+  const medium = [
+    ...Array.from({ length: 24 }, (_, i) => `A${String(i + 9).padStart(2, '0')}`),
+    ...Array.from({ length: 14 }, (_, i) => `B${String(i + 1).padStart(2, '0')}`),
+  ]
   return medium[idx % medium.length]
 }
 
@@ -170,17 +182,17 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
   const bank: SeedLeg[] = [
     { carrier: 'NLD', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8, plannedTurnSec: nominalTurnSec('A320', rate) },
     { carrier: 'CLV', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135), plannedTurnSec: nominalTurnSec('AT76', rate) },
-    { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'R01', admitAt: spacing(205), plannedTurnSec: 360, tightTurn: true },
-    { carrier: 'SLV', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'R01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
+    { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'HLI00', admitAt: spacing(205), plannedTurnSec: 360, tightTurn: true },
+    { carrier: 'SLV', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'HLI01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
     { carrier: 'ALB', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390), plannedTurnSec: nominalTurnSec('E190', rate) },
-    { carrier: 'VLR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A05', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
-    { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(600), plannedTurnSec: 420 },
-    { carrier: 'NRD', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B08', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
-    { carrier: 'TRN', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B09', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
-    { carrier: 'CRN', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C06', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
+    { carrier: 'VLR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A09', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
+    { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'HLI02', admitAt: spacing(600), plannedTurnSec: 420 },
+    { carrier: 'NRD', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B15', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
+    { carrier: 'TRN', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B16', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
+    { carrier: 'CRN', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C11', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
     { carrier: 'FRT', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220), plannedTurnSec: nominalTurnSec('B748', rate) },
-    { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'R01', admitAt: spacing(1410), plannedTurnSec: 480 },
-    { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'R01', admitAt: spacing(1560), plannedTurnSec: 480 },
+    { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'HLI03', admitAt: spacing(1410), plannedTurnSec: 480 },
+    { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'HLI04', admitAt: spacing(1560), plannedTurnSec: 480 },
   ]
 
   // Extend deterministically across a ~150 min bank so night shifts cross midnight (+1D).
@@ -572,6 +584,35 @@ export function syncTimetableDiverted(s: SimState, a: Aircraft, reason: Timetabl
     out.reason = 'Inbound diverted'
     out.updatedAtTick = tick
   }
+}
+
+export function syncTimetableCollision(s: SimState, a: Aircraft, b: Aircraft): void {
+  const tick = tickOf(s)
+  const mark = (ac: Aircraft) => {
+    const row = ac.kind === 'departure' ? (findOutbound(s, ac) ?? findInbound(s, ac)) : (findInbound(s, ac) ?? findOutbound(s, ac))
+    if (!row || row.terminalOutcome) return
+    row.status = 'COLLISION'
+    row.terminalOutcome = 'COLLISION'
+    row.estimatedLandingAt = null
+    row.estimatedInBlockAt = null
+    row.estimatedOffBlockAt = null
+    row.estimatedTakeoffAt = null
+    row.reason = 'Collision'
+    row.updatedAtTick = tick
+    if (row.kind === 'arrival') {
+      const out = findOutboundByRotation(s, row.rotationId)
+      if (out && out.actualOffBlockAt === null && !out.terminalOutcome) {
+        out.status = 'CANCELLED'
+        out.terminalOutcome = 'CANCELLED'
+        out.estimatedOffBlockAt = null
+        out.estimatedTakeoffAt = null
+        out.reason = 'Inbound collision'
+        out.updatedAtTick = tick
+      }
+    }
+  }
+  mark(a)
+  mark(b)
 }
 
 export function cancelTimetableMovement(s: SimState, movementId: string): { ok: boolean; message: string } {
