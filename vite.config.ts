@@ -35,6 +35,7 @@ export default defineConfig({
           if (id.includes("node_modules/react") || id.includes("node_modules/scheduler")) return "react-vendor";
           if (id.includes("/src/controller/siteInfo")) return "site-info";
           if (id.includes("/src/model/data/")) return "airport-data";
+          if (id.includes("/src/view/assets/svgs/aircraft/") || id.includes("/src/view/assets/svgs/airlines/") || id.includes("/src/view/assets/fleetShowcase")) return "fleet-svgs";
           if (id.includes("/src/view/assets/")) return "svg-assets";
           if (id.includes("/src/model/")) return "model-engine";
           if (id.includes("/src/view/canvas/")) return "view-canvas";

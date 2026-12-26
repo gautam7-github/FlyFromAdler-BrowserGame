@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SITE_METADATA } from '../controller/siteInfo'
+import { AIRCRAFT_SHOWCASE, AIRLINE_SHOWCASE, codeClass } from '../view/assets/fleetShowcase'
 import { InfoDocLayout } from './InfoDocLayout'
 
 const FEATURES_SECTIONS = [
@@ -9,16 +10,17 @@ const FEATURES_SECTIONS = [
   { id: 'feat-safety', label: 'Safety & TCAS II' },
   { id: 'feat-airfield', label: 'Alder Island Airfield' },
   { id: 'feat-apron', label: 'Apron, GSE & Turnarounds' },
-  { id: 'feat-fleet', label: 'Fleet & Airlines' },
+  { id: 'feat-aircraft', label: 'All 30 aircraft SVGs' },
+  { id: 'feat-liveries', label: 'All 65 airline liveries' },
   { id: 'feat-modes', label: 'Modes, Weather & UI' },
   { id: 'feat-tech', label: 'Offline, Privacy & Engine' },
 ] as const
 
 const FEATURES_META = [
   { label: 'Airport', value: 'ALDER', mono: true },
-  { label: 'Runways', value: '3,800 × 60 m', mono: true },
   { label: 'Stands', value: '94 primary', mono: true },
-  { label: 'Aircraft', value: '34 types', mono: true },
+  { label: 'Aircraft SVGs', value: AIRCRAFT_SHOWCASE.length, mono: true },
+  { label: 'Liveries', value: AIRLINE_SHOWCASE.length, mono: true },
 ] as const
 
 const AIRFIELD_ROWS: readonly [string, string, string][] = [
@@ -43,15 +45,25 @@ const MODES_ROWS: readonly [string, string][] = [
 ]
 
 export function FeaturesPage() {
+  const [query, setQuery] = useState('')
+  const filteredAirlines = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return AIRLINE_SHOWCASE
+    return AIRLINE_SHOWCASE.filter(
+      a => a.icao.toLowerCase().includes(q) || a.name.toLowerCase().includes(q),
+    )
+  }, [query])
+
   return (
     <InfoDocLayout
       currentPage="features"
       title="Features"
       lead={
         <>
-          {SITE_METADATA.appName} combines tower, ground, and approach air traffic control with live
-          apron operations at Alder Island International Airport (ALDER). Everything runs in your
-          browser at 60 Hz with zero servers, zero trackers, and full offline support.
+          {SITE_METADATA.appName} delivers full tower, ground, approach, and apron operations inside
+          one browser tab — zero servers, zero trackers, zero installs. Run dual 3,800 m runways,
+          94 primary stands, 6 helipads, 30 hand-crafted CAD aircraft SVGs, and 65 original airline
+          liveries at a deterministic 60 Hz tick rate.
         </>
       }
       tocLabel="Features sections"
@@ -72,12 +84,12 @@ export function FeaturesPage() {
             <dd>94 (114 nodes)</dd>
           </div>
           <div>
-            <dt>Runways</dt>
-            <dd>2 × 3,800 m</dd>
+            <dt>Aircraft SVGs</dt>
+            <dd>{AIRCRAFT_SHOWCASE.length} CAD (+4 proc.)</dd>
           </div>
           <div>
-            <dt>Aircraft types</dt>
-            <dd>34 models</dd>
+            <dt>Airline liveries</dt>
+            <dd>{AIRLINE_SHOWCASE.length} fictional</dd>
           </div>
           <div>
             <dt>Simulation</dt>
@@ -85,9 +97,10 @@ export function FeaturesPage() {
           </div>
         </dl>
         <p>
-          Every aircraft lands, vacates, taxis, turns around with physical ground support vehicles,
-          pushes back, departs, and hands off without teleporting. Airframe, stand, fuel, baggage,
-          and timetable records stay linked from first contact through departure climb.
+          Nothing teleports and nothing fakes state. Every airframe lands, vacates on 30° rapid-exit
+          taxiways, taxis without crossing active runways, gets serviced by physical ground vehicles,
+          pushes back on a tug, departs, and hands off — with live fuel, baggage, stand, and
+          timetable records conserved from first contact to radar climb.
         </p>
         <figure className="info-doc-figure">
           <img
@@ -96,8 +109,8 @@ export function FeaturesPage() {
             loading="lazy"
           />
           <figcaption>
-            Live desktop workspace with decoupled arrival queue, radar, airfield canvas, bottom
-            control dock, and urgency-sorted flight strips.
+            Full desktop tower desk: fixed-column arrival queue, 15 NM radar, vector airfield,
+            unified control dock, live timetable, and urgency-sorted strips.
           </figcaption>
         </figure>
       </section>
@@ -105,36 +118,36 @@ export function FeaturesPage() {
       <section id="feat-atc" className="pp-section" aria-labelledby="feat-atc-h">
         <h2 id="feat-atc-h">Tower, Ground &amp; Approach ATC</h2>
         <p>
-          Arrivals enter on regional fixes awaiting runway assignment rather than spawning straight
-          onto one fixed ILS. You choose the active runway, pace spacing from the arrival queue,
-          and manage every radio clearance through realistic transmit and readback queues.
+          Most browser ATC games dump planes straight onto one preset glideslope. Here arrivals
+          enter on regional fixes awaiting your runway assignment, sequence through a hybrid
+          FIFO/distance queue, and transmit across one real half-duplex radio channel.
         </p>
         <ul>
           <li>
-            <strong>Hybrid arrival queue:</strong> Pre-final arrivals follow FIFO clearance order;
-            established final traffic locks physical distance order. Trailers leave holding orbits
-            early once track gap (at least 6 NM or wake/LVP minimum) and ETA spacing stay safe
-            behind an inbound leader.
+            <strong>Smart hybrid arrival queue:</strong> Pre-final flights keep FIFO clearance
+            order; established final traffic locks distance order. Trailers leave holding orbits
+            early behind inbound leaders when projected track gap (at least 6 NM or wake/LVP
+            minimum) and ETA spacing stay safe against overtaking.
           </li>
           <li>
-            <strong>Approach &amp; vectoring:</strong> Hover-preview runway paths, adjust altitude,
-            speed, heading, minimum speed, extend downwind, sidestep between parallel runways, or
-            issue go-arounds when spacing breaks down.
+            <strong>Full approach vectoring:</strong> Hover-preview runway paths before clicking;
+            tune altitude, speed, heading, min speed, extend downwind, parallel sidesteps, and
+            instant go-arounds.
           </li>
           <li>
-            <strong>Wake &amp; runway procedures:</strong> UK RECAT-EU style wake turbulence spacing,
-            B752 Heavy treatment, 6 NM LVP separation, Line Up and Wait (LUAW), conditional
-            clearances, crosswind-limit protection, and wind-driven configuration flips.
+            <strong>Real NATS-inspired separation:</strong> UK RECAT-EU style wake turbulence, B752
+            Heavy treatment, 6 NM LVP separation, Line Up and Wait (LUAW), conditional clearances,
+            crosswind limits, and wind-driven runway flips.
           </li>
           <li>
-            <strong>Ground movement &amp; reverse tow:</strong> Crossing-free taxi routes across
-            one-way collectors and dual midfield alleys, dynamic pushback locks scaled by wingspan,
-            and tug-plus-escort reverse towing (<code className="info-doc-code">REV 60</code>).
+            <strong>Deadlock-aware ground &amp; reverse tow:</strong> Crossing-free one-way
+            collectors and dual midfield alleys, dynamic wingspan pushback locks, and tug-plus-escort
+            reverse towing (<code className="info-doc-code">REV 60</code>).
           </li>
           <li>
-            <strong>Radio contention &amp; readbacks:</strong> Single-channel queueing
-            (Queued, Transmitting, Readback), occasional pilot readback errors with verification
-            prompts, and both mouse buttons and CLI commands.
+            <strong>Authentic VHF radio &amp; voice:</strong> Queued, Transmitting, and Readback
+            stages, occasional pilot readback errors you must verify, CLI commands, and natural
+            OS/browser neural voice prioritization with CAP 413 phraseology.
           </li>
         </ul>
         <figure className="info-doc-figure">
@@ -144,8 +157,7 @@ export function FeaturesPage() {
             loading="lazy"
           />
           <figcaption>
-            End-to-end operational flow from approach assignment through turnaround, pushback, and
-            radar handoff.
+            End-to-end operational lifecycle linking Approach, Tower, Ground, Ramp, and Departure.
           </figcaption>
         </figure>
       </section>
@@ -153,37 +165,36 @@ export function FeaturesPage() {
       <section id="feat-safety" className="pp-section" aria-labelledby="feat-safety-h">
         <h2 id="feat-safety-h">Safety &amp; TCAS II</h2>
         <p>
-          An active safety monitor evaluates airborne separation, runway occupancy, and ground
-          incursions continuously while aircraft run their own onboard traffic-alerting logic.
+          Airborne traffic actively protects itself with deterministic TCAS II v7.1 logic while the
+          airfield monitor watches every runway hold bar, wake gap, and conflict pair.
         </p>
         <details className="info-doc-details" open>
-          <summary>TCAS II v7.1 and rotorcraft see-and-avoid</summary>
+          <summary>TCAS II v7.1 &amp; rotorcraft see-and-avoid</summary>
           <div className="info-doc-details-body">
             <ul>
               <li>
-                Mode S pairwise coordination prevents dual climbs or dual descents during vertical
-                Resolution Advisories (RA), including multi-intruder complementarity checks.
+                Pairwise Mode S coordination prevents dual climbs or dual descents during vertical
+                Resolution Advisories (RA), with multi-intruder complementarity checks.
               </li>
               <li>
-                RAs inhibit below 1,000 ft AGL per ICAO Annex 10; fixed-wing flights display TA/RA
-                badges and recover smoothly to the glideslope once clear of conflict.
+                RAs inhibit below 1,000 ft AGL per ICAO Annex 10; fixed-wing flights display live
+                TA/RA badges and smoothly recapture the glideslope once clear of conflict.
               </li>
               <li>
-                Civil helicopters run TA-only advisories paired with active VFR see-and-avoid:
-                yielding rotorcraft slow or hover, climb +350 ft, break right, and return to
-                approach if separation tightens.
+                Civil helicopters run TA-only alerts paired with VFR see-and-avoid: yielding traffic
+                slows or hovers, climbs +350 ft, breaks right, and resets to approach if needed.
               </li>
             </ul>
           </div>
         </details>
         <details className="info-doc-details">
-          <summary>Incursion detection, timetable sync &amp; incident replay</summary>
+          <summary>Incursion alerts, timetable sync &amp; incident replay</summary>
           <div className="info-doc-details-body">
             <p>
-              STCA proximity alerts, runway incursion callouts, wake violation penalties, and
-              recorded incident replays help review what went wrong. Physical collisions mark both
-              involved flights as <code className="info-doc-code">COLLISION</code> on the timetable
-              and cancel un-departed onward legs instead of leaving stale Airborne rows.
+              STCA proximity alerts, runway incursion callouts, wake violations, and replayable
+              incident logs expose every mistake. Physical collisions mark both aircraft as{' '}
+              <code className="info-doc-code">COLLISION</code> on the timetable and cancel linked
+              un-departed onward legs instead of leaving phantom Airborne entries.
             </p>
           </div>
         </details>
@@ -192,9 +203,9 @@ export function FeaturesPage() {
       <section id="feat-airfield" className="pp-section" aria-labelledby="feat-airfield-h">
         <h2 id="feat-airfield-h">Alder Island Airfield (ALDER)</h2>
         <p>
-          Alder Island is a reclaimed-island midfield hub built on an 8,400 × 5,600 m grid with a
-          declarative, validator-checked surface graph. Every stand enforces ICAO wingspan codes and
-          pushback clearances.
+          Built as a reclaimed-island midfield hub on an 8,400 × 5,600 m grid, every node, fillet,
+          stop bar, stand envelope, and service road passes automated airport validation before
+          every build.
         </p>
         <table className="pp-table">
           <thead>
@@ -221,46 +232,111 @@ export function FeaturesPage() {
       <section id="feat-apron" className="pp-section" aria-labelledby="feat-apron-h">
         <h2 id="feat-apron-h">Apron, GSE &amp; Turnarounds</h2>
         <p>
-          Every parked arrival runs a real-world IGOM-modeled turnaround sequence with physical
-          ground vehicles navigating service roads independently from active taxiways.
+          Zoom into any pier to watch a full IGOM turnaround unfold with real service-road traffic,
+          fueling tankers, baggage trains, glass-roofed jetbridges, and animated ramp crews.
         </p>
         <ul>
           <li>
-            <strong>Turnaround state machine:</strong> Shutdown and anti-collision beacon gate,
-            jetbridge or airstairs docking, deboarding, parallel servicing (baggage, fuel, catering,
-            cleaning), service clear, boarding, bridge retract, and tug pushback.
+            <strong>Complete turnaround state machine:</strong> Shutdown and beacon gate, bridge or
+            airstairs docking, deboarding, parallel servicing, service clear, boarding, retract, and
+            pushback release.
           </li>
           <li>
-            <strong>Deduplicated job dispatch:</strong> Baggage and fuel services complete exactly
-            once per turnaround without redundant re-dispatches when trucks return or bowsers refill
-            at the Fuel Farm gantry.
+            <strong>Exact-once service dispatch:</strong> Baggage and fuel jobs execute once per
+            turnaround with zero duplicate re-dispatches when vehicles return or refill at the Fuel
+            Farm gantry.
           </li>
           <li>
-            <strong>60 Hz vehicle physics:</strong> Ackermann steering and articulated baggage
-            dollies backed by a Rapier2D WASM collision layer, ARFF crash-tender response from North
-            and South fire stations, and depot bay circulation.
+            <strong>60 Hz physics &amp; ARFF:</strong> Ackermann steering and articulated dollies
+            synced to a Rapier2D WASM collision layer, plus 4-bay North/South RFFS fire stations.
           </li>
           <li>
-            <strong>People, jetbridges &amp; VDGS:</strong> Zoom-LOD passengers and 14 ramp crew
-            roles (marshallers, wing-walkers, headset agents, loaders, fuelers, cleaners, ARFF)
-            appear cleanly as you zoom in, paired with glass-roofed jetbridges and stand docking
-            states.
+            <strong>Zoom-LOD people &amp; 14 crew roles:</strong> Passengers stream through frosted
+            jetbridges while marshallers, wing-walkers, headset agents, loaders, fuelers, cleaners,
+            and ARFF staff appear smoothly as you zoom in.
           </li>
         </ul>
       </section>
 
-      <section id="feat-fleet" className="pp-section" aria-labelledby="feat-fleet-h">
-        <h2 id="feat-fleet-h">Fleet &amp; Fictional Airlines</h2>
+      <section id="feat-aircraft" className="pp-section" aria-labelledby="feat-aircraft-h">
+        <h2 id="feat-aircraft-h">All {AIRCRAFT_SHOWCASE.length} Aircraft SVGs</h2>
         <p>
-          Traffic spans 34 modeled aircraft types — from C172 trainers and H135/AW139/S92 helicopters
-          to regional turboprops, A320neo/B737 MAX narrowbodies, widebody twins, B747-8 freighters,
-          and A380 superheavies — operated by 12 fictional Alder Island airlines with original SVG
-          logos and zero real-world airline licensing claims.
+          Every silhouette below is the exact top-down CAD SVG drawn live on the airfield canvas —
+          scaled by real wingspan and fuselage length so Code F superheavies dwarf regional jets
+          side by side. Four additional light/rotorcraft types (<code className="info-doc-code">C172</code>,{' '}
+          <code className="info-doc-code">H135</code>, <code className="info-doc-code">AW139</code>,{' '}
+          <code className="info-doc-code">S92</code>) render procedurally with spinning rotors and props.
         </p>
+        <div className="feat-svg-grid">
+          {AIRCRAFT_SHOWCASE.map(ac => (
+            <article key={ac.code} className="feat-ac-card">
+              <div className="feat-ac-art">
+                <img src={ac.src} alt={`${ac.code} top-down CAD SVG silhouette`} loading="lazy" />
+              </div>
+              <div className="feat-ac-meta">
+                <strong className="feat-code">{ac.code}</strong>
+                <span>{codeClass(ac.spanM)}</span>
+              </div>
+              <div className="feat-ac-dims">
+                {ac.spanM.toFixed(1)} × {ac.lengthM.toFixed(1)} m
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="feat-liveries" className="pp-section" aria-labelledby="feat-liveries-h">
+        <h2 id="feat-liveries-h">All {AIRLINE_SHOWCASE.length} Airline Liveries</h2>
         <p>
-          See full airline profiles, callsigns, terminal assignments, and per-aircraft performance
-          tables on the <a href="./architecture.html">Architecture and internals</a> page.
+          Every carrier below is 100% fictional — zero real-world trademarks or licensing risk —
+          with its own matching badge logo, tailfin SVG, and full side-fuselage livery SVG shipped
+          offline inside the shared asset bundle.
         </p>
+        <div className="feat-filter-row">
+          <label htmlFor="feat-livery-filter">Filter liveries</label>
+          <input
+            id="feat-livery-filter"
+            type="search"
+            className="feat-filter"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="Search ICAO or name (e.g. ALB, Cargo, Heli)"
+          />
+          <span className="feat-filter-count">
+            {filteredAirlines.length} of {AIRLINE_SHOWCASE.length}
+          </span>
+        </div>
+        <div className="feat-livery-grid">
+          {filteredAirlines.map(al => (
+            <article key={al.icao} className="feat-livery-card">
+              <div className="feat-livery-head">
+                <img
+                  className="feat-livery-badge"
+                  src={al.badgeSrc}
+                  alt={`${al.name} badge logo`}
+                  loading="lazy"
+                />
+                <div className="feat-livery-id">
+                  <strong className="feat-code">{al.icao}</strong>
+                  <span>{al.name}</span>
+                </div>
+                <img
+                  className="feat-livery-tail"
+                  src={al.tailSrc}
+                  alt={`${al.name} tailfin`}
+                  loading="lazy"
+                />
+              </div>
+              <div className="feat-livery-art">
+                <img
+                  src={al.liverySrc}
+                  alt={`${al.name} side fuselage livery`}
+                  loading="lazy"
+                />
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section id="feat-modes" className="pp-section" aria-labelledby="feat-modes-h">
@@ -288,7 +364,7 @@ export function FeaturesPage() {
               alt="15 NM radar view displaying inbound fixes, approach trails, and separation rings"
               loading="lazy"
             />
-            <figcaption>15 NM radar scope with live trails and approach spacing context.</figcaption>
+            <figcaption>15 NM radar scope with live flight trails and separation rings.</figcaption>
           </figure>
           <figure className="info-doc-figure">
             <img
@@ -301,37 +377,32 @@ export function FeaturesPage() {
             </figcaption>
           </figure>
         </div>
-        <p>
-          Live timetable grids track scheduled, estimated, and actual times across rotations with
-          delay propagation and filters, while contextual hover tooltips explain every warning,
-          queue badge, wake category, and aviation abbreviation right where you need it.
-        </p>
       </section>
 
       <section id="feat-tech" className="pp-section" aria-labelledby="feat-tech-h">
         <h2 id="feat-tech-h">Offline, Privacy &amp; Engine</h2>
         <ul>
           <li>
-            <strong>Deterministic MVC architecture:</strong> DOM-free simulation core using seeded
-            PRNG for reproducible rewind, replay, and automated trace debugging.
+            <strong>Deterministic MVC simulation:</strong> 100% DOM-free engine core using seeded
+            PRNG for reproducible rewind, replay, and headless trace debugging.
           </li>
           <li>
-            <strong>Read-only vector canvas:</strong> High-DPI airfield renderer powered by local
-            reusable SVG assets and zero remote CDN dependencies.
+            <strong>Read-only vector canvas:</strong> High-DPI airfield renderer powered by reusable
+            local SVGs with zero external CDN requests.
           </li>
           <li>
-            <strong>Encrypted local saves &amp; reload guard:</strong> Shift saves stay inside
-            encrypted browser IndexedDB storage with <code className="info-doc-code">⌘S</code> quick
-            save and reload-warning protection against losing unsaved progress.
+            <strong>Encrypted local saves &amp; reload guard:</strong> Shift saves reside inside
+            encrypted IndexedDB storage with <code className="info-doc-code">⌘S</code> quick save
+            and unsaved-progress reload protection.
           </li>
           <li>
-            <strong>Installable offline PWA:</strong> Service worker precaches the core app shell
-            while lazy-caching documentation diagrams and guide screenshots on first view.
+            <strong>Zero-bloat offline PWA:</strong> Service worker precaches the app shell and
+            shared asset bundle while lazy-caching diagrams and guide screenshots on first view.
           </li>
           <li>
             <strong>Privacy-first &amp; MIT open source:</strong> Zero cookies, zero accounts, zero
-            analytics, and full source available under the MIT License. Read the{' '}
-            <a href="./privacy.html">Privacy policy</a> for UK storage details.
+            analytics — inspect <a href="./architecture.html">Architecture and internals</a> or the{' '}
+            <a href="./privacy.html">Privacy policy</a>.
           </li>
         </ul>
       </section>

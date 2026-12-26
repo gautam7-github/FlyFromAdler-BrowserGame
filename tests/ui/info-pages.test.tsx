@@ -226,7 +226,7 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).not.toContain('href="#"')
   })
 
-  it('renders FeaturesPage with left index menu, verified airfield facts, and existing offline assets', () => {
+  it('renders FeaturesPage with left index menu, all 30 aircraft SVGs, all 65 airline liveries, and safe data-URI imgs', () => {
     const html = renderToStaticMarkup(<FeaturesPage />)
     expect(html).toContain('aria-label="Features sections"')
     expect(html).toContain('class="pp-sidebar"')
@@ -236,16 +236,26 @@ describe('Dedicated privacy and architecture pages', () => {
       'feat-safety',
       'feat-airfield',
       'feat-apron',
-      'feat-fleet',
+      'feat-aircraft',
+      'feat-liveries',
       'feat-modes',
       'feat-tech',
     ]) {
       expect(html).toContain(`href="#${secId}"`)
       expect(html).toContain(`id="${secId}"`)
     }
-    for (const fact of ['HLI00–HLI05', '613 nodes, 1,192 edges', '34 models', 'TCAS II v7.1', 'COLLISION', 'REV 60']) {
+    for (const fact of ['HLI00–HLI05', '613 nodes, 1,192 edges', '30 CAD (+4 proc.)', '65 fictional', 'TCAS II v7.1', 'COLLISION', 'REV 60']) {
       expect(html).toContain(fact)
     }
+    expect((html.match(/class="feat-ac-card"/g) ?? []).length).toBe(30)
+    expect((html.match(/class="feat-livery-card"/g) ?? []).length).toBe(65)
+    for (const code of ['A388', 'B748', 'A320', 'C510', 'AT76']) {
+      expect(html).toContain(`alt="${code} top-down CAD SVG silhouette"`)
+    }
+    for (const name of ['Albion Airways', 'NorthSea Air', 'Estuary Heli', 'FreightLine', 'Tangerine Air', 'SunBreak Air']) {
+      expect(html).toContain(name)
+    }
+    expect(html).toContain('data:image/svg+xml;charset=utf-8,')
     for (const asset of [
       './guide/workspace-overview.webp',
       './guide/radar-view.webp',

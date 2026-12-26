@@ -1029,3 +1029,159 @@
   width: 100%;
   height: auto;
 }
+
+/* Fleet SVG & Airline Livery galleries for features.html */
+.feat-svg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.feat-ac-card {
+  border: 1px solid var(--pp-line, #d9d6cf);
+  border-radius: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.feat-ac-art {
+  background: #1b242c;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+
+.feat-ac-art img {
+  max-width: 100%;
+  max-height: 92px;
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.feat-ac-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px 2px;
+  font-size: 12px;
+  color: #5c5b57;
+}
+
+.feat-ac-dims {
+  padding: 0 9px 8px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: #5c5b57;
+}
+
+.feat-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: #141413;
+}
+
+.feat-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+}
+
+.feat-filter-row label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #2b2b29;
+}
+
+.feat-filter {
+  flex: 1 1 240px;
+  max-width: 380px;
+  padding: 6px 10px;
+  border: 1px solid #c9c6be;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #141413;
+  font-size: 13px;
+}
+
+.feat-filter-count {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: #5c5b57;
+}
+
+.feat-livery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 10px;
+}
+
+.feat-livery-card {
+  border: 1px solid var(--pp-line, #d9d6cf);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feat-livery-head {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.feat-livery-badge {
+  width: 28px;
+  height: 28px;
+  display: block;
+  border-radius: 4px;
+}
+
+.feat-livery-tail {
+  width: 34px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.feat-livery-id {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.feat-livery-id span {
+  font-size: 12px;
+  color: #4f4e4a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feat-livery-art {
+  background: #eef2f5;
+  border-radius: 4px;
+  padding: 6px 8px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+}
+
+.feat-livery-art img {
+  max-width: 100%;
+  max-height: 46px;
+  width: auto;
+  height: auto;
+  display: block;
+}

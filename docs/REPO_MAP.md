@@ -43,7 +43,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 178 TS/TSX (52558L, 2058 mapped entries), 9 CSS, 4 JSON, 25 scripts, 94 tests.
+Totals: 179 TS/TSX (52748L, 2068 mapped entries), 9 CSS, 4 JSON, 25 scripts, 94 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
@@ -53,9 +53,9 @@ Totals: 178 TS/TSX (52558L, 2058 mapped entries), 9 CSS, 4 JSON, 25 scripts, 94 
 | `docs/repo-map/model-engines.md` | 599 | 42.3 KB | Model Engines (`src/model/engines/`) |
 | `docs/repo-map/model-domain.md` | 526 | 42.1 KB | Model Domain (`src/model/flight/`, `ops/`, `surface/`, `data/*.ts`) |
 | `docs/repo-map/model-realism.md` | 432 | 32.2 KB | Model Realism Modules (`src/model/realism/`) |
-| `docs/repo-map/view-canvas.md` | 346 | 28.5 KB | View Canvas & Assets (`src/view/canvas/`, `src/view/assets/`) |
-| `docs/repo-map/view-ui.md` | 415 | 27.9 KB | View Components, UI & Pages (`src/view/components/`, `src/view/ui/`, `src/pages/`) |
-| `docs/repo-map/styles.md` | 145 | 7.5 KB | Stylesheets (`src/view/styles/`) |
+| `docs/repo-map/view-canvas.md` | 359 | 29.3 KB | View Canvas & Assets (`src/view/canvas/`, `src/view/assets/`) |
+| `docs/repo-map/view-ui.md` | 416 | 28.0 KB | View Components, UI & Pages (`src/view/components/`, `src/view/ui/`, `src/pages/`) |
+| `docs/repo-map/styles.md` | 146 | 7.6 KB | Stylesheets (`src/view/styles/`) |
 | `docs/repo-map/data-scripts.md` | 266 | 11.7 KB | JSON Data & Tooling Scripts (`src/**/*.json`, `scripts/`) |
 | `docs/repo-map/tests.md` | 1051 | 80.5 KB | Test Suites (`tests/`) |
 
@@ -197,11 +197,12 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/types.ts` (402L, in:94s/17t, out:0, syms:66) -> `model-core.md`
 - `src/offline.ts` (9L, in:0s/0t, out:0, syms:0) -> `controller.md`
 - `src/pages/architecture.tsx` (583L, in:0s/1t, out:2, syms:2) -> `view-ui.md`
-- `src/pages/features.tsx` (346L, in:0s/1t, out:2, syms:4) -> `view-ui.md`
+- `src/pages/features.tsx` (417L, in:0s/1t, out:3, syms:5) -> `view-ui.md`
 - `src/pages/guide-diagrams.tsx` (568L, in:1s/0t, out:0, syms:5) -> `view-ui.md`
 - `src/pages/how-to-play.tsx` (580L, in:0s/1t, out:3, syms:8) -> `view-ui.md`
 - `src/pages/InfoDocLayout.tsx` (221L, in:4s/0t, out:1, syms:9) -> `view-ui.md`
 - `src/pages/privacy.tsx` (329L, in:0s/1t, out:2, syms:3) -> `view-ui.md`
+- `src/view/assets/fleetShowcase.ts` (119L, in:1s/0t, out:0, syms:9) -> `view-canvas.md`
 - `src/view/assets/manifest.ts` (747L, in:1s/1t, out:0, syms:5) -> `view-canvas.md`
 - `src/view/assets/registry.ts` (40L, in:2s/2t, out:1, syms:4) -> `view-canvas.md`
 - `src/view/canvas/aircraft-models.ts` (921L, in:1s/1t, out:5, syms:5) -> `view-canvas.md`
