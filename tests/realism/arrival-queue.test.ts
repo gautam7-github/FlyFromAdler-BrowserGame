@@ -178,5 +178,32 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
     head.fms = undefined
     head.distance = 3 * NM
     expect(canReleaseQueueHold(s, trail, trailEntry, s.runways[0])).toBe(true)
+
+    // Anti-deadlock: slow far leader (e.g. C172 at 21.8 NM) releases faster closer trailer (E190 at 10.3 NM).
+    const slowFar: Aircraft = {
+      ...head,
+      id: 'SLV1826',
+      callsign: 'SLV1826',
+      type: 'C172',
+      wake: 'L',
+      gs: 48,
+      distance: 21.8 * NM,
+      fms: { kind: 'PATTERN' },
+    }
+    const fastNear: Aircraft = {
+      ...trail,
+      id: 'ALB2485',
+      callsign: 'ALB2485',
+      type: 'E190',
+      wake: 'M',
+      gs: 95,
+      distance: 10.3 * NM,
+      fms: { kind: 'HOLD' },
+    }
+    s.aircraft = [slowFar, fastNear]
+    s.arrivalQueues = {}
+    enqueueArrival(s, slowFar, '26R', 200, false)
+    const fastEntry = enqueueArrival(s, fastNear, '26R', 201, true)!
+    expect(canReleaseQueueHold(s, fastNear, fastEntry)).toBe(true)
   })
 })

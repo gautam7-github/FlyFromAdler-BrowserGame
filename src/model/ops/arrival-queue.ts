@@ -220,7 +220,12 @@ export function canReleaseQueueHold(
   }
   // Never release directly into a leader that is also still holding right in front of us.
   if (lead.fms?.kind === 'HOLD') return false
-  if (lead.distance <= projectedM - gapNeededM && (!lead.fms || lead.distance < 10.5 * NM)) {
+  // Anti-deadlock: if a much slower leader is still 15+ NM away (at least 6 NM farther out),
+  // release the faster closer aircraft onto final instead of orbiting until fuel exhaustion.
+  if (lead.distance >= 15 * NM && lead.distance - projectedM >= 6 * NM && a.gs > lead.gs + 15 * KT) {
+    return true
+  }
+  if (lead.distance <= projectedM - gapNeededM && (!lead.fms || lead.distance < 14 * NM)) {
     return true
   }
   return lead.distance <= 3.5 * NM && projectedM >= 6.5 * NM

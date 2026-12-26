@@ -45,8 +45,9 @@ export function planCourse(a:Aircraft,from:Runway|undefined,to:Runway,w:Weather,
  const parallel=!!from&&Math.abs(delta(from.heading-to.heading))<.06&&from.id!==to.id
  const direct=a.state!=='GO_AROUND'&&(!from?ahead>4*NM&&Math.abs(delta(a.track-to.heading))<=105*DEG:Math.abs(delta(a.track-to.heading))<=45*DEG&&ahead>2*NM)
  const kind=parallel&&direct?'SIDESTEP':direct?'INTERCEPT':'PATTERN'
- const v=Math.max(a.gs,(190+w.windSpeed+12)*KT)
- const r=Math.max(1800,v*v/(G*Math.tan(25*DEG)))
+ const nominalKt=clamp(perf[a.type].vapp/KT+45,85,190)
+ const v=Math.max(a.gs,(nominalKt+w.windSpeed+12)*KT)
+ const r=Math.max(750,v*v/(G*Math.tan(25*DEG)))
  const baseFaf=kind==='SIDESTEP'?Math.max(1.0*NM,Math.min(8.4*NM,ahead-1.45*NM)):kind==='INTERCEPT'?clamp(ahead-1.7*NM,1*NM,8.5*NM):8.15*NM
  const faf=opts?.requestedFafM!==undefined?clamp(Math.max(baseFaf,opts.requestedFafM),1.0*NM,12.5*NM):baseFaf
  const fix={...locate(to,to.displaced-faf),h:to.heading}

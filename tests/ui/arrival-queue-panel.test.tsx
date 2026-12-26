@@ -55,6 +55,8 @@ describe('ArrivalQueuePanel UI', () => {
     expect(html).toContain('min ')
     expect(html).toContain('CLR')
     expect(html).toContain('TA')
+    expect(html).toContain('v3-aq-row-top')
+    expect(html).toContain('v3-aq-row-bot')
     expect(html.indexOf(first.callsign)).toBeLessThan(html.indexOf(second.callsign))
   })
 

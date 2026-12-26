@@ -26,10 +26,18 @@ new Script(worker)
 assert.doesNotMatch(worker, /__PRE_CACHE__|__BUILD__/)
 assert.match(worker,/cache\.addAll\(files\)/)
 const precache = JSON.parse(/const files = (\[[^;]*\]);/.exec(worker)[1])
+const isLazyMedia = (url) => url.startsWith('./diagrams/') || url.startsWith('./guide/')
 for (const path of files) {
   const url = './' + relative(build,path).replaceAll('\\','/')
-  if (url !== './sw.js') assert(precache.includes(url), 'Asset omitted from offline precache: ' + url)
+  if (url === './sw.js') continue
+  if (isLazyMedia(url)) {
+    assert(!precache.includes(url), 'Lazy media asset should not be eagerly precached: ' + url)
+  } else {
+    assert(precache.includes(url), 'Asset omitted from offline precache: ' + url)
+  }
 }
+assert.match(worker, /diagrams\//, 'Missing lazy runtime cache handler for diagrams/')
+assert.match(worker, /guide\//, 'Missing lazy runtime cache handler for guide/')
 const manifest = JSON.parse(readFileSync(join(build,'manifest.webmanifest'),'utf8'))
 assert.equal(manifest.start_url,'./')
 for (const icon of manifest.icons) assert(existsSync(resolve(build,icon.src)))

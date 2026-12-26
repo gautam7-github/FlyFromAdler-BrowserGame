@@ -78,25 +78,29 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
                         onLocate?.(entry.aircraftId)
                       }}
                     >
-                      <span className="v3-aq-rank">#{entry.rank}</span>
-                      <AirlineLogo callsign={entry.callsign} size={15} />
-                      <span className="v3-aq-cs">{entry.callsign}</span>
-                      {ac && (
-                        <span className="v3-aq-type">
-                          {ac.type}/{ac.wake}
+                      <div className="v3-aq-row-top">
+                        <span className="v3-aq-rank">#{entry.rank}</span>
+                        <AirlineLogo callsign={entry.callsign} size={14} />
+                        <span className="v3-aq-cs">{entry.callsign}</span>
+                        {ac && (
+                          <span className="v3-aq-type">
+                            {ac.type}/{ac.wake}
+                          </span>
+                        )}
+                        <span className="v3-aq-spacer" />
+                        {tcasBadge && (
+                          <span className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}>
+                            {tcasBadge}
+                          </span>
+                        )}
+                        <span className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}>{st.text}</span>
+                      </div>
+                      <div className="v3-aq-row-bot">
+                        <span className="v3-aq-dist">
+                          {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
                         </span>
-                      )}
-                      <span className="v3-aq-spacer" />
-                      {tcasBadge && (
-                        <span className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}>
-                          {tcasBadge}
-                        </span>
-                      )}
-                      <span className={'v3-aq-stage' + (st.tone ? ' ' + st.tone : '')}>{st.text}</span>
-                      <span className="v3-aq-dist">
-                        {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}
-                      </span>
-                      <span className="v3-aq-gap">{gapText}</span>
+                        <span className="v3-aq-gap">{gapText}</span>
+                      </div>
                     </button>
                   )
                 })}

@@ -481,7 +481,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       // Auto-release queue-gated holding orbits at 1 Hz using projected course distance (rank #1 always releases; never mid-RA).
       if (fmsKind === 'HOLD' && s.ticks % 60 === 0 && !hasActiveTcasRa(a) && a.tcas?.phase !== 'RA_PENDING') {
         const qEntry = getArrivalQueueEntry(s, a.id)
-        const shouldCheck = !!qEntry && (!!qEntry.queueHold || (qEntry.rank === 1 && !a.holdingAtFix))
+        const shouldCheck = !!qEntry && (!!qEntry.queueHold || qEntry.rank === 1)
         if (shouldCheck && canReleaseQueueHold(s, a, qEntry!, r)) {
           releaseQueueHold(s, a.id)
           const lead = qEntry!.leadId ? s.aircraft.find(x => x.id === qEntry!.leadId) : undefined

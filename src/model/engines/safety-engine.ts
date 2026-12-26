@@ -370,7 +370,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
           const wake = wakeMin > 3 && d >= 3 * NM && d < wakeMin * NM
           penalty(a, (wake ? 'Wake violation' : 'Loss of separation') + ' · ' + b.callsign, wake ? 150 : 250, wake ? 4 : 10, !wake)
           s.lastPairs[key] = s.time
-        } else if (d < (Math.max(needed, 1.5) + 0.5) * NM && s.alertUntil < s.time) {
+        } else if (h < 1000 * FT && d < (Math.max(needed, 1.5) + 0.5) * NM && s.alertUntil < s.time) {
           const t = clamp(-(dx * vx + dy * vy) / (vx * vx + vy * vy + 0.001), 0, 45)
           if (t > 0 && Math.hypot(dx + t * vx, dy + t * vy) < Math.max(needed, 1.5) * NM) {
             alert('PROXIMITY · ' + a.callsign + ' / ' + b.callsign, 5)

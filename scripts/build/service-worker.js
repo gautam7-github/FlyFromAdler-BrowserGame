@@ -42,5 +42,21 @@ self.addEventListener("fetch", (event) => {
     }));
   } else if (allowed.has(request.url)) {
     event.respondWith((async () => (await (await caches.open(cacheName)).match(request)) || fetch(request))());
+  } else {
+    const url = new URL(request.url);
+    const scope = new URL(self.registration.scope);
+    if (
+      url.origin === scope.origin &&
+      (url.pathname.startsWith(scope.pathname + "diagrams/") || url.pathname.startsWith(scope.pathname + "guide/"))
+    ) {
+      event.respondWith((async () => {
+        const cache = await caches.open(cacheName);
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        const res = await fetch(request);
+        if (res.ok) await cache.put(request, res.clone());
+        return res;
+      })());
+    }
   }
 });

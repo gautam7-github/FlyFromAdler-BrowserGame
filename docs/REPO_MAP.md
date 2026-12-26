@@ -9,7 +9,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Scaffolding vs live: `src/model/engines/01-*`..`13-*` declare 13 MECE domain descriptors / 53 rate slots (without `tick` callbacks yet), while real gameplay runs in the live engines + directly wired helpers (`flight-deck-flow-sub`, `turnaround-igom-sub`, `vdgs-marshalling-sub`, `winter-deicing-sub`).
 - Generated data: never hand-edit `src/model/data/egll.json`; regenerate with `npm run build:egll`.
 - Hard guardrails: `src/model/` is DOM-free and deterministic (no `Math.random`/`Date.now`); `src/view/canvas/` is read-only on `SimState`; keep `src/model/index.ts` thin.
-- Token trap: `src/view/styles/alder-v3.css` is `6069L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
+- Token trap: `src/view/styles/alder-v3.css` is `6091L` — check `docs/repo-map/styles.md` instead of reading the whole sheet.
 - Standalone info pages: `architecture.html` (`src/pages/architecture.tsx`) & `privacy.html` (`src/pages/privacy.tsx`) read `src/controller/siteInfo.ts` and never import Rapier2D or the game canvas.
 - Gate before done: `npm run guardrails && npm run typecheck && npm run validate:airports && npm test`.
 
@@ -43,7 +43,7 @@ Workflow: read this index once -> pick row in Task Router -> run `npm run map --
 - Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`
 - Search all shards: `npm run map -- --find <term>`
 
-Totals: 175 TS/TSX (51280L, 2029 mapped entries), 9 CSS, 4 JSON, 15 scripts, 91 tests.
+Totals: 175 TS/TSX (51290L, 2029 mapped entries), 9 CSS, 4 JSON, 15 scripts, 91 tests.
 
 ## Detailed Shards
 | Shard | Lines | Size | Covers |
@@ -160,12 +160,12 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/model/flight/weather-instrument.ts` (24L, in:3s/1t, out:1, syms:3) -> `model-domain.md`
 - `src/model/index.ts` (22L, in:4s/70t, out:7, syms:9) -> `model-core.md`
 - `src/model/ops/arrival-prep.ts` (115L, in:2s/1t, out:5, syms:4) -> `model-domain.md`
-- `src/model/ops/arrival-queue.ts` (384L, in:9s/2t, out:4, syms:21) -> `model-domain.md`
+- `src/model/ops/arrival-queue.ts` (389L, in:9s/2t, out:4, syms:21) -> `model-domain.md`
 - `src/model/ops/exercise.ts` (24L, in:2s/0t, out:1, syms:1) -> `model-domain.md`
 - `src/model/ops/heathrow-schedule.ts` (147L, in:1s/1t, out:0, syms:6) -> `model-domain.md`
 - `src/model/ops/init-traffic.ts` (24L, in:2s/1t, out:1, syms:2) -> `model-domain.md`
 - `src/model/ops/operations.ts` (128L, in:6s/2t, out:2, syms:10) -> `model-domain.md`
-- `src/model/ops/planning.ts` (158L, in:5s/0t, out:2, syms:10) -> `model-domain.md`
+- `src/model/ops/planning.ts` (159L, in:5s/0t, out:2, syms:10) -> `model-domain.md`
 - `src/model/ops/timetable.ts` (738L, in:11s/1t, out:3, syms:35) -> `model-domain.md`
 - `src/model/realism/aoc-slots-commercial.ts` (205L, in:1s/1t, out:0, syms:20) -> `model-realism.md`
 - `src/model/realism/arff-safety-wildlife.ts` (171L, in:1s/1t, out:0, syms:20) -> `model-realism.md`
@@ -238,7 +238,7 @@ Format: `path` (LOC, in:src/tests, out:imports, syms:N) -> `shard`
 - `src/view/ui/AlderStripRail.tsx` (588L, in:1s/2t, out:10, syms:8) -> `view-ui.md`
 - `src/view/ui/AlderTimetableGrid.tsx` (498L, in:1s/0t, out:6, syms:13) -> `view-ui.md`
 - `src/view/ui/AlderToolbar.tsx` (494L, in:1s/1t, out:8, syms:6) -> `view-ui.md`
-- `src/view/ui/ArrivalQueuePanel.tsx` (111L, in:1s/1t, out:4, syms:3) -> `view-ui.md`
+- `src/view/ui/ArrivalQueuePanel.tsx` (115L, in:1s/1t, out:4, syms:3) -> `view-ui.md`
 - `src/view/ui/FlightControlWidgets.tsx` (316L, in:1s/1t, out:3, syms:4) -> `view-ui.md`
 - `src/view/ui/primitives.tsx` (453L, in:11s/1t, out:3, syms:21) -> `view-ui.md`
 - `src/view/ui/tokens.ts` (54L, in:5s/0t, out:0, syms:11) -> `view-ui.md`
