@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
+import { useEffect, useRef, useState } from 'react'
+import { ABBREVIATION_TIPS, explainWeatherMode } from '../../controller/aviationGlossary'
+import { time, wind, type Preferences } from '../../controller/core'
 import { getAirport } from '../../model/airports'
 import type { Point, SimState } from '../../model/types'
 import type { View } from '../canvas/map'
-import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { Icon, type Panel } from '../components/Chrome'
-import { time, wind, type Preferences } from '../../controller/core'
-import { ABBREVIATION_TIPS, explainWeatherMode } from '../../controller/aviationGlossary'
+import { AlderSelect, type AlderSelectOption } from './AlderSelect'
+import { Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
 import type { DeskScope } from './tokens'
 
 const ROLE_OPTIONS: readonly AlderSelectOption<DeskScope>[] = [
