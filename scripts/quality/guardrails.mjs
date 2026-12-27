@@ -124,41 +124,6 @@ if (fs.existsSync(simIndexPath)) {
 }
 
 // ---------------------------------------------------------------------------
-// HARD GATE 5: Airport JSON integrity & feature preservation
-// ---------------------------------------------------------------------------
-for (const code of ['egll']) {
-  const file = path.join(srcDir, 'model', 'data', `${code}.json`)
-  if (!fs.existsSync(file)) {
-    errors.push({ rule: 'airport-json-exists', file: rel(file), line: 1, message: 'Missing airport JSON file.' })
-    continue
-  }
-  try {
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
-    const nodes = data.graph?.nodes ?? []
-    const dualBridgeCount = nodes.filter(n => n.bridges === 2).length
-    const remoteCount = nodes.filter(n => n.remoteOps === true).length
-    if (dualBridgeCount === 0) {
-      errors.push({
-        rule: 'airport-feature-preservation',
-        file: rel(file),
-        line: 1,
-        message: `${code.toUpperCase()} has 0 dual-bridge stands.`
-      })
-    }
-    if (remoteCount === 0) {
-      errors.push({
-        rule: 'airport-feature-preservation',
-        file: rel(file),
-        line: 1,
-        message: `${code.toUpperCase()} has 0 remoteOps bays.`
-      })
-    }
-  } catch (err) {
-    errors.push({ rule: 'airport-json-valid', file: rel(file), line: 1, message: `Invalid JSON: ${err.message}` })
-  }
-}
-
-// ---------------------------------------------------------------------------
 // WARNING TRACKERS: Architectural & Realism Debt
 // ---------------------------------------------------------------------------
 scanPattern(renderFiles, /from\s+['"]\.\.\/ui\//, (file, line, text) => {

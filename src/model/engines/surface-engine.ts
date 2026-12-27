@@ -579,7 +579,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
             }
             if (usesBar) queuedCount++
           }
-          // Allow realistic Heathrow departure queues behind a busy full-length hold (e.g. A380 at 27R:N1),
+          // Allow realistic departure queues behind a busy full-length hold (e.g. heavy widebody at a busy hold),
           // while still preferring unoccupied holds first so narrowbodies spread across N1/N2/N3.
           if (queuedCount >= 5) continue
           const baseRank = a.routeDestination === id ? 0 : h.offset <= 165 ? 1 : 2
@@ -641,7 +641,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         }
       }
       // Prevent nose-to-nose deadlocks near runway-crossing hold links or vacated exit mouths,
-      // while allowing same-direction traffic to close up in a realistic Heathrow departure queue.
+      // while allowing same-direction traffic to close up in a realistic departure queue.
       if (b.state === 'HOLD_AFTER_VACATE' || b.state === 'HOLD_SHORT' || b.state === 'HOLD_POSITION') {
         for (const edge of surface.graph.edges) {
           if (edge.kind !== 'TAXIWAY') continue

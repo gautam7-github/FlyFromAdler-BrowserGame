@@ -3,7 +3,7 @@ import {createSimulation,createPreStagedTestSimulation,FT,KT,airports,glide,loca
 import {arrivalBrake,touchdownSpan} from '../../src/model/flight/arrival'
 
 function onFinal(height:number){
- const sim=createPreStagedTestSimulation({airport:'EGLL',seed:'WETLGATE',mode:'sandbox',weather:{windSpeed:0}})
+ const sim=createPreStagedTestSimulation({airport:'ALDER',seed:'WETLGATE',mode:'sandbox',weather:{windSpeed:0}})
  const a=sim.state.aircraft.find(a=>a.state==='FINAL')!,r=sim.state.runways.find(r=>r.id===a.runway)!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
  const z=height*FT,distance=(z-thresholdHeight(r))/glide(r),travel=r.displaced-distance
@@ -20,7 +20,7 @@ it('goes around at the stabilized gate rather than waiting for the threshold',()
 })
 
 it('shows all three runway sensors, enters LVP from a low roll-out reading, and issues a wind-shear alert',()=>{
- const sim=createSimulation({airport:'EGLL',mode:'sandbox',seed:'RVRTOWER',traffic:0})
+ const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed:'RVRTOWER',traffic:0})
  const atis=sim.state.weather.atis
  sim.configureWeather({rvr:[620,540,330],shear:45})
  expect(sim.state.weather.rvr).toEqual([620,540,330])
@@ -72,7 +72,7 @@ it('detects a parked aircraft trespassing on the active runway from actual geome
 })
 
 it('denies a connected crossing when the same runway is ILS-protected',()=>{
- const sim=createPreStagedTestSimulation({airport:'EGLL',mode:'sandbox',seed:'ILSAREA1',weather:{windSpeed:0}})
+ const sim=createPreStagedTestSimulation({airport:'ALDER',mode:'sandbox',seed:'ILSAREA1',weather:{windSpeed:0}})
  const a=sim.state.aircraft.find(a=>a.crossRunway)!,lead=sim.state.aircraft.find(a=>a.state==='FINAL')!
  const r=sim.state.runways.find(r=>r.id===a.crossRunway)!
  Object.assign(lead,{runway:r.id,distance:4*1852,z:1300*FT,...locate(r,r.displaced-4*1852)})
@@ -96,7 +96,7 @@ it('refuses an unknown named exit without disturbing landing rollout authority',
 })
 
 it('publishes a fresh ATIS at the hour even with unchanged conditions',()=>{
- const sim=createSimulation({airport:'EGLL',mode:'sandbox',traffic:0,seed:'HOURLY00',weather:{windSpeed:0,gust:0}})
+ const sim=createSimulation({airport:'ALDER',mode:'sandbox',traffic:0,seed:'HOURLY00',weather:{windSpeed:0,gust:0}})
  const atis=sim.state.weather.atis
  sim.step(3599)
  expect(sim.state.weather.atis).toBe(atis)
@@ -109,7 +109,7 @@ it('rechecks a chosen exit if its after-vacate point becomes occupied during rol
  for(let n=0;n<900&&!(a.state==='ROLLOUT'&&a.exit);n++)sim.step(.25)
  expect(a.state).toBe('ROLLOUT')
  const first=a.exit,limit=a.clearanceLimitNodeId
- const stop=airports.EGLL.graph.nodes.find(n=>n.id===limit)!
+ const stop=airports.ALDER.graph.nodes.find(n=>n.id===limit)!
  expect(stop.kind).toBe('HOLD_AFTER_VACATE')
  const block=structuredClone(a)
  Object.assign(block,{callsign:'EXITBLOCK',state:'HOLD_AFTER_VACATE',authority:null,gs:0,ias:0,parkingBrake:true,...stop,id:'EXITBLOCK',nodeId:stop.id,edgeId:''})

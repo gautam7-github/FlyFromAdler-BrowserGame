@@ -217,7 +217,7 @@ function concretePalette(solar: SolarState) {
   }
 }
 
-/** Pier wall clearance in local stand frame (-y towards pier facade) for ALDER vs EGLL. */
+/** Pier wall clearance in local stand frame (-y towards pier facade). */
 function standWallDist(n: GraphNode, isAlder: boolean): number {
   if (!isAlder) return 60
   if (n.maxCode === 'E' || n.maxCode === 'F') return 44
@@ -278,7 +278,7 @@ function paintStandConcrete(
     }
 
     if (!isAlder) {
-      // EGLL head-of-stand service road sits between terminal facade (-60) and ERA (-36).
+      // Legacy head-of-stand service road sits between terminal facade (-60) and ERA (-36).
       box(g, xL, -60, bayW, 4, mixHex(pal.slabEdge, pal.white, 0.22))
       box(g, xL, -56.2, bayW, 0.45, pal.yellow)
       box(g, xL, -56, bayW, 14, pal.road)
@@ -1147,7 +1147,7 @@ function standVehicles(
     const fuelY = mix(28, 4, factor)
     const activeFuel = ground || stage === 'FUEL_DELAY'
 
-    // Contact stands use authentic Heathrow Jet-A1 Hydrant Dispensers; remote bays use Fuel Tankers.
+    // Contact stands use Jet-A1 hydrant dispensers; remote bays use fuel tankers.
     if (!hasLiveFuel) {
       g.save()
       g.translate(fuelX, fuelY)

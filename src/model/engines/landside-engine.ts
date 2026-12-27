@@ -14,7 +14,7 @@ import type {
   LandsideLaneDef,
   LandsideMapPack,
   LandsideRailStationStop,
-} from '../data/egll-landside-map'
+} from '../airports/layout-types'
 import { DT, type EngineContext } from './context'
 
 export interface LandsideEngine {
@@ -108,7 +108,7 @@ const CAR_PALETTE: { color: string; accent: string }[] = [
 ]
 
 const COACH_PALETTE: { color: string; accent: string }[] = [
-  { color: '#e2e8f0', accent: '#0f4c81' }, // Heathrow Express white/blue
+  { color: '#e2e8f0', accent: '#0f4c81' }, // Express white/blue
   { color: '#f8fafc', accent: '#1d4ed8' }, // National Express crisp white/blue
 ]
 
@@ -364,13 +364,13 @@ function compileMap(pack: LandsideMapPack): CompiledLandsideMap {
       stops.push({ stop: s, dist })
     }
     stops.sort((a, b) => a.dist - b.dist)
-    const isPod = line.kind === 'ULTA_POD'
+    const isPod = line.kind === 'POD'
     const cruise =
-      line.kind === 'HEATHROW_EXPRESS'
+      line.kind === 'EXPRESS'
         ? 28
-        : line.kind === 'ELIZABETH_LINE'
+        : line.kind === 'METRO'
           ? 23
-          : line.kind === 'PICCADILLY_LINE'
+          : line.kind === 'LOCAL'
             ? 18
             : 9.5
     rails.set(line.id, {
@@ -506,7 +506,7 @@ function randomMovingKind(rng: () => number, allowHeavy: boolean): LandsideVehic
 
 // ---------- Initial Frame-1 World Population ----------
 
-export function createInitialLandsideState(airportId?: string, seed = 'EGLL0001'): LandsideState | undefined {
+export function createInitialLandsideState(airportId?: string, seed = 'ALDER0001'): LandsideState | undefined {
   const pack = getAirport(airportId).landside?.map
   if (!pack) return undefined
   const compiled = compileMap(pack)
@@ -641,7 +641,7 @@ export function createInitialLandsideState(airportId?: string, seed = 'EGLL0001'
     )
   }
 
-  // 4. Populate Heathrow Rail Network trains & T5 ULTra driverless PODs
+  // 4. Populate airport rail network trains & driverless PODs
   const trains: LandsideTrain[] = []
   const seedTrain = (
     id: string,
@@ -684,17 +684,17 @@ export function createInitialLandsideState(airportId?: string, seed = 'EGLL0001'
       reverse,
     })
   }
-  seedTrain('HEX-1', 'rail-hex', 'HEATHROW_EXPRESS', 0.22, 5, 20, 3.1, '#0f172a', '#38bdf8', true, false)
-  seedTrain('HEX-2', 'rail-hex', 'HEATHROW_EXPRESS', 0.78, 5, 20, 3.1, '#0f172a', '#38bdf8', true, true)
-  seedTrain('ELZ-1', 'rail-elizabeth', 'ELIZABETH_LINE', 0.35, 6, 19, 3.1, '#6950a1', '#f8fafc', true, false)
-  seedTrain('ELZ-2', 'rail-elizabeth', 'ELIZABETH_LINE', 0.82, 6, 19, 3.1, '#6950a1', '#f8fafc', true, true)
-  seedTrain('ELZ-T4-1', 'rail-elizabeth-t4', 'ELIZABETH_LINE', 0.48, 6, 19, 3.1, '#6950a1', '#f8fafc', true, false)
-  seedTrain('PIC-1', 'rail-piccadilly', 'PICCADILLY_LINE', 0.16, 5, 16, 2.8, '#0019a8', '#dc2626', true, false)
-  seedTrain('PIC-2', 'rail-piccadilly', 'PICCADILLY_LINE', 0.62, 5, 16, 2.8, '#0019a8', '#dc2626', true, true)
-  seedTrain('POD-1', 'rail-pod-t5', 'ULTA_POD', 0.08, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, false)
-  seedTrain('POD-2', 'rail-pod-t5', 'ULTA_POD', 0.38, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, false)
-  seedTrain('POD-3', 'rail-pod-t5', 'ULTA_POD', 0.68, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, true)
-  seedTrain('POD-4', 'rail-pod-t5', 'ULTA_POD', 0.92, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, true)
+  seedTrain('EXP-1', 'rail-express', 'EXPRESS', 0.22, 5, 20, 3.1, '#0f172a', '#38bdf8', true, false)
+  seedTrain('EXP-2', 'rail-express', 'EXPRESS', 0.78, 5, 20, 3.1, '#0f172a', '#38bdf8', true, true)
+  seedTrain('MET-1', 'rail-metro', 'METRO', 0.35, 6, 19, 3.1, '#6950a1', '#f8fafc', true, false)
+  seedTrain('MET-2', 'rail-metro', 'METRO', 0.82, 6, 19, 3.1, '#6950a1', '#f8fafc', true, true)
+  seedTrain('MET-3', 'rail-metro-north', 'METRO', 0.48, 6, 19, 3.1, '#6950a1', '#f8fafc', true, false)
+  seedTrain('LOC-1', 'rail-local', 'LOCAL', 0.16, 5, 16, 2.8, '#0019a8', '#dc2626', true, false)
+  seedTrain('LOC-2', 'rail-local', 'LOCAL', 0.62, 5, 16, 2.8, '#0019a8', '#dc2626', true, true)
+  seedTrain('POD-1', 'rail-pod', 'POD', 0.08, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, false)
+  seedTrain('POD-2', 'rail-pod', 'POD', 0.38, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, false)
+  seedTrain('POD-3', 'rail-pod', 'POD', 0.68, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, true)
+  seedTrain('POD-4', 'rail-pod', 'POD', 0.92, 1, 3.9, 1.6, '#f8fafc', '#0ea5e9', false, true)
 
   return {
     vehicles,
@@ -1147,7 +1147,7 @@ export function createLandsideEngine(ctx: EngineContext): LandsideEngine {
         tr.speed = 0
         tr.state = 'STOPPED_STATION'
         tr.reverse = !tr.reverse
-        const isPod = tr.kind === 'ULTA_POD'
+        const isPod = tr.kind === 'POD'
         tr.dwellUntil = time + (isPod ? 8 : 16) + hash01(`${tr.id}:end:${Math.floor(time)}`) * (isPod ? 4 : 8)
       }
 

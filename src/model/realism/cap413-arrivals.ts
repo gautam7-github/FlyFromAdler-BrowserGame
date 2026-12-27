@@ -1,5 +1,5 @@
 /**
- * UK CAP 413 Phraseology, Radio Physics & Heathrow (EGLL) Arrival Operations (100 Points)
+ * UK CAP 413 Phraseology, Radio Physics & Arrival Operations (100 Points)
  * Pure, DOM-free, deterministic simulation module.
  */
 import { deterministicUnit } from './deterministic'
@@ -18,7 +18,7 @@ const NATO_LETTERS: Record<string, string> = {
 }
 
 // ============================================================================
-// Section I: UK CAP 413 & Heathrow Radio Phraseology (1-10)
+// Section I: UK CAP 413 Radio Phraseology (1-10)
 // ============================================================================
 
 /** #1 "Monitor" vs "Contact" hand-offs. */
@@ -207,7 +207,7 @@ export function triggerGuardOverride(input: { maydayDeclared: boolean }) {
   return {
     guardFreq: '121.500',
     allStationsSilence: input.maydayDeclared,
-    broadcast: input.maydayDeclared ? 'All stations, Heathrow Tower, stop transmitting, Mayday.' : null
+    broadcast: input.maydayDeclared ? 'All stations, Alder Tower, stop transmitting, Mayday.' : null
   }
 }
 
@@ -215,7 +215,7 @@ export function triggerGuardOverride(input: { maydayDeclared: boolean }) {
 // Section III: Initial Arrival Contact & Director Hand-off (21-30)
 // ============================================================================
 
-/** #21 & #24 Heathrow Director (FIN 120.400) to Tower hand-off. */
+/** #21 & #24 Approach Director (FIN 120.400) to Tower hand-off. */
 export function createDirectorHandoff(input: { callsign: string; distanceNm: number; lateHandoff?: boolean }) {
   return {
     callsign: input.callsign,
@@ -227,7 +227,7 @@ export function createDirectorHandoff(input: { callsign: string; distanceNm: num
 
 /** #22 Initial Tower check-in call structure. */
 export function formatInitialTowerCheckIn(input: { callsign: string; runway: string; speedKt: number }): string {
-  return `Heathrow Tower, ${input.callsign}, established ILS Runway ${input.runway}, ${input.speedKt} knots`
+  return `Alder Tower, ${input.callsign}, established ILS Runway ${input.runway}, ${input.speedKt} knots`
 }
 
 /** #23 160-to-4 DME speed-restriction continuity. */

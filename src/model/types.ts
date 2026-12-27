@@ -52,6 +52,9 @@ export interface IgomTurnState {
   phase: IgomPhase
   tier: 'ULCC' | 'NARROW_BASE' | 'HUB_MEDIUM' | 'WIDE_LONG' | 'HELI' | 'CARGO'
   targetDurationS: number
+  /** Optional persisted route-aware turnaround provenance; old saves may omit these. */
+  routeClass?: 'DOMESTIC' | 'INTL_CLOSE' | 'INTL_FAR' | 'CARGO'
+  sizeClass?: 'HELI' | 'LIGHT' | 'REGIONAL' | 'NARROW' | 'WIDE' | 'SUPER'
   chocksPlaced: boolean
   conesPlaced: boolean
   gpuConnected: boolean
@@ -316,7 +319,7 @@ export interface LandsideBuilding extends Point {
  accent?: string
  linkedTerminal?: string
 }
-export type LandsideRailKind = 'HEATHROW_EXPRESS' | 'ELIZABETH_LINE' | 'PICCADILLY_LINE' | 'ULTA_POD'
+export type LandsideRailKind = 'EXPRESS' | 'METRO' | 'LOCAL' | 'POD'
 export interface LandsideRailLine {
  id: string
  name: string

@@ -13,7 +13,7 @@
  *   npm run screenshots
  *   node scripts/qa/annotate-screenshots.mjs --url http://localhost:5173
  *   node scripts/qa/annotate-screenshots.mjs --only action
- *   node scripts/qa/annotate-screenshots.mjs --no-annotations --out artifacts/qa-raw
+ *   node scripts/qa/annotate-screenshots.mjs --no-annotations --out docs/artifacts/qa-raw
  *   node scripts/qa/annotate-screenshots.mjs --fast
  */
 import { spawn } from 'node:child_process'
@@ -31,7 +31,7 @@ Options:
   --url <url>        Attach to an already running server (default: serve dist/ via vite preview)
   --port <num>       Port for vite preview (default: 4173)
   --cdp-port <num>   Chrome DevTools port (default: 9229)
-  --out <dir>        Output directory (default: artifacts/screenshots/<timestamp>)
+  --out <dir>        Output directory (default: docs/artifacts/screenshots/<section>/<page>.png)
   --only <substr>    Capture only scenes matching name or category substring
   --wait-ms <num>    Initial boot wait ms (default: 2200)
   --no-annotations   Save clean raw screenshots without dashed callout boxes
@@ -54,8 +54,14 @@ const PREVIEW_PORT = Number(flagVal('--port', '4173'))
 const CDP_PORT = Number(flagVal('--cdp-port', '9229'))
 const WAIT_MS = Number(flagVal('--wait-ms', '2200'))
 const ONLY_FILTER = flagVal('--only', '').toLowerCase()
-const STAMP = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-const OUT_DIR = path.resolve(ROOT, flagVal('--out', path.join('artifacts', 'screenshots', STAMP)))
+const OUT_DIR = path.resolve(ROOT, flagVal('--out', path.join('docs', 'artifacts', 'screenshots')))
+
+const sectionSlug = category =>
+  String(category)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'other'
 
 function findChrome() {
   const candidates = [
@@ -372,14 +378,16 @@ async function capture(cdp, name, category, title, callouts, report, note = '') 
   const { metrics, simMeta } = await cdp.eval(buildAnnotateScript(title, callouts, !NO_ANNOT, note))
   await sleep(110)
   const shot = await cdp.send('Page.captureScreenshot', { format: 'png' })
-  const file = path.join(OUT_DIR, `${name}.png`)
+  const relFile = `${sectionSlug(category)}/${name}.png`
+  const file = path.join(OUT_DIR, relFile)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, Buffer.from(shot.data, 'base64'))
   await clearAnnotations(cdp)
   const newErrors = cdp.consoleErrors.length + cdp.pageErrors.length - errBefore
-  report.shots.push({ file: `${name}.png`, category, title, note, simMeta, metrics, newErrors })
+  report.shots.push({ file: relFile, category, title, note, simMeta, metrics, newErrors })
   const warns = metrics.filter(m => m.overflow.length).map(m => `${m.id}:${m.overflow.join('/')}`)
   console.log(
-    `Captured ${name}.png [${category}] (${metrics.length} boxes${warns.length ? ', OVERFLOW: ' + warns.join(', ') : ''}${newErrors ? ', ERRORS: ' + newErrors : ''})`,
+    `Captured ${relFile} [${category}] (${metrics.length} boxes${warns.length ? ', OVERFLOW: ' + warns.join(', ') : ''}${newErrors ? ', ERRORS: ' + newErrors : ''})`,
   )
 }
 
@@ -809,12 +817,12 @@ async function main() {
       ['34-fc-command-terminal', 'Console', 'Flight control Console', 'Per-flight radio transcript & CLI input'],
     ]
     for (const [name, tabText, title, note] of fcTabs) {
-      await clickByText(cdp, '.v3-ws-tab', `^${tabText}$`)
+      await clickByText(cdp, '.mac-tab-btn', `^${tabText}$`)
       await capture(cdp, name, 'Action', title, FC_CALLOUTS, report, note)
     }
 
     // Issue a real clearance (primary action button OR Follow-Me OR quick preset) and capture live receipt!
-    await clickByText(cdp, '.v3-ws-tab', '^Approach path$')
+    await clickByText(cdp, '.mac-tab-btn', '^Approach path$')
     const issued = await cdp.eval(`(() => {
       const prim = document.querySelector('.v3-ws-left button.v3-deck-cmd-btn.primary')
       if (prim && !prim.disabled) { prim.click(); return prim.textContent.trim() }
@@ -873,7 +881,7 @@ async function main() {
     }
 
     // ── 10. Timetable & Synchronized Inline Gantt ──
-    await clickByText(cdp, '.v3-dock-tab', 'Timetable')
+    await clickByText(cdp, '.mac-tab-btn', 'Timetable')
     await capture(cdp, '41-timetable-gantt-on', 'Timetable', 'Timetable inline Gantt ON (UTC)', DESKTOP_CALLOUTS, report)
 
     await clickByText(cdp, '.v3-dock button', 'Show UTC\\+1')
@@ -888,7 +896,7 @@ async function main() {
     }
 
     // ── 11. Radio Console Dock Tab & ATIS ──
-    await clickByText(cdp, '.v3-dock-tab', 'Radio')
+    await clickByText(cdp, '.mac-tab-btn', 'Radio')
     await capture(cdp, '43-radio-twr-live', 'Radio', 'Radio Dock · TWR Live Transcript', DESKTOP_CALLOUTS, report)
 
     if (await cdp.eval(`(() => { const b = document.querySelector('.v3-atis-chip'); if (b) { b.click(); return true } return false })()`)) {
@@ -905,7 +913,7 @@ async function main() {
     }
 
     // ── 12. Themes (Night / Dusk lighting on island estuary) ──
-    await clickByText(cdp, '.v3-dock-tab', 'Flight control')
+    await clickByText(cdp, '.mac-tab-btn', 'Flight control')
     for (const [slug, label] of [['night', '^Night$'], ['dusk', '^Dusk$'], ['obsidian', '^Obsidian$']]) {
       if (await setThemeInSettings(cdp, label)) {
         await capture(cdp, `47-theme-${slug}`, 'Themes', `Theme · ${slug.toUpperCase()} Lighting`, DESKTOP_CALLOUTS, report, 'Solar lighting across estuary, wetlands, terminals & runway lights')

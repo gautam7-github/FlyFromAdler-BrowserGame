@@ -1,4 +1,4 @@
-import type { LandsideMapPack } from '../../data/egll-landside-map'
+import type { LandsideMapPack } from '../layout-types'
 import { ALDER_GRID, alderToWorld } from './layout'
 
 const p = (gx: number, gy: number) => alderToWorld(gx, gy)

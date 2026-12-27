@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { quadraticRadius, validateAirport, type AirportData } from '../../scripts/airport/validate-airports'
-import egll from '../../src/model/data/egll.json'
+import { alderAirport } from '../../src/model'
+
+const alderData = alderAirport.data as unknown as AirportData
 
 const mutate=(data:AirportData,fn:(graph:AirportData['graph'])=>void)=>{
   const bad=structuredClone(data)
@@ -9,9 +11,9 @@ const mutate=(data:AirportData,fn:(graph:AirportData['graph'])=>void)=>{
 }
 
 describe('FRAGO-01 graph audit',()=>{
-  for(const data of [egll] as AirportData[]){
+  for(const data of [alderData]){
     it(data.id+' permits only validated layouts',()=>{
-      expect(validateAirport(data)).toEqual([])
+      expect(validateAirport(data, { facilities: alderAirport.airside.facilities })).toEqual([])
     })
     it(data.id+' rejects missing pushback or a pushback without onward taxilane',()=>{
       expect(mutate(data,g=>{g.edges.splice(g.edges.findIndex(e=>e.kind==='PUSHBACK_ARC'),1)})).toMatch(/dedicated pushback arc/)
@@ -56,8 +58,8 @@ describe('FRAGO-01 graph audit',()=>{
       expect(mutate(data,g=>{for(const n of g.nodes)n.stopTurn=false})).toMatch(/unfilleted rolling junction/)
       expect(mutate(data,g=>{
         const wide=g.nodes.find(n=>n.kind==='STAND'&&n.maxCode==='F')!
-        const release=g.edges.find(e=>e.source===wide.id&&e.kind==='PUSHBACK_ARC')!.target
-        for(const e of g.edges)if(e.source===release)e.maxSpan=36
+        const releases=g.edges.filter(e=>e.source===wide.id&&e.kind==='PUSHBACK_ARC').map(e=>e.target)
+        for(const e of g.edges)if(releases.includes(e.source))e.maxSpan=36
       })).toMatch(/no code F departure route/)
     })
     it(data.id+' rejects broken direction flags and taxilane speed',()=>{
@@ -70,16 +72,23 @@ describe('FRAGO-01 graph audit',()=>{
     })
   }
   it('checks the tail of every permitted type at each post-runway stop',()=>{
-    const r=egll.strips.flat().find(r=>r.id==='27L')!
-    const h=r.trueDeg*Math.PI/180
-    const problems=mutate(egll as AirportData,g=>{
-      const stop=g.nodes.find(n=>n.id==='27L:S4:clear')!
-      stop.x-=45*Math.cos(h);stop.y+=45*Math.sin(h)
+    const r=alderData.strips.flat().find(r=>r.id==='08L')!
+    const problems=mutate(alderData,g=>{
+      const exit=g.edges.find(e=>e.kind==='RWY_EXIT'&&e.runway===r.id)!
+      const stop=g.nodes.find(n=>n.id===exit.target)!
+      stop.y+=100
     })
     expect(problems).toMatch(/tail clearance below 110 m/)
   })
   it('rejects a runway crossing disguised as a normal taxiway',()=>{
-    expect(mutate(egll as AirportData,g=>{g.edges.find(e=>e.kind==='RWY_CROSSING')!.kind='TAXIWAY'})).toMatch(/unprotected crossing of 27L/)
+    const problems=mutate(alderData,g=>{
+      g.nodes.push(
+        {id:'BAD_N',kind:'TAXI_JUNCTION',x:0,y:1400,stopTurn:true},
+        {id:'BAD_S',kind:'TAXI_JUNCTION',x:0,y:1200,stopTurn:true},
+      )
+      g.edges.push({id:'BAD_CROSS',kind:'TAXIWAY',source:'BAD_N',target:'BAD_S',name:'X',length:200,maxSpan:80,speedKt:20,oneWay:true})
+    })
+    expect(problems).toMatch(/unprotected crossing of 08L/)
   })
   it('detects a tight interior bend and a reversed tangent cusp',()=>{
     expect(quadraticRadius({x:0,y:0},{x:10,y:0},{x:10,y:10})).toBeCloseTo(10/Math.sqrt(2),8)

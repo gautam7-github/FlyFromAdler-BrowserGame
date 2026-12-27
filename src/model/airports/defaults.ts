@@ -3,10 +3,18 @@ import type {
   AirportDataset,
   AirportModule,
   AirportModuleInput,
+  AirportRouteCatalogue,
   CarrierSpec,
   ExclusionBox,
   RunwayRole,
 } from './types'
+
+export const EMPTY_ROUTE_CATALOGUE: AirportRouteCatalogue = {
+  domesticPorts: [],
+  intlClosePorts: [],
+  intlFarPorts: [],
+  cargoPorts: [],
+}
 
 export const DEFAULT_CARRIERS: CarrierSpec[] = [
   { icao: 'ALB', name: 'Albion Airways', terminal: 'T1', alliance: 'oneworld', shortHaul: ['A320', 'A321'], longHaul: ['B789', 'B77W'], weight: 8 },
@@ -161,6 +169,10 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
       serviceRoads: input.airside?.serviceRoads ?? [],
       exclusionZones: input.airside?.exclusionZones ?? buildDefaultExclusionZones(input.data),
       gseFleetPerHangar: input.airside?.gseFleetPerHangar,
+      getHangarApron: input.airside?.getHangarApron,
+      getHangarBaySlot: input.airside?.getHangarBaySlot,
+      distanceToServiceRoad: input.airside?.distanceToServiceRoad,
+      isPointInHangarApron: input.airside?.isPointInHangarApron,
       routeGseToStand: input.airside?.routeGseToStand ?? ((start, _standId, target) => defaultRouteGse(start, target)),
       routeGseToHangar:
         input.airside?.routeGseToHangar ?? ((start, _standId, hangar: GseHangar) => defaultRouteGse(start, hangar)),
@@ -177,5 +189,6 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
       standAffinityRank: input.traffic?.standAffinityRank ?? createStandAffinityRanker(carriers),
       defaultNarrowbodyCarrier: defaultCarrier,
     },
+    routeCatalogue: input.routeCatalogue ?? { ...EMPTY_ROUTE_CATALOGUE },
   }
 }

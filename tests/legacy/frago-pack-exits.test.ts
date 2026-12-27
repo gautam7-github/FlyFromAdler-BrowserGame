@@ -3,11 +3,11 @@ import { airports,createPreStagedTestSimulation as createSimulation } from '../.
 
 const seed='GATE0042'
 function makeArrival(){
- const sim=createSimulation({mode:'sandbox',seed,airport:'EGLL',weather:{windSpeed:0}})
+ const sim=createSimulation({mode:'sandbox',seed,airport:'ALDER',weather:{windSpeed:0}})
  const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
  const held=sim.state.aircraft.find(a=>a.crossRunway)!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
- const graph=airports.EGLL.graph
+ const graph=airports.ALDER.graph
  function occupy(runway:string){
   const exits=graph.edges.filter(e=>e.kind==='RWY_EXIT'&&e.runway===runway)
   return exits.map(e=>{

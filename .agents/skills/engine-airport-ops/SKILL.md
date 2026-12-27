@@ -5,7 +5,7 @@ description: Edit turnaround stage transitions, stand release tracking, timetabl
 
 # Airport Ops Engine
 
-Owns `src/model/engines/airport-ops-engine.ts`, `src/model/ops/{timetable,operations,init-traffic,heathrow-schedule}.ts`, and `src/model/realism/`.
+Owns `src/model/engines/airport-ops-engine.ts`, `src/model/ops/{timetable,operations,init-traffic}.ts`, and `src/model/realism/`.
 
 ## Rules
 - Recycle landed airframes seamlessly from arrival into departure (preserve registration, airframe, and stand).

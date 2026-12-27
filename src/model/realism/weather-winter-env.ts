@@ -56,8 +56,8 @@ export function evaluateThunderstormCellDeviation(input: { cellDistanceNm: numbe
   return { departuresStopped: false, deviationHeadingDeg: input.cellDistanceNm <= 10 ? 30 : 0 }
 }
 
-/** #169 Crosswind/tailwind runway configuration flip (Heathrow Westerlies <-> Easterlies). */
-export function planRunwayConfigurationFlip(input: { airport: 'EGLL'; tailwindKt: number; currentPlan: string }) {
+/** #169 Crosswind/tailwind runway configuration flip (westerlies <-> easterlies). */
+export function planRunwayConfigurationFlip(input: { airport: string; tailwindKt: number; currentPlan: string }) {
   const flipRequired = input.tailwindKt > 10
   const targetPlan = input.currentPlan === 'WEST_27' ? 'EAST_09' : 'WEST_27'
   return { flipRequired, targetPlan, clearArrivalStreamFirst: flipRequired }

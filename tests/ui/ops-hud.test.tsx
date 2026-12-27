@@ -74,7 +74,7 @@ it.each(['ALDER'] as const)('explains the opening at %s before any aircraft are 
 
 it('surfaces a time-sensitive readback even with no flight selected',()=>{
  vi.stubGlobal('innerWidth',1366)
- const sim=createSimulation({airport:'EGLL',seed:'OPSHUD1'})
+ const sim=createSimulation({airport:'ALDER',seed:'OPSHUD1'})
  const flight=sim.state.aircraft.find(a=>a.kind==='arrival')!
  flight.radioStage='READBACK_CHECK'
  flight.radioUntil=16

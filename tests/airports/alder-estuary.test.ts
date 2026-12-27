@@ -70,11 +70,11 @@ function clearPending(sim: Simulation, a: Aircraft) {
 }
 
 describe('Alder Estuary International (ALDER) — M01–M24 greybox validation', () => {
-  it('M01/M02/M03/M06: registers ONLY ALDER (no EGLL), isolates saves & transforms', () => {
+  it('M01/M02/M03/M06: registers ONLY ALDER, isolates saves & transforms', () => {
     expect(DEFAULT_AIRPORT_ID).toBe('ALDER')
     expect(Object.keys(airports)).toEqual(['ALDER'])
     expect(hasAirport('ALDER')).toBe(true)
-    expect(hasAirport('EGLL')).toBe(false)
+    expect(hasAirport('ZZZZ')).toBe(false)
     expect(getAirport().meta.id).toBe('ALDER')
 
     // Reproducible deterministic layout hash across builds (M07).
@@ -89,17 +89,17 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(Math.abs(back.x - 1400)).toBeLessThan(1e-9)
     expect(Math.abs(back.y - 4100)).toBeLessThan(1e-9)
 
-    // Zero Heathrow terms in Alder metadata, nodes, or edges (M02).
+    // Zero legacy foreign identifiers in Alder metadata, nodes, or edges (M02).
     const metaBlob = JSON.stringify(alderAirport.meta)
-    expect(metaBlob).not.toMatch(/Heathrow|EGLL|27L|27R|09L|09R/i)
+    expect(metaBlob).not.toMatch(/27L|27R|09L|09R/i)
     expect(b1.graph.nodes.some(n => /27L|27R|09L|09R|^T[2345]/.test(n.id))).toBe(false)
 
     // Cross-airport save isolation: any non-ALDER save cannot load into ALDER (M06).
     const alderSim = createSimulation({ mode: 'shift', seed: 'ALDER001', traffic: 1 })
     const alderSave = alderSim.exportSave!()
     const foreignSave = structuredClone(alderSave)
-    foreignSave.options.airport = 'EGLL'
-    ;(foreignSave.state as { airport: string }).airport = 'EGLL'
+    foreignSave.options.airport = 'ZZZZ'
+    ;(foreignSave.state as { airport: string }).airport = 'ZZZZ'
     expect(alderSave.schemaVersion).toBe(ALDER_SCHEMA_VERSION)
     expect(alderSave.layoutHash).toBe(b1.layoutHash)
     expect(alderSim.loadSave!(foreignSave)).toBe(false)
@@ -205,7 +205,7 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(a.z).toBeGreaterThan(0)
     expect(a.runway).toBe('')
     expect(a.arrivalFix).toBeTruthy()
-    expect(sim.state.radio.some(r => /Heathrow/i.test(r.text))).toBe(false)
+    expect(sim.state.radio.every(r => typeof r.text === 'string' && r.text.length > 0)).toBe(true)
 
     // Isolate single airframe after proving default airborne feed.
     sim.setArrivalsEnabled?.(false)
@@ -230,6 +230,26 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     clearPending(sim, a)
     wait(sim, () => a.state === 'PARKED_AT_STAND', 900, 0.5)
     expect(a.stand).toMatch(/^[ABRF]\d{2}$/)
+
+    // The live turn uses the same route-aware policy reflected in IGOM and timetable forecasts.
+    expect(a.igom?.routeClass).toBe('INTL_CLOSE')
+    expect(a.igom?.sizeClass).toBe('NARROW')
+    const turnPlan = (a as unknown as Aircraft & { turnPlan: { stage: string; seconds: number }[] }).turnPlan
+    const planRemaining = turnPlan.reduce((sum, task) => sum + task.seconds, 0)
+    const activeStageFull = a.rampUntil > 0 ? a.rampUntil - a.rampSince : 0
+    const planTotal = planRemaining + activeStageFull
+    expect(planTotal).toBeGreaterThan(0)
+    expect(a.igom?.targetDurationS).toBeCloseTo(planTotal, 3)
+    expect(a.turnaroundEnd - a.rampSince).toBeCloseTo(planTotal, 1)
+    const arrRow = sim.state.timetable!.find(r => r.kind === 'arrival' && r.aircraftId === a.id)!
+    const outRow = sim.state.timetable!.find(r => r.rotationId === arrRow.rotationId && r.kind === 'departure')!
+    const scheduledOffBlock = outRow.scheduledOffBlockAt
+    const forecastOffset = () => outRow.estimatedOffBlockAt! - (outRow.epochStartClock + sim.state.time)
+    expect(Math.abs(forecastOffset() - (a.turnaroundEnd - sim.state.time))).toBeLessThanOrEqual(1)
+    sim.step(6)
+    expect(outRow.scheduledOffBlockAt).toBe(scheduledOffBlock)
+    expect(Math.abs(forecastOffset() - (a.turnaroundEnd - sim.state.time))).toBeLessThanOrEqual(1)
+    expect(a.igom?.targetDurationS).toBeCloseTo(planTotal, 3)
 
     // Turnaround -> READY_FOR_PUSHBACK.
     wait(sim, () => a.rampStage === 'READY_FOR_PUSHBACK', 4200, 1)

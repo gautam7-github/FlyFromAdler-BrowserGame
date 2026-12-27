@@ -59,7 +59,7 @@ export interface BrainPhysicsWorld {
 }
 
 /**
- * Converts our Heathrow navigation heading (0 = North/+y, +pi/2 = East/+x, clockwise)
+ * Converts our navigation heading (0 = North/+y, +pi/2 = East/+x, clockwise)
  * into Rapier2D standard counter-clockwise angle (0 = +y, +theta = CCW -> -heading).
  */
 const toRapierAngle = (navHeading: number) => -navHeading

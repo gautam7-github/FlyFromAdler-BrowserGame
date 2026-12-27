@@ -59,15 +59,21 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(gse.vehicles.length).toBe(75)
   }, 30000)
 
-  it('routes T4 GSE strictly on the T4 south service loop without ever crossing Runway 27L', async () => {
-    const { EGLL_HANGARS, routeGseToStand, routeGseToHangar } = await import('../../src/model/data/egll-airfield-map')
-    const t4Hangar = EGLL_HANGARS.find(h => h.id === 'GSE-T4')!
-    const standStaging = { x: -40, y: -1200 }
-    const toStand = routeGseToStand(t4Hangar, 'T4-10', standStaging)
-    const toHangar = routeGseToHangar(standStaging, 'T4-10', t4Hangar)
+  it('routes ALDER depot GSE via service roads without crossing either active runway', async () => {
+    const { alderAirport } = await import('../../src/model')
+    const airside = alderAirport.airside
+    const depot = airside.hangars.find(h => h.id === 'DEPOT-AN')!
+    const stand = alderAirport.data.graph.nodes.find(n => n.id === 'A12')!
+    const standStaging = { x: stand.x, y: stand.y }
+    const toStand = airside.routeGseToStand(depot, stand.id, standStaging)
+    const toHangar = airside.routeGseToHangar(standStaging, stand.id, depot)
+    const runways = airside.exclusionZones.filter(z => z.kind === 'RUNWAY_SURFACE')
 
-    // Runway 27L is at y = -660; every T4 waypoint must remain strictly south of y = -1100
-    expect(toStand.every(p => p.y < -1100)).toBe(true)
-    expect(toHangar.every(p => p.y < -1100)).toBe(true)
+    expect(toStand.length).toBeGreaterThan(0)
+    expect(toHangar.length).toBeGreaterThan(0)
+    const insideAnyRunway = (p: { x: number; y: number }) =>
+      runways.some(r => p.x > r.minX && p.x < r.maxX && p.y > r.minY && p.y < r.maxY)
+    expect(toStand.some(insideAnyRunway)).toBe(false)
+    expect(toHangar.some(insideAnyRunway)).toBe(false)
   })
 })

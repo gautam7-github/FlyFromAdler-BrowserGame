@@ -29,15 +29,15 @@ const DEG = Math.PI / 180
 const RAD = 180 / Math.PI
 const DAY_SECONDS = 86400
 
-// EGLL latitude (~51.47°N) with playable late-spring/summer declination (+19.5°)
+// Mid-latitude (~51.47°N) with playable late-spring/summer declination (+19.5°)
 // giving sunrise ~05:00Z, solar noon ~12:45Z (elev ~58°), golden hour ~18:45–20:15Z,
 // sunset ~20:30Z, blue hour ~21:00–22:00Z, deep night ~22:00–03:30Z.
-const EGLL_LAT_RAD = 51.47 * DEG
+const AIRPORT_LAT_RAD = 51.47 * DEG
 const SOLAR_DECL_RAD = 19.5 * DEG
 const SOLAR_NOON_HOURS = 12.75
 
-const SIN_LAT = Math.sin(EGLL_LAT_RAD)
-const COS_LAT = Math.cos(EGLL_LAT_RAD)
+const SIN_LAT = Math.sin(AIRPORT_LAT_RAD)
+const COS_LAT = Math.cos(AIRPORT_LAT_RAD)
 const SIN_DEC = Math.sin(SOLAR_DECL_RAD)
 const COS_DEC = Math.cos(SOLAR_DECL_RAD)
 

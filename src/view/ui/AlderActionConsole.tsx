@@ -17,7 +17,7 @@ import { runwayVeto } from '../../model/ops/planning'
 import { graphIndex } from '../../model/surface/rails'
 import { AlderSelect } from './AlderSelect'
 import { GlideSlopeIndicator, InlineCommandInput, type CommandChip } from './FlightControlWidgets'
-import { AirlineLogo } from './primitives'
+import { AirlineLogo, TabGroup } from './primitives'
 import { Icon } from '../components/Chrome'
 import {
   commands,
@@ -912,36 +912,17 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
 
         <div className="v3-fc-col v3-ws-right">
-          <div className="v3-ws-tabs v3-ws-underline-tabs">
-            <div className="v3-ws-tab-group" role="tablist" aria-label="Telemetry views">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailTab === 'vectors'}
-                className={'v3-ws-tab-ul' + (detailTab === 'vectors' ? ' active' : '')}
-                onClick={() => setDetailTab('vectors')}
-              >
-                Telemetry
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailTab === 'approach'}
-                className={'v3-ws-tab-ul' + (detailTab === 'approach' ? ' active' : '')}
-                onClick={() => setDetailTab('approach')}
-              >
-                Approach path
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={detailTab === 'console'}
-                className={'v3-ws-tab-ul' + (detailTab === 'console' ? ' active' : '')}
-                onClick={() => setDetailTab('console')}
-              >
-                Console
-              </button>
-            </div>
+          <div className="v3-ws-tabs">
+            <TabGroup
+              label="Telemetry views"
+              value={detailTab}
+              onChange={setDetailTab}
+              tabs={[
+                { id: 'vectors', label: 'Telemetry' },
+                { id: 'approach', label: 'Approach path' },
+                { id: 'console', label: 'Console' },
+              ]}
+            />
             <div className="v3-ws-tab-metrics" role="region" aria-label="Aircraft telemetry">
               <span className="v3-ws-tab-metric">
                 {flight.z > 0 ? 'Dist' : 'Stand'}{' '}

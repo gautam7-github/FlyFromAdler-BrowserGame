@@ -11,6 +11,8 @@ import {
   type AirportDataset,
 } from '../../src/model'
 import { validateAirport, type AirportData } from '../../src/controller/airport/validate'
+import { validateRouteCatalogue } from '../../src/model/ops/turnaround-policy'
+import { ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder/routes'
 
 function buildSyntheticAirportDataset(): AirportDataset {
   const RWY_Y = 360
@@ -127,7 +129,7 @@ describe('Modular Airport Pack & Registry', () => {
 
   it('registers ALDER as the sole playable airport and exposes full metadata, airside, visuals, and traffic packs', () => {
     expect(hasAirport('ALDER')).toBe(true)
-    expect(hasAirport('EGLL')).toBe(false)
+    expect(hasAirport('ZZZZ')).toBe(false)
     const alder = getAirport('ALDER')
     expect(alder.meta.id).toBe('ALDER')
     expect(alder.meta.name).toBe('Alder Island International Airport')
@@ -135,6 +137,8 @@ describe('Modular Airport Pack & Registry', () => {
     expect(alder.airside.serviceRoads.length).toBeGreaterThan(0)
     expect(alder.airside.exclusionZones.length).toBeGreaterThanOrEqual(3)
     expect(alder.traffic.carriers.length).toBeGreaterThanOrEqual(6)
+    expect(alder.routeCatalogue).toEqual(ALDER_ROUTE_CATALOGUE)
+    expect(validateRouteCatalogue(alder.routeCatalogue)).toEqual([])
   })
 
   it('allows defining, registering, and running a brand-new custom airport end-to-end with Rapier2D', async () => {
@@ -162,6 +166,14 @@ describe('Modular Airport Pack & Registry', () => {
     registerAirport(customAirport)
     expect(hasAirport('EXMP')).toBe(true)
     expect(listAirports().map(a => a.meta.id)).toContain('EXMP')
+    // Custom airports without a declared catalogue get safe empty defaults.
+    expect(customAirport.routeCatalogue).toEqual({
+      domesticPorts: [],
+      intlClosePorts: [],
+      intlFarPorts: [],
+      cargoPorts: [],
+    })
+    expect(validateRouteCatalogue(customAirport.routeCatalogue)).toEqual([])
     // Auto-derived exclusion zone for Runway 27/09
     expect(customAirport.airside.exclusionZones.some(z => z.kind === 'RUNWAY_SURFACE')).toBe(true)
 

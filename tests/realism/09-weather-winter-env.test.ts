@@ -80,7 +80,7 @@ describe('Realism Domain 9: Weather, Winter Operations & Environmental Controls 
   })
 
   it('#169 plans crosswind/tailwind runway configuration swap clearing arrival stream & reversing flow', () => {
-    const res = planRunwayConfigurationFlip({ airport: 'EGLL', tailwindKt: 14, currentPlan: 'WEST_27' })
+    const res = planRunwayConfigurationFlip({ airport: 'ALDER', tailwindKt: 14, currentPlan: 'WEST_27' })
     expect(res.flipRequired).toBe(true)
     expect(res.targetPlan).toBe('EAST_09')
     expect(res.clearArrivalStreamFirst).toBe(true)

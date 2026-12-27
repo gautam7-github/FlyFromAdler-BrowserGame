@@ -9,7 +9,7 @@ const integer=(name,d,max)=>{const v=Number(get(name,d));if(!Number.isInteger(v)
 const n=integer('count',100,10000),jobs=integer('jobs',Math.min(6,availableParallelism()),16)
 const interactiveState=process.argv.includes('--interactive-state')
 const peak=process.argv.includes('--peak'),duration=peak?30:60
-const airports=['EGLL'],shifts=[],reports=[],tasks=[]
+const airports=['ALDER'],shifts=[],reports=[],tasks=[]
 const batch=Math.ceil(n/Math.ceil(jobs*2))
 for(let offset=0;offset<n;offset+=batch)for(const airport of airports)
  tasks.push({airport,offset,count:Math.min(n-offset,batch)})

@@ -23,7 +23,7 @@ import {
 import { createInitialFlightDeckState, updateFlightDeckFlow } from '../../src/model/engines/01-airspace/flight-deck-flow-sub'
 import type { Aircraft } from '../../src/model/types'
 import { KT } from '../../src/model/flight/physics'
-import { ALDER_EXCLUSION_ZONES } from '../../src/model/airports/alder'
+import { ALDER_EXCLUSION_ZONES, ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder'
 import { densityForTraffic, trafficForDensity, TRAFFIC_DENSITY_LEVELS } from '../../src/controller/core'
 
 describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () => {
@@ -78,12 +78,31 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
   })
 
   it('tracks IGOM duration tiers, tail-stand (A321), heli/cargo rules, and strict pushback veto', () => {
-    expect(resolveIgomTier({ type: 'A320', wake: 'M', livery: 'EZS', stand: 'A01' }).tier).toBe('ULCC')
-    expect(resolveIgomTier({ type: 'B738', wake: 'M', livery: 'BAW', stand: 'A02' }).targetDurationS).toBe(2250)
-    expect(resolveIgomTier({ type: 'A388', wake: 'J', livery: 'BAW', stand: 'C11' }).targetDurationS).toBe(7140)
+    // Route-aware policy: unknown origin falls back by size; livery no longer changes the baseline.
+    expect(resolveIgomTier({ type: 'A320', wake: 'M', livery: 'EZS', stand: 'A01' }).tier).toBe('NARROW_BASE')
+    expect(resolveIgomTier({ type: 'A320', wake: 'M', livery: 'BAW', stand: 'A01' }).tier).toBe('NARROW_BASE')
+    expect(resolveIgomTier({ type: 'B738', wake: 'M', livery: 'BAW', stand: 'A02' }).targetDurationS).toBe(2700)
+    expect(resolveIgomTier({ type: 'A388', wake: 'J', livery: 'BAW', stand: 'C11' }).targetDurationS).toBe(7200)
     expect(resolveIgomTier({ type: 'H135', wake: 'L', livery: 'ALD', stand: 'HLI00' }).tier).toBe('HELI')
     expect(resolveIgomTier({ type: 'B748', wake: 'H', livery: 'FRT', stand: 'F01' }).tier).toBe('CARGO')
     expect(isCargoFlight('', 'B748', 'FRT')).toBe(true)
+    const domesticTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
+      catalogue: ALDER_ROUTE_CATALOGUE,
+      origin: 'EGLW',
+    })
+    const closeTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
+      catalogue: ALDER_ROUTE_CATALOGUE,
+      origin: 'EHAM',
+    })
+    const farTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
+      catalogue: ALDER_ROUTE_CATALOGUE,
+      origin: 'KJFK',
+    })
+    expect(domesticTurn.routeClass).toBe('DOMESTIC')
+    expect(closeTurn.routeClass).toBe('INTL_CLOSE')
+    expect(farTurn.routeClass).toBe('INTL_FAR')
+    expect(domesticTurn.targetDurationS).toBeLessThan(closeTurn.targetDurationS)
+    expect(closeTurn.targetDurationS).toBeLessThan(farTurn.targetDurationS)
     expect(computeLoadsheet('C172', 'L').towKg).toBeLessThan(2000)
 
     const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'IGOM001', mode: 'sandbox' })

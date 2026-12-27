@@ -49,7 +49,7 @@ const SKILL_HINTS = [
   { match: /mece-domains|orchestrators\/|engine-registry|orchestrator-registry|engines\/(0[1-9]|1[0-3])-/i, skills: ['engine-mece-domains'] },
   { match: /taxi|rails|hold|fillet|surface-engine/i, skills: ['taxiway-direction-contract', 'taxiway-hold-geometry', 'taxiway-node-signs', 'taxiway-route-overlay', 'taxiway-runway-access', 'taxiway-stroke-layers', 'surface-graph-authoring', 'surface-clearance-regression'] },
   { match: /stand|gate|jetbridge|vdgs|igom|pushback|gse/i, skills: ['stand-apron-detail', 'stand-arrival-recycle', 'stand-compatibility', 'stand-local-frame', 'stand-pushback-envelope', 'stand-state-derive'] },
-  { match: /egll|egkk|ksfo|airport|chart/i, skills: ['airport-chart-provenance', 'surface-schematic-disclosure'] },
+  { match: /alder|airport|chart|layout-types/i, skills: ['airport-chart-provenance', 'surface-schematic-disclosure'] },
   { match: /view\/canvas|Scope\.tsx|day-night|lod/i, skills: ['surface-canvas-hidpi', 'surface-lod-budget', 'surface-night-contrast', 'surface-mobile-hit-targets'] },
   { match: /view\/ui|view\/components|styles\//i, skills: ['improve-ui', 'ui-ux-pro-max', 'surface-mobile-hit-targets'] },
   { match: /model\/(brain|engines|flight|realism)/i, skills: ['realism-guardrails', 'plan-build-modes'] },
@@ -89,7 +89,7 @@ for (const raw of targets) {
   if (rp.startsWith('src/view/canvas/')) rules.add('src/view/canvas/ read-only on SimState (no ui/ imports)')
   if (rp === 'src/model/index.ts') rules.add('Do not grow src/model/index.ts')
   if (rp.endsWith('.css')) rules.add('No new !important or duplicate CSS selectors')
-  if (rp.endsWith('egll.json')) rules.add('Airport data declarative; verify with npm run validate:airports')
+  if (rp.includes('/airports/')) rules.add('Airport data declarative; verify with npm run validate:airports')
 
   pack.push({ file: rp, lines, fanIn: directImporters.length, directSrc: directSrc.slice(0, 8), exports: exps.slice(0, 12), symbols: syms.slice(0, 12) })
 }

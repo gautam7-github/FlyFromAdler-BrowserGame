@@ -95,7 +95,7 @@ for (const [rp, info] of [...files.entries()].sort((a, b) => a[0].localeCompare(
   if (rp === 'src/model/index.ts' && info.added > info.deleted) alerts.push('AGENTS.md: src/model/index.ts grew (+' + (info.added - info.deleted) + 'L)')
   if (rp.startsWith('src/model/')) alerts.push('Rule: src/model/ must stay DOM-free & deterministic')
   if (rp.startsWith('src/view/canvas/')) alerts.push('Rule: src/view/canvas/ must stay read-only on SimState')
-  if (rp === 'src/model/data/egll.json') alerts.push('Rule: airport data declarative; verify with npm run validate:airports')
+  if (rp.includes('/airports/')) alerts.push('Rule: airport data declarative; verify with npm run validate:airports')
   if (info.addedImportant > 0) alerts.push(`CSS: +${info.addedImportant} !important in ${rp}`)
   if (info.addedConsoleLog > 0) alerts.push(`Debug: +${info.addedConsoleLog} console.log in ${rp}`)
 

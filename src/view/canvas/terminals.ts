@@ -118,7 +118,7 @@ function localShadow(dx: number, dy: number, heading: number): [number, number] 
 }
 
 /**
- * Renders Heathrow's cohesive architectural terminal buildings (T5A, T5B, T5C,
+ * Renders cohesive architectural terminal buildings (T5A, T5B, T5C,
  * T3 North/South, T2A, T2B, T4) in world-space right behind the head-of-stand line.
  * Strictly read-only on SimState; cached onto the static base canvas.
  */
@@ -591,7 +591,7 @@ export function paintTerminals(
 
 /**
  * Renders crisp, centered rooftop terminal nameplates directly onto each
- * Heathrow terminal concourse roof (zero overlap with stand ID plaques).
+ * terminal concourse roof (zero overlap with stand ID plaques).
  */
 export function paintTerminalLabels(
   g: Context,

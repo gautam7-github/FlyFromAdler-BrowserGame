@@ -63,7 +63,7 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
   })
 
   it('docks both L1 and L2 bridges for a widebody at a dual-bridge stand and retracts them cleanly', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'EGLL', seed: 'GATE0003', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'GATE0003', mode: 'sandbox' })
     const gates = sim.state.gates!.gates
     const dualGate = Object.values(gates).find(g => g.installedBridges === 2 && !g.occupiedBy && !g.reservedBy)!
 
@@ -100,8 +100,8 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
   })
 
   it('maintains deterministic AirportBrain state across identical seeds', () => {
-    const a = createSimulation({ airport: 'EGLL', seed: 'BRAIN999' })
-    const b = createSimulation({ airport: 'EGLL', seed: 'BRAIN999' })
+    const a = createSimulation({ airport: 'ALDER', seed: 'BRAIN999' })
+    const b = createSimulation({ airport: 'ALDER', seed: 'BRAIN999' })
     a.step(15)
     b.step(15)
 

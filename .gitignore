@@ -6,4 +6,3 @@ TWR-CTRL.html
 *.local
 .vite/
 coverage/
-visuals/*.html

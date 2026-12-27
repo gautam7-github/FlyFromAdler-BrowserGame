@@ -4,7 +4,7 @@ import {
   GSE_ROAD_HALF_WIDTH,
   GSE_ROAD_WIDTH,
   type ServiceRoadSegment,
-} from '../../model/data/egll-airfield-map'
+} from '../../model/airports/layout-types'
 import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
 import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
 import { ALDER_GRID, alderToWorld } from '../../model/airports/alder/layout'

@@ -20,7 +20,7 @@ describe('v3 scope instruments',()=>{
   expect(pathLength([a,b,{x:4,y:3}])).toBe(7)
  })
  it('projects a 45 second occupied threshold warning and honours pending radio',()=>{
-  const sim=createSimulation({airport:'EGLL',seed:'V3SCOPE1'})
+  const sim=createSimulation({airport:'ALDER',seed:'V3SCOPE1'})
   const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
   expect(decision(a)).toBe(true)
   const r=sim.state.runways.find(r=>r.id===a.runway)!

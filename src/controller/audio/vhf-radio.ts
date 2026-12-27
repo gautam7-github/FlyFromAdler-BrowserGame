@@ -1,7 +1,7 @@
 /**
  * Crisp, Lightweight Web Audio + Web Speech VHF ATC Radio Comms Synthesizer
  *
- * Tuned for crystal-clear voice intelligibility with authentic Heathrow 8.33 kHz VHF cues:
+ * Tuned for crystal-clear voice intelligibility with authentic 8.33 kHz VHF cues:
  *  - Crisp PTT key-up mic click before speech starts
  *  - Ultra-light, non-muffling high-passed VHF air bed (zero low-end mud)
  *  - Full-volume (1.0) natural-cadence speech preferring high-clarity OS voices
@@ -122,7 +122,7 @@ const lettersToPhonetic = (s: string) =>
   [...s].map(l => PHONETICS[l.toUpperCase().charCodeAt(0) - 65] ?? l).join(' ')
 
 /**
- * Deterministic voice persona for Heathrow Tower / Ground or each individual pilot callsign.
+ * Deterministic voice persona for Tower / Ground or each individual pilot callsign.
  */
 export function resolveVoiceProfile(from: string, staticBoost = 0): VoiceProfile {
   const upper = from.toUpperCase()

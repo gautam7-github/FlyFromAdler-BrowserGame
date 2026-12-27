@@ -59,7 +59,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(readUrlState('?dtab=console').dtab).toBe('console')
   })
 
-  it('renders single Deselect Esc button, underline inner tabs, no duplicate Go around in Approach path, and Rule C5 traffic markers', () => {
+  it('renders single Deselect Esc button, canonical mac-tab inner tabs, no duplicate Go around in Approach path, and Rule C5 traffic markers', () => {
     const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UXSSR001', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
     const lead = { ...arr, id: 'lead-1', callsign: 'NLD99', state: 'FINAL' as const, z: 1200 / 3.28084, distance: 3.8 * NM }
@@ -103,7 +103,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(htmlApproach).toContain('Deselect')
     expect(htmlApproach).toContain('Esc')
     expect(htmlApproach).toContain('Console')
-    expect(htmlApproach).toContain('v3-ws-tab-ul')
+    expect(htmlApproach).toContain('mac-tab-btn')
     expect(htmlApproach).toContain('7.5 NM to 26R')
     expect(htmlApproach).toContain('9 min MIN')
     expect(htmlApproach).toContain('Auto vacate')

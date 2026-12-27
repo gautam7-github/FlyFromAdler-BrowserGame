@@ -15,8 +15,6 @@ dialog .record{white-space:normal;gap:15px}
 dialog .secondary{color:#141413;border:1px solid #d6d4cc;border-radius:4px;font-size:13px;padding:0 10px;height:var(--ctrl-h-lg,36px);background:#faf9f6}
 dialog .primary{background:var(--cta);color:#fff}
 dialog .field>span:first-child{font-size:12px;font-weight:600;letter-spacing:0;color:var(--muted)}
-dialog .segment{background:var(--mac-track,rgba(20,20,19,.065));border:0;border-radius:var(--mac-radius-track,7px);padding:2px}
-dialog .segment button{background:transparent;color:#5c5b57;font-size:12.5px;border:0;border-radius:var(--mac-radius-pill,5px);height:28px}
 dialog select{height:var(--ctrl-h-lg,36px);background:#faf9f6;border:1px solid var(--border);color:#141413;font-size:13px}
 dialog .report>b{width:64px;height:64px;font-size:35px}
 dialog .report h2{font-size:24px}

@@ -53,7 +53,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G14/G22/G45: airside crossing authority blocks on any physical runway occupant or responding ARFF vehicle', () => {
-    const sim = createSimulation({ airport: 'EGLL', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'AIRSIDE-P0' })
+    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'AIRSIDE-P0' })
     const r = sim.state.runways.find(x => x.id === '27L') ?? sim.state.runways[0]
     const ops = newAirside(sim.state.runways, true)
     const midX = r.start.x + Math.sin(r.heading) * (r.length * 0.5)
@@ -160,7 +160,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G23/G24/G37: emptyStart dispatches zero GSE; stand reassignment recalls dispatched vehicle', () => {
-    const sim = createSimulation({ airport: 'EGLL', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'GSE-P0' })
+    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'GSE-P0' })
     sim.step(5)
     expect(sim.state.aircraft.length).toBe(0)
     expect(sim.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
@@ -238,7 +238,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G20/G71/G72: diagnoseSurfaceBlocker reports concrete reason, blocker, and resolution', () => {
-    const sim = createSimulation({ airport: 'EGLL', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'DIAG-P0' })
+    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'DIAG-P0' })
     const surface = graphIndex(airports.ALDER.graph)
     const a: Aircraft = {
       id: 'WAIT-1',

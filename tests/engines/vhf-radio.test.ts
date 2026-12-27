@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue, selectBestVhfVoice } from '../../src/controller/audio/vhf-radio'
 
 describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
-  it('speaks Heathrow airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
+  it('speaks airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
     expect(formatCap413Speech('ALB247, cleared to land runway 27L, QNH 1013.')).toBe(
       'Albion two four seven, cleared to land runway two seven left, Q N H one zero one tree.'
     )
-    expect(formatCap413Speech('ALX2L, monitor Heathrow Tower 118.505.')).toBe(
-      'Albion Shuttle two Lima, monitor Heathrow Tower one one eight decimal fife zero fife.'
+    expect(formatCap413Speech('ALX2L, monitor Alder Tower 118.505.')).toBe(
+      'Albion Shuttle two Lima, monitor Alder Tower one one eight decimal fife zero fife.'
     )
     expect(formatCap413Speech('CRN4, vacate via A3, contact Ground 121.905.')).toBe(
       'Crown Gulf four, vacate via Alfa tree, contact Ground one two one decimal niner zero fife.'

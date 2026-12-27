@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { buildAirportProfile, getAirport, type AirportProfileSimInput } from '../../model/airports'
 import { time } from '../../controller/core'
-import { AirlineLogo, Dialog } from './primitives'
+import { AirlineLogo, Dialog, TabGroup } from './primitives'
 import { AirportSchematicMap } from './AirportSchematicMap'
 import { HorizontalShareBar, PolygonWindRose } from './AirportCharts'
 
@@ -70,26 +70,15 @@ export function AirportProfileDialog({
       <div className="v3-ap-root">
         {s?.stats && (
           <div className="v3-ap-tabs-row">
-            <div className="mac-tab-track" role="tablist" aria-label="Airport profile views">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'airport'}
-                className={'v3-ap-tab-btn' + (tab === 'airport' ? ' active' : '')}
-                onClick={() => setTab('airport')}
-              >
-                Airport
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'shift'}
-                className={'v3-ap-tab-btn' + (tab === 'shift' ? ' active' : '')}
-                onClick={() => setTab('shift')}
-              >
-                Shift
-              </button>
-            </div>
+            <TabGroup
+              label="Airport profile views"
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { id: 'airport', label: 'Airport' },
+                { id: 'shift', label: 'Shift' },
+              ]}
+            />
           </div>
         )}
 

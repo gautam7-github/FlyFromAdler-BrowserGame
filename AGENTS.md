@@ -1,10 +1,10 @@
 ---
-description: Always-on engineering, architecture, and aviation-realism guardrails for TWR CTRL (EGLL).
+description: Always-on engineering, architecture, and aviation-realism guardrails for TWR CTRL (ALDER).
 ---
 
 # TWR CTRL — Workspace Rules & Realism Guardrails
 
-This repository is a Vite + React + TypeScript ATC and Airport CEO–class airport operations simulator set exclusively at **London Heathrow Airport (`EGLL`)**. Every change must move realism and architecture forward—never backward.
+This repository is a Vite + React + TypeScript ATC and Airport CEO–class airport operations simulator set at the fictional **Alder Island International Airport (`ALDER`)**. Every change must move realism and architecture forward—never backward.
 
 ## 1. Non-Negotiable Architecture Rules (MVC)
 
@@ -17,14 +17,14 @@ This repository is a Vite + React + TypeScript ATC and Airport CEO–class airpo
 3. **Do not grow `src/model/index.ts`.**
    - New features must be placed in focused modules under `src/model/` (e.g., `src/model/realism/`), and edits to `src/model/index.ts` should shrink it over time.
 4. **Airport data must be declarative and validated.**
-   - Keep `src/model/data/egll.json` and airport modules declarative; never invent geometry, and always verify with `npm run validate:airports`.
+   - Keep `src/model/airports/alder/` and shared airport layout types declarative; never invent geometry, and always verify with `npm run validate:airports`.
 5. **No CSS cascade accretion.**
    - Do not add new `!important` overrides or duplicate selectors across `src/view/styles/*.css`.
 
 ## 2. Aviation & Airport CEO Realism Rules
 
 1. **No magic teleports or fictitious chart capabilities.**
-   - Never add teleporting aircraft or invent instrument capabilities contradicted by Heathrow charts.
+   - Never add teleporting aircraft or invent instrument capabilities contradicted by the airport layout and procedures.
 2. **Preserve airframe & resource conservation.**
    - Arrivals must land, vacate, taxi, park, turn around, and recycle into departures without disappearing or spawning out of thin air.
    - Airport CEO subsystems (GSE vehicles, passengers, fuel, baggage, cash) must conserve resources and respect physical surface constraints.
@@ -64,8 +64,8 @@ Prefer these zero-dependency scripts over blind repo greps, full-file reads on l
 | Run only tests affected by your edit during iteration | `npm run test:slice -- --changed \| <file>` | Runs dot-reporter Vitest on impacted suites; stops at barrel files by default (`--barrel` expands, `--all` lifts 25-suite cap, `--dry` previews). |
 | Brief a reviewer/subagent or self-check your patch | `npm run diff:brief` | Maps `git diff` hunks to AST symbols, fan-in, tests, `!important`, `console.log`, and `AGENTS.md` rules. Use `--staged` or `--base <ref>`. |
 | Run the verification gate with minimal stdout | `npm run gate` | 1 line per pass (`--quick` swaps full `test` for `test:slice --changed`; `--skip-tests` / `--skip-map` for fast static checks). |
-| Debug deadlocks, stuck states, GSE transitions, or `NaN` | `npm run trace -- --seed=<s> --airport=ALDER\|EGLL --to=<sec>` | Deterministic headless 60 Hz run sampled at 4 Hz. Narrow with `--from`, `--filter`, `--stuck`, `--gse`, `--max`, `--json`. Do not add `console.log` to `src/model/`. |
-| Lint, render, or WebP-sync `visuals/*.html` diagrams | `npm run diagrams -- --check` (or `npm run diagrams`) | Checks for visible headings and code names (incl. `<script>` literals), renders only stale PNGs at exact `viewBox` size, and syncs mapped `public/diagrams/*.webp`. Use `--force` or `<slug...>`. |
+| Debug deadlocks, stuck states, GSE transitions, or `NaN` | `npm run trace -- --seed=<s> --airport=ALDER --to=<sec>` | Deterministic headless 60 Hz run sampled at 4 Hz. Narrow with `--from`, `--filter`, `--stuck`, `--gse`, `--max`, `--json`. Do not add `console.log` to `src/model/`. |
+| Lint, render, or WebP-sync `docs/artifacts/visuals/html/*.html` diagrams | `npm run diagrams -- --check` (or `npm run diagrams`) | Checks for visible headings and code names (incl. `<script>` literals), renders only stale PNGs at exact `viewBox` size, and syncs mapped `public/diagrams/*.webp`. Use `--force` or `<slug...>`. |
 | Run fast production-reliability checks before launch/release | `npm run audit:static` | Checks unguarded `localStorage`/`sessionStorage`, missing `useEffect` cleanup, `VITE_` secret leaks, SW nav strategy, hot `console.log`, and `api/` Redis patterns (`--strict`, `--json`). |
 | Find an AST symbol across `src/` when file is unknown | `npm run find -- <query>` | Skips comments and string literals (`--kind`, `--exported`, `--tests`, `--max N`, `--json`). |
 | Find unreferenced `src/` exports before refactoring | `npm run unused` | Flags exported symbols with zero local imports across `src/`, `tests/`, and `scripts/` (`--file`, `--max N`, `--json`). |

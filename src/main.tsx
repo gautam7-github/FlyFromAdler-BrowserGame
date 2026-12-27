@@ -38,6 +38,7 @@ import './view/styles/gx-launch.css'
 import './view/styles/workstation.css'
 import './view/styles/aerolight-menus.css'
 import './view/styles/alder-v3.css'
+import './view/styles/design-system.css'
 import './view/styles/airport-profile.css'
 import './view/styles/info-pages.css'
 

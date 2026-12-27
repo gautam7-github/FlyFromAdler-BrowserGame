@@ -268,8 +268,8 @@ describe('Dedicated privacy and architecture pages', () => {
   })
 
   it('keeps dedicated HTML pages free of external URLs except documented links and includes MIT LICENSE', () => {
-    for (const file of ['features.html', 'how-to-play.html', 'privacy.html', 'architecture.html']) {
-      const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
+    for (const file of ['features', 'how-to-play', 'privacy', 'architecture']) {
+      const html = fs.readFileSync(path.join(ROOT, 'src', 'pages', file, 'index.html'), 'utf8')
       expect(html).toContain('<div id="root"></div>')
       expect(html).toContain('<noscript>')
       expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic|cdn\.jsdelivr|unpkg\.com/)

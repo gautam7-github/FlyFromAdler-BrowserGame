@@ -3,7 +3,7 @@ import { createPreStagedTestSimulation as createSimulation, airports, FT, perf }
 import type {Aircraft} from '../../src/model/types'
 
 function quiet(windDir=250){
- const sim=createSimulation({airport:'EGLL',seed:'TWR00001',mode:'sandbox',weather:{windDir,windSpeed:0}})
+ const sim=createSimulation({airport:'ALDER',seed:'TWR00001',mode:'sandbox',weather:{windDir,windSpeed:0}})
  sim.state.options.traffic=0
  return sim
 }
@@ -37,7 +37,7 @@ describe('sustained-traffic regressions at Gatwick',()=>{
   sim.state.aircraft.splice(2)
   const [a,b]=sim.state.aircraft
   function ready(a:Aircraft,stand:string,type:string){
-   const n=airports.EGLL.graph.nodes.find(n=>n.id===stand)!
+   const n=airports.ALDER.graph.nodes.find(n=>n.id===stand)!
    const {length,span,wake}=perf[type]
    Object.assign(a,{x:n.x,y:n.y,heading:n.heading,track:n.heading,stand,nodeId:stand,type,wake,length,span})
   }

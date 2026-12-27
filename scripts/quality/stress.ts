@@ -20,8 +20,8 @@ const peak = process.argv.includes('--peak')
 const details = process.argv.includes('--details')
 const interactiveState = process.argv.includes('--interactive-state')
 const requested = process.argv.find((value) => value.startsWith('--airport='))?.split('=')[1]
-if (requested && requested !== 'EGLL') throw new Error('Use --airport=EGLL')
-const selected: Airport[] = ['EGLL']
+if (requested && requested !== 'ALDER') throw new Error('Use --airport=ALDER')
+const selected: Airport[] = ['ALDER']
 
 function arrivalWindow(state: SimState, runway: string, nm: number) {
   const target = state.runways.find((r) => r.id === runway)

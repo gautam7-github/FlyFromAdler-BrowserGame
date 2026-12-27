@@ -102,62 +102,6 @@ dialog .field > span:first-child {
   color: var(--al-on-surface-variant);
 }
 
-dialog .segment {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  width: 100%;
-  gap: 2px;
-  padding: 2px;
-  border: 0;
-  border-radius: var(--mac-radius-track, 7px);
-  background: var(--mac-track, rgba(20, 20, 19, 0.065));
-  box-shadow: var(--mac-track-ring, inset 0 0 0 0.5px rgba(20, 20, 19, 0.06));
-}
-
-dialog .segment button {
-  position: relative;
-  height: 28px;
-  border: 0;
-  border-radius: var(--mac-radius-pill, 5px);
-  background: transparent;
-  color: var(--ink-secondary, #5c5b57);
-  font-size: 12.5px;
-  font-weight: 500;
-  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
-}
-
-dialog .segment button + button::before {
-  content: '';
-  position: absolute;
-  left: -1.5px;
-  top: 7px;
-  bottom: 7px;
-  width: 1px;
-  background: var(--mac-divider, rgba(20, 20, 19, 0.14));
-  pointer-events: none;
-  transition: opacity 100ms ease;
-}
-
-dialog .segment button[aria-pressed='true']::before,
-dialog .segment button[aria-pressed='true'] + button::before,
-dialog .segment button:hover::before,
-dialog .segment button:hover + button::before {
-  opacity: 0;
-}
-
-dialog .segment button:hover:not(:disabled) {
-  background: transparent;
-  color: var(--ink-primary, #141413);
-}
-
-dialog .segment button[aria-pressed='true'],
-dialog .segment button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--mac-pill, #ffffff);
-  color: var(--ink-primary, #141413);
-  box-shadow: var(--mac-pill-shadow, 0 1px 2px rgba(20, 20, 19, 0.09), 0 0 0 0.5px rgba(20, 20, 19, 0.07));
-}
-
 dialog select,
 dialog kbd,
 dialog .raw,

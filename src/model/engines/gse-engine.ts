@@ -1,16 +1,10 @@
 import type { Airport, GseHangar, GseKind, GseState, GseVehicle, Point, TugClass, Wake } from '../types'
+import type { AirportModule } from '../airports/types'
 import { delta, range, toward } from '../flight/physics'
 import { getAirport } from '../airports'
 import { spanLimit } from '../surface/rails'
 import { syncTimetableStandAssigned } from '../ops/timetable'
-import {
-  distanceToServiceRoad,
-  EGLL_SERVICE_ROADS,
-  getHangarApron,
-  getHangarBaySlot,
-  GSE_LANE_OFFSET,
-  isPointInHangarApron,
-} from '../data/egll-airfield-map'
+import { GSE_LANE_OFFSET } from '../airports/layout-types'
 import { syncPhysicsToVehicles } from '../brain/physics-world'
 import {
   createInitialDollies,
@@ -41,7 +35,60 @@ const PRE_STAGE_BUFFER_S = 20 // Trucks reach stand ~20s before aircraft arrives
 const FUEL_REFILL_THRESHOLD = 0.2
 const FUEL_REFILL_RATE_PER_S = 0.08
 
-export const HEATHROW_SERVICE_ROADS = EGLL_SERVICE_ROADS
+function defaultHangarBaySlot(
+  hangar: GseHangar,
+  kind: 'BAGGAGE' | 'FUEL' | 'TUG',
+  slotIdx: number,
+): { x: number; y: number; heading: number } {
+  const dir = hangar.y > 0 ? 1 : -1
+  const col = (kind === 'BAGGAGE' ? -1 : kind === 'FUEL' ? 1 : 0) * Math.min(28, Math.max(12, hangar.width * 0.3))
+  return {
+    x: hangar.x + col + ((slotIdx - 1) % 2 === 0 ? -6 : 6),
+    y: hangar.y + dir * (hangar.depth * 0.5 + 8 + Math.floor((slotIdx - 1) / 2) * 14),
+    heading: hangar.heading,
+  }
+}
+
+function defaultHangarApron(airside: AirportModule['airside'], hangarOrId: GseHangar | string) {
+  const h = typeof hangarOrId === 'string' ? airside.hangars.find(x => x.id === hangarOrId) : hangarOrId
+  if (!h) return undefined
+  let roadY = h.y
+  let best = Infinity
+  for (const seg of airside.serviceRoads) {
+    for (const pt of seg.points) {
+      const d = Math.abs(pt.y - h.y)
+      if (d < best) {
+        best = d
+        roadY = pt.y
+      }
+    }
+  }
+  return {
+    minX: h.x - h.width * 0.5 - 6,
+    maxX: h.x + h.width * 0.5 + 6,
+    minY: Math.min(h.y - h.depth * 0.5 - 12, roadY),
+    maxY: Math.max(h.y + h.depth * 0.5 + 12, roadY),
+    roadY,
+    drivewayX: h.x,
+  }
+}
+
+function defaultDistanceToServiceRoad(p: Point, airside: AirportModule['airside']): number {
+  let best = Infinity
+  for (const seg of airside.serviceRoads) {
+    for (let i = 1; i < seg.points.length; i++) {
+      const a = seg.points[i - 1]
+      const b = seg.points[i]
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const lenSq = dx * dx + dy * dy
+      const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq)) : 0
+      const d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+      if (d < best) best = d
+    }
+  }
+  return best
+}
 
 interface ActiveRoute {
   points: Point[]
@@ -72,8 +119,8 @@ function parseSlotIndex(vehicleId: string): number {
 function buildActiveRoute(
   start: Point,
   waypoints: Point[],
-  isOnApron?: (p: Point, margin?: number) => boolean,
-  roadDist?: (p: Point) => number,
+  isOnApron: (p: Point, margin?: number) => boolean,
+  roadDist: (p: Point) => number,
 ): ActiveRoute {
   const rawChain: Point[] = [{ x: start.x, y: start.y }, ...waypoints.map(p => ({ x: p.x, y: p.y }))]
   const rawCum: number[] = [0]
@@ -101,8 +148,8 @@ function buildActiveRoute(
   for (let i = 0; i < n; i++) {
     const p = dense[i]
     const isEndpoint = i < 2 || i >= n - 2
-    const onApron = isOnApron ? isOnApron(p, 2.5) : isPointInHangarApron(p, 2.5)
-    const distRoad = roadDist ? roadDist(p) : distanceToServiceRoad(p)
+    const onApron = isOnApron(p, 2.5)
+    const distRoad = roadDist(p)
     if (!isEndpoint && !onApron && distRoad <= 4.5) {
       rawWeight[i] = 1
     }
@@ -305,7 +352,7 @@ export function createInitialGseState(airportId?: Airport): GseState {
   const hangars = airside.hangars.map(h => ({ ...h }))
   const facilities = airside.facilities.map(f => ({ ...f }))
   const roads = airside.serviceRoads.map(seg => seg.points.map(p => ({ ...p })))
-  const baySlot = airside.getHangarBaySlot ?? getHangarBaySlot
+  const baySlot = airside.getHangarBaySlot ?? defaultHangarBaySlot
   const vehicles: GseVehicle[] = []
   const counts = airside.gseFleetPerHangar ?? {}
   const tugClasses: TugClass[] = ['NARROW', 'WIDE', 'SUPER']
@@ -416,10 +463,21 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
   const activeVehiclesScratch: GseVehicle[] = []
   const spatialGrid = createSpatialVehicleGrid(40)
   const gantryQueue: string[] = []
-  const airsideApron = ctx.airport.airside.getHangarApron ?? getHangarApron
-  const airsideBaySlot = ctx.airport.airside.getHangarBaySlot ?? getHangarBaySlot
-  const airsideOnApron = ctx.airport.airside.isPointInHangarApron ?? isPointInHangarApron
-  const airsideRoadDist = ctx.airport.airside.distanceToServiceRoad ?? distanceToServiceRoad
+  const airsideApron = ctx.airport.airside.getHangarApron ?? ((h: GseHangar | string) => defaultHangarApron(ctx.airport.airside, h))
+  const airsideBaySlot = ctx.airport.airside.getHangarBaySlot ?? defaultHangarBaySlot
+  const airsideOnApron =
+    ctx.airport.airside.isPointInHangarApron ??
+    ((p: Point, margin = 2) => {
+      for (const h of ctx.airport.airside.hangars) {
+        const a = defaultHangarApron(ctx.airport.airside, h)
+        if (a && p.x >= a.minX - margin && p.x <= a.maxX + margin && p.y >= a.minY - margin && p.y <= a.maxY + margin) {
+          return true
+        }
+      }
+      return false
+    })
+  const airsideRoadDist =
+    ctx.airport.airside.distanceToServiceRoad ?? ((p: Point) => defaultDistanceToServiceRoad(p, ctx.airport.airside))
 
   function cachedApron(hangarId: string) {
     if (apronById.has(hangarId)) return apronById.get(hangarId)

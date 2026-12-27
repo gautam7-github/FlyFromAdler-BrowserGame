@@ -257,7 +257,7 @@ export const RUNTIME_FLOW_STEPS: readonly ArchitectureItem[] = [
   {
     name: 'Browser entry',
     role: 'Renders boot skeleton, initializes Rapier2D WASM with no-op fallback, mounts React 19 UI.',
-    source: 'index.html, src/main.tsx',
+    source: 'src/pages/home/index.html, src/main.tsx',
   },
   {
     name: 'Controller facade',

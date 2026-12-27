@@ -17,10 +17,27 @@ export function fuelEvent(seed:string,id:string,enabled:boolean):'FUEL_DELAY'|'F
  const roll=h%200
  return roll===0?'FUEL_SPILL':roll<11?'FUEL_DELAY':null
 }
+export function serviceModel(a:Pick<Aircraft,'registration'>,lo:number,hi:number,rate:number){
+ const reg=a.registration??''
+ return (lo+(reg.split('').reduce((n,c)=>n+c.charCodeAt(0),0)%19)/18*(hi-lo))/rate
+}
+export interface ServiceOverhead{extra:number;walk:number;retract:number;secure:number}
+/** Shared deterministic stand-door/equipment overhead used by both legacy serviceSchedule and route-aware policy. */
+export function serviceOverhead(a:Pick<Aircraft,'registration'>,p:StandService,rate:number):ServiceOverhead{
+ const extra=p.remote?serviceModel(a,600,900,rate):0
+ const walk=p.remote?serviceModel(a,55,80,rate):serviceModel(a,45,90,rate)
+ const retract=p.remote?serviceModel(a,40,55,rate):serviceModel(a,30,60,rate)
+ const secure=serviceModel(a,20,30,rate)
+ return {extra,walk,retract,secure}
+}
+export function fuelDelaySeconds(a:Pick<Aircraft,'registration'>,delay:'FUEL_DELAY'|'FUEL_SPILL'|null,rate:number){
+ if(!delay)return 0
+ return delay==='FUEL_SPILL'?serviceModel(a,45,75,rate):serviceModel(a,18,38,rate)
+}
 export function serviceSchedule(a:Aircraft,base:TurnTask[],p:StandService,rate:number,delay:'FUEL_DELAY'|'FUEL_SPILL'|null=null):TurnTask[]{
  const passengers=base.map(t=>({...t}))
- const model= (lo:number,hi:number)=> (lo+(a.registration.split('').reduce((n,c)=>n+c.charCodeAt(0),0)%19)/18*(hi-lo))/rate
- const extra= p.remote?model(600,900):0
+ const overhead=serviceOverhead(a,p,rate)
+ const extra=overhead.extra
  const board=(stage:TurnTask['stage'])=>{
   const time=passengers.find(x=>x.stage===stage)?.seconds??0
   return time*(p.bridges===2?.7:1)+extra/2
@@ -28,15 +45,15 @@ export function serviceSchedule(a:Aircraft,base:TurnTask[],p:StandService,rate:n
  const deboard=board('DEBOARDING'),boarding=board('BOARDING_AND_LOAD')
  // Door efficiency is a genuine elapsed-time gain. The long baseline duty
  // bands include airline dispatch and peak traffic, not just door service.
- const walk=p.remote?model(55,80):model(45,90)
- const retract=p.remote?model(40,55):model(30,60)
- const secure=model(20,30)
+ const walk=overhead.walk
+ const retract=overhead.retract
+ const secure=overhead.secure
  return [
   {stage:'PARKING_SHUTDOWN',seconds:passengers.find(x=>x.stage==='PARKING_SHUTDOWN')?.seconds??25/rate},
   {stage:p.remote?'STAIRS_APPROACHING':'BRIDGE_EXTENDING',seconds:walk},
   {stage:p.remote?'PAX_BUS_ARRIVAL':'DEBOARDING',seconds:deboard},
   ...passengers.filter(t=>t.stage==='GROUND_SERVICING'),
-  ...(delay?[{stage:delay,seconds:delay==='FUEL_SPILL'?model(45,75):model(18,38)}]:[]),
+  ...(delay?[{stage:delay,seconds:fuelDelaySeconds(a,delay,rate)}]:[]),
   {stage:'SERVICE_CLEAR',seconds:secure},
   ...passengers.filter(t=>t.stage==='DISPATCH_WAIT'),
   {stage:p.remote?'PAX_BUS_DEPARTURE':'BOARDING_AND_LOAD',seconds:boarding},

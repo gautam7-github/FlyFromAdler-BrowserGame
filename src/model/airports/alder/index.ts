@@ -1,5 +1,5 @@
 import type { AirfieldFacility, GseHangar, Point } from '../../types'
-import type { ServiceRoadSegment, SupportBuilding } from '../../data/egll-airfield-map'
+import type { ServiceRoadSegment, SupportBuilding } from '../layout-types'
 import { defineAirport } from '../defaults'
 import type { ExclusionBox } from '../types'
 import { ALDER_CARRIERS, alderStandAffinityRank, pickAlderFlight } from './fleet'
@@ -7,6 +7,7 @@ import { buildAlderDataset } from './graph-builder'
 import { ALDER_LANDSIDE_MAP } from './landside'
 import { ALDER_GRID, alderToWorld } from './layout'
 import { resolveAlderRunwayRoles } from './procedures'
+import { ALDER_ROUTE_CATALOGUE } from './routes'
 import { ALDER_PIER_STYLES } from './surfaceMaterials'
 
 const p = (gx: number, gy: number) => alderToWorld(gx, gy)
@@ -263,12 +264,14 @@ export const alderAirport = defineAirport({
     standAffinityRank: alderStandAffinityRank,
     defaultNarrowbodyCarrier: 'NLD',
   },
+  routeCatalogue: ALDER_ROUTE_CATALOGUE,
 })
 
 export * from './layout'
 export * from './stands'
 export * from './procedures'
 export * from './fleet'
+export * from './routes'
 export * from './landside'
 export * from './surfaceMaterials'
 export * from './fixtures'

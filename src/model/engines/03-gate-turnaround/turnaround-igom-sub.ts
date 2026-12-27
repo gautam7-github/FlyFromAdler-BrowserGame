@@ -1,5 +1,13 @@
-import type { Aircraft, IgomPhase, IgomTurnState } from '../../types'
+import type { Aircraft, GraphNode, IgomPhase, IgomTurnState } from '../../types'
+import type { AirportRouteCatalogue } from '../../airports/types'
+import type { StandService } from '../../surface/ramp'
 import { isHeliType } from '../../airports/alder/fleet'
+import {
+  hasCargoCue,
+  resolveTurnaroundPolicy,
+  type TurnaroundFuelDelay,
+  type TurnaroundPolicy,
+} from '../../ops/turnaround-policy'
 
 /**
  * IGOM/ICAO 9-stage critical-path turnaround state machine:
@@ -9,8 +17,6 @@ import { isHeliType } from '../../airports/alder/fleet'
  */
 
 const TAIL_STAND_TYPES = new Set(['A321', 'A21N', 'B739'])
-const ULCC_LIVERIES = new Set(['EZS', 'RYR', 'WZZ', 'VLG'])
-const SMALL_CHARTER_TYPES = new Set(['C172', 'C510', 'C56X'])
 
 export function isTailStandType(type: string): boolean {
   return TAIL_STAND_TYPES.has(type.toUpperCase())
@@ -18,35 +24,78 @@ export function isTailStandType(type: string): boolean {
 
 export function isCargoFlight(standId: string, type: string, livery = '', knownCargo?: boolean): boolean {
   if (knownCargo !== undefined) return knownCargo
-  return standId.startsWith('F') || livery.toUpperCase() === 'FRT' || type.toUpperCase().endsWith('F')
+  return hasCargoCue(standId, type, livery)
+}
+
+export interface IgomTurnPolicyContext {
+  catalogue?: AirportRouteCatalogue
+  origin?: string
+  standNode?: GraphNode
+  serviceProfile?: StandService
+  fuelDelay?: TurnaroundFuelDelay | null
+  policy?: TurnaroundPolicy
+}
+
+export interface IgomResolvedTurn {
+  tier: IgomTurnState['tier']
+  targetDurationS: number
+  routeClass: TurnaroundPolicy['routeClass']
+  sizeClass: TurnaroundPolicy['sizeClass']
+  isCargo: boolean
+}
+
+function turnaroundPolicyFor(
+  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand'> & Partial<Pick<Aircraft, 'registration'>>,
+  turnaroundRate: number,
+  context: IgomTurnPolicyContext = {}
+): TurnaroundPolicy {
+  if (context.policy) return context.policy
+  const rate = Number.isFinite(turnaroundRate) && turnaroundRate > 0 ? Math.max(1, turnaroundRate) : 1
+  return resolveTurnaroundPolicy({
+    catalogue: context.catalogue,
+    origin: context.origin,
+    type: a.type,
+    wake: a.wake,
+    livery: a.livery,
+    registration: a.registration,
+    standId: a.stand,
+    standNode: context.standNode,
+    serviceProfile: context.serviceProfile,
+    rate,
+    fuelDelay: context.fuelDelay ?? null,
+  })
 }
 
 export function resolveIgomTier(
-  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand'>,
-  turnaroundRate = 1
-): { tier: IgomTurnState['tier']; targetDurationS: number } {
-  const rate = Math.max(1, turnaroundRate)
-  const t = a.type.toUpperCase()
-  if (isHeliType(t)) return { tier: 'HELI', targetDurationS: Math.round((15 * 60) / rate) }
-  if (isCargoFlight(a.stand, t, a.livery)) return { tier: 'CARGO', targetDurationS: Math.round((75 * 60) / rate) }
-  if (SMALL_CHARTER_TYPES.has(t)) return { tier: 'ULCC', targetDurationS: Math.round((25 * 60) / rate) }
-  if (a.wake === 'H' || a.wake === 'J') return { tier: 'WIDE_LONG', targetDurationS: Math.round((119 * 60) / rate) }
-  if (ULCC_LIVERIES.has(a.livery.toUpperCase())) return { tier: 'ULCC', targetDurationS: Math.round((30 * 60) / rate) }
-  if (t === 'B738' || t === 'B38M') return { tier: 'NARROW_BASE', targetDurationS: Math.round((37.5 * 60) / rate) }
-  return { tier: 'HUB_MEDIUM', targetDurationS: Math.round((50 * 60) / rate) }
+  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand'> & Partial<Pick<Aircraft, 'registration'>>,
+  turnaroundRate = 1,
+  context: IgomTurnPolicyContext = {}
+): IgomResolvedTurn {
+  const policy = turnaroundPolicyFor(a, turnaroundRate, context)
+  return {
+    tier: policy.tier,
+    targetDurationS: policy.targetDurationS,
+    routeClass: policy.routeClass,
+    sizeClass: policy.sizeClass,
+    isCargo: policy.isCargo,
+  }
 }
 
 export function createInitialIgomState(
-  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand' | 'beacon'>,
-  turnaroundRate = 1
+  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand' | 'beacon'> & Partial<Pick<Aircraft, 'registration'>>,
+  turnaroundRate = 1,
+  context: IgomTurnPolicyContext = {}
 ): IgomTurnState {
-  const { tier, targetDurationS } = resolveIgomTier(a, turnaroundRate)
+  const policy = turnaroundPolicyFor(a, turnaroundRate, context)
+  const { tier, targetDurationS } = policy
   const tailStandRequired = !isHeliType(a.type) && isTailStandType(a.type)
-  const isCargo = isCargoFlight(a.stand, a.type, a.livery)
+  const isCargo = policy.isCargo
   return {
     phase: 'TAXI_IN',
     tier,
     targetDurationS,
+    routeClass: policy.routeClass,
+    sizeClass: policy.sizeClass,
     isCargo,
     chocksPlaced: false,
     conesPlaced: false,
@@ -71,6 +120,21 @@ export function createInitialIgomState(
     taxiLightFlashAck: false,
     deiceRequired: false,
   }
+}
+
+/** Applies the resolved route/size policy to an existing IGOM state without resetting live milestone flags. */
+export function applyIgomTurnPolicy(
+  a: Pick<Aircraft, 'type' | 'wake' | 'livery' | 'stand' | 'beacon' | 'igom'> & Partial<Pick<Aircraft, 'registration'>>,
+  policy: TurnaroundPolicy,
+  turnaroundRate = 1
+): IgomTurnState {
+  const st = a.igom ? { ...a.igom } : createInitialIgomState(a, turnaroundRate, { policy })
+  st.tier = policy.tier
+  st.targetDurationS = policy.targetDurationS
+  st.isCargo = policy.isCargo
+  st.routeClass = policy.routeClass
+  st.sizeClass = policy.sizeClass
+  return st
 }
 
 export function mapRampStageToIgomPhase(a: Pick<Aircraft, 'state' | 'rampStage' | 'z'>): IgomPhase {

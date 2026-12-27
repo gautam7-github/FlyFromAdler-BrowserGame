@@ -5,8 +5,8 @@
  *
  * Usage:
  *   npm run trace -- --seed=s1 --airport=ALDER --to=300
- *   npm run trace -- --seed=s1 --airport=EGLL --from=60 --to=240 --filter=BAW --gse
- *   Flags: --seed=<s>, --airport=ALDER|EGLL, --preset=calm|crosswind|front|fog,
+ *   npm run trace -- --seed=s1 --airport=ALDER --from=60 --to=240 --filter=ALB --gse
+ *   Flags: --seed=<s>, --airport=ALDER, --preset=calm|crosswind|front|fog,
  *          --from=<sec>, --to=<sec>, --stuck=<sec>, --filter=<substr>,
  *          --gse, --max=<N>, --json
  */

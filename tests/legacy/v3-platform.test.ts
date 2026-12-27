@@ -3,7 +3,7 @@ import {installLayout,modified,original,resetLayout} from '../../src/controller/
 import {summarize} from '../../src/controller/telemetry/metrics'
 import {airports,createPreStagedTestSimulation as createSimulation} from '../../src/model'
 import {recordPhysics,recordRender,reportBudget,resetBudget} from '../../src/controller/telemetry/frameBudget'
-for(const airport of ['EGLL'] as const)it('imports a real '+airport+' layout, rejecting broken replacements atomically',()=>{
+for(const airport of ['ALDER'] as const)it('imports a real '+airport+' layout, rejecting broken replacements atomically',()=>{
  const source=structuredClone(original(airport))
  source.elevationFt=365
  try{

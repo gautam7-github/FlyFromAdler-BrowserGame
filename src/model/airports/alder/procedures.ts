@@ -40,7 +40,7 @@ export const ALDER_ARRIVAL_FIXES: readonly ArrivalFixSpec[] = [
   makeFix('REEFS', 220, 14, 4500),
 ]
 
-/** Fictional Alder Estuary departure routes — zero Heathrow SID names. */
+/** Fictional Alder Estuary departure routes with custom SID names. */
 export const ALDER_SIDS: Record<string, string[]> = {
   '08L': ['ESTRY1A', 'TIDAL1A', 'REEDY1A', 'GULLS1A'],
   '08R': ['ESTRY1B', 'MARSH1B', 'SHORE1B', 'BEACN1B'],

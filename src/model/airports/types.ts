@@ -1,9 +1,8 @@
 import type { AirfieldFacility, GseHangar, Point, SurfaceGraph } from '../types'
-import type { ServiceRoadSegment, SupportBuilding } from '../data/egll-airfield-map'
-import type { LandsideMapPack } from '../data/egll-landside-map'
+import type { ServiceRoadSegment, SupportBuilding, LandsideMapPack } from './layout-types'
 
-export type { ServiceRoadSegment, SupportBuilding } from '../data/egll-airfield-map'
-export type { LandsideMapPack } from '../data/egll-landside-map'
+export type { ServiceRoadSegment, SupportBuilding } from './layout-types'
+export type { LandsideMapPack } from './layout-types'
 
 export type RunwayRole = 'ARR' | 'DEP' | 'MIX' | 'CLOSED'
 export type PhraseologyProfile = 'UK_CAP413' | 'FAA' | 'ICAO'
@@ -80,12 +79,24 @@ export interface CarrierSpec {
   weight: number
 }
 
+/**
+ * Declarative route/port classification used by timetable seeding and
+ * route-aware turnaround policy. All port entries must be unique 4-letter
+ * uppercase ICAO-style codes with no overlap between categories.
+ */
+export interface AirportRouteCatalogue {
+  domesticPorts: readonly string[]
+  intlClosePorts: readonly string[]
+  intlFarPorts: readonly string[]
+  cargoPorts: readonly string[]
+}
+
 export interface AirportMetadata {
-  /** 4-letter ICAO code, e.g. 'EGLL', 'KJFK', 'EGKK'. */
+  /** 4-letter ICAO code, e.g. 'ALDER' or any custom code. */
   id: string
-  /** Full airport name, e.g. 'London Heathrow'. */
+  /** Full airport name, e.g. 'Alder Island International Airport'. */
   name: string
-  /** Short display name, e.g. 'Heathrow'. */
+  /** Short display name, e.g. 'Alder'. */
   shortName: string
   /** Country or region label shown in briefings, e.g. 'United Kingdom'. */
   country: string
@@ -114,7 +125,7 @@ export interface AirportAirsidePack {
   exclusionZones: ExclusionBox[]
   /** Optional number of baggage + fuel trucks spawned per hangar id (defaults to 4). */
   gseFleetPerHangar?: Record<string, number>
-  /** Optional airport-specific hangar apron geometry & service-road helpers (avoids EGLL fallback). */
+  /** Optional airport-specific hangar apron geometry & service-road helpers. */
   getHangarApron?: (hangarOrId: GseHangar | string) => { minX: number; maxX: number; minY: number; maxY: number; roadY: number; drivewayX: number } | undefined
   getHangarBaySlot?: (hangar: GseHangar, kind: 'BAGGAGE' | 'FUEL' | 'TUG', slotIdx: number) => { x: number; y: number; heading: number }
   distanceToServiceRoad?: (p: Point) => number
@@ -163,6 +174,8 @@ export interface AirportModule {
   landside?: AirportLandsidePack
   visuals: AirportVisualPack
   traffic: AirportTrafficPack
+  /** Optional declarative route/port catalogue used for route-aware turnaround timing. */
+  routeCatalogue?: AirportRouteCatalogue
 }
 
 /**
@@ -177,4 +190,5 @@ export interface AirportModuleInput {
   landside?: AirportLandsidePack
   visuals?: Partial<AirportVisualPack>
   traffic?: Partial<AirportTrafficPack>
+  routeCatalogue?: AirportRouteCatalogue
 }

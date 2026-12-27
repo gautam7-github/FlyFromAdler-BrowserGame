@@ -8,7 +8,7 @@ function gseShadow(solar: SolarState | undefined, heading: number, fx: number, f
 }
 
 /**
- * Shared realism-maxxed top-down CAD ground vehicle model library for Heathrow (EGLL).
+ * Shared realism-maxxed top-down CAD ground vehicle model library.
  * Strictly read-only canvas drawing helpers shared by airside.ts, stands.ts, and Scope.tsx.
  * Local frame: centered at (0, 0), nose pointing -y, width along x, length along y.
  */
@@ -219,7 +219,7 @@ export function paintPushbackTug(g: Context, w: number, l: number, now: number, 
   if (blink) dot(g, 0, -hl + l * 0.48, Math.max(0.5, w * 0.16), '#facc15')
 }
 
-/** Realistic Heathrow Yellow/Black Checkerboard Follow-Me Operations SUV */
+/** Realistic yellow/black checkerboard follow-me operations SUV */
 export function paintFollowMeCar(g: Context, w: number, l: number, now: number, solar?: SolarState, heading = 0) {
   const hw = w * 0.5
   const hl = l * 0.5
@@ -262,7 +262,7 @@ export function paintFollowMeCar(g: Context, w: number, l: number, now: number, 
   g.fillRect(hw * 0.5, -hl - 0.1, w * 0.22, l * 0.06)
 }
 
-/** Realistic Heathrow HFRS Rosenbauer Panther 8x8 ARFF Crash Tender */
+/** Realistic 8x8 ARFF crash tender */
 export function paintArffTender(g: Context, w: number, l: number, now: number, solar?: SolarState, heading = 0) {
   const hw = w * 0.5
   const hl = l * 0.5
@@ -385,7 +385,7 @@ export function paintApronBus(g: Context, w: number, l: number, active: boolean)
 }
 
 /* ============================================================================
- * LANDSIDE CAD VEHICLE MODELS (EGLL roads, drop-offs, car parks, TfL buses)
+ * LANDSIDE CAD VEHICLE MODELS (roads, drop-offs, car parks, buses)
  * Local frame: centered at (0, 0), nose pointing -y, width along x, length y.
  * Harmonized with SolarState day/night cycle, headlight cones, brake lights,
  * and blinking amber turn indicators.
@@ -687,7 +687,7 @@ export function paintSuvCar(
   paintVehicleLights(g, w, l, solar, braking, turnSignal, time, parked, true)
 }
 
-/** Iconic Heathrow London Black Cab (TX4 / LEVC TX) with silver grille & amber TAXI sign */
+/** Iconic London black cab with silver grille & amber TAXI sign */
 export function paintLondonBlackCab(
   g: Context,
   w: number,
@@ -856,7 +856,7 @@ export function paintTflBus(
   paintVehicleLights(g, w, l, solar, braking, turnSignal, time, false, true)
 }
 
-/** Sleek Heathrow Express / National Express Long-Haul Airport Coach */
+/** Sleek long-haul airport coach */
 export function paintAirportCoach(
   g: Context,
   w: number,
@@ -940,12 +940,12 @@ export function paintAirportCoach(
   paintVehicleLights(g, w, l, solar, braking, turnSignal, time, false, true)
 }
 
-/** Realistic single articulated carriage for Heathrow Express, Elizabeth Line, or Piccadilly Line */
+/** Realistic single articulated rail carriage */
 export function paintRailCar(
   g: Context,
   w: number,
   l: number,
-  kind: 'HEATHROW_EXPRESS' | 'ELIZABETH_LINE' | 'PICCADILLY_LINE',
+  kind: 'EXPRESS' | 'METRO' | 'LOCAL',
   color: string,
   accent: string,
   solar: SolarState,
@@ -959,13 +959,13 @@ export function paintRailCar(
   const noseR = isLead || isTail ? Math.min(hw, l * 0.24) : Math.min(w * 0.14, l * 0.08)
   const nf = vClamp(vFinite(solar.nightFactor, 0), 0, 1)
 
-  // Translucent X-ray silhouette when travelling in deep Heathrow tunnel beneath runways
+  // Translucent X-ray silhouette when travelling in a deep tunnel beneath runways
   if (underground) {
-    g.fillStyle = color || (kind === 'ELIZABETH_LINE' ? '#6950a1' : kind === 'PICCADILLY_LINE' ? '#0019a8' : '#1e3a8a')
+    g.fillStyle = color || (kind === 'METRO' ? '#6950a1' : kind === 'LOCAL' ? '#0019a8' : '#1e3a8a')
     vRoundRect(g, -hw, -hl, w, l, noseR)
     g.fill()
-    // Contrasting livery stripe / iconic red Piccadilly cab front
-    if (isLead && kind === 'PICCADILLY_LINE') {
+    // Contrasting livery stripe / iconic red local-line cab front
+    if (isLead && kind === 'LOCAL') {
       g.fillStyle = '#dc2626'
       vRoundRect(g, -hw * 0.92, -hl, w * 0.92, Math.max(1.2, l * 0.22), noseR * 0.85)
       g.fill()
@@ -1008,8 +1008,8 @@ export function paintRailCar(
   }
 }
 
-/** Realistic Heathrow T5 ULTra Personal Rapid Transit (PRT) driverless white/cyan POD */
-export function paintUltraPod(
+/** Realistic driverless personal rapid transit (PRT) white/cyan pod */
+export function paintPodCar(
   g: Context,
   w: number,
   l: number,

@@ -14,7 +14,6 @@ export interface OpsState {
 }
 export const emergency=(act:Action)=>act==='hold'||act==='abort'||act==='goaround'
 const airtime=(text:string)=>Math.min(3.5,Math.max(1.5,1.05+text.trim().split(/\s+/).length*.19))
-const wide=(a:Aircraft)=>a.wake==='H'||a.wake==='J'
 export function newOperations(serial:number,carrier:string,uk:boolean){
  return {
   registration:uk?'G-'+[17576,676,26,1].map(d=>String.fromCharCode(65+Math.floor((serial+24872)/d)%26)).join(''):'N'+(30000+serial),
@@ -105,23 +104,4 @@ export function radioTick<T extends OpsFlight>(o:OpsState&{aircraft:T[]},rand:()
  o.calls.shift()
  const duration=airtime(call.text)
  o.vhfBusyUntil=now+duration;emit({...call,time:now,duration})
-}
-
-// Seat load determines service proportions. Heavy dispatch/slot time is
-// extra: the four individual stage maxima together total only 50.5 minutes.
-export function turnaround(a:OpsFlight,rand:()=>number,rate:number){
- const low=['HRP','TNG','SLG','MGT','CNY'].includes(a.livery),big=wide(a)
- const total=60*(big?60+30*rand():low?25+10*rand():35+15*rand())
- const shutdown=20+rand()*10
- const work=total-shutdown
- const load=big?1:Math.min(1,Math.max(.05,(a.length-20)/30))
- const deboard=Math.min(600,Math.max(240+load*160,work-2400))
- const boarding=Math.min(900,Math.max(360+load*240,work-deboard-1500))
- const service=Math.min(1500,work-deboard-boarding)
- const wait=Math.max(0,work-deboard-boarding-service)
- const tasks:[TurnTask['stage'],number][]=[
-  ['PARKING_SHUTDOWN',shutdown],['DEBOARDING',deboard],['GROUND_SERVICING',service],
-  ['DISPATCH_WAIT',wait],['BOARDING_AND_LOAD',boarding]
- ]
- return tasks.filter(([,seconds])=>seconds>.01).map(([stage,seconds])=>({stage,seconds:seconds/rate}))
 }

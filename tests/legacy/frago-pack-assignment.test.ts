@@ -21,16 +21,16 @@ function wait(sim:Simulation,a:Aircraft,until:()=>boolean,seconds=180){
 }
 describe('FRAGO-04 controller runway choice and independent course checks',()=>{
  it('vetoes insufficient departure distance, excessive tailwind, and late cross-runway changes',()=>{
-  const {sim,a}=isolate('EGLL',false)
+  const {sim,a}=isolate('ALDER',false)
   Object.assign(a,{type:'B77W',wake:'H',length:perf.B77W.length,span:perf.B77W.span})
   const heavy=cli(sim,a,'RWY 01L')
   expect(heavy.ok).toBe(false);expect(heavy.message).toMatch(/insufficient.*distance/i)
   expect(a.pending).toBeNull()
-  const uk=isolate('EGLL',true)
+  const uk=isolate('ALDER',true)
   uk.sim.configureWeather({windDir:260,windSpeed:14})
   const tail=cli(uk.sim,uk.a,'RWY 08R')
   expect(tail.ok).toBe(false);expect(tail.message).toMatch(/tailwind/i)
-  const late=isolate('EGLL',true)
+  const late=isolate('ALDER',true)
   wait(late.sim,late.a,()=>late.a.distance<2.9*NM)
   const final=cli(late.sim,late.a,'RWY 19L')
   expect(final.ok).toBe(false);expect(final.message).toMatch(/go around|too late/i)
@@ -39,7 +39,7 @@ describe('FRAGO-04 controller runway choice and independent course checks',()=>{
   expect(cli(late.sim,late.a,'RWY 28L').ok).toBe(false)
  })
  it('permits a new course once the late arrival has gone around and climbed clear',()=>{
-  const {sim,a}=isolate('EGLL',true)
+  const {sim,a}=isolate('ALDER',true)
   wait(sim,a,()=>a.distance<2.8*NM)
   expect(cli(sim,a,'RWY 19L').ok).toBe(false)
   expect(cli(sim,a,'GA').ok).toBe(true)
@@ -49,7 +49,7 @@ describe('FRAGO-04 controller runway choice and independent course checks',()=>{
   wait(sim,a,()=>a.runway==='19L',30)
   expect(sim.flightPath(a.id).length).toBeGreaterThan(3)
  })
- for(const [airport,target,kind] of [['EGLL','28L','SIDESTEP'],['EGLL','19L','PATTERN'],['EGLL','08R','PATTERN']] as const){
+ for(const [airport,target,kind] of [['ALDER','28L','SIDESTEP'],['ALDER','19L','PATTERN'],['ALDER','08R','PATTERN']] as const){
   it(airport+' recourses to '+target+' without snapping and lands on the corresponding graph',()=>{
    const {sim,a}=isolate(airport,true)
    const original=a.runway
@@ -95,7 +95,7 @@ describe('FRAGO-04 controller runway choice and independent course checks',()=>{
   },10000)
  }
  it('separates a parked RWY assignment from permission to push and a named VIA clearance',()=>{
-  const {sim,a}=isolate('EGLL',false)
+  const {sim,a}=isolate('ALDER',false)
   const initial=[a.x,a.y,a.nodeId]
   expect(cli(sim,a,'RWY 28L').ok).toBe(true)
   wait(sim,a,()=>!a.pending,30)
@@ -113,12 +113,12 @@ describe('FRAGO-04 controller runway choice and independent course checks',()=>{
   expect(sim.state.radio.some(r=>r.from===a.callsign&&/via B, F.*hold short runway 28L/i.test(r.text))).toBe(true)
  })
  it('amends a moving departure at its next junction, without reversing or teleporting',()=>{
-  const {sim,a}=isolate('EGLL',false)
+  const {sim,a}=isolate('ALDER',false)
   expect(cli(sim,a,'PUSH').ok).toBe(true)
   wait(sim,a,()=>a.state==='READY_TO_TAXI')
   expect(cli(sim,a,'TAXI 01L VIA B').ok).toBe(true)
   wait(sim,a,()=>a.gs>1&&a.state==='TAXI_OUT')
-  const edge=airports.EGLL.graph.edges.find(e=>e.id===a.edgeId)!
+  const edge=airports.ALDER.graph.edges.find(e=>e.id===a.edgeId)!
   const start=a.edgeProgress,priorLimit=a.clearanceLimitNodeId
   const preview=sim.previewAssignment(a.id,'01R')!
   expect(preview.points.length).toBeGreaterThan(3)
@@ -134,7 +134,7 @@ describe('FRAGO-04 controller runway choice and independent course checks',()=>{
     last=a.edgeProgress
    }
   }
-  const next=airports.EGLL.graph.edges.find(e=>e.id===a.edgeId)!
+  const next=airports.ALDER.graph.edges.find(e=>e.id===a.edgeId)!
   expect(next.source).toBe(edge.target);expect(next.target).not.toBe(edge.source)
   expect(a.runway).toBe('01R');expect(a.clearanceLimitNodeId).toMatch(/^01R:/)
   wait(sim,a,()=>a.state==='HOLD_SHORT',980)

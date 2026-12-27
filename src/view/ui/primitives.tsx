@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, type ReactNode } from 'react'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { getAirlineTailDataUri } from '../../model/engines/flight-trace-engine'
 import { getSvgRaw } from '../assets/registry'
@@ -145,6 +145,56 @@ export function ToolbarSeparator() {
 
 export function ToolbarSpacer() {
   return <span className="k-toolbar-spacer" aria-hidden="true" />
+}
+
+export interface TabGroupItem<T extends string> {
+  id: T
+  label: ReactNode
+  tabId?: string
+  controls?: string
+  disabled?: boolean
+}
+
+/**
+ * Canonical macOS segmented tab group.
+ * Use for every section switcher in the app (dock, dialogs, consoles).
+ */
+export function TabGroup<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  className = '',
+}: {
+  label: string
+  tabs: readonly TabGroupItem<T>[]
+  value: T
+  onChange: (value: T) => void
+  className?: string
+}) {
+  return (
+    <div
+      className={`mac-tab-track${className ? ' ' + className : ''}`}
+      role="tablist"
+      aria-label={label}
+    >
+      {tabs.map(tab => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          id={tab.tabId}
+          aria-selected={value === tab.id}
+          aria-controls={tab.controls}
+          disabled={tab.disabled}
+          className={'mac-tab-btn' + (value === tab.id ? ' active' : '')}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 export function Slider({

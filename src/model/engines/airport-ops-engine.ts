@@ -1,16 +1,34 @@
 import type { Aircraft, Runway } from '../types'
 import { range } from '../flight/physics'
-import { turnaround } from '../ops/operations'
 import { initTrafficConfig } from '../ops/init-traffic'
-import { computeLoadsheet, createInitialIgomState, isCargoFlight } from './03-gate-turnaround/turnaround-igom-sub'
+import { applyIgomTurnPolicy, computeLoadsheet, createInitialIgomState } from './03-gate-turnaround/turnaround-igom-sub'
 import { isHeliType } from '../airports/alder/fleet'
 import { spanLimit } from '../surface/rails'
-import { fuelEvent, serviceSchedule, standService } from '../surface/ramp'
+import { fuelEvent, standService } from '../surface/ramp'
 import { tutorialTurnaroundPlan } from '../ops/tutorial'
-import { syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
+import { findInboundTimetableMovement, syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
+import { resolveTurnaroundPolicy, type TurnaroundPolicy } from '../ops/turnaround-policy'
 import { heavy, type AirportOpsEngine, type EngineContext, type Flight } from './context'
 
 const separation = (a: Flight, b: Flight) => Math.max((a.span + b.span) * 0.5 + 3, (a.length + b.length) * 0.5 + 5)
+
+function turnPolicyFor(ctx: EngineContext, a: Flight, fuelDelay: TurnaroundPolicy['fuelDelay'] = null): TurnaroundPolicy {
+  const rate = ctx.o.turnaroundRate ?? 1
+  const standNode = ctx.surface.nodes.get(a.stand)
+  const inbound = findInboundTimetableMovement(ctx.s, a)
+  return resolveTurnaroundPolicy({
+    catalogue: ctx.airport.routeCatalogue,
+    origin: inbound?.origin,
+    type: a.type,
+    wake: a.wake,
+    livery: a.livery,
+    registration: a.registration,
+    standId: a.stand,
+    standNode,
+    rate,
+    fuelDelay,
+  })
+}
 
 export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
   function stage(a: Flight, value: Aircraft['rampStage'], duration = 0) {
@@ -162,15 +180,17 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     a.sid = ''
     a.serviceAdvisory = false
     const rate = ctx.o.turnaroundRate ?? 1
-    a.turnPlan = ctx.o.tutorial
-      ? tutorialTurnaroundPlan()
-      : serviceSchedule(
-          a,
-          turnaround(a, rand, rate),
-          standService(ctx.surface.nodes.get(a.stand), a),
-          rate,
-          fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
-        )
+    if (ctx.o.tutorial) {
+      a.turnPlan = tutorialTurnaroundPlan()
+    } else {
+      const policy = turnPolicyFor(
+        ctx,
+        a,
+        fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
+      )
+      a.turnPlan = policy.tasks
+      a.igom = applyIgomTurnPolicy(a, policy, rate)
+    }
     // Pre-shift turns started before the clock: retain their real stage
     // durations and distribute their remaining times over the opening bank.
     const total = a.turnPlan.reduce((n, step) => n + step.seconds, 0)
@@ -277,8 +297,9 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     if (a.seq >= bankReady()) startTurn(a, true)
     else {
       stage(a, 'READY_FOR_PUSHBACK')
-      const ig = createInitialIgomState(a, ctx.o.turnaroundRate ?? 1)
-      const cargo = isCargoFlight(a.stand, a.type, a.livery, ig.isCargo)
+      const policy = turnPolicyFor(ctx, a)
+      const ig = createInitialIgomState(a, ctx.o.turnaroundRate ?? 1, { policy })
+      const cargo = policy.isCargo
       const heli = isHeliType(a.type)
       const ls = computeLoadsheet(a.type, a.wake)
       a.igom = {

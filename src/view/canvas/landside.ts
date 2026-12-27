@@ -33,14 +33,14 @@ import {
   paintSedanCar,
   paintSuvCar,
   paintTflBus,
-  paintUltraPod,
+  paintPodCar,
 } from './vehicle-models'
 
 /**
- * SimAirport-quality landside scenery, authentic Heathrow terminal headhouses,
- * multi-storey car parks, Central Bus Station, Heathrow rail tunnels & trains,
- * T5 ULTra POD PRT guideway, Bath Road hotels, M4 Spur / Main Tunnel portals,
- * vehicular traffic, and walking pedestrians with luggage for EGLL.
+ * SimAirport-quality landside scenery, terminal headhouses,
+ * multi-storey car parks, bus stations, rail tunnels & trains,
+ * POD PRT guideway, airport hotels, perimeter road portals,
+ * vehicular traffic, and walking pedestrians with luggage.
  * Strictly read-only on SimState; harmonized with live SolarState day/night cycle
  * and terminals.ts architectural roof/glass/shadow palette.
  */
@@ -527,7 +527,7 @@ function paintRailLines(g: Context, lines: LandsideRailLine[], z: number, solar:
   g.lineJoin = 'round'
   g.lineCap = 'round'
 
-  // Elevated surface T5 ULTra POD PRT guideway track (underground rail tunnels stay hidden beneath runways/terminals)
+  // Elevated surface POD PRT guideway track (underground rail tunnels stay hidden beneath runways/terminals)
   for (const r of lines) {
     if (r.underground || r.points.length < 2) continue
     const sh = worldShadowOffset(solar, 0.55, 3.2)
@@ -700,7 +700,7 @@ function paintLandsideRoads(g: Context, roads: LandsideRoadPath[], z: number, pa
   g.restore()
 }
 
-/* ---------------- Architectural Landside Buildings (Heathrow Schematic) ---------------- */
+/* ---------------- Architectural Landside Buildings ---------------- */
 
 function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, solar: SolarState) {
   const w = finite(b.width, 60)
@@ -1016,7 +1016,7 @@ function paintRailStation(g: Context, b: LandsideBuilding, z: number, solar: Sol
       const gx = -w * 0.5 + (w * i) / cols
       g.beginPath(); g.moveTo(gx, -d * 0.5 + inset); g.lineTo(gx, d * 0.5 - inset); g.stroke()
     }
-    // Minimalist Heathrow rail line pills on roof (HEX / Elizabeth / Piccadilly)
+    // Minimalist rail line pills on roof
     const showHex = !b.id.includes('T4')
     const pills: { col: string; bar?: string }[] = []
     if (showHex) pills.push({ col: '#1e3a8a' })
@@ -1108,7 +1108,7 @@ function paintPodStation(g: Context, b: LandsideBuilding, z: number, solar: Sola
     g.fill()
   }
 
-  // Futuristic silver/cyan glass ULTra PRT pavilion
+  // Futuristic silver/cyan glass PRT pavilion
   safeRoundRect(g, -w * 0.5, -d * 0.5, w, d, 8)
   g.fillStyle = solar.tacticalDark ? '#1e3244' : mixHex('#182a3b', '#dce8f2', solar.daylight * 0.88)
   g.strokeStyle = '#0ea5e9'
@@ -1447,7 +1447,7 @@ function paintTree(g: Context, zone: LandsideZone, z: number, pal: LandsidePalet
 /* ---------------- Public Entry Points ---------------- */
 
 /**
- * Renders the static Heathrow landside infrastructure onto the base canvas in WORLD-SPACE.
+ * Renders the static landside infrastructure onto the base canvas in WORLD-SPACE.
  * Call inside `b.save(); b.translate(ox, oy); b.scale(z, z); paintLandsideBase(...); b.restore()`.
  */
 export function paintLandsideBase(g: Context, s: SimState, c: Camera, solar: SolarState): void {
@@ -1472,7 +1472,7 @@ export function paintLandsideBase(g: Context, s: SimState, c: Camera, solar: Sol
     paintGrassField(g, zone, z, pal)
   }
 
-  // Layer 2: Subtle underground rail corridors + elevated ULTra POD guideway
+  // Layer 2: Subtle underground rail corridors + elevated POD guideway
   if (railLines.length) paintRailLines(g, railLines, z, solar)
 
   // Layer 3: Retention ponds
@@ -1532,7 +1532,7 @@ export function paintLandsideBase(g: Context, s: SimState, c: Camera, solar: Sol
     }
   }
 
-  // Layer 9: Authentic Heathrow Landside Buildings (Headhouses, MSCPs, Bus/Rail/POD Stations, Hotels)
+  // Layer 9: Landside Buildings (Headhouses, MSCPs, Bus/Rail/POD Stations, Hotels)
   for (const b of buildings) {
     if (!inBounds(b.x, b.y, Math.max(b.width, b.depth) * 0.65 + 16, bounds)) continue
     paintLandsideBuilding(g, b, z, solar, pal)
@@ -1591,7 +1591,7 @@ function drawLandsideTrain(g: Context, train: LandsideTrain, railMap: Map<string
   const cars = Math.max(1, Math.min(12, Math.round(finite(train.cars, 1))))
   const carLen = finite(train.carLength, 14)
   const carWid = finite(train.width, 2.8)
-  const gap = train.kind === 'ULTA_POD' ? 0 : 1.4
+  const gap = train.kind === 'POD' ? 0 : 1.4
   const rail = railMap.get(train.lineId)
   const sampler = rail ? getRailSampler(rail) : null
 
@@ -1619,8 +1619,8 @@ function drawLandsideTrain(g: Context, train: LandsideTrain, railMap: Map<string
     g.save()
     g.translate(sc.x, sc.y)
     g.rotate(hd)
-    if (train.kind === 'ULTA_POD') {
-      paintUltraPod(g, drawW, drawL, solar, hd)
+    if (train.kind === 'POD') {
+      paintPodCar(g, drawW, drawL, solar, hd)
     } else {
       paintRailCar(g, drawW, drawL, train.kind, train.color, train.accentColor, solar, i === 0, i === cars - 1, train.underground)
     }
@@ -1675,7 +1675,7 @@ function drawLandsidePerson(g: Context, person: LandsidePerson, c: Camera, solar
 
 /**
  * Renders dynamic landside traffic, articulated underground rail consists,
- * surface T5 ULTra PODs, and stride-animated pedestrians in SCREEN-SPACE.
+ * surface PODs, and stride-animated pedestrians in SCREEN-SPACE.
  * Strictly read-only on SimState; vehicles inside underground road tunnels
  * are cleanly concealed beneath Runway 27R.
  */
@@ -1687,7 +1687,7 @@ export function paintLandsideTraffic(g: Context, c: Camera, s: SimState, solar: 
   const time = finite(s.time, 0)
   const roads = landside.roads
 
-  // 1. Live surface T5 ULTra PODs (underground rail consists stay hidden below ground)
+  // 1. Live surface PODs (underground rail consists stay hidden below ground)
   if (landside.trains?.length) {
     const railMap = new Map<string, LandsideRailLine>()
     for (const rl of landside.railLines ?? []) railMap.set(rl.id, rl)

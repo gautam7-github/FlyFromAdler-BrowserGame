@@ -196,8 +196,8 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
     const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RAILTWN1', mode: 'sandbox', emptyStart: true, traffic: 0 })
     sim.step(1)
     const trains = sim.state.landside?.trains ?? []
-    const fwd = trains.find(t => t.lineId === 'rail-hex' && !t.reverse)
-    const rev = trains.find(t => t.lineId === 'rail-hex' && t.reverse)
+    const fwd = trains.find(t => t.lineId === 'rail-express' && !t.reverse)
+    const rev = trains.find(t => t.lineId === 'rail-express' && t.reverse)
     if (fwd && rev) {
       expect(Math.hypot(fwd.x - rev.x, fwd.y - rev.y)).toBeGreaterThanOrEqual(4.0)
     }

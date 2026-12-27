@@ -27,6 +27,7 @@ import { airports as layouts } from '../../model/flight/physics'
 import { sound, clickTone } from '../../controller/audio/audio'
 import { DOCK_HEIGHTS, LEFT_WIDTH_STD, LEFT_WIDTH_WIDE, STRIP_WIDTH_STD, STRIP_WIDTH_WIDE, type DeskScope, type DockSize, type MobileWorkspaceTab } from '../ui/tokens'
 import { AlderToolbar } from '../ui/AlderToolbar'
+import { TabGroup } from '../ui/primitives'
 import { AlderLeftRail, PanelsGlyph } from '../ui/AlderLeftRail'
 import { AlderLeftPane } from '../ui/AlderLeftPane'
 import { AlderStripRail } from '../ui/AlderStripRail'
@@ -1256,44 +1257,19 @@ export function Game(props: Props) {
 
       <section className="v3-dock v3-dock-host" aria-label="Flight control, timetable and radio dock">
         <div className="v3-dock-tabs">
-          <div className="mac-tab-track" role="tablist" aria-label="Bottom dock views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'control'}
-              className={'v3-dock-tab' + (dockTab === 'control' ? ' active' : '')}
-              onClick={() => {
-                setDockTab('control')
-                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-              }}
-            >
-              Flight control
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'timetable'}
-              className={'v3-dock-tab' + (dockTab === 'timetable' ? ' active' : '')}
-              onClick={() => {
-                setDockTab('timetable')
-                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-              }}
-            >
-              Timetable
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dockTab === 'radio'}
-              className={'v3-dock-tab' + (dockTab === 'radio' ? ' active' : '')}
-              onClick={() => {
-                setDockTab('radio')
-                setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-              }}
-            >
-              Radio
-            </button>
-          </div>
+          <TabGroup
+            label="Bottom dock views"
+            value={dockTab}
+            onChange={tab => {
+              setDockTab(tab)
+              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
+            }}
+            tabs={[
+              { id: 'control', label: 'Flight control' },
+              { id: 'timetable', label: 'Timetable' },
+              { id: 'radio', label: 'Radio' },
+            ]}
+          />
           <div className="v3-toolbar-grow" />
           <button
             type="button"

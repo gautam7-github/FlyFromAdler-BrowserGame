@@ -44,7 +44,7 @@ export const AIRCRAFT_DOORS: Record<string, AircraftDoorSpec> = {
   B748: { fuselageWFrac: 0.09, l1FromNoseM: 10.9, l2FromNoseM: 25.8, dualBridgeCapable: true },
   A346: { fuselageWFrac: 0.078, l1FromNoseM: 6.4, l2FromNoseM: 23.8, dualBridgeCapable: true },
 
-  // Twin-Aisle Widebodies (dual jetbridge L1 + L2 standard at Heathrow T2/T3/T4/T5)
+  // Twin-Aisle Widebodies (dual jetbridge L1 + L2 standard at large-hub terminals)
   B77W: { fuselageWFrac: 0.088, l1FromNoseM: 6.9, l2FromNoseM: 23.5, dualBridgeCapable: true },
   B772: { fuselageWFrac: 0.098, l1FromNoseM: 6.7, l2FromNoseM: 21.6, dualBridgeCapable: true },
   B78X: { fuselageWFrac: 0.086, l1FromNoseM: 5.9, l2FromNoseM: 22.8, dualBridgeCapable: true },
@@ -56,7 +56,7 @@ export const AIRCRAFT_DOORS: Record<string, AircraftDoorSpec> = {
   A333: { fuselageWFrac: 0.09, l1FromNoseM: 6.0, l2FromNoseM: 21.6, dualBridgeCapable: true },
   B763: { fuselageWFrac: 0.092, l1FromNoseM: 5.8, l2FromNoseM: 19.0, dualBridgeCapable: true },
 
-  // Stretched Narrowbodies with forward L2 ahead of wing (dual-bridge capable at Heathrow MARS stands)
+  // Stretched Narrowbodies with forward L2 ahead of wing (dual-bridge capable at MARS stands)
   B752: { fuselageWFrac: 0.082, l1FromNoseM: 5.3, l2FromNoseM: 15.8, dualBridgeCapable: true },
   A321: { fuselageWFrac: 0.09, l1FromNoseM: 5.8, l2FromNoseM: 15.2, dualBridgeCapable: true },
   A21N: { fuselageWFrac: 0.09, l1FromNoseM: 5.8, l2FromNoseM: 15.2, dualBridgeCapable: true },

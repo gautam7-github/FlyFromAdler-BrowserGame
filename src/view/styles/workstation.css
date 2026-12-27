@@ -665,76 +665,23 @@
 }
 
 /* macOS segmented controls — vermilion reserved strictly for primary CTA */
-.ws-launch .segment,
-.ws-wx-seg {
-  display: grid;
-  grid-auto-flow: column;
+/* Launch segmented controls use the canonical mac-tab-track at lg size. */
+.ws-launch .mac-tab-track.mac-tab-track-fill {
   grid-auto-columns: max-content;
-  gap: 2px;
-  padding: 2px;
+  width: auto;
   height: 36px;
-  border: 0;
-  border-radius: var(--mac-radius-track, 7px);
-  background: var(--mac-track, rgba(20, 20, 19, 0.065));
-  box-shadow: var(--mac-track-ring, inset 0 0 0 0.5px rgba(20, 20, 19, 0.06));
 }
 
-.ws-launch .segment button,
-.ws-wx-seg button {
-  position: relative;
+.ws-launch .mac-tab-track.mac-tab-track-fill .mac-tab-btn {
   height: 32px;
   padding: 0 11px;
-  border: 0;
-  border-radius: var(--mac-radius-pill, 5px);
-  background: transparent;
-  color: var(--ink-secondary, #5c5b57);
   font: 500 13px var(--font-sans, system-ui, -apple-system, sans-serif);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 5px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
 
-.ws-launch .segment button + button::before,
-.ws-wx-seg button + button::before {
-  content: '';
-  position: absolute;
-  left: -1.5px;
+.ws-launch .mac-tab-track.mac-tab-track-fill .mac-tab-btn + .mac-tab-btn::before {
   top: 7px;
   bottom: 7px;
-  width: 1px;
-  background: var(--mac-divider, rgba(20, 20, 19, 0.14));
-  pointer-events: none;
-  transition: opacity 100ms ease;
-}
-
-.ws-launch .segment button[aria-pressed='true']::before,
-.ws-wx-seg button[aria-pressed='true']::before,
-.ws-launch .segment button[aria-pressed='true'] + button::before,
-.ws-wx-seg button[aria-pressed='true'] + button::before,
-.ws-launch .segment button:hover::before,
-.ws-wx-seg button:hover::before,
-.ws-launch .segment button:hover + button::before,
-.ws-wx-seg button:hover + button::before {
-  opacity: 0;
-}
-
-.ws-launch .segment button:hover:not(:disabled),
-.ws-wx-seg button:hover:not(:disabled) {
-  background: transparent;
-  color: var(--ink-primary, #141413);
-}
-
-.ws-launch .segment button[aria-pressed='true'],
-.ws-wx-seg button[aria-pressed='true'],
-.ws-launch .segment button[aria-pressed='true']:hover:not(:disabled),
-.ws-wx-seg button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--mac-pill, #ffffff);
-  color: var(--ink-primary, #141413);
-  box-shadow: var(--mac-pill-shadow, 0 1px 2px rgba(20, 20, 19, 0.09), 0 0 0 0.5px rgba(20, 20, 19, 0.07));
 }
 
 .ws-strip-spacer {
@@ -1007,8 +954,7 @@
   .ws-ctrl {
     width: 100%;
   }
-  .ws-launch .segment,
-  .ws-wx-seg {
+  .ws-launch .mac-tab-track.mac-tab-track-fill {
     grid-auto-columns: 1fr;
     width: 100%;
   }
@@ -1062,12 +1008,12 @@
   .ws-sandbox-row .field.surface {
     grid-column: span 2;
   }
-  .ws-wx-seg button {
+  .ws-launch .mac-tab-track .mac-tab-btn {
     padding: 0 6px;
     font-size: 12px;
     gap: 4px;
   }
-  .ws-wx-seg button svg {
+  .ws-launch .mac-tab-track .mac-tab-btn svg {
     display: none;
   }
 }

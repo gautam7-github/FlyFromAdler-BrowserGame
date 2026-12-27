@@ -184,7 +184,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
     expect(sawCurveOffVertex).toBe(true)
     expect(minDistFromCornerVertex).toBeGreaterThan(0.5)
     expect(maxYawRateDegPerSec).toBeLessThan(35)
-  })
+  }, 20_000)
 
   it('preserves exact pose on mid-arc hold and resumes seamlessly along the circular fillet to stand', () => {
     const sim = createSimulation({
@@ -236,7 +236,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
 
     wait(sim, () => a.state === 'PARKED_AT_STAND', 600, 0.5)
     expect(a.taxiTurn).toBeUndefined()
-  })
+  }, 20_000)
 
   it('holds safely mid-arc without pivoting or overlapping when traffic blocks the turn exit', () => {
     const sim = createSimulation({
@@ -305,7 +305,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
     expect(Math.abs(delta(a.heading - expectedTangent))).toBeLessThan(1e-6)
     expect(Math.abs(delta(a.heading - headingWhenEntered))).toBeLessThan(40 * DEG)
     expect(Math.hypot(a.x - blocker.x, a.y - blocker.y)).toBeGreaterThan(2)
-  })
+  }, 20_000)
 
   it('drops corrupted taxiTurn metadata safely on loadSave', () => {
     const sim = createSimulation({

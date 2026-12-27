@@ -2,7 +2,7 @@
 /**
  * Diagram lint, incremental headless-Chrome renderer, and WebP sync.
  *
- * Enforces pure system/component architecture rules on visuals/*.html:
+ * Enforces pure system/component architecture rules on docs/artifacts/visuals/html/*.html:
  *   - No visible titles/headings (<h1>/<h2>)
  *   - No code method calls, .ts/.tsx paths, JS operators, or camelCase/PascalCase code identifiers
  *   - Only renders stale/missing PNGs (or explicit slugs / --force) at exact viewBox dimensions
@@ -21,7 +21,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '../..')
-const visualsDir = path.join(repoRoot, 'visuals')
+const visualsDir = path.join(repoRoot, 'docs', 'artifacts', 'visuals')
+const htmlDir = path.join(visualsDir, 'html')
+const pngDir = path.join(visualsDir, 'png')
 const webpDir = path.join(repoRoot, 'public', 'diagrams')
 const webpSlugs = new Set([
   '01_game_architecture',
@@ -113,12 +115,12 @@ function lintDiagram(html, name) {
   return issues
 }
 
-if (!fs.existsSync(visualsDir)) {
-  console.error('visuals/ directory not found.')
+if (!fs.existsSync(htmlDir)) {
+  console.error('docs/artifacts/visuals/html/ directory not found.')
   process.exit(1)
 }
 
-const htmlFiles = fs.readdirSync(visualsDir)
+const htmlFiles = fs.readdirSync(htmlDir)
   .filter(f => f.endsWith('.html'))
   .sort()
   .filter(f => !filters.length || filters.some(flt => f.includes(flt)))
@@ -129,8 +131,8 @@ const staleWebp = []
 
 for (const file of htmlFiles) {
   const slug = path.basename(file, '.html')
-  const htmlPath = path.join(visualsDir, file)
-  const pngPath = path.join(visualsDir, `${slug}.png`)
+  const htmlPath = path.join(htmlDir, file)
+  const pngPath = path.join(pngDir, `${slug}.png`)
   const html = fs.readFileSync(htmlPath, 'utf8')
   allIssues.push(...lintDiagram(html, file))
 
@@ -169,6 +171,7 @@ if (stalePng.length) {
     console.error('Chrome binary not found; cannot render PNGs.')
     process.exit(1)
   }
+  fs.mkdirSync(pngDir, { recursive: true })
   for (const item of stalePng) {
     const [w, h] = item.size
     const proc = spawnSync(chrome, [
@@ -193,7 +196,7 @@ if (stalePng.length) {
 let encoded = 0
 for (const slug of webpSlugs) {
   if (filters.length && !filters.some(flt => slug.includes(flt))) continue
-  const pngPath = path.join(visualsDir, `${slug}.png`)
+  const pngPath = path.join(pngDir, `${slug}.png`)
   const wp = path.join(webpDir, `${slug}.webp`)
   if (!fs.existsSync(pngPath)) continue
   const need = force || !fs.existsSync(wp) || fs.statSync(wp).mtimeMs < fs.statSync(pngPath).mtimeMs

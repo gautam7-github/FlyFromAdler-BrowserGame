@@ -4,7 +4,7 @@ import type { Runway } from '../../types'
 /**
  * Tier 3 Submodular Engine: StandAllocationSubEngine (owned by GateEngine).
  *
- * Encapsulates Heathrow stand availability, release buffers, terminal affinity,
+ * Encapsulates airport stand availability, release buffers, terminal affinity,
  * and ICAO wingspan compatibility by delegating core allocation primitives
  * through a clean sub-engine boundary.
  */

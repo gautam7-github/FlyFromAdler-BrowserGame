@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSimulation } from '../../src/model'
+import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
 import { AUTOSAVE_INTERVAL_MS } from '../../src/controller/core'
 
 describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
@@ -8,7 +8,7 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
   })
 
   it('exports and restores a complete simulation shift losslessly via JSON round-trip', () => {
-    const simA = createSimulation({ airport: 'EGLL', seed: 'SAVE1234', mode: 'shift', duration: 30 })
+    const simA = createSimulation({ airport: 'ALDER', seed: 'SAVE1234', mode: 'shift', duration: 30 })
     simA.step(25)
 
     const saved = simA.exportSave!()
@@ -27,5 +27,64 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
     // Both simulations continue stepping cleanly after restore
     simB.step(5)
     expect(simB.state.time).toBeGreaterThan(simA.state.time)
+  })
+
+  it('round-trips route-aware IGOM provenance and tolerates old saves missing optional route/size fields', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'SAVE-IGOM1', mode: 'sandbox', traffic: 1 })
+    const tracked = sim.state.aircraft.find(a => a.state === 'PARKED_AT_STAND' && a.igom?.routeClass && a.igom?.sizeClass)
+    expect(tracked).toBeDefined()
+    const saved = JSON.parse(JSON.stringify(sim.exportSave!()))
+
+    const current = createSimulation(saved.options)
+    expect(current.loadSave!(saved)).toBe(true)
+    const restoredTracked = current.state.aircraft.find(a => a.id === tracked!.id)!
+    expect(restoredTracked.igom?.routeClass).toBe(tracked!.igom!.routeClass)
+    expect(restoredTracked.igom?.sizeClass).toBe(tracked!.igom!.sizeClass)
+    expect(restoredTracked.igom?.targetDurationS).toBe(tracked!.igom!.targetDurationS)
+
+    const legacy = structuredClone(saved)
+    for (const ac of legacy.state.aircraft as { igom?: { routeClass?: string; sizeClass?: string } }[]) {
+      if (!ac.igom) continue
+      delete ac.igom.routeClass
+      delete ac.igom.sizeClass
+    }
+    const old = createSimulation(legacy.options)
+    expect(old.loadSave!(legacy)).toBe(true)
+    for (const ac of old.state.aircraft) {
+      expect(ac.igom?.routeClass).toBeUndefined()
+      expect(ac.igom?.sizeClass).toBeUndefined()
+    }
+    old.step(2)
+    expect(old.state.time).toBeGreaterThan(0)
+  })
+
+  it('preserves route-aware turn plans and turnaroundEnd across a mid-turn rewind', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'REWIND-TURN1', mode: 'sandbox', traffic: 1 })
+    const capture = () =>
+      structuredClone(
+        sim.state.aircraft
+          .filter(a => a.state === 'PARKED_AT_STAND' && ((a as unknown as { turnPlan?: unknown[] }).turnPlan?.length ?? 0) > 0)
+          .map(a => ({
+            id: a.id,
+            stage: a.rampStage,
+            plan: (a as unknown as { turnPlan: { stage: string; seconds: number }[] }).turnPlan,
+            turnaroundEnd: a.turnaroundEnd,
+            targetDurationS: a.igom?.targetDurationS,
+            routeClass: a.igom?.routeClass,
+            sizeClass: a.igom?.sizeClass,
+          }))
+      )
+    let at10: ReturnType<typeof capture> = []
+    for (let i = 0; i < 40; i++) {
+      sim.step(1)
+      if (i === 9) at10 = capture()
+    }
+    expect(at10.length).toBeGreaterThan(0)
+    expect(at10.every(a => a.routeClass && a.sizeClass && a.targetDurationS && a.plan.length > 0)).toBe(true)
+    expect(at10.every(a => a.plan.reduce((sum, task) => sum + task.seconds, 0) <= a.targetDurationS!)).toBe(true)
+    expect(sim.state.canRewind).toBe(true)
+    expect(sim.rewind()).toBe(true)
+    expect(sim.state.time).toBeCloseTo(10, 3)
+    expect(capture()).toEqual(at10)
   })
 })

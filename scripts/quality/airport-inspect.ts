@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Compact declarative airport inspector for ALDER / EGLL.
- * Replaces reading 900-line airport map files or raw egll.json blobs.
+ * Compact declarative airport inspector for registered airport modules.
+ * Replaces reading large map files or raw airport data blobs.
  *
  * Usage:
  *   npm run airport -- ALDER
- *   npm run airport -- EGLL --runways
- *   npm run airport -- EGLL --stands
+ *   npm run airport -- ALDER --runways
+ *   npm run airport -- ALDER --stands
  *   npm run airport -- ALDER --node A04
  *   Flags: --runways, --stands, --holds, --node <id>, --json
  */

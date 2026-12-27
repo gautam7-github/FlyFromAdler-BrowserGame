@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
 
-describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
+describe('Dedicated 8-Engine Simulation Kernel (ALDER)', () => {
   it('runs deterministic seeded simulation identically across two independent instances', () => {
-    const a = createPreStagedTestSimulation({ airport: 'EGLL', seed: 'ENGINES1', mode: 'sandbox' })
-    const b = createPreStagedTestSimulation({ airport: 'EGLL', seed: 'ENGINES1', mode: 'sandbox' })
+    const a = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ENGINES1', mode: 'sandbox' })
+    const b = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ENGINES1', mode: 'sandbox' })
 
     for (let i = 0; i < 120; i++) {
       a.step(0.5)
@@ -20,7 +20,7 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
   })
 
   it('supports Arrivals, Departures, Surface, Airport Ops, Weather, Comms, Safety, and Session Rewind seamlessly', () => {
-    const sim = createSimulation({ airport: 'EGLL', seed: 'ENGINES2', mode: 'sandbox', traffic: 1, emptyStart: true })
+    const sim = createSimulation({ airport: 'ALDER', seed: 'ENGINES2', mode: 'sandbox', traffic: 1, emptyStart: true })
     expect(sim.state.aircraft.length).toBe(0)
 
     // Arrivals Engine admits first inbound after 8s
@@ -50,7 +50,7 @@ describe('Dedicated 8-Engine Simulation Kernel (EGLL)', () => {
   })
 
   it('allows stopping/resuming arriving airplanes and toggling runway off / ARR / DEP / MIX modes', () => {
-    const sim = createSimulation({ airport: 'EGLL', seed: 'RWYCTRL1', mode: 'sandbox', traffic: 1, emptyStart: true })
+    const sim = createSimulation({ airport: 'ALDER', seed: 'RWYCTRL1', mode: 'sandbox', traffic: 1, emptyStart: true })
 
     // Pause arrivals before first inbound spawns at 8s
     expect(sim.setArrivalsEnabled!(false).ok).toBe(true)

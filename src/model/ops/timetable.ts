@@ -1,6 +1,9 @@
 import type { Aircraft, Options, Runway, SimState, Wake } from '../types'
+import { getAirport } from '../airports'
 import { isHeliType } from '../airports/alder/fleet'
 import { perf } from '../flight/physics'
+import { graphIndex } from '../surface/rails'
+import { resolveTurnaroundPolicy } from './turnaround-policy'
 
 export type TimetableStatus =
   | 'SCHEDULED'
@@ -105,10 +108,33 @@ export const TAXI_IN_EST_SEC = 220
 export const TAXI_OUT_EST_SEC = 260
 export const GO_AROUND_PENALTY_SEC = 330
 
-const SHORT_HAUL_PORTS = ['EHAM', 'EBBR', 'LFPG', 'EIDW', 'EDDF', 'EKCH', 'EDDM', 'LEPA', 'LSZH']
-const GA_PORTS = ['EGGW', 'LFOB', 'EHBK', 'EGKB']
-const LONG_HAUL_PORTS = ['KJFK', 'OMDB', 'KLAX', 'WSSS', 'VHHH', 'CYYZ']
-const CARGO_PORTS = ['ELLX', 'PANC', 'RKSI', 'KMEM']
+interface PlannedTurnInput {
+  airport: Options['airport']
+  type: string
+  origin?: string
+  carrier?: string
+  standId?: string
+  registration?: string
+  rate?: number
+}
+
+/** Shared route- and size-aware turnaround target used by seeding and live forecasts. */
+function plannedTurnSec(input: PlannedTurnInput): number {
+  const mod = getAirport(input.airport)
+  const wake = perf[input.type]?.wake ?? 'M'
+  const standNode = input.standId ? graphIndex(mod.data.graph).nodes.get(input.standId) : undefined
+  return resolveTurnaroundPolicy({
+    catalogue: mod.routeCatalogue,
+    origin: input.origin,
+    type: input.type,
+    wake,
+    livery: input.carrier,
+    registration: input.registration,
+    standId: input.standId,
+    standNode,
+    rate: input.rate ?? 1,
+  }).targetDurationS
+}
 
 interface SeedLeg {
   carrier: string
@@ -138,12 +164,6 @@ function createRng(seed: string): () => number {
     x ^= x << 5
     return (x >>> 0) / 4294967296
   }
-}
-
-function nominalTurnSec(type: string, rate: 1 | 2): number {
-  const wake = perf[type]?.wake ?? 'M'
-  const base = wake === 'L' ? 480 : wake === 'J' ? 1950 : wake === 'H' ? 1500 : 840
-  return Math.round(base / rate)
 }
 
 function pickStandFor(carrier: string, type: string, idx: number): string {
@@ -179,21 +199,51 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
 
   // Core opening mixed bank covering EVERY core fleet row (brief §2):
   // Narrowbody first at t = 8s so cold start opens briskly on Alder Pier A.
-  const bank: SeedLeg[] = [
-    { carrier: 'NLD', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8, plannedTurnSec: nominalTurnSec('A320', rate) },
-    { carrier: 'CLV', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135), plannedTurnSec: nominalTurnSec('AT76', rate) },
-    { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'HLI00', admitAt: spacing(205), plannedTurnSec: 360, tightTurn: true },
-    { carrier: 'SLV', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'HLI01', admitAt: spacing(260), plannedTurnSec: 420, tightTurn: true },
-    { carrier: 'ALB', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390), plannedTurnSec: nominalTurnSec('E190', rate) },
-    { carrier: 'VLR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A09', admitAt: spacing(520), plannedTurnSec: nominalTurnSec('B738', rate) },
-    { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'HLI02', admitAt: spacing(600), plannedTurnSec: 420 },
-    { carrier: 'NRD', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B15', admitAt: spacing(680), plannedTurnSec: nominalTurnSec('A359', rate) },
-    { carrier: 'TRN', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B16', admitAt: spacing(845), plannedTurnSec: nominalTurnSec('B77W', rate) },
-    { carrier: 'CRN', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C11', admitAt: spacing(1030), plannedTurnSec: nominalTurnSec('A388', rate) },
-    { carrier: 'FRT', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220), plannedTurnSec: nominalTurnSec('B748', rate) },
-    { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'HLI03', admitAt: spacing(1410), plannedTurnSec: 480 },
-    { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'HLI04', admitAt: spacing(1560), plannedTurnSec: 480 },
+  const coreBank: Omit<SeedLeg, 'plannedTurnSec'>[] = [
+    { carrier: 'NLD', type: 'A320', origin: 'EHAM', destination: 'EKCH', plannedStand: 'A01', admitAt: 8 },
+    { carrier: 'CLV', type: 'AT76', origin: 'EIDW', destination: 'EIDW', plannedStand: 'A02', admitAt: spacing(135) },
+    { carrier: 'HLI', type: 'H135', origin: 'EGLW', destination: 'EGKB', plannedStand: 'HLI00', admitAt: spacing(205), tightTurn: true },
+    { carrier: 'SLV', type: 'C172', origin: 'EGKB', destination: 'LFOB', plannedStand: 'HLI01', admitAt: spacing(260), tightTurn: true },
+    { carrier: 'ALB', type: 'E190', origin: 'EDDF', destination: 'EBBR', plannedStand: 'A03', admitAt: spacing(390) },
+    { carrier: 'VLR', type: 'B738', origin: 'LFPG', destination: 'LFPG', plannedStand: 'A09', admitAt: spacing(520) },
+    { carrier: 'HLI', type: 'AW139', origin: 'EGGW', destination: 'EGLW', plannedStand: 'HLI02', admitAt: spacing(600) },
+    { carrier: 'NRD', type: 'A359', origin: 'EKCH', destination: 'KJFK', plannedStand: 'B15', admitAt: spacing(680) },
+    { carrier: 'TRN', type: 'B77W', origin: 'KJFK', destination: 'KLAX', plannedStand: 'B16', admitAt: spacing(845) },
+    { carrier: 'CRN', type: 'A388', origin: 'OMDB', destination: 'OMDB', plannedStand: 'C11', admitAt: spacing(1030) },
+    { carrier: 'FRT', type: 'B748', origin: 'ELLX', destination: 'PANC', plannedStand: 'F01', admitAt: spacing(1220) },
+    { carrier: 'CHX', type: 'C510', origin: 'EGGW', destination: 'EHBK', plannedStand: 'HLI03', admitAt: spacing(1410) },
+    { carrier: 'HLI', type: 'S92', origin: 'EGPB', destination: 'EGLW', plannedStand: 'HLI04', admitAt: spacing(1560) },
   ]
+  const bank: SeedLeg[] = coreBank.map(leg => ({
+    ...leg,
+    plannedTurnSec: plannedTurnSec({
+      airport: opts.airport,
+      type: leg.type,
+      origin: leg.origin,
+      carrier: leg.carrier,
+      standId: leg.plannedStand,
+      rate,
+    }),
+  }))
+  const catalogue = getAirport(opts.airport).routeCatalogue
+  const allCataloguePorts = [
+    ...(catalogue?.domesticPorts ?? []),
+    ...(catalogue?.intlClosePorts ?? []),
+    ...(catalogue?.intlFarPorts ?? []),
+    ...(catalogue?.cargoPorts ?? []),
+  ]
+  const portsFor = (carrier: string, type: string): readonly string[] => {
+    const wake = perf[type]?.wake ?? 'M'
+    const chosen =
+      carrier === 'FRT'
+        ? (catalogue?.cargoPorts ?? [])
+        : carrier === 'SLV' || carrier === 'CHX' || carrier === 'HLI'
+          ? (catalogue?.domesticPorts ?? [])
+          : wake === 'H' || wake === 'J'
+            ? (catalogue?.intlFarPorts ?? [])
+            : (catalogue?.intlClosePorts ?? [])
+    return chosen.length ? chosen : allCataloguePorts.length ? allCataloguePorts : ['ALDER']
+  }
 
   // Extend deterministically across a ~150 min bank so night shifts cross midnight (+1D).
   const pool: [string, string][] = [
@@ -223,24 +273,25 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
     const [rawCarrier, rawType] = pick
     const type = opts.maintenance && (perf[rawType]?.wake === 'H' || perf[rawType]?.wake === 'J') ? 'A320' : rawType
     const carrier = type !== rawType ? 'NLD' : rawCarrier
-    const ports =
-      carrier === 'FRT'
-        ? CARGO_PORTS
-        : carrier === 'SLV' || carrier === 'CHX' || carrier === 'HLI'
-          ? GA_PORTS
-          : perf[type].wake === 'H' || perf[type].wake === 'J'
-            ? LONG_HAUL_PORTS
-            : SHORT_HAUL_PORTS
+    const ports = portsFor(carrier, type)
     const origin = ports[Math.floor(rng() * ports.length)]
     const destination = ports[Math.floor(rng() * ports.length)]
+    const plannedStand = pickStandFor(carrier, type, i + 10)
     bank.push({
       carrier,
       type,
       origin,
       destination,
-      plannedStand: pickStandFor(carrier, type, i + 10),
+      plannedStand,
       admitAt: cursor,
-      plannedTurnSec: nominalTurnSec(type, rate),
+      plannedTurnSec: plannedTurnSec({
+        airport: opts.airport,
+        type,
+        origin,
+        carrier,
+        standId: plannedStand,
+        rate,
+      }),
     })
   }
   return bank
@@ -370,7 +421,7 @@ function tickOf(s: SimState): number {
   return Math.round(s.time * 60)
 }
 
-function findInbound(s: SimState, a: Aircraft): TimetableMovement | undefined {
+export function findInboundTimetableMovement(s: SimState, a: Aircraft): TimetableMovement | undefined {
   if (!s.timetable) return undefined
   if (a.movementId) {
     const byId = s.timetable.find(r => r.movementId === a.movementId)
@@ -385,7 +436,7 @@ function findOutboundByRotation(s: SimState, rotationId: string): TimetableMovem
 
 function findOutbound(s: SimState, a: Aircraft): TimetableMovement | undefined {
   if (!s.timetable) return undefined
-  const inbound = findInbound(s, a)
+  const inbound = findInboundTimetableMovement(s, a)
   if (inbound) {
     const linked = findOutboundByRotation(s, inbound.rotationId)
     if (linked) return linked
@@ -424,7 +475,15 @@ export function syncTimetableAdmitted(s: SimState, row: TimetableMovement, a: Ai
       out.stand = a.stand
       out.changedStand = a.stand !== out.plannedStand
     }
-    const turn = nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+    const turn = plannedTurnSec({
+      airport: s.airport,
+      type: row.type,
+      origin: row.origin,
+      carrier: out.carrier,
+      standId: out.stand,
+      registration: a.registration,
+      rate: s.options.turnaroundRate ?? 1,
+    })
     out.estimatedOffBlockAt = row.estimatedInBlockAt + turn
     out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
     if (out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt) {
@@ -436,7 +495,7 @@ export function syncTimetableAdmitted(s: SimState, row: TimetableMovement, a: Ai
 }
 
 export function syncTimetableRunwayChanged(s: SimState, a: Aircraft, newRunway: string): void {
-  const row = a.kind === 'arrival' ? findInbound(s, a) : findOutbound(s, a)
+  const row = a.kind === 'arrival' ? findInboundTimetableMovement(s, a) : findOutbound(s, a)
   if (!row) return
   row.runway = newRunway
   row.changedRunway = !!row.plannedRunway && newRunway !== row.plannedRunway
@@ -445,22 +504,39 @@ export function syncTimetableRunwayChanged(s: SimState, a: Aircraft, newRunway: 
 }
 
 export function syncTimetableStandAssigned(s: SimState, a: Aircraft, standId: string): void {
-  const row = findInbound(s, a)
+  const row = findInboundTimetableMovement(s, a)
   if (!row || !standId) return
   row.stand = standId
   row.changedStand = standId !== row.plannedStand
   if (row.changedStand) row.reason = 'Stand changed'
   row.updatedAtTick = tickOf(s)
   const out = findOutboundByRotation(s, row.rotationId)
-  if (out && out.actualOffBlockAt === null) {
+  if (out && out.actualOffBlockAt === null && !out.terminalOutcome) {
     out.stand = standId
     out.changedStand = standId !== out.plannedStand
+    if (row.actualInBlockAt === null && row.estimatedInBlockAt !== null && s.timetable) {
+      const turn = plannedTurnSec({
+        airport: s.airport,
+        type: row.type,
+        origin: row.origin,
+        carrier: out.carrier,
+        standId,
+        registration: row.registration,
+        rate: s.options.turnaroundRate ?? 1,
+      })
+      out.estimatedOffBlockAt = row.estimatedInBlockAt + turn
+      out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+      if (out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt) {
+        out.status = 'DELAYED'
+        out.reason = 'Late inbound'
+      }
+    }
     out.updatedAtTick = tickOf(s)
   }
 }
 
 export function syncTimetableGoAround(s: SimState, a: Aircraft): void {
-  const row = findInbound(s, a)
+  const row = findInboundTimetableMovement(s, a)
   if (!row || row.terminalOutcome) return
   const tick = tickOf(s)
   row.status = 'GO_AROUND'
@@ -481,7 +557,7 @@ export function syncTimetableGoAround(s: SimState, a: Aircraft): void {
 }
 
 export function syncTimetableTouchdown(s: SimState, a: Aircraft): void {
-  const row = findInbound(s, a)
+  const row = findInboundTimetableMovement(s, a)
   if (!row || row.terminalOutcome) return
   const abs = nowAbs(s, row)
   row.actualLandingAt = abs
@@ -495,7 +571,7 @@ export function syncTimetableTouchdown(s: SimState, a: Aircraft): void {
 }
 
 export function syncTimetableInBlock(s: SimState, a: Aircraft): void {
-  const row = findInbound(s, a)
+  const row = findInboundTimetableMovement(s, a)
   if (!row || row.terminalOutcome) return
   const abs = nowAbs(s, row)
   const tick = tickOf(s)
@@ -511,7 +587,18 @@ export function syncTimetableInBlock(s: SimState, a: Aircraft): void {
   if (out && out.status !== 'CANCELLED') {
     out.stand = row.stand
     out.changedStand = out.stand !== out.plannedStand
-    const turn = a.turnaroundEnd > s.time ? Math.round(a.turnaroundEnd - s.time) : nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+    const turn =
+      a.turnaroundEnd > s.time
+        ? Math.round(a.turnaroundEnd - s.time)
+        : plannedTurnSec({
+            airport: s.airport,
+            type: row.type,
+            origin: row.origin,
+            carrier: row.carrier,
+            standId: out.stand,
+            registration: a.registration,
+            rate: s.options.turnaroundRate ?? 1,
+          })
     out.estimatedOffBlockAt = abs + turn
     out.estimatedTakeoffAt = out.estimatedOffBlockAt + TAXI_OUT_EST_SEC
     out.status = out.scheduledOffBlockAt !== null && out.estimatedOffBlockAt > out.scheduledOffBlockAt ? 'DELAYED' : 'TURNING'
@@ -565,7 +652,7 @@ export function syncTimetableTakeoff(s: SimState, a: Aircraft): void {
 }
 
 export function syncTimetableDiverted(s: SimState, a: Aircraft, reason: TimetableReason = 'Diverted'): void {
-  const row = findInbound(s, a)
+  const row = findInboundTimetableMovement(s, a)
   if (!row) return
   const tick = tickOf(s)
   row.status = 'DIVERTED'
@@ -589,7 +676,7 @@ export function syncTimetableDiverted(s: SimState, a: Aircraft, reason: Timetabl
 export function syncTimetableCollision(s: SimState, a: Aircraft, b: Aircraft): void {
   const tick = tickOf(s)
   const mark = (ac: Aircraft) => {
-    const row = ac.kind === 'departure' ? (findOutbound(s, ac) ?? findInbound(s, ac)) : (findInbound(s, ac) ?? findOutbound(s, ac))
+    const row = ac.kind === 'departure' ? (findOutbound(s, ac) ?? findInboundTimetableMovement(s, ac)) : (findInboundTimetableMovement(s, ac) ?? findOutbound(s, ac))
     if (!row || row.terminalOutcome) return
     row.status = 'COLLISION'
     row.terminalOutcome = 'COLLISION'
@@ -739,7 +826,15 @@ export function tickTimetableForecasts(s: SimState): void {
     }
 
     if (inbound && inbound.actualInBlockAt === null && !inbound.terminalOutcome) {
-      const turn = nominalTurnSec(row.type, s.options.turnaroundRate ?? 1)
+      const turn = plannedTurnSec({
+        airport: s.airport,
+        type: row.type,
+        origin: inbound.origin,
+        carrier: row.carrier,
+        standId: row.stand,
+        registration: a?.registration,
+        rate: s.options.turnaroundRate ?? 1,
+      })
       const earliestOff = inbound.estimatedInBlockAt !== null ? inbound.estimatedInBlockAt + turn : null
       if (earliestOff !== null && earliestOff > (row.estimatedOffBlockAt ?? 0)) {
         row.estimatedOffBlockAt = earliestOff
@@ -759,11 +854,17 @@ export function tickTimetableForecasts(s: SimState): void {
       if (a.rampStage === 'FUEL_DELAY' || a.rampStage === 'FUEL_SPILL') row.reason = 'Fuel delay'
       else if (a.rampStage === 'TUG_APPROACH') row.reason = 'Tug en route'
       else if (!hasDepRwy) row.reason = 'Runway closed'
-      else if (row.scheduledOffBlockAt !== null && abs > row.scheduledOffBlockAt) {
+      else row.reason = null
+      if (a.turnaroundEnd > s.time) {
+        row.estimatedOffBlockAt = abs + Math.round(a.turnaroundEnd - s.time)
+        row.estimatedTakeoffAt = row.estimatedOffBlockAt + TAXI_OUT_EST_SEC
+      }
+      if (
+        row.scheduledOffBlockAt !== null &&
+        (abs > row.scheduledOffBlockAt || (row.estimatedOffBlockAt ?? 0) > row.scheduledOffBlockAt)
+      ) {
         row.status = 'DELAYED'
-        row.reason = 'Late inbound'
-      } else {
-        row.reason = null
+        if (!row.reason) row.reason = 'Late inbound'
       }
       row.updatedAtTick = tick
     } else if (a && a.state === 'PUSHING_BACK' && a.rampStage === 'TUG_APPROACH') {

@@ -32,7 +32,7 @@ import { createUrlStateDebouncer, readUrlState, writeUrlState } from '../../cont
 import { lightCircuits, lightLevel } from '../canvas/lighting'
 import { Scope } from '../canvas/Scope'
 import { averageWind } from '../../model/flight/weather-instrument'
-import { Dialog as SharedDialog, Slider as SharedSlider, Toggle as SharedToggle } from '../ui/primitives'
+import { Dialog as SharedDialog, Slider as SharedSlider, TabGroup, Toggle as SharedToggle } from '../ui/primitives'
 import { AlderSelect } from '../ui/AlderSelect'
 import { AirportMods } from './AirportMods'
 
@@ -185,9 +185,15 @@ export function Segment<T extends string | number>({
   label: string
 }) {
   return (
-    <div className="segment" role="group" aria-label={label}>
+    <div className="mac-tab-track mac-tab-track-fill" role="group" aria-label={label}>
       {choices.map(([k, t]) => (
-        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
+        <button
+          key={String(k)}
+          type="button"
+          className={'mac-tab-btn' + (value === k ? ' active' : '')}
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+        >
           {t}
         </button>
       ))}
@@ -252,7 +258,11 @@ export function Settings({
   const [passphrase, setPassphrase] = useState('')
   const [saveMsg, setSaveMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<'airfield' | 'display' | 'audio' | 'save'>(() =>
+    sim?.state ? 'airfield' : 'display',
+  )
   const s = sim?.state
+  const activeTab = !sim || !s ? (tab === 'airfield' ? 'display' : tab) : tab
 
   async function handleExportEncrypted() {
     if (!sim) return
@@ -290,9 +300,31 @@ export function Settings({
   }
   return (
     <div className="v3-settings">
+      <div className="v3-settings-tabs-row">
+        <TabGroup
+          label="Settings sections"
+          value={activeTab}
+          onChange={setTab}
+          tabs={[
+            ...(sim && s
+              ? [{ id: 'airfield' as const, label: 'Airfield', tabId: 'settings-tab-airfield', controls: 'settings-panel-airfield' }]
+              : []),
+            { id: 'display' as const, label: 'Display', tabId: 'settings-tab-display', controls: 'settings-panel-display' },
+            { id: 'audio' as const, label: 'Audio', tabId: 'settings-tab-audio', controls: 'settings-panel-audio' },
+            { id: 'save' as const, label: 'Encrypted save', tabId: 'settings-tab-save', controls: 'settings-panel-save' },
+          ]}
+        />
+      </div>
+
+      <div className="mac-tab-panels">
       {sim && s && (
-        <section className="v3-settings-group">
-          <h3>Airfield and traffic</h3>
+        <div
+          id="settings-panel-airfield"
+          role="tabpanel"
+          aria-labelledby="settings-tab-airfield"
+          className="mac-tab-panel v3-settings-panel"
+          hidden={activeTab !== 'airfield'}
+        >
           <div className="v3-settings-list">
             <Toggle
               label="Receive arriving aircraft"
@@ -346,104 +378,126 @@ export function Settings({
               </React.Fragment>
             )
           })}
-        </section>
+        </div>
       )}
 
-      <section className="v3-settings-group">
-        <h3>Display</h3>
-        <RadioGroup
-          values={{ Auto: 'Auto', Day: 'Day', Obsidian: 'Obsidian', Dusk: 'Dusk', Night: 'Night' }}
-          value={prefs.theme}
-          set={theme => update({ theme })}
-          label="Lighting"
-        />
-        <div className="field">
-          <span>Projected track</span>
-          <Segment<number>
-            value={prefs.vector}
-            choices={[
-              [0, 'Off'],
-              [30, '30 s'],
-              [60, '60 s'],
-            ]}
-            onChange={vector => update({ vector })}
-            label="Projected track"
+      {(
+        <div
+          id="settings-panel-display"
+          role="tabpanel"
+          aria-labelledby="settings-tab-display"
+          className="mac-tab-panel v3-settings-panel"
+          hidden={activeTab !== 'display'}
+        >
+          <RadioGroup
+            values={{ Auto: 'Auto', Day: 'Day', Obsidian: 'Obsidian', Dusk: 'Dusk', Night: 'Night' }}
+            value={prefs.theme}
+            set={theme => update({ theme })}
+            label="Lighting"
           />
-        </div>
-        <div className="v3-settings-list">
-          <Toggle label="Show taxiway labels" checked={prefs.taxi} set={taxi => update({ taxi })} />
-          <Toggle
-            label="Show landside traffic"
-            checked={prefs.landside !== false}
-            set={landside => update({ landside })}
-          />
-          <Toggle
-            label="High contrast (colour-blind friendly)"
-            checked={prefs.contrast}
-            set={contrast => update({ contrast })}
-          />
-          <Toggle
-            label="Show quick guide on next shift"
-            checked={prefs.tutorial}
-            set={tutorial => update({ tutorial })}
-          />
-        </div>
-      </section>
-
-      <section className="v3-settings-group">
-        <h3>Audio</h3>
-        <div className="v3-settings-list">
-          <Toggle label="Radio and warning audio" checked={!prefs.muted} set={x => update({ muted: !x })} />
-          {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+          <div className="field">
+            <span>Projected track</span>
+            <Segment<number>
+              value={prefs.vector}
+              choices={[
+                [0, 'Off'],
+                [30, '30 s'],
+                [60, '60 s'],
+              ]}
+              onChange={vector => update({ vector })}
+              label="Projected track"
+            />
+          </div>
+          <div className="v3-settings-list">
+            <Toggle label="Show taxiway labels" checked={prefs.taxi} set={taxi => update({ taxi })} />
             <Toggle
-              label="Voice synthesis"
-              checked={prefs.voice}
-              set={voice => update({ voice, muted: voice ? false : prefs.muted })}
+              label="Show landside traffic"
+              checked={prefs.landside !== false}
+              set={landside => update({ landside })}
             />
-          )}
+            <Toggle
+              label="High contrast (colour-blind friendly)"
+              checked={prefs.contrast}
+              set={contrast => update({ contrast })}
+            />
+            <Toggle
+              label="Show quick guide on next shift"
+              checked={prefs.tutorial}
+              set={tutorial => update({ tutorial })}
+            />
+          </div>
         </div>
-      </section>
+      )}
 
-      <section className="v3-settings-group">
-        <h3>Encrypted save file</h3>
-        <div className="field">
-          <label htmlFor="save-passphrase">Passphrase (minimum {MIN_PASSPHRASE_LENGTH} characters, never stored)</label>
-          <input
-            id="save-passphrase"
-            type="password"
-            className="v3-save-passphrase"
-            autoComplete="new-password"
-            value={passphrase}
-            onChange={e => setPassphrase(e.target.value)}
-            placeholder="Enter passphrase to lock or unlock"
-          />
+      {(
+        <div
+          id="settings-panel-audio"
+          role="tabpanel"
+          aria-labelledby="settings-tab-audio"
+          className="mac-tab-panel v3-settings-panel"
+          hidden={activeTab !== 'audio'}
+        >
+          <div className="v3-settings-list">
+            <Toggle label="Radio and warning audio" checked={!prefs.muted} set={x => update({ muted: !x })} />
+            {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+              <Toggle
+                label="Voice synthesis"
+                checked={prefs.voice}
+                set={voice => update({ voice, muted: voice ? false : prefs.muted })}
+              />
+            )}
+          </div>
         </div>
-        <div className="v3-save-actions">
-          {sim && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || passphrase.length < MIN_PASSPHRASE_LENGTH}
-              onClick={() => void handleExportEncrypted()}
-            >
-              Export encrypted save
-            </button>
-          )}
-          <label className="secondary v3-save-import-lbl">
-            Import encrypted save
+      )}
+
+      {(
+        <div
+          id="settings-panel-save"
+          role="tabpanel"
+          aria-labelledby="settings-tab-save"
+          className="mac-tab-panel v3-settings-panel"
+          hidden={activeTab !== 'save'}
+        >
+          <div className="field">
+            <label htmlFor="save-passphrase">Passphrase (minimum {MIN_PASSPHRASE_LENGTH} characters, never stored)</label>
             <input
-              type="file"
-              accept=".json,application/json"
-              disabled={busy || !passphrase}
-              onChange={e => {
-                void handleImportEncrypted(e.target.files?.[0])
-                e.target.value = ''
-              }}
+              id="save-passphrase"
+              type="password"
+              className="v3-save-passphrase"
+              autoComplete="new-password"
+              value={passphrase}
+              onChange={e => setPassphrase(e.target.value)}
+              placeholder="Enter passphrase to lock or unlock"
             />
-          </label>
+          </div>
+          <div className="v3-save-actions">
+            {sim && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || passphrase.length < MIN_PASSPHRASE_LENGTH}
+                onClick={() => void handleExportEncrypted()}
+              >
+                Export encrypted save
+              </button>
+            )}
+            <label className="secondary v3-save-import-lbl">
+              Import encrypted save
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={busy || !passphrase}
+                onChange={e => {
+                  void handleImportEncrypted(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+          {saveMsg && <small role="status">{saveMsg}</small>}
         </div>
-        {saveMsg && <small role="status">{saveMsg}</small>}
-      </section>
+      )}
+      </div>
     </div>
   )
 }
@@ -1141,11 +1195,12 @@ export function Launch({
 
             <div className="ws-ctrl">
               <span>Weather</span>
-              <div className="ws-wx-seg" role="group" aria-label="Weather preset">
+              <div className="mac-tab-track mac-tab-track-fill" role="group" aria-label="Weather preset">
                 {presetChips.map(([id, icon, label, tip]) => (
                   <button
                     key={id}
                     type="button"
+                    className={'mac-tab-btn' + (o.preset === id ? ' active' : '')}
                     aria-pressed={o.preset === id}
                     title={tip}
                     onClick={() => update({ preset: id, weather: undefined })}
