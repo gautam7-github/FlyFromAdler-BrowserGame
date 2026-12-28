@@ -22,7 +22,7 @@ Rules for every task:
   - Add optional `report?: MatchReport` to `Stats` (or `SimState`) with legacy-safe defaults.
   - Tests: type-level + construct/round-trip via `structuredClone`.
 
-- [ ] **T2 — Implement deterministic score ledger & decision log module**
+- [x] **T2 — Implement deterministic score ledger & decision log module**
   - Skills: `none`
   - Files: new `src/model/report/score-ledger.ts`, new `tests/report/score-ledger.test.ts`
   - Pure factory `createMatchReport()` with `recordScore`, `recordDecision`, `upsertFlight`, `closeFlight`, `recordFlowSample`, `truncateTo(tick)`, bounded caps.
