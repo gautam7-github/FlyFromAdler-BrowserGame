@@ -1,0 +1,209 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "REPO_MAP.md"
+  ],
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "providers": {
+    "opencode": {
+      "settings": {
+        "headerTimeout": 600000
+      }
+    },
+    "ollama": {
+      "settings": {
+        "headerTimeout": 600000,
+        "chunkTimeout": false
+      }
+    }
+  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "deny" },
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "read", "resource": "**", "effect": "allow" },
+    { "action": "read", "resource": "*.env*", "effect": "deny" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" }
+  ],
+  "agents": {
+    // Disable built-in agents so nothing can switch to or spawn them
+    "build": { "disabled": true },
+    "plan": { "disabled": true },
+    "general": { "disabled": true },
+    "explore": { "disabled": true },
+
+    // 1. INTERACTIVE LOCAL CO-DESIGNER (Qwen 9B, 24k context, zero cloud tokens)
+    "design-local": {
+      "mode": "primary",
+      "model": "ollama/adler-interactive:latest",
+      "steps": 25,
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "realism-guardrails", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "src/**", "effect": "ask" },
+        { "action": "edit", "resource": "tests/**", "effect": "ask" },
+        { "action": "edit", "resource": "docs/TASKS.md", "effect": "allow" },
+        { "action": "edit", "resource": "docs/PROGRESS.md", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/build/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "npm test*", "effect": "allow" },
+        { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run typecheck*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run gate*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run guardrails*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run verify:build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run map*", "effect": "allow" },
+        { "action": "shell", "resource": "*scripts/harness/*", "effect": "deny" }
+      ],
+      "system": "You are an interactive design and engineering partner for Fly From ADLER. Discuss architecture, UI hierarchy, and ATC realism trade-offs concisely before editing. Always check REPO_MAP.md first, keep edits minimal inside src/ and tests/, and run targeted tests and scripts/quality/ checks after changes. Run shell commands one at a time (never chain with && or ;). Only spawn realism-guardrails when the user asks for a deep simulation realism audit."
+    },
+
+    // 2. OVERNIGHT PRIMARY ORCHESTRATOR (DeepSeek cloud -> spawns local Gemma 4)
+    "lead": {
+      "mode": "primary",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "steps": 20,
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "docs/TASKS.md", "effect": "allow" },
+        { "action": "edit", "resource": "docs/PROGRESS.md", "effect": "allow" },
+        { "action": "edit", "resource": "src/**", "effect": "allow" },
+        { "action": "edit", "resource": "tests/**", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "mece-planner", "effect": "allow" },
+        { "action": "subagent", "resource": "realism-guardrails", "effect": "allow" },
+        { "action": "subagent", "resource": "gemma-worker", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/build/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "npm test*", "effect": "allow" },
+        { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run typecheck*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run gate*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run guardrails*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run verify:build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run map*", "effect": "allow" },
+        { "action": "shell", "resource": "*scripts/harness/*", "effect": "deny" }
+      ],
+      "system": "You are the primary orchestrator for Fly From ADLER. Work through docs/TASKS.md one item at a time. Never read full >400-line files; use line ranges or scripts/quality/peek.mjs. Use mece-planner for multi-file decomposition, spawn gemma-worker for isolated 1-2 file edits inside src/ and tests/ or running verification scripts, and run realism-guardrails before marking simulation/ATC tasks complete. Run shell commands one at a time (never chain with && or ;). Never edit a file an active gemma-worker is touching. Spawn at most 1 local Ollama subagent at a time."
+    },
+
+    // 3. OVERNIGHT LOCAL FALLBACK (Gemma 4, 8k context — activates if DeepSeek hits token limit)
+    "lead-local": {
+      "mode": "primary",
+      "model": "ollama/adler-gemma-worker:latest",
+      "steps": 18,
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "docs/TASKS.md", "effect": "allow" },
+        { "action": "edit", "resource": "docs/PROGRESS.md", "effect": "allow" },
+        { "action": "edit", "resource": "src/**", "effect": "allow" },
+        { "action": "edit", "resource": "tests/**", "effect": "allow" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "gemma-worker", "effect": "allow" },
+        { "action": "subagent", "resource": "realism-guardrails", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git status*", "effect": "allow" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/build/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "npm test*", "effect": "allow" },
+        { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run typecheck*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run gate*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run guardrails*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run verify:build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run map*", "effect": "allow" },
+        { "action": "shell", "resource": "*scripts/harness/*", "effect": "deny" }
+      ],
+      "system": "You are the local fallback orchestrator for Fly From ADLER. Work through docs/TASKS.md one atomic item at a time. Keep context lean: never read full >400-line files; inspect targeted line ranges or use scripts/quality/peek.mjs. Spawn gemma-worker for scoped src/ and tests/ edits or verification, and realism-guardrails for simulation audits. Run shell commands one at a time (never chain with && or ;). Spawn at most 1 subagent at a time."
+    },
+
+    // 4. SYMLINKED SUBAGENT: .agents/agents/mece-planner.md (keeps its original Markdown prompt)
+    "mece-planner": {
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "steps": 6,
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    // 5. SYMLINKED SUBAGENT: .agents/agents/realism-guardrails.md (keeps its original Markdown prompt)
+    "realism-guardrails": {
+      "mode": "subagent",
+      "model": "ollama/adler-gemma-worker:latest",
+      "steps": 8,
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "git diff*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run guardrails*", "effect": "allow" },
+        { "action": "shell", "resource": "*scripts/harness/*", "effect": "deny" }
+      ]
+    },
+
+    // 6. LOCAL BACKGROUND WORKER (Gemma 4, 8k context)
+    "gemma-worker": {
+      "description": "Local Gemma 4 worker for isolated 1-2 file edits inside src/ and tests/, and running deterministic verification scripts or tests.",
+      "mode": "subagent",
+      "model": "ollama/adler-gemma-worker:latest",
+      "steps": 14,
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "src/**", "effect": "allow" },
+        { "action": "edit", "resource": "tests/**", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "node scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "node scripts/build/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/quality/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/qa/*", "effect": "allow" },
+        { "action": "shell", "resource": "npx tsx scripts/airport/*", "effect": "allow" },
+        { "action": "shell", "resource": "npm test*", "effect": "allow" },
+        { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run typecheck*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run gate*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run guardrails*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run verify:build*", "effect": "allow" },
+        { "action": "shell", "resource": "npm run map*", "effect": "allow" },
+        { "action": "shell", "resource": "*scripts/harness/*", "effect": "deny" }
+      ],
+      "system": "Execute only the exact scoped brief from the parent agent. Keep diffs minimal inside src/ and tests/, run shell commands one at a time (never chain with && or ;), and return a compact 5-line report with files changed and pass/fail status."
+    }
+  },
+  "default_agent": "design-local"
+}
