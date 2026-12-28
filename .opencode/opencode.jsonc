@@ -1,7 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
-    "REPO_MAP.md"
+    "AGENTS.md",
+    "docs/REPO_MAP.md"
   ],
   "model": "opencode/deepseek-v4.1-flash-free",
   "providers": {
