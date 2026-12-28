@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createSimulation, FT, NM } from '../../src/model'
-import { isHeliType } from '../../src/model/airports/alder/fleet'
+import { isHeliType } from '../../src/model/airports/adler/compat/fleet'
 
 it('routes helicopters on an orthogonal VFR corridor straight to an HLI00–HLI05 helipad without using the jet runway', () => {
   const sim = createSimulation({ mode: 'sandbox', seed: 'HELIPAD1', traffic: 1, weather: { windDir: 260, windSpeed: 8 } })

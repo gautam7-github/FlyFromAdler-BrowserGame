@@ -23,7 +23,7 @@ import {
 import { createInitialFlightDeckState, updateFlightDeckFlow } from '../../src/model/engines/01-airspace/flight-deck-flow-sub'
 import type { Aircraft } from '../../src/model/types'
 import { KT } from '../../src/model/flight/physics'
-import { ALDER_EXCLUSION_ZONES, ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder'
+import { ADLER_EXCLUSION_ZONES, ADLER_ROUTE_CATALOGUE } from '../../src/model/airports/adler'
 import { densityForTraffic, trafficForDensity, TRAFFIC_DENSITY_LEVELS } from '../../src/controller/core'
 
 describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () => {
@@ -47,7 +47,7 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     bus.on('CMD_SET_AGL_STOPBAR', p => emitted.push(`STOPBAR:${p.runway}`))
     bus.on('CMD_ROUTE_DEICE', p => emitted.push(`DEICE:${p.aircraftId}`))
 
-    const sim = createSimulation({ airport: 'ALDER', seed: 'ORCH001', mode: 'sandbox' })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'ORCH001', mode: 'sandbox' })
     const before = JSON.stringify(sim.state)
     bus.queueFact('ON_BLOCK_BEACON_OFF', { aircraftId: 'A1', standId: 'A04', time: 10 })
     bus.queueFact('EMERGENCY_DECLARED', { aircraftId: 'A2', kind: 'ENGINE_FIRE', runway: '26R' })
@@ -87,15 +87,15 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     expect(resolveIgomTier({ type: 'B748', wake: 'H', livery: 'FRT', stand: 'F01' }).tier).toBe('CARGO')
     expect(isCargoFlight('', 'B748', 'FRT')).toBe(true)
     const domesticTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EGLW',
     })
     const closeTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EHAM',
     })
     const farTurn = resolveIgomTier({ type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01' }, 1, {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'KJFK',
     })
     expect(domesticTurn.routeClass).toBe('DOMESTIC')
@@ -105,7 +105,7 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     expect(closeTurn.targetDurationS).toBeLessThan(farTurn.targetDurationS)
     expect(computeLoadsheet('C172', 'L').towKg).toBeLessThan(2000)
 
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'IGOM001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'IGOM001', mode: 'sandbox' })
     const a: Aircraft = { ...sim.state.aircraft[0], type: 'A321', stand: 'A04', state: 'PARKED_AT_STAND', rampStage: 'GROUND_SERVICING', beacon: false }
     a.igom = createInitialIgomState(a)
     expect(a.igom.tailStandRequired).toBe(true)
@@ -134,7 +134,7 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     expect(cargo.igom.paxOnboardFuelSafe).toBe(false)
 
     // Opening-bank READY_FOR_PUSHBACK departures in ranked/hardcore must NOT be blocked by AAA bag match.
-    const ranked = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RANK001', mode: 'shift', difficulty: 'ranked' })
+    const ranked = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'RANK001', mode: 'shift', difficulty: 'ranked' })
     ranked.step(2)
     const readyDep = ranked.state.aircraft.find(ac => ac.state === 'PARKED_AT_STAND' && ac.rampStage === 'READY_FOR_PUSHBACK')
     expect(readyDep).toBeDefined()
@@ -142,7 +142,7 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
   })
 
   it('runs winter DEICE_PAD TYPE_I -> TYPE_IV sequence, vetoes missing/expired slots, and re-queues HOT expiry', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DEICE01', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DEICE01', mode: 'sandbox' })
     const dep = { ...sim.state.aircraft[0], id: 'D1', kind: 'departure' as const, state: 'TAXI_OUT' as const, z: 0 }
     const deice = createInitialDeiceState()
     const coldWx = { temperature: -2, surface: 'CONTAMINATED' as const, visibility: 2500 }
@@ -192,16 +192,16 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     expect(deice.slots.D_HOLD.stage).toBe('QUEUED')
   })
 
-  it('keeps WEST_DEICE_PAD exclusion zone clear of ALDER_WEST_SVC and ALDER_NORTH_SVC', () => {
-    const pad = ALDER_EXCLUSION_ZONES.find(z => z.id === 'WEST_DEICE_PAD')
+  it('keeps WEST_DEICE_PAD exclusion zone clear of ADLER_WEST_SVC and ADLER_NORTH_SVC', () => {
+    const pad = ADLER_EXCLUSION_ZONES.find(z => z.id === 'WEST_DEICE_PAD')
     expect(pad).toBeDefined()
-    // Grid ALDER_WEST_SVC x=1160 -> world x=-3040; ALDER_NORTH_SVC y=3540 -> world y=740
+    // Grid ADLER_WEST_SVC x=1160 -> world x=-3040; ADLER_NORTH_SVC y=3540 -> world y=740
     expect(pad!.minX).toBeGreaterThan(-3040)
     expect(pad!.maxY).toBeLessThan(740)
   })
 
   it('records flight-deck roll callouts in m/s order and guards single-engine SETO', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'FDFLOW1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'FDFLOW1', mode: 'sandbox' })
     const dep = { ...sim.state.aircraft[0], type: 'A320', state: 'TAKEOFF_ROLL' as const, ias: 90 * KT, v1: 132 * KT, vr: 144 * KT, z: 0 }
     updateFlightDeckFlow(dep, 50)
     expect(dep.flightDeck?.callouts).toEqual(['80KT'])
@@ -240,7 +240,7 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
   it('produces identical SimState hashes across repeated seeded runs with Rapier2D ready', async () => {
     await initRapierPhysics()
     const run = () => {
-      const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DETMECE1', mode: 'sandbox', traffic: 2.0 })
+      const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DETMECE1', mode: 'sandbox', traffic: 2.0 })
       sim.step(10)
       return JSON.stringify(sim.state.aircraft.map(a => ({ id: a.id, x: a.x, y: a.y, z: a.z, p: a.igom?.phase })))
     }

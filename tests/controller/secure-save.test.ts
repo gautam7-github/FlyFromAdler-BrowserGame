@@ -44,7 +44,7 @@ describe('Secure save storage, encryption, and deserialization hardening', () =>
   })
 
   it('exports and imports passphrase-locked saves (PBKDF2-SHA256 600k + AES-256-GCM) and rejects tampering or weak passphrases', async () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'SEC12345', mode: 'shift', duration: 30 })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'SEC12345', mode: 'shift', duration: 30 })
     sim.step(12)
     const rec = buildShiftRecord(sim, 'manual')!
     expect(isValidSavedShiftRecord(rec)).toBe(true)
@@ -86,7 +86,7 @@ describe('Secure save storage, encryption, and deserialization hardening', () =>
   })
 
   it('rejects malformed or NaN save states atomically without mutating live sim state', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'ATOM1234', mode: 'shift', duration: 30 })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'ATOM1234', mode: 'shift', duration: 30 })
     sim.step(10)
     const beforeTime = sim.state.time
     const valid = sim.exportSave!()

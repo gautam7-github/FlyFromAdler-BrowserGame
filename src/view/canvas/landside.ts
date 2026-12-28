@@ -9,7 +9,7 @@ import type {
   Point,
   SimState,
 } from '../../model/types'
-import { ALDER_ROOF_ACCENTS } from '../../model/airports/alder/surfaceMaterials'
+import { ADLER_ROOF_ACCENTS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import { dot, line, project, ring, TAU, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 
@@ -780,9 +780,9 @@ function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, sola
       g.fillRect(x, -ly * 0.5 + inset, 1.6, ly - inset * 2)
     }
     if (lx > 180 && ly > 100) {
-      const bandCol = tac ? '#5e4336' : mixHex(ALDER_ROOF_ACCENTS.terracottaNight, ALDER_ROOF_ACCENTS.terracottaDay, solar.daylight)
-      const solarCol = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, solar.daylight)
-      const hvacCol = tac ? '#425464' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, solar.daylight)
+      const bandCol = tac ? '#5e4336' : mixHex(ADLER_ROOF_ACCENTS.terracottaNight, ADLER_ROOF_ACCENTS.terracottaDay, solar.daylight)
+      const solarCol = tac ? '#172a3d' : mixHex(ADLER_ROOF_ACCENTS.solarNight, ADLER_ROOF_ACCENTS.solarCellDay, solar.daylight)
+      const hvacCol = tac ? '#425464' : mixHex(ADLER_ROOF_ACCENTS.hvacNight, ADLER_ROOF_ACCENTS.hvacDay, solar.daylight)
       g.fillStyle = bandCol
       g.fillRect(-lx * 0.5 + 18, -ly * 0.5 + 14, lx - 36, 16)
       g.fillRect(-lx * 0.5 + 18, ly * 0.5 - 30, lx - 36, 16)

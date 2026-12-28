@@ -9,7 +9,7 @@ import { graphIndex } from '../../src/model/surface/rails'
 import type { Aircraft } from '../../src/model/types'
 
 function cloneJet(overrides: Partial<Aircraft>): Aircraft {
-  const donor = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DONOR001', mode: 'sandbox' })
+  const donor = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DONOR001', mode: 'sandbox' })
   const base = donor.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
   const cloned = {
     ...structuredClone(base),
@@ -33,7 +33,7 @@ function cloneJet(overrides: Partial<Aircraft>): Aircraft {
 
 describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   it('P0/H2/H3: ARFF stays on standby for airborne emergencies, requires crossing clearance in STANDBY, and preserves REQUEST', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ARFF0001', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ARFF0001', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const r = sim.state.runways[0]
     const otherR = sim.state.runways[1]
     const ops = newAirside(sim.state.runways, false)
@@ -88,7 +88,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('P0: de-icing gates lineup and exposes abort on expired HOT in LINE_UP', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DEICE001', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DEICE001', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const s = sim.state
     s.weather.temperature = -2
     s.weather.surface = 'CONTAMINATED'
@@ -137,7 +137,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('P1: setRunwayMode refuses closing last open/arrival/departure runway', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RWYMODE1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'RWYMODE1', mode: 'sandbox' })
     const s = sim.state
     const arr = s.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
     arr.state = 'APPROACH'
@@ -150,7 +150,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('P1/H10: setRunwayDirection rejects close final/crossing and migrates distant aircraft without teleporting', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RWYDIR01', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'RWYDIR01', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const s = sim.state
     s.weather.windSpeed = 4
     const r = s.runways[0]
@@ -193,7 +193,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('H5: landside opposing trains run on laterally separated twin tracks without overlapping', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RAILTWN1', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'RAILTWN1', mode: 'sandbox', emptyStart: true, traffic: 0 })
     sim.step(1)
     const trains = sim.state.landside?.trains ?? []
     const fwd = trains.find(t => t.lineId === 'rail-express' && !t.reverse)
@@ -234,7 +234,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('P2: HOLD_SHORT non-head aircraft still exposes taxi action', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'HOLDNH01', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'HOLDNH01', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const dep = cloneJet({
       id: 'DEP-NH',
       callsign: 'CLV1',
@@ -252,13 +252,13 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
   })
 
   it('NEW-H1/NEW-H9: issueTaxi to DEICE_PAD and RTO tow-back execute cleanly without throwing', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DEICEROUTE', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DEICEROUTE', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const s = sim.state
     s.weather.temperature = -2
     s.weather.surface = 'CONTAMINATED'
     s.deice = createInitialDeiceState()
     s.deice.active = true
-    const g = airports.ALDER.graph
+    const g = airports.ADLER.graph
     const surface = graphIndex(g)
     const startNode = g.nodes.find(n => n.id === 'B:1400') ?? g.nodes.find(n => n.kind === 'TAXI_JUNCTION' && n.id !== 'DEICE_PAD')!
     const r = s.runways.find(x => x.active === 'DEP' || x.active === 'MIX') ?? s.runways[0]
@@ -281,7 +281,7 @@ describe('Deadlock and state-machine regression fixes (P0/P1/P2)', () => {
     sim.dispose?.()
 
     // NEW-H9: RTO stopped 10 m past the last exit under LVP tows back and vacates cleanly without throwing
-    const sim2 = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'RTOBACK01', mode: 'sandbox', emptyStart: true, traffic: 0 })
+    const sim2 = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'RTOBACK01', mode: 'sandbox', emptyStart: true, traffic: 0 })
     const s2 = sim2.state
     s2.weather.lvp = true
     const r2 = s2.runways[0]

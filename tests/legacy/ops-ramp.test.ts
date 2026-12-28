@@ -3,7 +3,7 @@ import {airports,createPreStagedTestSimulation as createSimulation,graphIndex,KT
 import {fuelEvent,serviceSchedule,standService,type TurnTask} from '../../src/model/surface/ramp'
 
 it('docks and retracts with aircraft stopped, and refuses pushback against attached service equipment',()=>{
- const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed:'RAMPTEST'})
+ const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed:'RAMPTEST'})
  sim.state.aircraft.splice(1)
  sim.state.options.traffic=0
  const a=sim.state.aircraft[0]
@@ -20,7 +20,7 @@ it('docks and retracts with aircraft stopped, and refuses pushback against attac
 it('dual passenger bridges reduce both boarding stages by 30%; bus turns add 10â€“15 minutes',()=>{
  const sim=createSimulation({seed:'RAMPTEST'})
  const a={...sim.state.aircraft[0],wake:'H' as const}
- const graph=airports.ALDER.graph
+ const graph=airports.ADLER.graph
  const stand=(id:string)=>graph.nodes.find(x=>x.id===id)!
  const single=standService(stand('A01'),a),dual=standService(stand('B16'),a),remote=standService(stand('R02'),a)
  expect(single).toMatchObject({bridges:1,fuel:'HYDRANT'})
@@ -36,7 +36,7 @@ it('dual passenger bridges reduce both boarding stages by 30%; bus turns add 10â
  expect(delay).toBeLessThanOrEqual(900)
 })
 
-it.each(['ALDER'] as const)('%s LVP taxis at 10kt to a physical protected hold then lines up continuously', airport=>{
+it.each(['ADLER'] as const)('%s LVP taxis at 10kt to a physical protected hold then lines up continuously', airport=>{
  const sim=createSimulation({airport,mode:'sandbox',seed:'RAMPTEST',weather:{visibility:350,ceiling:150,windSpeed:0}})
  sim.state.aircraft.splice(1);sim.state.options.traffic=0
  const a=sim.state.aircraft[0],g=graphIndex(airports[airport].graph)
@@ -69,7 +69,7 @@ it.each(['ALDER'] as const)('%s LVP taxis at 10kt to a physical protected hold t
 })
 
 it.each(['R08','R09'])('%s uses explicit bus operations with the correct onward procedure',id=>{
- const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed:'RAMPPATH',turnaroundRate:2,weather:{windSpeed:0}})
+ const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed:'RAMPPATH',turnaroundRate:2,weather:{windSpeed:0}})
  const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
  // Code C remote bays need a narrowbody airframe.

@@ -1,6 +1,6 @@
 import { KT, perf, wakeDistance, wakeTime } from '../flight/physics'
 import { isDualBridgeType } from '../data/aircraft-doors'
-import { isHeliType, preferredStandSizeFor } from '../airports/alder/fleet'
+import { isHeliType, preferredStandSizeFor } from '../airports/shared/aircraft-rules'
 import { aircraftTurnEnvelope } from '../surface/taxi-turn-fillet'
 import type { Action, Aircraft, ArrivalQueueEntry, Phase, Runway, Wake, Weather } from '../types'
 import { formatTcasBadge } from './tcas'

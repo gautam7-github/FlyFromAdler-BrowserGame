@@ -8,7 +8,7 @@ export const TUTORIAL_START_NM = 4.5
 export const TUTORIAL_TOTAL_STEPS = 9
 
 export const TUTORIAL_OPTIONS: Options = {
-  airport: 'ALDER',
+  airport: 'ADLER',
   mode: 'shift',
   difficulty: 'practice',
   duration: 60,

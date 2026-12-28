@@ -1,5 +1,5 @@
 import {getAirport} from '../../model/airports'
-import type {ArrivalFixSpec} from '../../model/airports/alder/procedures'
+import type {ArrivalFixSpec} from '../../model/airports/adler/compat/procedures'
 import {paintAirside,paintAirsideBase} from './airside'
 import {paintAircraftModel} from './aircraft-models'
 import {getSolarState} from './day-night'

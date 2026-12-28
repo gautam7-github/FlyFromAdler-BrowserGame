@@ -29,7 +29,7 @@ const noop = () => {}
 
 describe('Flight Control Panel UX helpers & contracts', () => {
   it('enforces short-final GS lock, MSA floors, and fuel tier boundaries accurately', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UXHELP01', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UXHELP01', mode: 'sandbox' })
     const a = sim.state.aircraft.find(x => x.kind === 'arrival')!
 
     const far = { ...a, state: 'APPROACH' as const, z: 3000 / 3.28084, distance: 8 * NM, cleared: false }
@@ -52,7 +52,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
   })
 
   it('supports C2L CLI alias and maps legacy ?dtab=terminal URL to console', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UXCLI001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UXCLI001', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
     expect(parseCommand(`C2L ${arr.runway}`, sim.state.aircraft, arr)).toEqual({ id: arr.id, action: 'land' })
     expect(readUrlState('?dtab=terminal').dtab).toBe('console')
@@ -60,7 +60,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
   })
 
   it('renders single Deselect Esc button, canonical mac-tab inner tabs, no duplicate Go around in Approach path, and Rule C5 traffic markers', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UXSSR001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UXSSR001', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
     const lead = { ...arr, id: 'lead-1', callsign: 'NLD99', state: 'FINAL' as const, z: 1200 / 3.28084, distance: 3.8 * NM }
     const subject = { ...arr, state: 'APPROACH' as const, z: 2400 / 3.28084, distance: 7.5 * NM, fuel: 550, cleared: false }
@@ -121,7 +121,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
   })
 
   it('shows Assign runway cue with zero active runway toggles when arrival is unassigned, plus Reverse button on taxi hold', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'UX-UNASGN' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'UX-UNASGN' })
     const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
     const unassigned = { ...arr, state: 'APPROACH' as const, runway: '', arrivalFix: 'NORMO', distance: 14 * NM, z: 4500 / 3.28084, cleared: false }
     const htmlUnassigned = renderToStaticMarkup(

@@ -6,8 +6,8 @@ import {
   type ServiceRoadSegment,
 } from '../../model/airports/layout-types'
 import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
-import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
-import { ALDER_GRID, alderToWorld } from '../../model/airports/alder/layout'
+import { ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surfaceMaterials'
+import { ADLER_GRID, adlerToWorld } from '../../model/airports/adler/visuals/layout'
 import { dot, line, project, text, type Camera, type Context } from './map'
 import { paintArffTender, paintBaggageTrain, paintFollowMeCar, paintFuelTanker, paintPushbackTug } from './vehicle-models'
 import { drawAlertTriangle, drawClosureSymbol, drawServiceIcon, drawVehicleSilhouette } from './map-symbols'
@@ -143,8 +143,8 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
   const st = solar ?? getSolarState(s.zulu, 'Day')
   const d = st.daylight
   const tac = st.tacticalDark
-  const roadMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'SERVICE_ROAD')!
-  const apronMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'APRON_CONCRETE')!
+  const roadMat = ADLER_SURFACE_MATERIALS.find(m => m.id === 'SERVICE_ROAD')!
+  const apronMat = ADLER_SURFACE_MATERIALS.find(m => m.id === 'APRON_CONCRETE')!
   const curbCol = tac ? '#4a6073' : mixHex('#3c464f', '#cbd5e1', d)
   const asphaltCol = tac ? '#1e2833' : mixHex(roadMat.nightHex, roadMat.dayHex, d)
   const apronCol = tac ? '#25313c' : mixHex(apronMat.nightHex, apronMat.dayHex, d)
@@ -214,21 +214,21 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
     }
 
     // Road-side yield/give-way markings strictly on the service road edges outside taxiway width (aircraft right-of-way).
-    if ((s.airport ?? '').toUpperCase() === 'ALDER' && c.scale >= 0.22) {
+    if ((s.airport ?? '').toUpperCase() === 'ADLER' && c.scale >= 0.22) {
       const barT = Math.max(1.2, 2.0 * c.scale)
       g.fillStyle = hexRgba('#f1f5f9', tac ? 0.56 : 0.78)
-      for (const gx of ALDER_GRID.feedersX) {
+      for (const gx of ADLER_GRID.feedersX) {
         for (const gy of [3540, 2160]) {
           for (const side of [-1, 1] as const) {
-            const cp = project(c, alderToWorld(gx + side * 23, gy))
+            const cp = project(c, adlerToWorld(gx + side * 23, gy))
             if (cp.x < -30 || cp.x > c.w + 30 || cp.y < -30 || cp.y > c.h + 30) continue
             g.fillRect(cp.x - barT * 0.5, cp.y - roadWidth * 0.5, barT, roadWidth)
           }
         }
       }
-      // Code F DEICE_PAD taxiway crossing across ALDER_NORTH_SVC at x=1400.
+      // Code F DEICE_PAD taxiway crossing across ADLER_NORTH_SVC at x=1400.
       for (const side of [-1, 1] as const) {
-        const cp = project(c, alderToWorld(1400 + side * 42, 3540))
+        const cp = project(c, adlerToWorld(1400 + side * 42, 3540))
         if (cp.x >= -30 && cp.x <= c.w + 30 && cp.y >= -30 && cp.y <= c.h + 30) {
           g.fillRect(cp.x - barT * 0.5, cp.y - roadWidth * 0.5, barT, roadWidth)
         }
@@ -495,8 +495,8 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
   const st = solar ?? getSolarState(s.zulu, isNight ? 'Night' : 'Day')
   const ops = s.airside
   // Animated SMR surface-movement radar dish atop Beacon Tower + wind-aligned illuminated windsocks at runway ends.
-  if ((s.airport ?? '').toUpperCase() === 'ALDER' && c.scale >= 0.16) {
-    const twrP = project(c, alderToWorld(ALDER_GRID.tower.x, ALDER_GRID.tower.y))
+  if ((s.airport ?? '').toUpperCase() === 'ADLER' && c.scale >= 0.16) {
+    const twrP = project(c, adlerToWorld(ADLER_GRID.tower.x, ADLER_GRID.tower.y))
     const smrSize = Math.max(8, 12 * c.scale)
     g.save()
     g.translate(twrP.x, twrP.y)
@@ -507,12 +507,12 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
     const windRad = ((s.weather.windDir + 180) * Math.PI) / 180
     const sockSize = Math.max(7, 10 * c.scale)
     for (const [gx, gy] of [
-      [ALDER_GRID.northStrip.startX + 180, ALDER_GRID.northStrip.y + 135],
-      [ALDER_GRID.northStrip.endX - 180, ALDER_GRID.northStrip.y + 135],
-      [ALDER_GRID.southStrip.startX + 180, ALDER_GRID.southStrip.y - 135],
-      [ALDER_GRID.southStrip.endX - 180, ALDER_GRID.southStrip.y - 135],
+      [ADLER_GRID.northStrip.startX + 180, ADLER_GRID.northStrip.y + 135],
+      [ADLER_GRID.northStrip.endX - 180, ADLER_GRID.northStrip.y + 135],
+      [ADLER_GRID.southStrip.startX + 180, ADLER_GRID.southStrip.y - 135],
+      [ADLER_GRID.southStrip.endX - 180, ADLER_GRID.southStrip.y - 135],
     ] as const) {
-      const sp = project(c, alderToWorld(gx, gy))
+      const sp = project(c, adlerToWorld(gx, gy))
       if (sp.x < -30 || sp.x > c.w + 30 || sp.y < -30 || sp.y > c.h + 30) continue
       g.save()
       g.translate(sp.x, sp.y)

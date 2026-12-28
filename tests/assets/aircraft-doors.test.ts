@@ -72,7 +72,7 @@ describe('Aircraft boarding doors & dual-jetbridge specs', () => {
 
 describe('Real-world close taxiway nose-to-tail following', () => {
   it('allows two taxiing A320/A321 aircraft on the same taxiway edge to queue closely without premature large gaps', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'TAXIGAP1', mode: 'sandbox' })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'TAXIGAP1', mode: 'sandbox' })
     const departures = sim.state.aircraft.filter(a => a.kind === 'departure' && a.wake === 'M')
     expect(departures.length).toBeGreaterThanOrEqual(2)
     const [lead, trail] = departures

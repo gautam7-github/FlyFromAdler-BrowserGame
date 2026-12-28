@@ -13,7 +13,7 @@ vi.mock('../../src/view/canvas/Scope', () => ({ Scope: () => null }))
 
 describe('ArrivalQueuePanel UI', () => {
   it('stays hidden when no aircraft are queued (cold start)', () => {
-    const cold = createSimulation({ airport: 'ALDER', seed: 'UICOLDQ1', mode: 'sandbox', traffic: 0 })
+    const cold = createSimulation({ airport: 'ADLER', seed: 'UICOLDQ1', mode: 'sandbox', traffic: 0 })
     const html = renderToStaticMarkup(
       <ArrivalQueuePanel s={cold.state} selected="" onSelect={() => {}} />,
     )
@@ -21,7 +21,7 @@ describe('ArrivalQueuePanel UI', () => {
   })
 
   it('renders per-runway FIFO rank order (#1 before #2), spacing, clearance, and TCAS badge', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIAQ0001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UIAQ0001', mode: 'sandbox' })
     const s = sim.state
     const arrs = s.aircraft.filter(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')
     const [first, second] = arrs
@@ -63,7 +63,7 @@ describe('ArrivalQueuePanel UI', () => {
   })
 
   it('renders aligned slots for all queue stages, TCAS RA, HOLD CLR, and missing aircraft metrics', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIAQALL1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UIAQALL1', mode: 'sandbox' })
     const s = sim.state
     const arrs = s.aircraft.filter(a => a.kind === 'arrival' && !['H135', 'AW139', 'S92'].includes(a.type))
     const a1 = arrs[0]
@@ -110,7 +110,7 @@ describe('ArrivalQueuePanel UI', () => {
   it('decouples ArrivalQueuePanel from AlderStripRail and mounts queue and radar on the left desk', () => {
     vi.stubGlobal('innerWidth', 1440)
     try {
-      const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'UIDECPL1', mode: 'sandbox' })
+      const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UIDECPL1', mode: 'sandbox' })
       const arr = sim.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
       arr.runway = '26R'
       arr.distance = 10 * NM

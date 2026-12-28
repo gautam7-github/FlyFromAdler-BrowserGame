@@ -129,7 +129,7 @@ describe('Icon-first Alder map symbology', () => {
     })
     vi.stubGlobal('cancelAnimationFrame', () => {})
 
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ICONMAP1', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ICONMAP1', weather: { windDir: 80, windSpeed: 6 } })
     // Close South strip 08R to verify closure numeral still stays visible
     sim.setRunwayMode!('08R', 'CLOSED')
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
@@ -166,10 +166,10 @@ describe('Icon-first Alder map symbology', () => {
     expect(JSON.stringify(sim.state.aircraft)).toBe(before)
   })
 
-  it('prevents stuck Runway change · 00:00 deadlock on ALDER and auto-flips once clear', () => {
+  it('prevents stuck Runway change · 00:00 deadlock on ADLER and auto-flips once clear', () => {
     // 1. Headwind 120° @ 14 kt on 08L/08R must NOT trigger the legacy FAA 100-160° rule
     const headwind = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'sandbox',
       emptyStart: true,
       traffic: 0,
@@ -195,7 +195,7 @@ describe('Icon-first Alder map symbology', () => {
 
   it('includes grounded 9 midfield GSE depots, 2 ARFF stations, and Jet-A1 FUEL-FARM connected via driveways', () => {
     const sim = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'sandbox',
       emptyStart: true,
       traffic: 0,

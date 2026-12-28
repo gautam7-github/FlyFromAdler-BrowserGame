@@ -32,7 +32,7 @@ export function PrivacyPage() {
   const [confirming, setConfirming] = useState(false)
   const [status, setStatus] = useState('')
   const liveryCount = SITE_INVENTORY.fictionalLiveries
-  const alderCarrierCount = SITE_INVENTORY.alderCarriers
+  const adlerCarrierCount = SITE_INVENTORY.adlerCarriers
 
   async function handleClear() {
     const res = await clearAllBrowserData()
@@ -129,7 +129,7 @@ export function PrivacyPage() {
             <div className="pp-callout">
               <p>{FICTIONAL_DISCLAIMER.summary}</p>
               <p>
-                The registry defines {liveryCount} fictional carrier liveries ({alderCarrierCount}{' '}
+                The registry defines {liveryCount} fictional carrier liveries ({adlerCarrierCount}{' '}
                 active in the {SITE_METADATA.airportName} mix).
               </p>
             </div>

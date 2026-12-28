@@ -1,6 +1,6 @@
 import type { Aircraft, GraphNode, SimState } from '../types'
-import { isHeliType } from '../airports/alder/fleet'
-import { ALDER_GRID, alderToWorld } from '../airports/alder/layout'
+import { isHeliType } from '../airports/shared/aircraft-rules'
+import { ADLER_GRID, adlerToWorld } from '../airports/adler/visuals/layout'
 import { PERSON_DIMENSIONS, PERSON_ROLE_SPECS, type PersonRole } from './gse-roles'
 
 /**
@@ -139,11 +139,11 @@ function emitPaxStream(
   }
 }
 
-const ALDER_SKYLIGHT_SPINES: readonly { x0: number; y0: number; x1: number; y1: number; count: number }[] = [
-  { ...(() => { const a = alderToWorld(2265, 2322), b = alderToWorld(2265, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 16 } })() },
-  { ...(() => { const a = alderToWorld(3495, 2322), b = alderToWorld(3495, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 16 } })() },
-  { ...(() => { const a = alderToWorld(4765, 2322), b = alderToWorld(4765, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 14 } })() },
-  { ...(() => { const a = alderToWorld(3350, 925), b = alderToWorld(4460, 925); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 20 } })() },
+const ADLER_SKYLIGHT_SPINES: readonly { x0: number; y0: number; x1: number; y1: number; count: number }[] = [
+  { ...(() => { const a = adlerToWorld(2265, 2322), b = adlerToWorld(2265, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 16 } })() },
+  { ...(() => { const a = adlerToWorld(3495, 2322), b = adlerToWorld(3495, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 16 } })() },
+  { ...(() => { const a = adlerToWorld(4765, 2322), b = adlerToWorld(4765, 3378); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 14 } })() },
+  { ...(() => { const a = adlerToWorld(3350, 925), b = adlerToWorld(4460, 925); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, count: 20 } })() },
 ]
 
 /**
@@ -164,7 +164,7 @@ export function rebuildPeoplePool(
 
   const time = Number.isFinite(s.time) ? s.time : 0
   const swayT = time * PERSON_DIMENSIONS.swayFreqHz * Math.PI * 2
-  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ADLER'
 
   // Pass 1 (Priority 0): ARFF firefighters, OPS officers, Marshallers, Wing-Walkers, Headset agents.
   for (let i = 0; i < airsideVehs.length; i++) {
@@ -267,7 +267,7 @@ export function rebuildPeoplePool(
   // Pass 5 (Priority 3): Touchpoint 4 (Landside Tide Hall curb clusters + frosted skylight silhouettes).
   const activeFlights = acList.length
   if (isAlder && activeFlights > 0) {
-    const curbBase = alderToWorld(3905, 1124)
+    const curbBase = adlerToWorld(3905, 1124)
     const curbPax = Math.min(24, 4 + activeFlights * 2)
     emitPaxStream(
       pool,
@@ -282,12 +282,12 @@ export function rebuildPeoplePool(
       0.95,
       false
     )
-    for (let k = 0; k < ALDER_SKYLIGHT_SPINES.length; k++) {
-      const sp = ALDER_SKYLIGHT_SPINES[k]
+    for (let k = 0; k < ADLER_SKYLIGHT_SPINES.length; k++) {
+      const sp = ADLER_SKYLIGHT_SPINES[k]
       const count = Math.min(sp.count, Math.max(4, Math.round(activeFlights * 1.6)))
       emitPaxStream(pool, sp.x0, sp.y0, sp.x1, sp.y1, count, 1000 + k * 53, time, PEOPLE_LAYER.SKYLIGHT, 0.13, k % 2 === 1)
     }
-    void ALDER_GRID
+    void ADLER_GRID
   }
 
   return pool.count

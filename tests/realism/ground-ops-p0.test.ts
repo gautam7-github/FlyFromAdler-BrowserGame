@@ -10,7 +10,7 @@ const noopLog = () => {}
 describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)', () => {
   it('C02/C03: step() halts batch immediately when a new slowUntil alert fires', () => {
     const sim = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'shift',
       difficulty: 'ranked',
       duration: 15,
@@ -53,7 +53,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G14/G22/G45: airside crossing authority blocks on any physical runway occupant or responding ARFF vehicle', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'AIRSIDE-P0' })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'AIRSIDE-P0' })
     const r = sim.state.runways.find(x => x.id === '27L') ?? sim.state.runways[0]
     const ops = newAirside(sim.state.runways, true)
     const midX = r.start.x + Math.sin(r.heading) * (r.length * 0.5)
@@ -160,7 +160,7 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G23/G24/G37: emptyStart dispatches zero GSE; stand reassignment recalls dispatched vehicle', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'GSE-P0' })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'GSE-P0' })
     sim.step(5)
     expect(sim.state.aircraft.length).toBe(0)
     expect(sim.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
@@ -238,8 +238,8 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
   })
 
   it('G20/G71/G72: diagnoseSurfaceBlocker reports concrete reason, blocker, and resolution', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'DIAG-P0' })
-    const surface = graphIndex(airports.ALDER.graph)
+    const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'DIAG-P0' })
+    const surface = graphIndex(airports.ADLER.graph)
     const a: Aircraft = {
       id: 'WAIT-1',
       callsign: 'ALB101',
@@ -331,13 +331,13 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
 
   it('G58/G73: recovery tow checks compatible tug class and refuses to reverse into blocked rear space', () => {
     const sim = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'sandbox',
       emptyStart: true,
       traffic: 0,
       seed: 'TOW-P0-BLK',
     })
-    const g = airports.ALDER.graph
+    const g = airports.ADLER.graph
     const surface = graphIndex(g)
     const edge = g.edges.find(e => e.kind === 'TAXIWAY' && e.length >= 60)!
     const otherEdge = g.edges.find(
@@ -449,13 +449,13 @@ describe('Ground Ops P0 regressions (C02, G14, G20, G22, G24, G45, G60, G71-G73)
 
   it('G58/G73: smooth nosewheel turn + auto recovery tug reverse clear crossing deadlock', () => {
     const sim = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'sandbox',
       emptyStart: true,
       traffic: 0,
       seed: 'TOW-P0',
     })
-    const g = airports.ALDER.graph
+    const g = airports.ADLER.graph
     const surface = graphIndex(g)
     // Pick any long non-runway taxiway edge (>50 m)
     const edge = g.edges.find(e => e.kind === 'TAXIWAY' && e.length >= 60)!

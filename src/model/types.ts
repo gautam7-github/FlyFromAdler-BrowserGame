@@ -1,6 +1,6 @@
 // World position, length and distance in metres, velocities in m/s, time in seconds.
 // Headings & tracks are true radians clockwise from north. Weather is a METAR display DTO.
-export type Airport = 'ALDER' | (string & {})
+export type Airport = 'ADLER' | (string & {})
 export type Mode = 'shift'|'endless'|'sandbox'
 export type Difficulty = 'practice'|'ranked'|'hardcore'
 export type Preset = 'calm'|'crosswind'|'front'|'fog'

@@ -17,7 +17,7 @@ function clearPending(sim: Simulation, a: Aircraft, maxS = 20) {
 describe('Playable end-to-end Ground loop (cold start → same aircraft back to Tower)', () => {
   it('completes Tower → tail-clear Ground → stand → real tug dispatch/connect/push/clear → departure hold → Tower handoff on one airframe', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'endless',
       difficulty: 'practice',
       duration: 60,

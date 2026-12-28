@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alderAirport, createPreStagedTestSimulation, createSimulation } from '../../src/model'
+import { adlerAirport, createPreStagedTestSimulation, createSimulation } from '../../src/model'
 import { initRapierPhysics } from '../../src/model/brain/physics-world'
 import type { Point } from '../../src/model/types'
 
@@ -37,26 +37,26 @@ function pathIntersectsBox(
   return false
 }
 
-const ALDER_AIRSIDE = alderAirport.airside
-const ALDER_DATA = alderAirport.data
+const ADLER_AIRSIDE = adlerAirport.airside
+const ADLER_DATA = adlerAirport.data
 
 function buildingBoxes() {
   const boxes: { id: string; minX: number; maxX: number; minY: number; maxY: number }[] = [
-    ...ALDER_AIRSIDE.hangars.map(h => ({
+    ...ADLER_AIRSIDE.hangars.map(h => ({
       id: h.id,
       minX: h.x - h.width * 0.5 + 1.5,
       maxX: h.x + h.width * 0.5 - 1.5,
       minY: h.y - h.depth * 0.5 + 1.5,
       maxY: h.y + h.depth * 0.5 - 1.5,
     })),
-    ...ALDER_AIRSIDE.supportBuildings.map(b => ({
+    ...ADLER_AIRSIDE.supportBuildings.map(b => ({
       id: b.id,
       minX: b.x - b.width * 0.5 + 1.5,
       maxX: b.x + b.width * 0.5 - 1.5,
       minY: b.y - b.depth * 0.5 + 1.5,
       maxY: b.y + b.depth * 0.5 - 1.5,
     })),
-    ...ALDER_AIRSIDE.facilities.map(f => ({
+    ...ADLER_AIRSIDE.facilities.map(f => ({
       id: f.id,
       minX: f.x - f.width * 0.5 + 1.5,
       maxX: f.x + f.width * 0.5 - 1.5,
@@ -68,22 +68,22 @@ function buildingBoxes() {
 }
 
 const ALL_BUILDINGS = buildingBoxes()
-const RUNWAY_SURFACES = ALDER_AIRSIDE.exclusionZones.filter(z => z.kind === 'RUNWAY_SURFACE')
+const RUNWAY_SURFACES = ADLER_AIRSIDE.exclusionZones.filter(z => z.kind === 'RUNWAY_SURFACE')
 
-describe('Physical & Aviation Realism Guardrails (ALDER)', () => {
+describe('Physical & Aviation Realism Guardrails (ADLER)', () => {
   it('never routes any GSE vehicle through depot, support, facility, or terminal roofs (dispatch OR recall)', () => {
-    const depot = ALDER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
-    const stand = ALDER_DATA.graph.nodes.find(n => n.id === 'A12')!
+    const depot = ADLER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
+    const stand = ADLER_DATA.graph.nodes.find(n => n.id === 'A12')!
     const standPt = { x: stand.x, y: stand.y }
 
-    const toStand = ALDER_AIRSIDE.routeGseToStand(depot, stand.id, standPt)
+    const toStand = ADLER_AIRSIDE.routeGseToStand(depot, stand.id, standPt)
     expect(toStand.length).toBeGreaterThan(0)
     for (const box of ALL_BUILDINGS) {
       if (box.id === depot.id) continue // vehicle starts inside its home depot bay
       expect(pathIntersectsBox(depot, toStand, box)).toBe(false)
     }
 
-    const toHangar = ALDER_AIRSIDE.routeGseToHangar(standPt, stand.id, depot)
+    const toHangar = ADLER_AIRSIDE.routeGseToHangar(standPt, stand.id, depot)
     for (const box of ALL_BUILDINGS) {
       if (box.id === depot.id) continue // recall ends inside its home depot bay
       expect(pathIntersectsBox(standPt, toHangar, box)).toBe(false)
@@ -91,36 +91,36 @@ describe('Physical & Aviation Realism Guardrails (ALDER)', () => {
   })
 
   it('never routes any GSE vehicle across an active runway surface', () => {
-    const depot = ALDER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
-    const remoteStand = ALDER_DATA.graph.nodes.find(n => n.kind === 'REMOTE_BAY')!
+    const depot = ADLER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
+    const remoteStand = ADLER_DATA.graph.nodes.find(n => n.kind === 'REMOTE_BAY')!
     const standPt = { x: remoteStand.x, y: remoteStand.y }
-    const toStand = ALDER_AIRSIDE.routeGseToStand(depot, remoteStand.id, standPt)
+    const toStand = ADLER_AIRSIDE.routeGseToStand(depot, remoteStand.id, standPt)
     for (const rwy of RUNWAY_SURFACES) {
       expect(pathIntersectsBox(depot, toStand, rwy)).toBe(false)
     }
-    const toHangar = ALDER_AIRSIDE.routeGseToHangar(standPt, remoteStand.id, depot)
+    const toHangar = ADLER_AIRSIDE.routeGseToHangar(standPt, remoteStand.id, depot)
     for (const rwy of RUNWAY_SURFACES) {
       expect(pathIntersectsBox(standPt, toHangar, rwy)).toBe(false)
     }
   })
 
-  it('produces smooth routes and keeps every ALDER hangar bay slot on its forecourt apron', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'REALISM1' })
-    const depot = ALDER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
-    const baySlot = ALDER_AIRSIDE.getHangarBaySlot!
+  it('produces smooth routes and keeps every ADLER hangar bay slot on its forecourt apron', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'REALISM1' })
+    const depot = ADLER_AIRSIDE.hangars.find(h => h.id === 'DEPOT-AN')!
+    const baySlot = ADLER_AIRSIDE.getHangarBaySlot!
     const slot = baySlot(depot, 'BAGGAGE', 1)
-    const stand = ALDER_DATA.graph.nodes.find(n => n.id === 'A12')!
-    const route = ALDER_AIRSIDE.routeGseToStand(slot, stand.id, { x: stand.x, y: stand.y })
+    const stand = ADLER_DATA.graph.nodes.find(n => n.id === 'A12')!
+    const route = ADLER_AIRSIDE.routeGseToStand(slot, stand.id, { x: stand.x, y: stand.y })
 
     expect(route.length).toBeGreaterThanOrEqual(4)
-    expect(ALDER_AIRSIDE.hangars.length).toBe(9)
-    expect(ALDER_AIRSIDE.supportBuildings.length).toBeGreaterThan(0)
+    expect(ADLER_AIRSIDE.hangars.length).toBe(9)
+    expect(ADLER_AIRSIDE.supportBuildings.length).toBeGreaterThan(0)
 
-    for (const h of ALDER_AIRSIDE.hangars) {
+    for (const h of ADLER_AIRSIDE.hangars) {
       for (const kind of ['BAGGAGE', 'FUEL'] as const) {
         for (let i = 1; i <= 4; i++) {
           const s = baySlot(h, kind, i)
-          expect(ALDER_AIRSIDE.isPointInHangarApron!(s, 0.5)).toBe(true)
+          expect(ADLER_AIRSIDE.isPointInHangarApron!(s, 0.5)).toBe(true)
         }
       }
     }
@@ -135,13 +135,13 @@ describe('Physical & Aviation Realism Guardrails (ALDER)', () => {
     }
   })
 
-  it('AirportBrain runtime enforcer actively intercepts & reroutes an injected illegal runway crossing route on ALDER at 60 Hz', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'BRAINENF' })
+  it('AirportBrain runtime enforcer actively intercepts & reroutes an injected illegal runway crossing route on ADLER at 60 Hz', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'BRAINENF' })
     const gse = sim.state.gse!
     const truck = gse.vehicles[0]
     const southRwy = { minX: -2380, maxX: 1050, minY: -1230, maxY: -1170 }
 
-    // Inject an illegal route cutting straight across active ALDER runway 08R/26L.
+    // Inject an illegal route cutting straight across active ADLER runway 08R/26L.
     truck.state = 'RETURNING'
     truck.x = -500
     truck.y = -620
@@ -154,8 +154,8 @@ describe('Physical & Aviation Realism Guardrails (ALDER)', () => {
     expect(pathIntersectsBox({ x: truck.x, y: truck.y }, truck.waypoints, southRwy)).toBe(false)
   })
 
-  it('keeps ALDER GSE vehicles finite, on non-runway coordinates, and conserved (WITHOUT Rapier2D)', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ROADINV1', mode: 'sandbox' })
+  it('keeps ADLER GSE vehicles finite, on non-runway coordinates, and conserved (WITHOUT Rapier2D)', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ROADINV1', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     arr.state = 'TAXI_IN'
     arr.z = 0
@@ -167,11 +167,11 @@ describe('Physical & Aviation Realism Guardrails (ALDER)', () => {
     assertVehiclesSafe(sim)
   })
 
-  it('keeps ALDER GSE vehicles finite, on non-runway coordinates, and conserved (WITH Rapier2D WASM)', async () => {
+  it('keeps ADLER GSE vehicles finite, on non-runway coordinates, and conserved (WITH Rapier2D WASM)', async () => {
     const ready = await initRapierPhysics()
     expect(ready).toBe(true)
 
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ROADINV2', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ROADINV2', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     arr.state = 'TAXI_IN'
     arr.z = 0

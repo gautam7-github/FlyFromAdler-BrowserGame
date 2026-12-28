@@ -120,7 +120,7 @@ export function Brand() {
       <span>
         <Icon name="tower" size={24} />
       </span>
-      <span className="mark">Fly</span> from ALDER
+      <span className="mark">Fly</span> from ADLER
     </div>
   )
 }

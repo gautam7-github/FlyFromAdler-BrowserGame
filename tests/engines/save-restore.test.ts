@@ -8,7 +8,7 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
   })
 
   it('exports and restores a complete simulation shift losslessly via JSON round-trip', () => {
-    const simA = createSimulation({ airport: 'ALDER', seed: 'SAVE1234', mode: 'shift', duration: 30 })
+    const simA = createSimulation({ airport: 'ADLER', seed: 'SAVE1234', mode: 'shift', duration: 30 })
     simA.step(25)
 
     const saved = simA.exportSave!()
@@ -30,7 +30,7 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
   })
 
   it('round-trips route-aware IGOM provenance and tolerates old saves missing optional route/size fields', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'SAVE-IGOM1', mode: 'sandbox', traffic: 1 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'SAVE-IGOM1', mode: 'sandbox', traffic: 1 })
     const tracked = sim.state.aircraft.find(a => a.state === 'PARKED_AT_STAND' && a.igom?.routeClass && a.igom?.sizeClass)
     expect(tracked).toBeDefined()
     const saved = JSON.parse(JSON.stringify(sim.exportSave!()))
@@ -59,7 +59,7 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
   })
 
   it('preserves route-aware turn plans and turnaroundEnd across a mid-turn rewind', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'REWIND-TURN1', mode: 'sandbox', traffic: 1 })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'REWIND-TURN1', mode: 'sandbox', traffic: 1 })
     const capture = () =>
       structuredClone(
         sim.state.aircraft

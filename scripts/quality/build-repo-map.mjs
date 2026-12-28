@@ -507,14 +507,14 @@ const TASK_ROUTES = [
   ['Arrivals / queue / go-around', ['src/model/engines/arrivals-engine.ts', 'src/model/ops/arrival-queue.ts', 'src/model/flight/arrival.ts', 'src/model/realism/cap413-arrivals.ts'], ['tests/legacy/cold-arrivals.test.ts', 'tests/realism/arrival-queue.test.ts']],
   ['Departures / flight deck / de-icing', ['src/model/engines/departures-engine.ts', 'src/model/engines/airspace/index.ts', 'src/model/engines/01-airspace/flight-deck-flow-sub.ts', 'src/model/engines/08-airfield-integrity/winter-deicing-sub.ts'], ['tests/ops/airborne-vectors.test.ts']],
   ['Stands / gates / jetbridges / IGOM', ['src/model/engines/gate/index.ts', 'src/model/engines/gate/jetbridge-sub-engine.ts', 'src/model/engines/03-gate-turnaround/turnaround-igom-sub.ts', 'src/model/engines/03-gate-turnaround/vdgs-marshalling-sub.ts'], ['tests/engines/gate-engine.test.ts']],
-  ['Landside roads / shuttles / parking', ['src/model/engines/landside-engine.ts', 'src/view/canvas/landside.ts', 'src/model/airports/alder/landside.ts', 'src/model/airports/layout-types.ts'], ['tests/engines/landside-engine.test.ts']],
+  ['Landside roads / shuttles / parking', ['src/model/engines/landside-engine.ts', 'src/view/canvas/landside.ts', 'src/model/airports/adler/compat/landside.ts', 'src/model/airports/layout-types.ts'], ['tests/engines/landside-engine.test.ts']],
   ['Weather / wind / night shift', ['src/model/engines/weather-engine.ts', 'src/model/flight/weather-instrument.ts', 'src/view/canvas/day-night.ts'], ['tests/surface/cold-wind.test.ts', 'tests/ui/night-propagation.test.ts']],
   ['VHF radio / audio / comms', ['src/model/engines/comms-engine.ts', 'src/controller/audio/vhf-radio.ts', 'src/controller/audio/audio.ts'], ['tests/engines/vhf-radio.test.ts']],
   ['Safety / wake / incidents / TCAS', ['src/model/engines/safety-engine.ts', 'src/model/brain/tcas.ts', 'src/model/flight/safety.ts'], ['tests/legacy/ops-safety.test.ts', 'tests/realism/tcas.test.ts', 'tests/realism/physical-realism-guardrails.test.ts']],
   ['Timetable / schedules / init traffic', ['src/model/ops/timetable.ts', 'src/model/ops/init-traffic.ts'], ['tests/ops/timetable.test.ts', 'tests/engines/init-traffic.test.ts']],
-  ['Airports (ALDER custom pack)', ['src/model/airports/registry.ts', 'src/model/airports/alder/graph-builder.ts', 'src/model/airports/layout-types.ts', 'src/controller/airport/validate.ts'], ['tests/airports/alder-estuary.test.ts']],
+  ['Airports (template packs / ADLER custom pack)', ['src/model/airports/registry.ts', 'src/model/airports/template/index.ts', 'src/model/airports/adler/pack/pack.ts', 'src/model/airports/layout-types.ts', 'src/controller/airport/template.ts', 'src/controller/airport/validate.ts'], ['tests/airports/adler-estuary.test.ts', 'tests/airports/airport-template.test.ts']],
   ['Rapier physics / plane brain', ['src/model/brain/physics-world.ts', 'src/model/brain/plane-brain.ts'], ['tests/engines/rapier-physics.test.ts', 'tests/realism/plane-brain.test.ts']],
-  ['Canvas scope / stands / models', ['src/view/canvas/Scope.tsx', 'src/view/canvas/map.ts', 'src/view/canvas/stands.ts', 'src/view/canvas/taxiways.ts', 'src/view/canvas/terminals.ts', 'src/view/canvas/aircraft-models.ts', 'src/view/canvas/vehicle-models.ts'], ['tests/view/alder-visual-invariants.test.ts']],
+  ['Canvas scope / stands / models', ['src/view/canvas/Scope.tsx', 'src/view/canvas/map.ts', 'src/view/canvas/stands.ts', 'src/view/canvas/taxiways.ts', 'src/view/canvas/terminals.ts', 'src/view/canvas/aircraft-models.ts', 'src/view/canvas/vehicle-models.ts'], ['tests/view/adler-visual-invariants.test.ts']],
   ['HUD / strips / toolbar / console', ['src/view/components/Game.tsx', 'src/view/components/Chrome.tsx', 'src/view/ui/AlderActionConsole.tsx', 'src/view/ui/AlderStripRail.tsx', 'src/view/ui/AlderToolbar.tsx'], ['tests/ui/ui-compliance.test.tsx', 'tests/ui/action-console-ux.test.tsx']],
   ['Info & guide pages (one folder per page)', ['src/pages/architecture/index.tsx', 'src/pages/features/index.tsx', 'src/pages/how-to-play/index.tsx', 'src/pages/privacy/index.tsx', 'src/pages/shared/InfoDocLayout.tsx', 'src/controller/siteInfo.ts', 'src/view/styles/info-pages.css'], ['tests/ui/info-pages.test.tsx']],
   ['Styles / layout / tokens', ['src/view/styles/alder-v3.css', 'src/view/styles/workstation.css', 'src/view/styles/airport-profile.css', 'src/view/ui/tokens.ts'], ['tests/ui/ui-compliance.test.tsx']],
@@ -710,22 +710,22 @@ function buildAll() {
 
   validateTaskRoutes()
 
-  const alderCssPath = path.join(srcDir, 'view', 'styles', 'alder-v3.css')
-  const alderCssLines = fs.existsSync(alderCssPath) ? countLines(fs.readFileSync(alderCssPath, 'utf8')) : 0
+  const adlerCssPath = path.join(srcDir, 'view', 'styles', 'alder-v3.css')
+  const adlerCssLines = fs.existsSync(adlerCssPath) ? countLines(fs.readFileSync(adlerCssPath, 'utf8')) : 0
 
   const masterOut = [
-    '# Fly from ALDER Repo Map (Master Index)',
+    '# Fly from ADLER Repo Map (Master Index)',
     '',
     'Auto-generated on demand by `npm run map` (`scripts/quality/build-repo-map.mjs`). Do not edit manually.',
     'Workflow: read this index once -> pick row in Task Router -> run `npm run map -- --file <path>` or read shard -> open only target `:start-end` lines.',
     '',
     '## Start Here (Architecture & Gotchas)',
     '- Runtime flow: `src/main.tsx` -> `src/view/components/Game.tsx` -> `createSimulation()` (`src/model/index.ts`) -> `createAirportBrain()` (`src/model/brain/index.ts`) -> 5 live Tier-2 engines (`Airspace`, `Gate`, `Surface`, `Environment`, `ControlAndSafety`) + `flight-deck-flow`, `IGOM`, `winter-deicing`, `TCAS II v7.1`, `arrival-queue`, `meceRegistry` (13 descriptors / 53 slots), & 6 Saga Orchestrators -> read-only render in `src/view/canvas/Scope.tsx`.',
-    '- Default airport gotcha: `DEFAULT_AIRPORT_ID = \'ALDER\'` in `src/model/airports/registry.ts` (`ALDER` procedural layout is the sole registered airport; `npm run validate:airports` validates it).',
+    '- Default airport gotcha: `DEFAULT_AIRPORT_ID = \'ADLER\'` in `src/model/airports/registry.ts` (`ADLER` is built from its JSON template pack in `src/model/airports/adler/pack/` with canonical `airfield/`, `operations/`, `landside/`, `visuals/` subfolders, compat shims in `adler/compat/`, static visuals in `adler/visuals/`) and is the sole airport registered at startup; `npm run validate:airports` validates built-ins and `-- --pack <dir>` validates external packs).',
     '- Scaffolding vs live: `src/model/engines/01-*`..`13-*` declare 13 MECE domain descriptors / 53 rate slots (without `tick` callbacks yet), while real gameplay runs in the live engines + directly wired helpers (`flight-deck-flow-sub`, `turnaround-igom-sub`, `vdgs-marshalling-sub`, `winter-deicing-sub`).',
-    '- Airport data: keep `src/model/airports/alder/` and shared layout types declarative; verify with `npm run validate:airports`.',
+    '- Airport data: template packs live in `src/model/airports/adler/pack/` (canonical manifest `airport.json` + required `airfield/runways.json` + `airfield/graph.json`; optional `airfield/airside.json`, `operations/{procedures,traffic,routes}.json`, `landside/landside.json`, `visuals/visuals.json`; layout contract in `src/model/airports/template/layout.ts`, loader in `src/model/airports/template/`, shared helpers in `src/model/airports/shared/`); authoring steps are in `docs/AIRPORT_EDITING.md` + `docs/airport-editing/` shards; verify with `npm run validate:airports`.',
     '- Hard guardrails: `src/model/` is DOM-free and deterministic (no `Math.random`/`Date.now`); `src/view/canvas/` is read-only on `SimState`; keep `src/model/index.ts` thin.',
-    `- Token trap: \`src/view/styles/alder-v3.css\` is \`${alderCssLines}L\` — check \`docs/repo-map/styles.md\` instead of reading the whole sheet.`,
+    `- Token trap: \`src/view/styles/alder-v3.css\` is \`${adlerCssLines}L\` — check \`docs/repo-map/styles.md\` instead of reading the whole sheet.`,
     '- Each HTML entry lives in its own folder at `src/pages/<page>/index.html` (Vite `root: src`, flattened to `dist/` root by `vite.config.ts`) and bundles `src/main.tsx` or co-located `src/pages/<page>/index.tsx`; info pages read `src/controller/siteInfo.ts` and never import Rapier2D or the game canvas. Design system catalog lives in `docs/DESIGN_SYSTEM.md` + `docs/design-system/` shards + `src/view/styles/design-system.css`.',
     '- Gate before done: `npm run guardrails && npm run typecheck && npm run validate:airports && npm test`.',
     '',

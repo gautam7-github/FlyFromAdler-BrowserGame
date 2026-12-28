@@ -16,7 +16,7 @@ describe('virtual wind instrument', () => {
   expect(averageWind(samples,0)).toBeNull()
  })
  it('restores the same instrument history through a replayable rewind', () => {
-  const options={airport:'ALDER',mode:'sandbox',difficulty:'practice',seed:'GUST2026',traffic:0} as const
+  const options={airport:'ADLER',mode:'sandbox',difficulty:'practice',seed:'GUST2026',traffic:0} as const
   const sim=createSimulation(options)
   sim.step(91)
   expect(averageWind(sim.state.windObservations,sim.state.time)?.seconds).toBe(90)

@@ -3,7 +3,7 @@ import { averageWind, type WindObservation } from '../flight/weather-instrument'
 import { frontTargetDir, WEATHER_DRIFT_BOUNDS } from '../engines/weather-engine'
 import type { TimetableMovement } from '../ops/timetable'
 import type { Options, Point, Runway, SimState, Stats, Surface, Wake, Weather } from '../types'
-import { isHeliType } from './alder/fleet'
+import { isHeliType } from './shared/aircraft-rules'
 import type { AirportModule, CarrierSpec, RunwayEndSpec } from './types'
 
 export interface RunwayStripProfile {

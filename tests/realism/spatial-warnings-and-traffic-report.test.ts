@@ -86,7 +86,7 @@ describe('Silent spatial warnings & pilot traffic-in-sight reporting', () => {
     })
     vi.stubGlobal('cancelAnimationFrame', () => {})
 
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'SPATIAL1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'SPATIAL1', mode: 'sandbox' })
     const a = sim.state.aircraft.find(x => x.kind === 'arrival')!
     a.state = 'APPROACH'
     a.runway = ''
@@ -152,7 +152,7 @@ describe('Silent spatial warnings & pilot traffic-in-sight reporting', () => {
   })
 
   it('asks pilot to report traffic honestly based on VMC visibility, LVP, and forward cockpit arc', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'TRAFRPT1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'TRAFRPT1', mode: 'sandbox' })
     const arrs = sim.state.aircraft
       .filter(x => x.kind === 'arrival' && x.z > 20 * FT)
       .sort((x, y) => x.distance - y.distance)

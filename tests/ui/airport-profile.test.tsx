@@ -8,11 +8,11 @@ import { AirportSchematicMap } from '../../src/view/ui/AirportSchematicMap'
 import { PolygonWindRose } from '../../src/view/ui/AirportCharts'
 
 describe('AirportProfile model builder & UI', () => {
-  it('computes exact ALDER airfield facts, parking breakdown, and runway dimensions', () => {
-    const alder = getAirport('ALDER')
+  it('computes exact ADLER airfield facts, parking breakdown, and runway dimensions', () => {
+    const alder = getAirport('ADLER')
     const profile = buildAirportProfile(alder)
 
-    expect(profile.id).toBe('ALDER')
+    expect(profile.id).toBe('ADLER')
     expect(profile.name).toBe('Alder Island International Airport')
     expect(profile.elevationFt).toBe(18)
     expect(profile.variationDeg).toBe(10)
@@ -36,7 +36,7 @@ describe('AirportProfile model builder & UI', () => {
   })
 
   it('produces exact normalized two-stage schedule-weight probabilities summing to 1', () => {
-    const alder = getAirport('ALDER')
+    const alder = getAirport('ADLER')
     const profile = buildAirportProfile(alder)
 
     expect(profile.traffic.source).toBe('weights')
@@ -55,8 +55,8 @@ describe('AirportProfile model builder & UI', () => {
   })
 
   it('uses widebodyShare 0 in maintenance mode and marks closed strip', () => {
-    const alder = getAirport('ALDER')
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', maintenance: true, seed: 'MAINT001' })
+    const alder = getAirport('ADLER')
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', maintenance: true, seed: 'MAINT001' })
     const profile = buildAirportProfile(alder, { ...sim.state, timetable: [] })
 
     expect(profile.traffic.source).toBe('weights')
@@ -70,8 +70,8 @@ describe('AirportProfile model builder & UI', () => {
   })
 
   it('switches to live timetable shares and preserves SimState immutability and determinism', () => {
-    const alder = getAirport('ALDER')
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'PROF0001' })
+    const alder = getAirport('ADLER')
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'PROF0001' })
     const before = structuredClone(sim.state)
 
     const p1 = buildAirportProfile(alder, sim.state)
@@ -90,7 +90,7 @@ describe('AirportProfile model builder & UI', () => {
   })
 
   it('derives accurate weather preset shifts and drift bounds without invented climate curves', () => {
-    const alder = getAirport('ALDER')
+    const alder = getAirport('ADLER')
     const profile = buildAirportProfile(alder)
     const frontShift = profile.weather.presets.find(p => p.id === 'front-shift')
     const fog = profile.weather.presets.find(p => p.id === 'fog')
@@ -104,7 +104,7 @@ describe('AirportProfile model builder & UI', () => {
   })
 
   it('renders Rule-C5 straight-line SVGs (zero circle/ellipse/radialGradient) and collapsed disclosures', () => {
-    const alder = getAirport('ALDER')
+    const alder = getAirport('ADLER')
     const profile = buildAirportProfile(alder)
 
     const mapHtml = renderToStaticMarkup(
@@ -114,7 +114,7 @@ describe('AirportProfile model builder & UI', () => {
       <PolygonWindRose presets={profile.weather.presets} live={profile.weather.live} />,
     )
     const dialogHtml = renderToStaticMarkup(
-      <AirportProfileDialog airportId="ALDER" onClose={() => {}} />,
+      <AirportProfileDialog airportId="ADLER" onClose={() => {}} />,
     )
 
     for (const html of [mapHtml, roseHtml]) {
@@ -123,7 +123,7 @@ describe('AirportProfile model builder & UI', () => {
     expect(mapHtml).toContain('08L')
     expect(mapHtml).toContain('26R')
     expect(mapHtml).toContain('1 km')
-    expect(dialogHtml).toContain('Alder Island International Airport (ALDER)')
+    expect(dialogHtml).toContain('Alder Island International Airport (ADLER)')
     expect(dialogHtml).toContain('aria-expanded="false"')
     expect(dialogHtml).not.toContain('role="tablist"')
   })

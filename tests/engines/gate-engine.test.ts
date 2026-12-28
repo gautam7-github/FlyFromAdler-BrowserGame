@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createSimulation, createPreStagedTestSimulation } from '../../src/model'
 
 describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
-  it('initializes all ALDER stands and remote bays in SimState.gates with exact physical bridge counts', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'GATE0001' })
+  it('initializes all ADLER stands and remote bays in SimState.gates with exact physical bridge counts', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'GATE0001' })
     const gates = sim.state.gates?.gates
     expect(gates).toBeDefined()
     const allGates = Object.values(gates!)
@@ -28,7 +28,7 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
   })
 
   it('never collapses a dual-bridge stand into a single bridge when a narrowbody parks', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'GATE0002', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'GATE0002', mode: 'sandbox' })
     const gates = sim.state.gates!.gates
 
     // Find a dual-bridge stand
@@ -63,7 +63,7 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
   })
 
   it('docks both L1 and L2 bridges for a widebody at a dual-bridge stand and retracts them cleanly', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'GATE0003', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'GATE0003', mode: 'sandbox' })
     const gates = sim.state.gates!.gates
     const dualGate = Object.values(gates).find(g => g.installedBridges === 2 && !g.occupiedBy && !g.reservedBy)!
 
@@ -100,8 +100,8 @@ describe('GateEngine & AirportBrain 3-Tier Architecture', () => {
   })
 
   it('maintains deterministic AirportBrain state across identical seeds', () => {
-    const a = createSimulation({ airport: 'ALDER', seed: 'BRAIN999' })
-    const b = createSimulation({ airport: 'ALDER', seed: 'BRAIN999' })
+    const a = createSimulation({ airport: 'ADLER', seed: 'BRAIN999' })
+    const b = createSimulation({ airport: 'ADLER', seed: 'BRAIN999' })
     a.step(15)
     b.step(15)
 

@@ -1,6 +1,6 @@
 import { lightIntensity } from './lighting'
 import { getSolarState, mixHex, type SolarState } from './day-night'
-import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
+import { ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import {catHoldSetback} from '../../model/surface/ramp'
 // Physical art is derived from the directed rails but never grants authority.
 import type {GraphEdge,Point,SimState} from '../../model/types'
@@ -81,8 +81,8 @@ export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,pre
  const st=solar??getSolarState(s.zulu,prefs.theme)
  const d=st.daylight,tac=st.tacticalDark
  const wet=s.weather.surface!=='DRY'
- const twyMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='TAXI_TOP_COURSE')!
- const apronMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='APRON_CONCRETE')!
+ const twyMat=ADLER_SURFACE_MATERIALS.find(m=>m.id==='TAXI_TOP_COURSE')!
+ const apronMat=ADLER_SURFACE_MATERIALS.find(m=>m.id==='APRON_CONCRETE')!
  const road=tac
   ? (wet?'#26323d':'#303e4b')
   : mixHex(twyMat.nightHex,wet?'#29313a':twyMat.dayHex,d)
@@ -96,8 +96,8 @@ export function paintPavement(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,pre
  const crownOuter=tac?(wet?'#242f36':'#2c363e'):mixHex('#1c242b',wet?'#222a32':'#29313a',d)
  const crownRamp=tac?'#323f4b':mixHex('#232c34',wet?'#2d353e':'#363f48',d)
  g.save();g.lineJoin=g.lineCap='round'
- // Slate-charcoal jointed concrete midfield apron districts for ALDER (encloses FUEL-FARM east to +2240; no redundant de-ice box over LR_E).
- if((s.airport??'').toUpperCase()==='ALDER'){
+ // Slate-charcoal jointed concrete midfield apron districts for ADLER (encloses FUEL-FARM east to +2240; no redundant de-ice box over LR_E).
+ if((s.airport??'').toUpperCase()==='ADLER'){
   const ax=-3020,ay=-860,aw=5280,ah=1620,ar=26
   g.fillStyle=tac?'#1d2730':mixHex(apronMat.nightHex,wet?'#303840':apronMat.dayHex,d)
   g.beginPath();g.roundRect(ax,ay,aw,ah,ar);g.fill()

@@ -20,7 +20,7 @@ function until(sim:Simulation,fn:()=>boolean,seconds:number){
 }
 describe('flight model',()=>{
  it('projects ARPs and ENU signs',()=>{
-  for(const id of ['ALDER'] as const){
+  for(const id of ['ADLER'] as const){
    const {arp}=airports[id];expect(toENU(id,arp.lat,arp.lon)).toEqual({x:0,y:0})
    expect(toENU(id,arp.lat+.01,arp.lon+.01).x).toBeGreaterThan(600)
   }
@@ -48,7 +48,7 @@ describe('flight model',()=>{
  })
  it('provides 18 types and a connected route to each hold',()=>{
   expect(Object.keys(perf)).toHaveLength(18)
-  for(const apt of ['ALDER'] as const)for(const rev of [false,true])for(const r of makeRunways(apt,rev))for(const h of r.holds){
+  for(const apt of ['ADLER'] as const)for(const rev of [false,true])for(const r of makeRunways(apt,rev))for(const h of r.holds){
    const {nodes,edges}=airports[apt].graph
    const reachable=new Set(nodes.filter(n=>n.kind==='STAND').map(n=>n.id))
    for(const n of reachable) for(const e of edges) if(e.source===n&&e.maxSpan>=35.8&&['PUSHBACK_ARC','TAXILANE','TAXIWAY','RWY_CROSSING'].includes(e.kind))reachable.add(e.target)
@@ -70,14 +70,14 @@ describe('tower separation',()=>{
  }
  it('gates land after by day, airport, rollout, visibility and LVP',()=>{
   const w=createSimulation({seed}).state.weather
-  expect(landAfterAllowed('ALDER',w,false,1500)).toBe(true)
-  expect(landAfterAllowed('ALDER',w,false,1499)).toBe(false)
-  expect(landAfterAllowed('ALDER',w,true,1600)).toBe(false)
-  expect(landAfterAllowed('ALDER',w,false,1600)).toBe(false)
-  expect(landAfterAllowed('ALDER',{...w,lvp:true},false,1600)).toBe(false)
+  expect(landAfterAllowed('ADLER',w,false,1500)).toBe(true)
+  expect(landAfterAllowed('ADLER',w,false,1499)).toBe(false)
+  expect(landAfterAllowed('ADLER',w,true,1600)).toBe(false)
+  expect(landAfterAllowed('ADLER',w,false,1600)).toBe(false)
+  expect(landAfterAllowed('ADLER',{...w,lvp:true},false,1600)).toBe(false)
  })
  it('transmits a pilot refusal for a 28L crossing on short final and protects the intersection',()=>{
-  const sim=createSimulation({airport:'ALDER',seed})
+  const sim=createSimulation({airport:'ADLER',seed})
   const cross=sim.state.aircraft.find(a=>!!a.crossRunway)!
   const arrival=sim.state.aircraft.find(a=>a.runway==='28L'&&a.kind==='arrival')!
   const dep=sim.state.aircraft.find(a=>a.runway==='01L')!
@@ -183,7 +183,7 @@ describe('regressions',()=>{
   until(sim,()=>sim.state.aircraft.find(a=>a.id===id)?.cleared===true,25)
  })
  it('protects an intersecting 01R departure during a 28L crossing',()=>{
-  const sim=createSimulation({airport:'ALDER',seed})
+  const sim=createSimulation({airport:'ADLER',seed})
   const c=sim.state.aircraft.find(a=>!!a.crossRunway)!
   const dep=sim.state.aircraft.find(a=>a.runway==='01R')!
   atHold(sim,dep)
@@ -196,7 +196,7 @@ describe('regressions',()=>{
   expect(sim.command(dep.id,'immediate').ok).toBe(false)
  })
  it('blocks a 28L crossing that overlaps an existing 01R departure clearance',()=>{
-  const sim=createSimulation({airport:'ALDER',seed})
+  const sim=createSimulation({airport:'ADLER',seed})
   const c=sim.state.aircraft.find(a=>!!a.crossRunway)!
   const dep=sim.state.aircraft.find(a=>a.runway==='01R')!
   atHold(sim,dep)
@@ -210,7 +210,7 @@ describe('regressions',()=>{
 describe('KSFO departure intersection reservation',()=>{
  for(const [first,second] of [['01L','28L'],['28L','01L']]){
   it('reserves '+first+' against '+second+' through readback, lineup and roll',()=>{
-   const sim=createSimulation({airport:'ALDER',seed,mode:'sandbox',weather:{windSpeed:0}})
+   const sim=createSimulation({airport:'ADLER',seed,mode:'sandbox',weather:{windSpeed:0}})
    const [one,two]=sim.state.aircraft
    sim.state.aircraft.splice(2)
    for(const [a,id] of [[one,first],[two,second]] as const){

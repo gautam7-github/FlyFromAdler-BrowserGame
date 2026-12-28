@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Fly From ADLER",
   "short_name": "Fly From ADLER",
-  "description": "Single-player Tower and Ground air traffic control simulator at Alder Island International Airport (ALDER).",
+  "description": "Single-player Tower and Ground air traffic control simulator at Alder Island International Airport (ADLER).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

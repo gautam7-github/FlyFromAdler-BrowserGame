@@ -20,7 +20,7 @@ import { availableExit } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
 import { getArrivalQueueEntry } from '../ops/arrival-queue'
 import { syncTimetableCollision } from '../ops/timetable'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import {
   apair,
   asWake,

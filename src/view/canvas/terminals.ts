@@ -1,8 +1,8 @@
 import type { GraphNode, SimState } from '../../model/types'
 import type { SurfaceIndex } from '../../model/surface/rails'
 import { getAirport, type PierStyle } from '../../model/airports'
-import { ALDER_GRID, alderToWorld } from '../../model/airports/alder/layout'
-import { ALDER_ROOF_ACCENTS } from '../../model/airports/alder/surfaceMaterials'
+import { ADLER_GRID, adlerToWorld } from '../../model/airports/adler/visuals/layout'
+import { ADLER_ROOF_ACCENTS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import type { Preferences } from '../../controller/core'
 import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
 import { dot, project, ring, text, type Camera, type Context } from './map'
@@ -136,9 +136,9 @@ function paintAlderPiers(
   const shadowColor = st.shadowAlpha > 0.005 ? hexRgba('#09121a', st.shadowAlpha) : ''
   void shadowColor
   const specs: { key: string; box: { minX: number; maxX: number; minY: number; maxY: number }; roof: 'northlight' | 'lantern' | 'breakwater' }[] = [
-    { key: 'Pier A · Northlight', box: ALDER_GRID.pierA, roof: 'northlight' },
-    { key: 'Pier B · Lantern', box: ALDER_GRID.pierB, roof: 'lantern' },
-    { key: 'Pier C · Breakwater', box: ALDER_GRID.pierC, roof: 'breakwater' },
+    { key: 'Pier A · Northlight', box: ADLER_GRID.pierA, roof: 'northlight' },
+    { key: 'Pier B · Lantern', box: ADLER_GRID.pierB, roof: 'lantern' },
+    { key: 'Pier C · Breakwater', box: ADLER_GRID.pierC, roof: 'breakwater' },
   ]
   for (const spec of specs) {
     const style = pierStyles[spec.key] ?? { ...DEFAULT_STYLE, label: spec.key.toUpperCase() }
@@ -146,24 +146,24 @@ function paintAlderPiers(
     const cy = (spec.box.minY + spec.box.maxY) * 0.5
     const w = spec.box.maxX - spec.box.minX
     const h = spec.box.maxY - spec.box.minY
-    const centre = alderToWorld(cx, cy)
+    const centre = adlerToWorld(cx, cy)
     const scr = project(c, centre)
     const margin = Math.max(w, h) * 0.65 * z + 40
     if (scr.x < -margin || scr.x > c.w + margin || scr.y < -margin || scr.y > c.h + margin) continue
 
-    const parapet = tac ? '#4b657a' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, '#b8bec5', d)
-    const hullColor = tac ? style.hullDay : mixHex(ALDER_ROOF_ACCENTS.membraneLightNight, '#c8ccd2', d)
+    const parapet = tac ? '#4b657a' : mixHex(ADLER_ROOF_ACCENTS.parapetNight, '#b8bec5', d)
+    const hullColor = tac ? style.hullDay : mixHex(ADLER_ROOF_ACCENTS.membraneLightNight, '#c8ccd2', d)
     const roofColor = tac ? style.roofDay : mixHex(mixHex(style.roofNight, '#d6d8dc', d), '#695f5b', df * 0.12)
     const seamAlt = tac ? mixHex(style.roofDay, '#334857', 0.25) : mixHex('#24323f', '#c8ccd2', d)
     const seamHex = tac ? '#1b2733' : mixHex('#101922', '#9aa3ad', d)
     const seamLine = hexRgba(seamHex, tac ? 0.5 : 0.34)
     const seamSub = hexRgba(seamHex, tac ? 0.28 : 0.19)
-    const accentBand = tac ? style.accent : mixHex(spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaNight : ALDER_ROOF_ACCENTS.timberNight, spec.roof === 'breakwater' ? ALDER_ROOF_ACCENTS.terracottaDay : ALDER_ROOF_ACCENTS.timberDay, d)
-    const solarFill = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, d)
-    const solarFrame = tac ? '#3b5875' : mixHex('#1e2d3d', ALDER_ROOF_ACCENTS.solarFrameDay, d)
-    const hvacFill = tac ? '#465868' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, d)
+    const accentBand = tac ? style.accent : mixHex(spec.roof === 'breakwater' ? ADLER_ROOF_ACCENTS.terracottaNight : ADLER_ROOF_ACCENTS.timberNight, spec.roof === 'breakwater' ? ADLER_ROOF_ACCENTS.terracottaDay : ADLER_ROOF_ACCENTS.timberDay, d)
+    const solarFill = tac ? '#172a3d' : mixHex(ADLER_ROOF_ACCENTS.solarNight, ADLER_ROOF_ACCENTS.solarCellDay, d)
+    const solarFrame = tac ? '#3b5875' : mixHex('#1e2d3d', ADLER_ROOF_ACCENTS.solarFrameDay, d)
+    const hvacFill = tac ? '#465868' : mixHex(ADLER_ROOF_ACCENTS.hvacNight, ADLER_ROOF_ACCENTS.hvacDay, d)
     const mechPit = tac ? '#1c2935' : mixHex('#111821', '#4b5563', d)
-    const walkway = tac ? '#364654' : mixHex(ALDER_ROOF_ACCENTS.walkwayNight, ALDER_ROOF_ACCENTS.walkwayDay, d)
+    const walkway = tac ? '#364654' : mixHex(ADLER_ROOF_ACCENTS.walkwayNight, ADLER_ROOF_ACCENTS.walkwayDay, d)
     const borderColor = tac ? '#4b657a' : mixHex(mixHex('#32485a', '#8c949c', d), '#9e7d63', df * 0.22)
     const glassColor = tac ? style.glassDay : mixHex(style.glassDay, style.glassNight, nf * 0.92 + df * 0.28)
     const skylightFill = tac ? '#456a82' : mixHex('#dcebf5', '#e2be8a', nf * 0.72 + df * 0.26)
@@ -329,7 +329,7 @@ export function paintTerminals(
 
   g.save()
 
-  if (s.airport.toUpperCase() === 'ALDER') {
+  if (s.airport.toUpperCase() === 'ADLER') {
     paintAlderPiers(g, c, mod.visuals.pierStyles, st)
   } else {
     const piers = derivePiers(idx, mod.visuals.pierStyles)
@@ -534,7 +534,7 @@ export function paintTerminals(
     }
 
     // Building parapet hull + inner recessed membrane
-    const supParapet = tac ? '#3b4e5e' : mixHex(ALDER_ROOF_ACCENTS.parapetNight, ALDER_ROOF_ACCENTS.parapetDay, d)
+    const supParapet = tac ? '#3b4e5e' : mixHex(ADLER_ROOF_ACCENTS.parapetNight, ADLER_ROOF_ACCENTS.parapetDay, d)
     g.fillStyle = supParapet
     g.strokeStyle = b.accent + 'aa'
     g.lineWidth = 1.4
@@ -554,8 +554,8 @@ export function paintTerminals(
       // Accent fascia strip
       fillRect(g, x0 + 4, y0 + 4, b.width - 8, 3, b.accent)
       if (z >= 0.24) {
-        const hvacCol = tac ? '#425464' : mixHex(ALDER_ROOF_ACCENTS.hvacNight, ALDER_ROOF_ACCENTS.hvacDay, d)
-        const solarCol = tac ? '#172a3d' : mixHex(ALDER_ROOF_ACCENTS.solarNight, ALDER_ROOF_ACCENTS.solarCellDay, d)
+        const hvacCol = tac ? '#425464' : mixHex(ADLER_ROOF_ACCENTS.hvacNight, ADLER_ROOF_ACCENTS.hvacDay, d)
+        const solarCol = tac ? '#172a3d' : mixHex(ADLER_ROOF_ACCENTS.solarNight, ADLER_ROOF_ACCENTS.solarCellDay, d)
         for (let i = 0; i < bays; i++) {
           const cx = x0 + ((i + 0.5) * b.width) / bays
           const cy = y0 + b.depth * 0.28
@@ -612,15 +612,15 @@ export function paintTerminalLabels(
     placed.some(b => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + h + 4 > b.y)
 
   g.save()
-  if ((airportId ?? '').toUpperCase() === 'ALDER') {
-    const alderSpecs = [
-      { key: 'Pier A · Northlight', box: ALDER_GRID.pierA },
-      { key: 'Pier B · Lantern', box: ALDER_GRID.pierB },
-      { key: 'Pier C · Breakwater', box: ALDER_GRID.pierC },
+  if ((airportId ?? '').toUpperCase() === 'ADLER') {
+    const adlerSpecs = [
+      { key: 'Pier A · Northlight', box: ADLER_GRID.pierA },
+      { key: 'Pier B · Lantern', box: ADLER_GRID.pierB },
+      { key: 'Pier C · Breakwater', box: ADLER_GRID.pierC },
     ]
-    for (const spec of alderSpecs) {
+    for (const spec of adlerSpecs) {
       const style = mod.visuals.pierStyles[spec.key] ?? { ...DEFAULT_STYLE, label: spec.key.toUpperCase() }
-      const p = project(c, alderToWorld((spec.box.minX + spec.box.maxX) * 0.5, (spec.box.minY + spec.box.maxY) * 0.5))
+      const p = project(c, adlerToWorld((spec.box.minX + spec.box.maxX) * 0.5, (spec.box.minY + spec.box.maxY) * 0.5))
       if (p.x < -120 || p.x > c.w + 120 || p.y < -60 || p.y > c.h + 60) continue
       const font = Math.min(13, Math.max(9.5, z * 28))
       const w = style.label.length * font * 0.64 + 16
@@ -644,13 +644,13 @@ export function paintTerminalLabels(
     // Reserve HLI00–HLI05 helipad circles (drawn directly by stands.ts paintHelipad) so "CHARTER & HELI" never covers them.
     const padR = Math.max(7, 28 * z)
     for (let i = 0; i < 6; i++) {
-      const padP = project(c, alderToWorld(1320, 2480 + i * 110))
+      const padP = project(c, adlerToWorld(1320, 2480 + i * 110))
       if (padP.x >= -60 && padP.x <= c.w + 60 && padP.y >= -60 && padP.y <= c.h + 60) {
         placed.push({ x: padP.x - padR - 4, y: padP.y - padR - 4, w: (padR + 4) * 2, h: (padR + 4) * 2 })
       }
     }
-    const fboBox = ALDER_GRID.westRemote
-    const fboP = project(c, alderToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 42))
+    const fboBox = ADLER_GRID.westRemote
+    const fboP = project(c, adlerToWorld((fboBox.minX + fboBox.maxX) * 0.5, fboBox.minY + 42))
     if (fboP.x >= -140 && fboP.x <= c.w + 140 && fboP.y >= -60 && fboP.y <= c.h + 60) {
       const fboLabel = 'CHARTER & HELI'
       const fboFont = Math.min(12, Math.max(9, z * 24))

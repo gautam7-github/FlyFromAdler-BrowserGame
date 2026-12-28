@@ -17,7 +17,7 @@ const FEATURES_SECTIONS = [
 ] as const
 
 const FEATURES_META = [
-  { label: 'Airport', value: 'ALDER', mono: true },
+  { label: 'Airport', value: 'ADLER', mono: true },
   { label: 'Stands', value: '94 primary', mono: true },
   { label: 'Aircraft SVGs', value: AIRCRAFT_SHOWCASE.length, mono: true },
   { label: 'Liveries', value: AIRLINE_SHOWCASE.length, mono: true },
@@ -201,7 +201,7 @@ export function FeaturesPage() {
       </section>
 
       <section id="feat-airfield" className="pp-section" aria-labelledby="feat-airfield-h">
-        <h2 id="feat-airfield-h">Alder Island Airfield (ALDER)</h2>
+        <h2 id="feat-airfield-h">Alder Island Airfield (ADLER)</h2>
         <p>
           Built as a reclaimed-island midfield hub on an 8,400 × 5,600 m grid, every node, fillet,
           stop bar, stand envelope, and service road passes automated airport validation before

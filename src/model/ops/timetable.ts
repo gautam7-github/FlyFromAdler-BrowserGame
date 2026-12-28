@@ -1,6 +1,6 @@
 import type { Aircraft, Options, Runway, SimState, Wake } from '../types'
 import { getAirport } from '../airports'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { perf } from '../flight/physics'
 import { graphIndex } from '../surface/rails'
 import { resolveTurnaroundPolicy } from './turnaround-policy'
@@ -242,7 +242,7 @@ function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
           : wake === 'H' || wake === 'J'
             ? (catalogue?.intlFarPorts ?? [])
             : (catalogue?.intlClosePorts ?? [])
-    return chosen.length ? chosen : allCataloguePorts.length ? allCataloguePorts : ['ALDER']
+    return chosen.length ? chosen : allCataloguePorts.length ? allCataloguePorts : ['ADLER']
   }
 
   // Extend deterministically across a ~150 min bank so night shifts cross midnight (+1D).

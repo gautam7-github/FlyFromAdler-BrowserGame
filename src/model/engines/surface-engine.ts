@@ -9,7 +9,7 @@ import { blastBehind, taxiDynamics, taxiLimit } from '../surface/surface-control
 import { aircraftTurnEnvelope, planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
 import { coursePoints, planCourse, planHoldOrbit, runwayVeto } from '../ops/planning'
 import { computeQueueSlot, enqueueArrival, shouldAutoHoldForSequence } from '../ops/arrival-queue'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
 import { deiceTakeoffBlockReason } from './08-airfield-integrity/winter-deicing-sub'
 import {

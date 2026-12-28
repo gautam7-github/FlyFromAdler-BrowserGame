@@ -1,0 +1,243 @@
+{
+  "carriers": [
+    {
+      "icao": "ALB",
+      "name": "Albion Airways",
+      "terminal": "B",
+      "alliance": "oneworld",
+      "shortHaul": [
+        "A319",
+        "A320",
+        "A20N"
+      ],
+      "longHaul": [
+        "B789",
+        "A359"
+      ],
+      "weight": 7
+    },
+    {
+      "icao": "NLD",
+      "name": "NorthSea Air",
+      "terminal": "A",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "E190",
+        "E75L",
+        "B738"
+      ],
+      "longHaul": [
+        "B789"
+      ],
+      "weight": 7
+    },
+    {
+      "icao": "RHD",
+      "name": "RheinAir",
+      "terminal": "B",
+      "alliance": "Star Alliance",
+      "shortHaul": [
+        "A319",
+        "A320",
+        "CRJ9"
+      ],
+      "longHaul": [
+        "A359",
+        "B748"
+      ],
+      "weight": 6
+    },
+    {
+      "icao": "CLV",
+      "name": "Clover Air",
+      "terminal": "A",
+      "alliance": "Independent",
+      "shortHaul": [
+        "A320",
+        "AT76"
+      ],
+      "longHaul": [
+        "A333"
+      ],
+      "weight": 5
+    },
+    {
+      "icao": "NRD",
+      "name": "NordicLink",
+      "terminal": "A",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "A20N",
+        "E75L",
+        "CRJ9"
+      ],
+      "longHaul": [
+        "A359"
+      ],
+      "weight": 5
+    },
+    {
+      "icao": "VLR",
+      "name": "Valoire Air",
+      "terminal": "B",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "A319",
+        "A320",
+        "E190"
+      ],
+      "longHaul": [
+        "B789",
+        "A359"
+      ],
+      "weight": 4
+    },
+    {
+      "icao": "TRN",
+      "name": "TransMeridian",
+      "terminal": "C",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "B738"
+      ],
+      "longHaul": [
+        "A339",
+        "A359"
+      ],
+      "weight": 3
+    },
+    {
+      "icao": "CRN",
+      "name": "Crown Gulf",
+      "terminal": "C",
+      "alliance": "Independent",
+      "shortHaul": [],
+      "longHaul": [
+        "B77W",
+        "A388"
+      ],
+      "weight": 2
+    },
+    {
+      "icao": "FRT",
+      "name": "FreightLine",
+      "terminal": "F",
+      "alliance": "Independent",
+      "shortHaul": [],
+      "longHaul": [
+        "B748"
+      ],
+      "weight": 2
+    },
+    {
+      "icao": "SLV",
+      "name": "SilverWing Jets",
+      "terminal": "R",
+      "alliance": "Independent",
+      "shortHaul": [
+        "C172",
+        "C510",
+        "C56X"
+      ],
+      "longHaul": [],
+      "weight": 2
+    },
+    {
+      "icao": "CHX",
+      "name": "Alder Executive",
+      "terminal": "R",
+      "alliance": "Independent",
+      "shortHaul": [
+        "C510",
+        "C56X"
+      ],
+      "longHaul": [],
+      "weight": 3
+    },
+    {
+      "icao": "HLI",
+      "name": "Estuary Heli",
+      "terminal": "R",
+      "alliance": "Independent",
+      "shortHaul": [
+        "H135",
+        "AW139",
+        "S92"
+      ],
+      "longHaul": [],
+      "weight": 4
+    }
+  ],
+  "defaultNarrowbodyCarrier": "NLD",
+  "standAffinity": {
+    "rules": [
+      {
+        "carriers": [
+          "FRT"
+        ],
+        "prefixRanks": [
+          {
+            "prefix": "F",
+            "rank": 0
+          }
+        ],
+        "fallback": 2
+      },
+      {
+        "carriers": [
+          "SLV",
+          "HLI",
+          "CHX"
+        ],
+        "preferences": [
+          "HELI"
+        ],
+        "prefixRanks": [
+          {
+            "prefix": "HLI",
+            "rank": 0
+          },
+          {
+            "prefix": "R",
+            "rank": 1
+          },
+          {
+            "prefix": "A",
+            "rank": 2
+          }
+        ],
+        "fallback": 3
+      },
+      {
+        "heavy": true,
+        "prefixRanks": [
+          {
+            "prefix": "C",
+            "rank": 0
+          },
+          {
+            "prefix": "B",
+            "rank": 0
+          },
+          {
+            "prefix": "F",
+            "rank": 0
+          }
+        ],
+        "fallback": 2
+      }
+    ],
+    "carrierTerminalRank": 0,
+    "defaultPrefixRanks": [
+      {
+        "prefix": "A",
+        "rank": 0
+      },
+      {
+        "prefix": "R",
+        "rank": 2
+      }
+    ],
+    "defaultFallback": 1
+  }
+}

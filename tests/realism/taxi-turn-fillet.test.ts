@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSimulation, type Aircraft, type GraphEdge, type Simulation } from '../../src/model'
 import { DEG, delta } from '../../src/model/flight/physics'
 import { graphIndex } from '../../src/model/surface/rails'
-import { alderAirport } from '../../src/model/airports'
+import { adlerAirport } from '../../src/model/airports'
 import {
   aircraftTurnEnvelope,
   planTaxiTurnFillet,
@@ -108,9 +108,9 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
     ).toBeNull()
   })
 
-  it('drives a real ALDER arrival continuously around taxiway corners without stopping to pivot, and matches flightPath preview', () => {
+  it('drives a real ADLER arrival continuously around taxiway corners without stopping to pivot, and matches flightPath preview', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'endless',
       difficulty: 'practice',
       duration: 60,
@@ -119,7 +119,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
       traffic: 1,
       turnaroundRate: 2,
     })
-    const alderSurface = graphIndex(alderAirport.data.graph)
+    const alderSurface = graphIndex(adlerAirport.data.graph)
 
     wait(sim, () => sim.state.aircraft.length >= 1, 30, 0.5)
     const a = sim.state.aircraft[0]
@@ -188,7 +188,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
 
   it('preserves exact pose on mid-arc hold and resumes seamlessly along the circular fillet to stand', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'endless',
       difficulty: 'practice',
       duration: 60,
@@ -240,7 +240,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
 
   it('holds safely mid-arc without pivoting or overlapping when traffic blocks the turn exit', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'endless',
       difficulty: 'practice',
       duration: 60,
@@ -249,7 +249,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
       traffic: 1,
       turnaroundRate: 2,
     })
-    const alderSurface = graphIndex(alderAirport.data.graph)
+    const alderSurface = graphIndex(adlerAirport.data.graph)
 
     wait(sim, () => sim.state.aircraft.length >= 1, 30, 0.5)
     const a = sim.state.aircraft[0]
@@ -309,7 +309,7 @@ describe('aircraft taxi turn fillet geometry & cornering physics', () => {
 
   it('drops corrupted taxiTurn metadata safely on loadSave', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'endless',
       difficulty: 'practice',
       duration: 60,

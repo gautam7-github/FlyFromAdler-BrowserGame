@@ -4,10 +4,10 @@
  * Replaces reading large map files or raw airport data blobs.
  *
  * Usage:
- *   npm run airport -- ALDER
- *   npm run airport -- ALDER --runways
- *   npm run airport -- ALDER --stands
- *   npm run airport -- ALDER --node A04
+ *   npm run airport -- ADLER
+ *   npm run airport -- ADLER --runways
+ *   npm run airport -- ADLER --stands
+ *   npm run airport -- ADLER --node A04
  *   Flags: --runways, --stands, --holds, --node <id>, --json
  */
 

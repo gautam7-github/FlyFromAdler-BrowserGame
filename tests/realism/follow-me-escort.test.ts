@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { createPreStagedTestSimulation as createSimulation, KT } from '../../src/model'
 
 it('assigns a follow-me escort from rollout/vacate through taxi-in to the gate dock', () => {
-  const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'ESCORTIN', weather: { windSpeed: 0 } })
+  const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'ESCORTIN', weather: { windSpeed: 0 } })
   const a = sim.state.aircraft.find(x => x.kind === 'arrival' && x.state === 'FINAL')!
   expect(a).toBeTruthy()
   sim.state.aircraft.splice(0, sim.state.aircraft.length, a)
@@ -55,7 +55,7 @@ it('assigns a follow-me escort from rollout/vacate through taxi-in to the gate d
 })
 
 it('assigns a follow-me escort from gate dock through pushback and taxi-out to runway hold, then releases at lineup', () => {
-  const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'ESCORTOUT', weather: { windSpeed: 0 } })
+  const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'ESCORTOUT', weather: { windSpeed: 0 } })
   const a = sim.state.aircraft.find(x => x.kind === 'departure' && x.state === 'PARKED_AT_STAND')!
   expect(a).toBeTruthy()
   sim.state.aircraft.splice(0, sim.state.aircraft.length, a)
@@ -95,7 +95,7 @@ it('assigns a follow-me escort from gate dock through pushback and taxi-out to r
 })
 
 it('dismisses follow-me cleanly on request', () => {
-  const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'ESCORTDIS' })
+  const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'ESCORTDIS' })
   const a = sim.state.aircraft[0]
   expect(sim.setFollowMe(a.id, true).ok).toBe(true)
   expect(a.followMe).toBeDefined()

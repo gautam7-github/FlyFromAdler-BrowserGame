@@ -12,7 +12,7 @@ vi.mock('../../src/view/canvas/Scope',()=>({Scope:()=>null}))
 const noop=()=>{}
 afterEach(()=>vi.unstubAllGlobals())
 
-for (const airport of ['ALDER'] as const) {
+for (const airport of ['ADLER'] as const) {
  it(airport+' keeps the live queue, cancel and shift report consistent',()=>{
   vi.stubGlobal('innerWidth',1440)
   const sim=createSimulation({...defaults,airport,seed:'GXREADY1'})
@@ -62,7 +62,7 @@ for (const airport of ['ALDER'] as const) {
 
 it.each(['practice','ranked','hardcore'] as const)('respects %s controls on a narrow HUD',difficulty=>{
  vi.stubGlobal('innerWidth',390)
- const sim=createSimulation({...defaults,airport:'ALDER',seed:'GXREADY1',difficulty})
+ const sim=createSimulation({...defaults,airport:'ADLER',seed:'GXREADY1',difficulty})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,tutorial:false}}
   modal={null} openModal={noop} open={noop} setPrefs={noop} notify={noop} end={noop}/>)
  const pause=html.match(/<button[^>]*aria-label="(Resume|Pause|Start)"[^>]*>/)?.[0]
@@ -72,7 +72,7 @@ it.each(['practice','ranked','hardcore'] as const)('respects %s controls on a na
  for(const label of ['Menu','Zoom in','Zoom out','Toggle flight strips','Workspace tabs'])
   expect(html).toContain('aria-label="'+label+'"')
  expect(html).toContain('aria-label="Weather and runways"')
- expect(html).toContain('>ALDER</b>')
+ expect(html).toContain('>ADLER</b>')
  expect(html).not.toContain('Quick guide')
  expect(sim.state.time).toBe(0)
 })

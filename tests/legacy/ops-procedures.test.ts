@@ -4,7 +4,7 @@ import {badReadback} from '../../src/model/ops/operations'
 import {createPreStagedTestSimulation as createSimulation,airports,along,glide,thresholdHeight,FT,KT,NM} from '../../src/model'
 
 it('novel procedure actions remain airport- and scenario-scoped',()=>{
- for(const airport of ['ALDER'] as const){
+ for(const airport of ['ADLER'] as const){
   const sim=createSimulation({seed:'PROCEDUR',airport,mode:'shift'})
   const a=sim.state.aircraft.find(a=>a.kind==='arrival'&&a.z>0)!
   expect(sim.command(a.id,'lahso').ok).toBe(false)
@@ -54,7 +54,7 @@ it('seeded readback rate is approximately four percent without consuming the dyn
 })
 
 it('runs the fictional KSFO Sandbox LAHSO on connected eastbound geometry without crossing its limit',()=>{
- const sim=createSimulation({seed:'PROCEDUR',airport:'ALDER',mode:'sandbox',weather:{windSpeed:13,windDir:100}})
+ const sim=createSimulation({seed:'PROCEDUR',airport:'ADLER',mode:'sandbox',weather:{windSpeed:13,windDir:100}})
  const a=sim.state.aircraft.find(a=>a.kind==='arrival'&&a.state==='APPROACH')!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
  expect(sim.command(a.id,'assign','10L').ok).toBe(true)
@@ -70,7 +70,7 @@ it('runs the fictional KSFO Sandbox LAHSO on connected eastbound geometry withou
 })
 
 it('limits visual separation to pilot-confirmed named parallel traffic and revokes it in LVP',()=>{
- const sim=createSimulation({seed:'VISUAL01',airport:'ALDER',mode:'sandbox',weather:{windSpeed:0}})
+ const sim=createSimulation({seed:'VISUAL01',airport:'ADLER',mode:'sandbox',weather:{windSpeed:0}})
  const [trail,lead]=sim.state.aircraft.filter(a=>a.kind==='arrival'&&a.z>0)
  sim.state.aircraft.splice(0,sim.state.aircraft.length,trail,lead);sim.state.options.traffic=0
  const put=(a:typeof trail,id:string,d:number)=>{
@@ -94,10 +94,10 @@ it('limits visual separation to pilot-confirmed named parallel traffic and revok
 })
 
 it('allows ordinary Gatwick lineup behind wake, but still rejects takeoff and a physically occupied lineup',()=>{
- const sim=createSimulation({seed:'WKLU2026',airport:'ALDER',mode:'sandbox',weather:{windSpeed:0}})
+ const sim=createSimulation({seed:'WKLU2026',airport:'ADLER',mode:'sandbox',weather:{windSpeed:0}})
  const [a,b]=sim.state.aircraft.filter(a=>a.kind==='departure')
  const r=sim.state.runways.find(r=>r.id===a.runway)!,hold=r.holds[0]
- const n=airports.ALDER.graph.nodes.find(n=>n.id===r.id+':'+hold.id)!
+ const n=airports.ADLER.graph.nodes.find(n=>n.id===r.id+':'+hold.id)!
  Object.assign(a,{state:'HOLD_SHORT',rampStage:null,authority:null,parkingBrake:true,nodeId:n.id,edgeId:'',edgeProgress:0,runway:r.id,hold:hold.id,x:n.x,y:n.y,offset:hold.offset,gs:0})
  Object.assign(b,{state:'LINE_UP',runway:r.id,z:0})
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a,b);sim.state.options.traffic=0

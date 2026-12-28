@@ -1,0 +1,76 @@
+{
+  "sids": {
+    "08L": [
+      "ESTRY1A",
+      "TIDAL1A",
+      "REEDY1A",
+      "GULLS1A"
+    ],
+    "08R": [
+      "ESTRY1B",
+      "MARSH1B",
+      "SHORE1B",
+      "BEACN1B"
+    ],
+    "26R": [
+      "MARSH2A",
+      "SHORE2A",
+      "BEACN2A",
+      "TIDAL2A"
+    ],
+    "26L": [
+      "REEDY2B",
+      "ESTRY2B",
+      "GULLS2B",
+      "MARSH2B"
+    ]
+  },
+  "arrivalFixes": [
+    {
+      "id": "NORMO",
+      "bearingDeg": 320,
+      "distanceNm": 14,
+      "altitudeFt": 4500,
+      "x": -16666,
+      "y": 19862
+    },
+    {
+      "id": "TIDEW",
+      "bearingDeg": 40,
+      "distanceNm": 14,
+      "altitudeFt": 4000,
+      "x": 16666,
+      "y": 19862
+    },
+    {
+      "id": "SHORE",
+      "bearingDeg": 140,
+      "distanceNm": 14,
+      "altitudeFt": 4000,
+      "x": 16666,
+      "y": -19862
+    },
+    {
+      "id": "REEFS",
+      "bearingDeg": 220,
+      "distanceNm": 14,
+      "altitudeFt": 4500,
+      "x": -16666,
+      "y": -19862
+    }
+  ],
+  "runwayRoles": {
+    "normal": [
+      "ARR",
+      "DEP"
+    ],
+    "reversed": [
+      "ARR",
+      "DEP"
+    ],
+    "maintenance": [
+      "CLOSED",
+      "MIX"
+    ]
+  }
+}

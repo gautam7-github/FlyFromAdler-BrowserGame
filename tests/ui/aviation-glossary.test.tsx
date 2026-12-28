@@ -38,7 +38,7 @@ describe('contextual explanations for warnings, go-arounds, and abbreviations', 
   })
 
   it('attaches contextual title tooltips inside ArrivalQueuePanel', () => {
-    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'GLOSS001' })
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ADLER', seed: 'GLOSS001' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135')!
     arr.runway = '26R'
     arr.state = 'APPROACH'

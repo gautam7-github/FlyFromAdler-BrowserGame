@@ -270,7 +270,7 @@ function App() {
         )}
         {modalKind === 'airport' && (
           <AirportProfileDialog
-            airportId={sim?.state.airport ?? 'ALDER'}
+            airportId={sim?.state.airport ?? 'ADLER'}
             s={sim?.state}
             onClose={close}
           />

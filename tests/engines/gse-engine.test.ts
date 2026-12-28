@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
 
 describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
-  it('initializes 9 ALDER midfield GSE depots with conserved baggage, fuel, and tug fleet', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'GSECON01', mode: 'sandbox' })
+  it('initializes 9 ADLER midfield GSE depots with conserved baggage, fuel, and tug fleet', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'GSECON01', mode: 'sandbox' })
     const gse = sim.state.gse!
     expect(gse.hangars.map(h => h.id)).toEqual([
       'DEPOT-AN', 'DEPOT-AS', 'DEPOT-BN', 'DEPOT-BS', 'DEPOT-CN', 'DEPOT-CS',
@@ -16,8 +16,8 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(gse.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
   })
 
-  it('pre-assigns a terminal-affinity gate to arriving flights and dispatches baggage & fuel trucks from the nearest ALDER depot before arrival', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'GSETIME1', mode: 'sandbox' })
+  it('pre-assigns a terminal-affinity gate to arriving flights and dispatches baggage & fuel trucks from the nearest ADLER depot before arrival', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'GSETIME1', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     expect(arr.stand).toBeTruthy()
 
@@ -41,7 +41,7 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(['DISPATCHED', 'STAGED_AT_STAND']).toContain(bagTruck!.state)
     expect(['DISPATCHED', 'STAGED_AT_STAND']).toContain(fuelTruck!.state)
 
-    // Allow real cornering deceleration along ALDER service roads to complete arrival at stand.
+    // Allow real cornering deceleration along ADLER service roads to complete arrival at stand.
     for (let i = 0; i < 240; i++) sim.step(1)
     expect(['STAGED_AT_STAND', 'DEBOARDING_BAGS', 'LOADING_BAGS']).toContain(bagTruck!.state)
     expect(['STAGED_AT_STAND', 'FUELING']).toContain(fuelTruck!.state)
@@ -59,11 +59,11 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(gse.vehicles.length).toBe(75)
   }, 30000)
 
-  it('routes ALDER depot GSE via service roads without crossing either active runway', async () => {
-    const { alderAirport } = await import('../../src/model')
-    const airside = alderAirport.airside
+  it('routes ADLER depot GSE via service roads without crossing either active runway', async () => {
+    const { adlerAirport } = await import('../../src/model')
+    const airside = adlerAirport.airside
     const depot = airside.hangars.find(h => h.id === 'DEPOT-AN')!
-    const stand = alderAirport.data.graph.nodes.find(n => n.id === 'A12')!
+    const stand = adlerAirport.data.graph.nodes.find(n => n.id === 'A12')!
     const standStaging = { x: stand.x, y: stand.y }
     const toStand = airside.routeGseToStand(depot, stand.id, standStaging)
     const toHangar = airside.routeGseToHangar(standStaging, stand.id, depot)

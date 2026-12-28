@@ -1,31 +1,31 @@
-import type { Point } from '../../types'
+import type { Point } from '../../../types'
 
 /**
- * Alder Estuary International (ALDER) — local grid & world coordinate contract.
+ * Alder Estuary International (ADLER) — local grid & world coordinate contract.
  * Brief grid: 8,400 x 5,600 m; +X towards 26 thresholds from 08 ends (080° mag),
  * +Y grid north (350° mag). World origin sits at grid centre (4200, 2800) so the
  * simulator camera centres naturally while preserving exact reversible transforms.
  */
-export const ALDER_SCHEMA_VERSION = 'alder-v2.1.0' as const
-export const ALDER_GRID_WIDTH_M = 8400
-export const ALDER_GRID_HEIGHT_M = 5600
-export const ALDER_ORIGIN_X = 4200
-export const ALDER_ORIGIN_Y = 2800
+export const ADLER_SCHEMA_VERSION = 'adler-v2.1.0' as const
+export const ADLER_GRID_WIDTH_M = 8400
+export const ADLER_GRID_HEIGHT_M = 5600
+export const ADLER_ORIGIN_X = 4200
+export const ADLER_ORIGIN_Y = 2800
 /** Variation +10° E maps horizontal +X (90° true) to 080° magnetic (08L/08R) and -X to 260° magnetic (26R/26L). */
-export const ALDER_VARIATION_DEG = 10
-export const ALDER_ELEVATION_FT = 18
-export const ALDER_ARP = { lat: 51.42, lon: 0.78 } as const
+export const ADLER_VARIATION_DEG = 10
+export const ADLER_ELEVATION_FT = 18
+export const ADLER_ARP = { lat: 51.42, lon: 0.78 } as const
 
-export function alderToWorld(x: number, y: number): Point {
-  return { x: x - ALDER_ORIGIN_X, y: y - ALDER_ORIGIN_Y }
+export function adlerToWorld(x: number, y: number): Point {
+  return { x: x - ADLER_ORIGIN_X, y: y - ADLER_ORIGIN_Y }
 }
 
-export function worldToAlder(wx: number, wy: number): Point {
-  return { x: wx + ALDER_ORIGIN_X, y: wy + ALDER_ORIGIN_Y }
+export function worldToAdler(wx: number, wy: number): Point {
+  return { x: wx + ADLER_ORIGIN_X, y: wy + ADLER_ORIGIN_Y }
 }
 
 /** Nominal layout coordinates in Alder local grid metres (before origin shift). */
-export const ALDER_GRID = {
+export const ADLER_GRID = {
   northStrip: { startX: 1400, endX: 5200, y: 4100, width: 60, id08: '08L', id26: '26R' },
   southStrip: { startX: 1400, endX: 5200, y: 1600, width: 60, id08: '08R', id26: '26L' },
   n1Y: 3860,

@@ -19,11 +19,11 @@ it('offers the first landing hint, practice preset and single-step launch before
  expect(html).not.toContain('Replay previous shift')
 })
 it('offers direct replay for the previous session even after a player ended early',()=>{
- const row={options:{...defaults,airport:'ALDER',seed:'LASTPLAY'},score:217,grade:'B',safety:85,movements:4,time:600,id:'1',completed:false}
+ const row={options:{...defaults,airport:'ADLER',seed:'LASTPLAY'},score:217,grade:'B',safety:85,movements:4,time:600,id:'1',completed:false}
  vi.stubGlobal('localStorage',{getItem:(k:string)=>k==='tower.1.history'?JSON.stringify([row]):null})
  const html=setup()
  expect(html).toContain('Replay previous shift')
- expect(html).toContain('ALDER 217 pts')
+ expect(html).toContain('ADLER 217 pts')
 })
 it('prioritises the most costly incident with replay data and never calls an interrupted shift complete',()=>{
  const sim=createSimulation({...defaults,seed:'GXREPORT'})

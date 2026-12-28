@@ -3,7 +3,7 @@ import {createPreStagedTestSimulation as createSimulation,graphIndex,airports,KT
 
 it('transmits an intersection request and the pilot requests full length without moving',()=>{
  const sim=createSimulation({mode:'sandbox',seed:'UNABLE01'}),s=sim.state,a=s.aircraft[0]
- const hold=graphIndex(airports.ALDER.graph).nodes.get('26L:A3')!
+ const hold=graphIndex(airports.ADLER.graph).nodes.get('26L:A3')!
  s.aircraft.splice(1);s.options.traffic=0
  Object.assign(a,{type:'A388',wake:'J',state:'HOLD_SHORT',nodeId:hold.id,runway:'26L',hold:'A3',offset:62,parkingBrake:true,authority:null,x:hold.x,y:hold.y})
  expect(sim.actions(a.id)).toContain('intersection')

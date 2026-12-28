@@ -3,7 +3,7 @@ import {createPreStagedTestSimulation as createSimulation} from '../../src/model
 import {authorizeAirside,opsRunwayBlocked,tickAirside} from '../../src/model/surface/airside'
 
 describe('airside services and runway authority',()=>{
- it.each(['ALDER'] as const)('holds the inspection van pending positive tower approval at %s',airport=>{
+ it.each(['ADLER'] as const)('holds the inspection van pending positive tower approval at %s',airport=>{
   const sim=createSimulation({airport,mode:'sandbox',traffic:0,seed:'OPSROADS'})
   const ops=sim.state.airside!
   ops.nextInspection=0

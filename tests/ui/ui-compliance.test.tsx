@@ -21,8 +21,8 @@ const noop = () => {}
 afterEach(() => vi.unstubAllGlobals())
 
 describe('UI compliance regressions', () => {
-  it('derives ALDER 08L/26R and 08R/26L runway ends dynamically without hardcoded 27/09', () => {
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'RUNWAY08' })
+  it('derives ADLER 08L/26R and 08R/26L runway ends dynamically without hardcoded 27/09', () => {
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'RUNWAY08' })
     expect(sim.state.runways.length).toBeGreaterThanOrEqual(2)
     for (const r of sim.state.runways) {
       const ends = runwayEnds(r)
@@ -43,7 +43,7 @@ describe('UI compliance regressions', () => {
 
   it('keeps ActiveModal as a single non-nesting slot and closes floating composer on error/debrief', () => {
     vi.stubGlobal('innerWidth', 1280)
-    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'MODAL001' })
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ADLER', seed: 'MODAL001' })
     const modals: ActiveModal[] = [
       { kind: 'find' },
       { kind: 'legend' },
@@ -75,7 +75,7 @@ describe('UI compliance regressions', () => {
   })
 
   it('caps Strips at 8 per group with Show more while pinning urgent, selected, and readback-error flights', () => {
-    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'CAPSTR01' })
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ADLER', seed: 'CAPSTR01' })
     const template = sim.state.aircraft[0]
     const extra: Aircraft[] = Array.from({ length: 12 }, (_, i) => ({
       ...template,
@@ -123,7 +123,7 @@ describe('UI compliance regressions', () => {
   it('caps History at 10 rows and Debrief incidents at 8 rows with Show more', () => {
     const rows = Array.from({ length: 14 }, (_, i) => ({
       id: `h-${i}`,
-      options: { ...defaults, airport: 'ALDER', seed: `SEED${String(i).padStart(4, '0')}` },
+      options: { ...defaults, airport: 'ADLER', seed: `SEED${String(i).padStart(4, '0')}` },
       score: 100 + i,
       safety: 95,
       time: 300,
@@ -137,7 +137,7 @@ describe('UI compliance regressions', () => {
     const historyHtml = renderToStaticMarkup(<History start={noop} />)
     expect(historyHtml).toContain('Show more (4 remaining)')
 
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'DEBRIEF8' })
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'DEBRIEF8' })
     sim.state.ended = true
     sim.state.time = 120
     sim.state.stats.incidents = Array.from({ length: 11 }, (_, i) => ({
@@ -159,7 +159,7 @@ describe('UI compliance regressions', () => {
       savedAt: Date.now() - 60_000,
       reason: 'auto' as const,
       meta: {
-        airport: 'ALDER',
+        airport: 'ADLER',
         seed: 'SAVE0001',
         mode: 'shift' as const,
         difficulty: 'practice' as const,
@@ -171,7 +171,7 @@ describe('UI compliance regressions', () => {
         grade: 'A',
         aircraftCount: 4,
       },
-      payload: createSimulation({ ...defaults, airport: 'ALDER', seed: 'SAVE0001' }).exportSave!(),
+      payload: createSimulation({ ...defaults, airport: 'ADLER', seed: 'SAVE0001' }).exportSave!(),
     }
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => (k === 'tower.1.savedShift' ? JSON.stringify(saved) : null),
@@ -247,7 +247,7 @@ describe('UI compliance regressions', () => {
   })
 
   it('tracks live altitude in AlderActionConsole when unassigned and surfaces live subtext when target is assigned', () => {
-    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'LIVEALT1' })
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ADLER', seed: 'LIVEALT1' })
     const base = sim.state.aircraft[0]
     const altitudeM = 3508 / 3.28084
     const unassigned: Aircraft = {
@@ -316,7 +316,7 @@ describe('UI compliance regressions', () => {
 
     const tutSim = createSimulation({
       ...defaults,
-      airport: 'ALDER',
+      airport: 'ADLER',
       seed: 'TUTUI001',
       traffic: 0,
       tutorial: true,
@@ -396,7 +396,7 @@ describe('UI compliance regressions', () => {
   })
 
   it('disables crosswind-vetoed C172 runway buttons with alternate guidance and keeps vacating flights visible in default Needs filter', () => {
-    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ALDER', seed: 'XWFIX001' })
+    const sim = createPreStagedTestSimulation({ ...defaults, airport: 'ADLER', seed: 'XWFIX001' })
     const rwy = sim.state.runways[0]
     sim.state.runways = sim.state.runways.map(rw => ({ ...rw, crosswind: 25 }))
     const c172: Aircraft = {

@@ -8,7 +8,7 @@ function clearPending(sim: Simulation, a: Aircraft, max = 30) {
 }
 
 function makeTaxiingAircraft(sim: Simulation, wake: Aircraft['wake'] = 'M', type = 'A320') {
-  const g = airports.ALDER.graph
+  const g = airports.ADLER.graph
   const surface = graphIndex(g)
   const edge = g.edges.find(e => e.kind === 'TAXIWAY' && e.length >= 90)!
   const prog = Math.min(edge.length - 10, 65)
@@ -84,7 +84,7 @@ function makeTaxiingAircraft(sim: Simulation, wake: Aircraft['wake'] = 'M', type
 
 describe('controller-requested reverse taxi with tug and escort', () => {
   it('parses REV/TOWBACK CLI commands with optional metres', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-CLI-01' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-CLI-01' })
     const { a } = makeTaxiingAircraft(sim)
     expect(parseCommand(`${a.callsign} REV`, sim.state.aircraft, a)).toEqual({ id: a.id, action: 'reverse' })
     expect(parseCommand(`${a.callsign} REV 40`, sim.state.aircraft, a)).toEqual({ id: a.id, action: 'reverse', arg: 40 })
@@ -93,7 +93,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
   })
 
   it('dispatches a live compatible tug and rear escort, reverses safely without recalling tug, and auto-dismisses summoned escort', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-RUN-01' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-RUN-01' })
     const { a, startProg } = makeTaxiingAircraft(sim, 'M', 'A320')
     expect(sim.actions(a.id)).toContain('reverse')
     expect(sim.command(a.id, 'reverse', 25).ok).toBe(true)
@@ -127,7 +127,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
   })
 
   it('rejects reverse when no compatible SUPER tug is free, when rear space is blocked, or on ineligible phases/helis', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-VETO-01' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-VETO-01' })
     const { a: superJet, edge } = makeTaxiingAircraft(sim, 'J', 'A388')
     // Busy all SUPER tugs
     for (const v of sim.state.gse!.vehicles) {
@@ -140,7 +140,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
     // Restore tug, block rear space with a second aircraft
     const oneSuper = sim.state.gse!.vehicles.find(v => v.kind === 'TUG' && v.tugClass === 'SUPER')!
     oneSuper.state = 'PARKED_IN_HANGAR'
-    const g = airports.ALDER.graph
+    const g = airports.ADLER.graph
     const surface = graphIndex(g)
     const rearPt = surface.sample(edge, superJet.edgeProgress - 50)
     const blocker: Aircraft = {
@@ -165,7 +165,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
   })
 
   it('aborts cleanly on HOLD mid-tow, preserves pre-existing escort, and supports LVP cap & rewind', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-ABT-01' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-ABT-01' })
     sim.configureWeather({ visibility: 400, ceiling: 100 })
     const { a } = makeTaxiingAircraft(sim, 'M', 'A320')
     expect(sim.setFollowMe(a.id, true).ok).toBe(true)
@@ -185,9 +185,9 @@ describe('controller-requested reverse taxi with tug and escort', () => {
   })
 
   it('rejects reverse along PUSHBACK_ARC and keeps crossing veto safe with unassigned arrivals', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-ARC-01' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', emptyStart: true, traffic: 0, seed: 'REV-ARC-01' })
     const { a } = makeTaxiingAircraft(sim, 'M', 'A320')
-    const pushArc = airports.ALDER.graph.edges.find(e => e.kind === 'PUSHBACK_ARC')!
+    const pushArc = airports.ADLER.graph.edges.find(e => e.kind === 'PUSHBACK_ARC')!
     a.edgeId = pushArc.id
     a.edgeProgress = pushArc.length * 0.6
     a.state = 'READY_TO_TAXI'
@@ -195,7 +195,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
     expect(arcRes.ok).toBe(false)
     expect(arcRes.message).toMatch(/non-runway taxiway/i)
 
-    // Unassigned arrival in airspace must NOT crash cross veto on ALDER (!ctx.uk)
+    // Unassigned arrival in airspace must NOT crash cross veto on ADLER (!ctx.uk)
     const un = structuredClone(a)
     un.id = 'UN-CROSS'
     un.callsign = 'UNC1'
@@ -204,8 +204,8 @@ describe('controller-requested reverse taxi with tug and escort', () => {
     un.runway = ''
     un.z = 1200
     sim.state.aircraft.push(un)
-    const holdCross = airports.ALDER.graph.nodes.find(n => n.kind === 'HOLD_SHORT' && n.runway)!
-    const crossEdge = airports.ALDER.graph.edges.find(e => e.kind === 'RWY_CROSSING' && e.source === holdCross.id)
+    const holdCross = airports.ADLER.graph.nodes.find(n => n.kind === 'HOLD_SHORT' && n.runway)!
+    const crossEdge = airports.ADLER.graph.edges.find(e => e.kind === 'RWY_CROSSING' && e.source === holdCross.id)
     if (crossEdge) {
       a.state = 'HOLD_SHORT'
       a.nodeId = holdCross.id

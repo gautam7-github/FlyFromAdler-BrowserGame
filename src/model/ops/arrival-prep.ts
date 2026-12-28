@@ -1,5 +1,5 @@
 import type { Aircraft, GraphNode, Result } from '../types'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { spanLimit } from '../surface/rails'
 import { syncTimetableStandAssigned } from './timetable'
 import type { EngineContext, Flight } from '../engines/context'

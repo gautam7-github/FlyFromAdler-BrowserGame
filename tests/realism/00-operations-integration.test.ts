@@ -4,15 +4,15 @@ import { createSimulation } from '../../src/model/index'
 
 describe('Airport Operations 200-Point Realism Engine Integration', () => {
   it('initializes all 10 operational subsystems deterministically from a seed', () => {
-    const opsA = createAirportOperationsEngine({ airport: 'ALDER', seed: 'OPS00042' })
-    const opsB = createAirportOperationsEngine({ airport: 'ALDER', seed: 'OPS00042' })
+    const opsA = createAirportOperationsEngine({ airport: 'ADLER', seed: 'OPS00042' })
+    const opsB = createAirportOperationsEngine({ airport: 'ADLER', seed: 'OPS00042' })
     expect(opsA.snapshot()).toEqual(opsB.snapshot())
     expect(opsA.coverageCount).toBe(200)
   })
 
   it('exposes the airport operations state on SimState without breaking core simulation step/rewind', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       mode: 'sandbox',
       difficulty: 'practice',
       duration: 15,

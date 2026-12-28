@@ -7,7 +7,7 @@ import { clearAllLocalData, prefDefaults } from '../../src/controller/core'
 import {
   AIRCRAFT_DIRECTORY,
   AIRLINE_DIRECTORY,
-  ALDER_EXTRA_CARRIERS,
+  ADLER_EXTRA_CARRIERS,
   LOCAL_STORAGE_INVENTORY,
   SITE_INVENTORY,
   SITE_METADATA,
@@ -19,7 +19,7 @@ import { HowToPlayPage } from '../../src/pages/how-to-play'
 import { PrivacyPage } from '../../src/pages/privacy'
 import { ArchitecturePage } from '../../src/pages/architecture'
 import { AIRLINE_LIVERIES } from '../../src/model/data/airlines'
-import { ALDER_CARRIERS } from '../../src/model/airports/alder/fleet'
+import { ADLER_CARRIERS } from '../../src/model/airports/adler/compat/fleet'
 import { SVG_ASSETS } from '../../src/view/assets/manifest'
 import { createDefaultMeceEngineRegistry } from '../../src/model/engines/mece-domains'
 import { createDefaultOrchestratorRegistry } from '../../src/model/engines/orchestrators'
@@ -47,7 +47,7 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).toContain('ico.org.uk')
     expect(html).toContain('No real-world airline endorses')
     expect(html).toContain(`${Object.keys(AIRLINE_LIVERIES).length} fictional carrier liveries`)
-    expect(html).toContain(`${ALDER_CARRIERS.length} active`)
+    expect(html).toContain(`${ADLER_CARRIERS.length} active`)
     expect(html).toContain('aria-label="Privacy policy sections"')
     expect(html).toContain('class="pp-mobile-toc"')
     expect(html).toContain('class="pp-sidebar"')
@@ -129,7 +129,7 @@ describe('Dedicated privacy and architecture pages', () => {
     const orchestrators = createDefaultOrchestratorRegistry().orchestrators.length
     expect(SITE_INVENTORY.svgAssets).toBe(SVG_ASSETS.length)
     expect(SITE_INVENTORY.fictionalLiveries).toBe(Object.keys(AIRLINE_LIVERIES).length)
-    expect(SITE_INVENTORY.alderCarriers).toBe(ALDER_CARRIERS.length)
+    expect(SITE_INVENTORY.adlerCarriers).toBe(ADLER_CARRIERS.length)
     expect(SITE_INVENTORY.meceDomains).toBe(mece.domainCount)
     expect(SITE_INVENTORY.meceSubEngines).toBe(mece.subEngineCount)
     expect(SITE_INVENTORY.meceByRate).toEqual(mece.byRate)
@@ -139,9 +139,9 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(AIRCRAFT_DIRECTORY.map(e => e[0]).sort()).toEqual(Object.keys(aircraftJson).sort())
     const activeAlderIcaos = [
       ...AIRLINE_DIRECTORY.filter(e => e[5] !== null).map(e => e[0]),
-      ...ALDER_EXTRA_CARRIERS.map(e => e[0]),
+      ...ADLER_EXTRA_CARRIERS.map(e => e[0]),
     ].sort()
-    expect(activeAlderIcaos).toEqual(ALDER_CARRIERS.map(c => c.icao).sort())
+    expect(activeAlderIcaos).toEqual(ADLER_CARRIERS.map(c => c.icao).sort())
   })
 
   it('clears strictly tower.1.* keys and handles blocked localStorage safely', () => {
@@ -214,7 +214,7 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).toContain('Fly From ADLER desktop workspace layout')
     expect(html).toContain('Arrival flight path from first contact to stand turnaround')
     expect(html).toContain('Departure clearance flow from stand to radar handoff')
-    expect(html).toContain('ALDER runway direction flips into the wind')
+    expect(html).toContain('ADLER runway direction flips into the wind')
     expect(html).toContain('./diagrams/09_land_to_takeoff_ops.webp')
     for (const file of ['workspace-overview.webp', 'flight-control-row.webp', 'radar-view.webp']) {
       expect(html).toContain(`./guide/${file}`)

@@ -19,7 +19,7 @@ import { FT, KT, NM } from '../../src/model/flight/physics'
 import type { Aircraft } from '../../src/model/types'
 
 function airborneFixture(overrides: Partial<Aircraft> = {}): Aircraft {
-  const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'TCAS0001', mode: 'sandbox' })
+  const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'TCAS0001', mode: 'sandbox' })
   const base = sim.state.aircraft[0]
   return {
     ...base,
@@ -217,7 +217,7 @@ describe('TCAS II v7.1 (Plane Brain) & Mode S Coordination', () => {
   })
 
   it('supports cold-start purity and deterministic save cloning', () => {
-    const cold = createSimulation({ airport: 'ALDER', seed: 'COLDTCAS', mode: 'sandbox', traffic: 0 })
+    const cold = createSimulation({ airport: 'ADLER', seed: 'COLDTCAS', mode: 'sandbox', traffic: 0 })
     expect(cold.state.aircraft.length).toBe(0)
     expect(cold.state.arrivalQueues).toEqual({})
     const clone = structuredClone(cold.state)

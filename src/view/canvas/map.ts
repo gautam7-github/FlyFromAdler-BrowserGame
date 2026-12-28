@@ -6,7 +6,7 @@ import {paintStands,paintStandLabels} from './stands'
 import {paintTerminals,paintTerminalLabels} from './terminals'
 import {paintPavement,paintGuidance,paintTaxiLabels,paintRunwayLeads} from './taxiways'
 import { getAirport, type AirportSurroundings } from '../../model/airports'
-import { ALDER_ROOF_ACCENTS, ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
+import { ADLER_ROOF_ACCENTS, ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import { graphIndex } from '../../model/surface/rails'
 import type { Runway, SimState, Point, SurfaceGraph } from '../../model/types'
 import type { Preferences } from '../../controller/core'
@@ -105,16 +105,16 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   }
  }
  // 4. Airfield turf — natural Airport CEO olive-sage ground on reclaimed island framing Tide Hall & East Logistics.
- if (airportId.toUpperCase() === 'ALDER') {
+ if (airportId.toUpperCase() === 'ADLER') {
   const turfBase = tac
    ? '#111c19'
-   : mixHex(mixHex('#0c1713', ALDER_ROOF_ACCENTS.turfBaseDay, d), '#394233', df * 0.40)
+   : mixHex(mixHex('#0c1713', ADLER_ROOF_ACCENTS.turfBaseDay, d), '#394233', df * 0.40)
   const turfVerge = tac
    ? '#0d1715'
-   : mixHex(mixHex('#091311', ALDER_ROOF_ACCENTS.turfShadowDay, d), '#2d3528', df * 0.38)
+   : mixHex(mixHex('#091311', ADLER_ROOF_ACCENTS.turfShadowDay, d), '#2d3528', df * 0.38)
   const turfGraded = tac
    ? '#15231f'
-   : mixHex(mixHex('#0e1b18', ALDER_ROOF_ACCENTS.turfMutedDay, d), '#343d2f', df * 0.38)
+   : mixHex(mixHex('#0e1b18', ADLER_ROOF_ACCENTS.turfMutedDay, d), '#343d2f', df * 0.38)
   const fenceColor = tac
    ? '#25363a'
    : mixHex(mixHex('#1a282c', '#737f69', d), '#4f5547', df * 0.34)
@@ -164,7 +164,7 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   g.lineTo(bridgeX + bridgeW * 0.5, 16000)
   g.stroke()
   g.setLineDash([])
-  // Approach-light piers anchored directly onto ALDER runway ends (08L/08R west over water; east rails stay over turf).
+  // Approach-light piers anchored directly onto ADLER runway ends (08L/08R west over water; east rails stay over turf).
   for (const ry of [-1300, 1200]) {
    const westPierStart = fx - 640
    const westPierEnd = -2800
@@ -289,7 +289,7 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
   for(let i=1;i<=15;i++){const x=r.displaced-i*NM;const span=(i%5?4:8)/z;line(g,x,-span,x,span,approachColor,1/z)}
  }
  if(radar){line(g,0,0,L,0,dark?'#344857':'#9db8c8',W);g.restore();return}
- const rwyMat=ALDER_SURFACE_MATERIALS.find(m=>m.id==='RUNWAY_ASPHALT')!
+ const rwyMat=ADLER_SURFACE_MATERIALS.find(m=>m.id==='RUNWAY_ASPHALT')!
  const asphalt=dark
   ? (tac?'#273440':mixHex('#222d37','#3c464f',d))
   : (tac?'#202c35':mixHex(rwyMat.nightHex,rwyMat.dayHex,d))

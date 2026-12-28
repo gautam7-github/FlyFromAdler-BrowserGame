@@ -1,6 +1,6 @@
 import type { Result, Runway, Weather } from '../types'
 import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flight/physics'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { significantAtis, weatherSensors } from '../flight/arrival'
 import { migrateQueuesOnConfigChange } from '../ops/arrival-queue'
 import { planCourse } from '../ops/planning'

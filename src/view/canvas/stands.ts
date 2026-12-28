@@ -6,7 +6,7 @@ import type { Aircraft, GraphNode, SimState } from '../../model/types'
 import { spanLimit, type SurfaceIndex } from '../../model/surface/rails'
 import type { Preferences } from '../../controller/core'
 import { getSolarState, hexRgba, mixHex, type SolarState } from './day-night'
-import { ALDER_SURFACE_MATERIALS } from '../../model/airports/alder/surfaceMaterials'
+import { ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import { line, dot, ring, text, project, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 import {
@@ -187,8 +187,8 @@ function concretePalette(solar: SolarState) {
   const nf = solar.nightFactor
   const df = solar.duskFactor
   const tac = solar.tacticalDark
-  const apronMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'APRON_CONCRETE')!
-  const roadMat = ALDER_SURFACE_MATERIALS.find(m => m.id === 'SERVICE_ROAD')!
+  const apronMat = ADLER_SURFACE_MATERIALS.find(m => m.id === 'APRON_CONCRETE')!
+  const roadMat = ADLER_SURFACE_MATERIALS.find(m => m.id === 'SERVICE_ROAD')!
   return {
     slab: tac
       ? '#24303b'
@@ -241,7 +241,7 @@ function paintStandConcrete(
   const yTop = -wallDist
   const bayH = wallDist + 54
 
-  // Main poured concrete/asphalt stand pad (ALDER piers sit flush on continuous midfield apron slab).
+  // Main poured concrete/asphalt stand pad (ADLER piers sit flush on continuous midfield apron slab).
   box(g, xL, yTop, bayW, bayH, pal.slab)
 
   if (z > 0.22) {
@@ -288,7 +288,7 @@ function paintStandConcrete(
       box(g, xL, -55.8, bayW, 0.45, pal.white)
       box(g, xL, -42.3, bayW, 0.45, pal.white)
     } else if (n.bridges !== 0) {
-      // Crisp pier apron edge curb right outside ALDER pier facade (never drawn on open cargo stands).
+      // Crisp pier apron edge curb right outside ADLER pier facade (never drawn on open cargo stands).
       box(g, xL, yTop, bayW, 2.2, mixHex(pal.slabEdge, pal.white, 0.22))
       box(g, xL, yTop + 2.2, bayW, 0.45, pal.yellow)
     }
@@ -689,7 +689,7 @@ export function paintStands(
   ensureWarmed()
   const z = c.scale
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
-  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ADLER'
   g.save()
 
   for (const n of idx.stands) {
@@ -794,7 +794,7 @@ export function paintStandLabels(
   solar?: SolarState
 ) {
   const z = c.scale
-  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ADLER'
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
   const paintInk = st.tacticalDark ? '#d8e4ec' : mixHex('#c8d4dc', '#f0cb48', st.daylight)
   g.save()
@@ -861,7 +861,7 @@ function bridge(
   // Multi-joint articulated geometry (Vestibule -> Fixed Skywalk -> Rotunda A -> Outer Boom
   // -> Elbow Pivot B -> Perpendicular Approach Tunnel + Bogie -> Square Docking Cab & Bellows)
   // swings cleanly AROUND the nose cone/cockpit and seals flat (0°) onto the L1/L2 door skin!
-  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ADLER'
   const wallDist = standWallDist(n, isAlder)
   const wallY = -wallDist
   const vestY = wallY + 1.5
@@ -1371,7 +1371,7 @@ export function paintStandState(
   const z = c.scale
   if (z < 0.105) return
   const st = solar ?? getSolarState(s.zulu, prefs.theme)
-  const isAlder = (s.airport ?? '').toUpperCase() === 'ALDER'
+  const isAlder = (s.airport ?? '').toUpperCase() === 'ADLER'
   g.save()
 
   for (const n of idx.servedStands) {
@@ -1476,7 +1476,7 @@ export function paintStandState(
     }
 
     if (!prefs.taxi && !picked) continue
-    // Always draw distinct shape-coded stand occupancy symbol (clamped outside ALDER pier walls)
+    // Always draw distinct shape-coded stand occupancy symbol (clamped outside ADLER pier walls)
     const f = fore(c, n, isAlder ? standWallDist(n, true) - 4 : 42)
     const symbolState = state === 'OPEN' ? 'OPEN' : state === 'RES' || state === 'IN' ? 'IN' : state === 'READY' ? 'READY' : 'TURN'
     drawStandStatusGlyph(g, f.x, f.y, z < 0.45 ? 3.2 : 4.2, symbolState, color, st.isNight)

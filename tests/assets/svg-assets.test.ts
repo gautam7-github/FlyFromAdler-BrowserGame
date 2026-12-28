@@ -74,8 +74,8 @@ describe('SVG gameplay asset library', () => {
     ])
   })
 
-  it('preserves non-overlapping stand pitch geometry across all ALDER stands', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'SVGSTANDS' })
+  it('preserves non-overlapping stand pitch geometry across all ADLER stands', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'SVGSTANDS' })
     const idx = graphIndex(getAirport(sim.state.airport).data.graph as SurfaceGraph)
     expect(idx.stands.length).toBe(100)
 

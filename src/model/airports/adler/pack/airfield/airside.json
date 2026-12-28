@@ -1,0 +1,396 @@
+{
+  "hangars": [
+    {
+      "id": "DEPOT-AN",
+      "name": "Pier A North Tug Pocket",
+      "terminal": "AN",
+      "x": -1935,
+      "y": 642,
+      "heading": 0,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-AS",
+      "name": "Pier A South Tug Pocket",
+      "terminal": "AS",
+      "x": -1935,
+      "y": -542,
+      "heading": 3.141592653589793,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-BN",
+      "name": "Pier B North Tug Pocket",
+      "terminal": "BN",
+      "x": -705,
+      "y": 642,
+      "heading": 0,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-BS",
+      "name": "Pier B South Tug Pocket",
+      "terminal": "BS",
+      "x": -705,
+      "y": -542,
+      "heading": 3.141592653589793,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-CN",
+      "name": "Pier C North Tug Pocket",
+      "terminal": "CN",
+      "x": 565,
+      "y": 642,
+      "heading": 0,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-CS",
+      "name": "Pier C South Tug Pocket",
+      "terminal": "CS",
+      "x": 565,
+      "y": -542,
+      "heading": 3.141592653589793,
+      "width": 96,
+      "depth": 36
+    },
+    {
+      "id": "DEPOT-CATER",
+      "name": "Central Catering & Cabin Garage",
+      "terminal": "CA",
+      "x": -2280,
+      "y": 642,
+      "heading": 0,
+      "width": 112,
+      "depth": 42
+    },
+    {
+      "id": "DEPOT-REMOTE",
+      "name": "Remote Bus & Airstairs Depot",
+      "terminal": "RM",
+      "x": 1675,
+      "y": -542,
+      "heading": 3.141592653589793,
+      "width": 112,
+      "depth": 42
+    },
+    {
+      "id": "FUEL-DEPOT",
+      "name": "Fuel Farm & Tanker Depot",
+      "terminal": "FF",
+      "x": 2160,
+      "y": -542,
+      "heading": 3.141592653589793,
+      "width": 112,
+      "depth": 42
+    }
+  ],
+  "facilities": [
+    {
+      "id": "ADLER-TWR",
+      "name": "Beacon Tower",
+      "kind": "TOWER",
+      "x": 900,
+      "y": -535,
+      "width": 38,
+      "depth": 38
+    },
+    {
+      "id": "ADLER-RFFS-N",
+      "name": "North RFFS Fire Station",
+      "kind": "FIRE_GARAGE",
+      "x": -705,
+      "y": 1510,
+      "width": 76,
+      "depth": 36,
+      "bays": 4
+    },
+    {
+      "id": "ADLER-RFFS-S",
+      "name": "South RFFS Fire Station",
+      "kind": "FIRE_GARAGE",
+      "x": -705,
+      "y": -1410,
+      "width": 76,
+      "depth": 36,
+      "bays": 4
+    },
+    {
+      "id": "FUEL-FARM",
+      "name": "Jet-A1 Fuel Tank Farm",
+      "kind": "FUEL_FARM",
+      "x": 2160,
+      "y": -460,
+      "width": 144,
+      "depth": 96,
+      "tanks": 4
+    }
+  ],
+  "supportBuildings": [
+    {
+      "id": "WEST-OPS",
+      "label": "WEST OPS",
+      "subtitle": "AIRFIELD INSPECTION",
+      "kind": "APOC",
+      "x": -2520,
+      "y": -535,
+      "width": 96,
+      "depth": 36,
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "LOGISTICS-E",
+      "label": "EAST LOGISTICS",
+      "subtitle": "HANGARS & FREIGHT",
+      "kind": "CARGO",
+      "x": 2872,
+      "y": -35,
+      "width": 375,
+      "depth": 750,
+      "accent": "#d9913b"
+    }
+  ],
+  "serviceRoads": [
+    {
+      "id": "ADLER_NORTH_SVC",
+      "kind": "SPINE",
+      "points": [
+        {
+          "x": -3040,
+          "y": 740
+        },
+        {
+          "x": 2320,
+          "y": 740
+        }
+      ]
+    },
+    {
+      "id": "ADLER_SOUTH_SVC",
+      "kind": "SPINE",
+      "points": [
+        {
+          "x": -3040,
+          "y": -640
+        },
+        {
+          "x": 2320,
+          "y": -640
+        }
+      ]
+    },
+    {
+      "id": "ADLER_WEST_SVC",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -3040,
+          "y": -640
+        },
+        {
+          "x": -3040,
+          "y": 740
+        }
+      ]
+    },
+    {
+      "id": "ADLER_EAST_SVC",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": 2320,
+          "y": -640
+        },
+        {
+          "x": 2320,
+          "y": 740
+        }
+      ]
+    },
+    {
+      "id": "DRV_CATER",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -2280,
+          "y": 663
+        },
+        {
+          "x": -2280,
+          "y": 740
+        }
+      ]
+    },
+    {
+      "id": "DRV_REMOTE",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": 1675,
+          "y": -563
+        },
+        {
+          "x": 1675,
+          "y": -640
+        }
+      ]
+    },
+    {
+      "id": "DRV_FUEL_DEPOT",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": 2160,
+          "y": -563
+        },
+        {
+          "x": 2160,
+          "y": -640
+        }
+      ]
+    },
+    {
+      "id": "DRV_FUEL_FARM",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": 2248,
+          "y": -460
+        },
+        {
+          "x": 2248,
+          "y": -640
+        }
+      ]
+    },
+    {
+      "id": "DRV_RFFS_N",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -705,
+          "y": 1492
+        },
+        {
+          "x": -705,
+          "y": 1465
+        }
+      ]
+    },
+    {
+      "id": "DRV_RFFS_S",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -705,
+          "y": -1392
+        },
+        {
+          "x": -705,
+          "y": -1365
+        }
+      ]
+    }
+  ],
+  "exclusionZones": [
+    {
+      "id": "RUNWAY_08L_26R",
+      "kind": "RUNWAY_SURFACE",
+      "minX": -2840,
+      "maxX": 1040,
+      "minY": 1265,
+      "maxY": 1335
+    },
+    {
+      "id": "RUNWAY_08R_26L",
+      "kind": "RUNWAY_SURFACE",
+      "minX": -2840,
+      "maxX": 1040,
+      "minY": -1235,
+      "maxY": -1165
+    },
+    {
+      "id": "TIDE_HALL",
+      "kind": "TERMINAL",
+      "minX": -900,
+      "maxX": 310,
+      "minY": -2060,
+      "maxY": -1690
+    },
+    {
+      "id": "PIER_A",
+      "kind": "TERMINAL",
+      "minX": -2040,
+      "maxX": -1830,
+      "minY": -510,
+      "maxY": 610
+    },
+    {
+      "id": "PIER_B",
+      "kind": "TERMINAL",
+      "minX": -810,
+      "maxX": -600,
+      "minY": -510,
+      "maxY": 610
+    },
+    {
+      "id": "PIER_C",
+      "kind": "TERMINAL",
+      "minX": 440,
+      "maxX": 690,
+      "minY": -510,
+      "maxY": 610
+    },
+    {
+      "id": "ADLER_TWR_BLDG",
+      "kind": "TERMINAL",
+      "minX": 881,
+      "maxX": 919,
+      "minY": -554,
+      "maxY": -516
+    },
+    {
+      "id": "FUEL_FARM_BOX",
+      "kind": "TERMINAL",
+      "minX": 2088,
+      "maxX": 2232,
+      "minY": -508,
+      "maxY": -412
+    },
+    {
+      "id": "WEST_DEICE_PAD",
+      "kind": "TERMINAL",
+      "minX": -2920,
+      "maxX": -2680,
+      "minY": 560,
+      "maxY": 710
+    }
+  ],
+  "gseFleetPerHangar": {
+    "DEPOT-AN": 2,
+    "DEPOT-AS": 2,
+    "DEPOT-BN": 2,
+    "DEPOT-BS": 2,
+    "DEPOT-CN": 2,
+    "DEPOT-CS": 2,
+    "DEPOT-CATER": 4,
+    "DEPOT-REMOTE": 4,
+    "FUEL-DEPOT": 4
+  },
+  "baySlot": {
+    "columnOffsets": {
+      "BAGGAGE": -30,
+      "FUEL": 0,
+      "TUG": 30
+    },
+    "jitterX": 6,
+    "depthOffsetM": 8,
+    "rowSpacingM": 14
+  }
+}

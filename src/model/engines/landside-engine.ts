@@ -506,7 +506,7 @@ function randomMovingKind(rng: () => number, allowHeavy: boolean): LandsideVehic
 
 // ---------- Initial Frame-1 World Population ----------
 
-export function createInitialLandsideState(airportId?: string, seed = 'ALDER0001'): LandsideState | undefined {
+export function createInitialLandsideState(airportId?: string, seed = 'ADLER0001'): LandsideState | undefined {
   const pack = getAirport(airportId).landside?.map
   if (!pack) return undefined
   const compiled = compileMap(pack)

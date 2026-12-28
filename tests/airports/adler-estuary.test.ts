@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_AIRPORT_ID,
   airports,
-  alderAirport,
+  adlerAirport,
   createSimulation,
   getAirport,
   graphIndex,
@@ -11,18 +11,18 @@ import {
   type Simulation,
 } from '../../src/model'
 import {
-  ALDER_INVENTORY_COUNTS,
-  ALDER_SCHEMA_VERSION,
-  ALDER_UNDERGROUND_SHUTTLE,
-  alderToWorld,
-  buildAlderDataset,
-  worldToAlder,
-} from '../../src/model/airports/alder'
+  ADLER_INVENTORY_COUNTS,
+  ADLER_SCHEMA_VERSION,
+  ADLER_UNDERGROUND_SHUTTLE,
+  adlerToWorld,
+  buildAdlerDataset,
+  worldToAdler,
+} from '../../src/model/airports/adler'
 import { isTugCompatible } from '../../src/model/engines/gse-engine'
 import { validateAirport, type AirportData } from '../../src/controller/airport/validate'
 
 function bfsPath(
-  edges: ReturnType<typeof buildAlderDataset>['graph']['edges'],
+  edges: ReturnType<typeof buildAdlerDataset>['graph']['edges'],
   start: string,
   goal: string,
   blockedEdge: (e: (typeof edges)[number]) => boolean,
@@ -69,83 +69,83 @@ function clearPending(sim: Simulation, a: Aircraft) {
   wait(sim, () => !a.pending, 25, 0.1)
 }
 
-describe('Alder Estuary International (ALDER) — M01–M24 greybox validation', () => {
-  it('M01/M02/M03/M06: registers ONLY ALDER, isolates saves & transforms', () => {
-    expect(DEFAULT_AIRPORT_ID).toBe('ALDER')
-    expect(Object.keys(airports)).toEqual(['ALDER'])
-    expect(hasAirport('ALDER')).toBe(true)
+describe('Alder Estuary International (ADLER) — M01–M24 greybox validation', () => {
+  it('M01/M02/M03/M06: registers ONLY ADLER, isolates saves & transforms', () => {
+    expect(DEFAULT_AIRPORT_ID).toBe('ADLER')
+    expect(Object.keys(airports)).toEqual(['ADLER'])
+    expect(hasAirport('ADLER')).toBe(true)
     expect(hasAirport('ZZZZ')).toBe(false)
-    expect(getAirport().meta.id).toBe('ALDER')
+    expect(getAirport().meta.id).toBe('ADLER')
 
     // Reproducible deterministic layout hash across builds (M07).
-    const b1 = buildAlderDataset()
-    const b2 = buildAlderDataset()
-    expect(b1.schemaVersion).toBe(ALDER_SCHEMA_VERSION)
+    const b1 = buildAdlerDataset()
+    const b2 = buildAdlerDataset()
+    expect(b1.schemaVersion).toBe(ADLER_SCHEMA_VERSION)
     expect(b1.layoutHash).toBe(b2.layoutHash)
 
     // Reversible local-grid <-> world coordinate transform (M03).
-    const w = alderToWorld(1400, 4100)
-    const back = worldToAlder(w.x, w.y)
+    const w = adlerToWorld(1400, 4100)
+    const back = worldToAdler(w.x, w.y)
     expect(Math.abs(back.x - 1400)).toBeLessThan(1e-9)
     expect(Math.abs(back.y - 4100)).toBeLessThan(1e-9)
 
     // Zero legacy foreign identifiers in Alder metadata, nodes, or edges (M02).
-    const metaBlob = JSON.stringify(alderAirport.meta)
+    const metaBlob = JSON.stringify(adlerAirport.meta)
     expect(metaBlob).not.toMatch(/27L|27R|09L|09R/i)
     expect(b1.graph.nodes.some(n => /27L|27R|09L|09R|^T[2345]/.test(n.id))).toBe(false)
 
-    // Cross-airport save isolation: any non-ALDER save cannot load into ALDER (M06).
-    const alderSim = createSimulation({ mode: 'shift', seed: 'ALDER001', traffic: 1 })
-    const alderSave = alderSim.exportSave!()
-    const foreignSave = structuredClone(alderSave)
+    // Cross-airport save isolation: any non-ADLER save cannot load into ADLER (M06).
+    const adlerSim = createSimulation({ mode: 'shift', seed: 'ADLER001', traffic: 1 })
+    const adlerSave = adlerSim.exportSave!()
+    const foreignSave = structuredClone(adlerSave)
     foreignSave.options.airport = 'ZZZZ'
     ;(foreignSave.state as { airport: string }).airport = 'ZZZZ'
-    expect(alderSave.schemaVersion).toBe(ALDER_SCHEMA_VERSION)
-    expect(alderSave.layoutHash).toBe(b1.layoutHash)
-    expect(alderSim.loadSave!(foreignSave)).toBe(false)
-    expect(alderSim.loadSave!({ ...alderSave, schemaVersion: 'alder-v1.0.0' })).toBe(false)
-    expect(alderSim.loadSave!({ ...alderSave, layoutHash: '00000000' })).toBe(false)
-    expect(alderSim.loadSave!(alderSave)).toBe(true)
+    expect(adlerSave.schemaVersion).toBe(ADLER_SCHEMA_VERSION)
+    expect(adlerSave.layoutHash).toBe(b1.layoutHash)
+    expect(adlerSim.loadSave!(foreignSave)).toBe(false)
+    expect(adlerSim.loadSave!({ ...adlerSave, schemaVersion: 'alder-v1.0.0' })).toBe(false)
+    expect(adlerSim.loadSave!({ ...adlerSave, layoutHash: '00000000' })).toBe(false)
+    expect(adlerSim.loadSave!(adlerSave)).toBe(true)
   })
 
   it('M09–M21: passes independent airport validator with 88 midfield stands + 10 MARS + HLI00–HLI05 helipads & crossing-free 30° RET circulation', () => {
-    const problems = validateAirport(alderAirport.data as unknown as AirportData, {
-      facilities: alderAirport.airside.facilities,
+    const problems = validateAirport(adlerAirport.data as unknown as AirportData, {
+      facilities: adlerAirport.airside.facilities,
     })
     expect(problems).toEqual([])
 
     // Inventory audit: 76 contact + 8 east remote + 4 cargo = 88 primary spec stands (+ 6 HLI00–HLI05 helipads = 94; + 20 MARS child bays = 114).
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(76)
-    expect(ALDER_INVENTORY_COUNTS.eastRemote).toBe(8)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(4)
-    expect(ALDER_INVENTORY_COUNTS.helipads).toBe(6)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(14)
-    expect(ALDER_INVENTORY_COUNTS.marsParents).toBe(10)
-    expect(ALDER_INVENTORY_COUNTS.marsChildren).toBe(20)
-    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(94)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(114)
-    expect(ALDER_INVENTORY_COUNTS.enabledInGreybox).toBe(94)
+    expect(ADLER_INVENTORY_COUNTS.contact).toBe(76)
+    expect(ADLER_INVENTORY_COUNTS.eastRemote).toBe(8)
+    expect(ADLER_INVENTORY_COUNTS.cargo).toBe(4)
+    expect(ADLER_INVENTORY_COUNTS.helipads).toBe(6)
+    expect(ADLER_INVENTORY_COUNTS.remote).toBe(14)
+    expect(ADLER_INVENTORY_COUNTS.marsParents).toBe(10)
+    expect(ADLER_INVENTORY_COUNTS.marsChildren).toBe(20)
+    expect(ADLER_INVENTORY_COUNTS.totalPrimary).toBe(94)
+    expect(ADLER_INVENTORY_COUNTS.total).toBe(114)
+    expect(ADLER_INVENTORY_COUNTS.enabledInGreybox).toBe(94)
 
     // Both runways are symmetric 3800 x 60 m for full heavy wet/tailwind margin.
-    for (const [r] of alderAirport.data.strips) {
+    for (const [r] of adlerAirport.data.strips) {
       expect(r.length).toBe(3800)
       expect(r.width).toBe(60)
       expect(r.tora - 70).toBeGreaterThanOrEqual(3518)
     }
 
     // Two ARFF stations exist, both strictly outside 150 m RSA / ILS areas.
-    const rffs = alderAirport.airside.facilities.filter(f => f.kind === 'FIRE_GARAGE')
-    expect(rffs.map(f => f.id)).toEqual(['ALDER-RFFS-N', 'ALDER-RFFS-S'])
+    const rffs = adlerAirport.airside.facilities.filter(f => f.kind === 'FIRE_GARAGE')
+    expect(rffs.map(f => f.id)).toEqual(['ADLER-RFFS-N', 'ADLER-RFFS-S'])
 
     // Underground shuttle is isolated on zLayer -1 with zero graph node joins (M20 / M37).
-    expect(ALDER_UNDERGROUND_SHUTTLE.zLayer).toBe(-1)
-    const graphNodeIds = new Set(alderAirport.data.graph.nodes.map(n => n.id))
-    for (const st of ALDER_UNDERGROUND_SHUTTLE.stations) {
+    expect(ADLER_UNDERGROUND_SHUTTLE.zLayer).toBe(-1)
+    const graphNodeIds = new Set(adlerAirport.data.graph.nodes.map(n => n.id))
+    for (const st of ADLER_UNDERGROUND_SHUTTLE.stations) {
       expect(graphNodeIds.has(st.id)).toBe(false)
     }
 
     // Crossing-free routes in BOTH 08 and 26 flows via 30° RETs + TWY A/B/C/D + dual alleys L1–L6.
-    const edges = alderAirport.data.graph.edges
+    const edges = adlerAirport.data.graph.edges
     const noRwyOrCross = (e: (typeof edges)[number]) => e.kind === 'RUNWAY' || e.kind === 'RWY_CROSSING'
     const a07 = 'A07'
     const arrToA07 = bfsPath(edges, '08L:A5:clear', a07, noRwyOrCross)
@@ -164,7 +164,7 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     expect(bfsPath(edges, 'F01', '08R:D1', noRwyOrCross)).not.toBeNull()
 
     // Verify MARS conflict symmetry on all 10 Pier B East MARS groups (B15–B24 <-> A/B child bays).
-    const nodeById = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
+    const nodeById = new Map(adlerAirport.data.graph.nodes.map(n => [n.id, n]))
     for (let i = 15; i <= 24; i++) {
       const parentId = `B${i}`
       const parent = nodeById.get(parentId)!
@@ -174,16 +174,16 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     }
 
     // Ensure graphIndex builds cleanly with all active stands + MARS nodes (76 contact + 20 MARS children + 4 cargo = 100).
-    const idx = graphIndex(alderAirport.data.graph)
+    const idx = graphIndex(adlerAirport.data.graph)
     expect(idx.stands.length).toBe(100)
   })
 
-  it('M04/M24: default ALDER shift starts cold, brings first arrival airborne, and completes same-airframe turnaround back to Tower with zero crossings', () => {
-    // Default options omit airport -> resolves to ALDER with traffic: 1 enabled.
+  it('M04/M24: default ADLER shift starts cold, brings first arrival airborne, and completes same-airframe turnaround back to Tower with zero crossings', () => {
+    // Default options omit airport -> resolves to ADLER with traffic: 1 enabled.
     const sim = createSimulation({
       mode: 'endless',
       difficulty: 'practice',
-      seed: 'ALDERLOOP',
+      seed: 'ADLERLOOP',
       preset: 'calm',
       weather: { windDir: 80, windSpeed: 6 },
       traffic: 1,
@@ -191,7 +191,7 @@ describe('Alder Estuary International (ALDER) — M01–M24 greybox validation',
     })
 
     // Cold start at tick 0 (M04).
-    expect(sim.state.airport).toBe('ALDER')
+    expect(sim.state.airport).toBe('ADLER')
     expect(sim.state.aircraft.length).toBe(0)
     expect(sim.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR' && !v.flightId)).toBe(true)
     expect(sim.state.airside?.vehicles.length ?? 0).toBe(0)

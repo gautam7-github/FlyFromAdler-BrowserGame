@@ -4,13 +4,14 @@
 
 <h1 align="center">Fly From ADLER</h1>
 <p align="center">
-  <strong>Alder Island International Airport (ALDER)</strong> — single-player Tower &amp; Ground air traffic control and airside operations simulator built with React 19, TypeScript, Vite, Rapier2D WASM, and a read-only HiDPI 2D canvas.
+  <strong>Alder Island International Airport (ADLER)</strong> — single-player Tower &amp; Ground air traffic control and airside operations simulator built with React 19, TypeScript, Vite, Rapier2D WASM, and a read-only HiDPI 2D canvas.
 </p>
 
 <p align="center">
   <a href="./src/pages/architecture/index.html">Architecture &amp; Internals</a> ·
   <a href="./src/pages/privacy/index.html">Privacy Policy</a> ·
   <a href="./docs/DESIGN_SYSTEM.md">Design System</a> ·
+  <a href="./docs/AIRPORT_EDITING.md">Airport Editing</a> ·
   <a href="./docs/REPO_MAP.md">Repo Map</a> ·
   <a href="./LICENSE">MIT License</a>
 </p>
@@ -25,7 +26,7 @@
 - **Full airframe &amp; resource conservation:** Arrivals land, vacate, taxi, dock, turn around under IGOM phases, push back with tug/escort coordination, taxi out, and climb out as departures.
 - **Local-first &amp; offline-ready:** Zero accounts, zero cookies, zero analytics, zero backend servers, 700 bundled local SVG assets, and multi-page service worker precaching for `./index.html`, `./features.html`, `./how-to-play.html`, `./privacy.html`, and `./architecture.html`. Each HTML entry lives in its own folder under `src/pages/<page>/index.html` and builds to the site root.
 - **Unified component design system:** Canonical `mac-tab-track` / `mac-tab-btn` tab groups and segmented controls, fixed-size dropdowns/popovers, and a complete component/state catalog across the workstation, launch screen, dialogs, field canvas, and info pages — see [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) and the [design-system shards](./docs/design-system/).
-- **Verified quality bar:** `0` guardrail errors, `75/75` Vitest test files (`497/497` tests), `ALDER` graph validation (`4` runway ends, `613` nodes, `1,192` directed edges), and `2,444,527` bytes total gzip build (under `2,500,000` bytes).
+- **Verified quality bar:** `0` guardrail errors, `75/75` Vitest test files (`497/497` tests), `ADLER` graph validation (`4` runway ends, `613` nodes, `1,192` directed edges), and `2,444,527` bytes total gzip build (under `2,500,000` bytes).
 
 ---
 
@@ -139,7 +140,7 @@ QA screenshots captured by `npm run screenshots` and stored by section/page unde
 | :---: | :---: |
 | [![Display View · RADAR](./docs/artifacts/screenshots/views/12-view-radar.png)](./docs/artifacts/screenshots/views/12-view-radar.png)<br/><sub>Display View · RADAR — Dedicated 15 NM TRACON radar with range rings</sub> | [![Display View · WX](./docs/artifacts/screenshots/views/12-view-wx.png)](./docs/artifacts/screenshots/views/12-view-wx.png)<br/><sub>Display View · WX — Precipitation & weather scope</sub> |
 | [![Display View · FIELD](./docs/artifacts/screenshots/views/12-view-field.png)](./docs/artifacts/screenshots/views/12-view-field.png)<br/><sub>Display View · FIELD — Island estuary surface field</sub> | [![Camera · 4 NM final](./docs/artifacts/screenshots/views/13-cam-4nm-final.png)](./docs/artifacts/screenshots/views/13-cam-4nm-final.png)<br/><sub>Camera · 4 NM final — Approach final corridor close-up</sub> |
-| [![Camera · Active threshold](./docs/artifacts/screenshots/views/13-cam-threshold.png)](./docs/artifacts/screenshots/views/13-cam-threshold.png)<br/><sub>Camera · Active threshold — Runway end threshold, ALS & markings</sub> | [![Camera · Fit airport](./docs/artifacts/screenshots/views/13-cam-fit.png)](./docs/artifacts/screenshots/views/13-cam-fit.png)<br/><sub>Camera · Fit airport — Full ALDER estuary island overview</sub> |
+| [![Camera · Active threshold](./docs/artifacts/screenshots/views/13-cam-threshold.png)](./docs/artifacts/screenshots/views/13-cam-threshold.png)<br/><sub>Camera · Active threshold — Runway end threshold, ALS & markings</sub> | [![Camera · Fit airport](./docs/artifacts/screenshots/views/13-cam-fit.png)](./docs/artifacts/screenshots/views/13-cam-fit.png)<br/><sub>Camera · Fit airport — Full ADLER estuary island overview</sub> |
 | [![Zoomed Apron · Piers, Stands & Labels](./docs/artifacts/screenshots/views/14-cam-zoomed-apron.png)](./docs/artifacts/screenshots/views/14-cam-zoomed-apron.png)<br/><sub>Zoomed Apron · Piers, Stands & Labels — High-zoom label collision check (Pier A/B/C, East Cargo, R01)</sub> |  |
 
 ### Overlays
@@ -238,12 +239,12 @@ npm run dev
 
 ```sh
 npm run dev                # Start local Vite dev server (root: src/)
-npm run build              # Validate ALDER airport data + build production dist/
+npm run build              # Validate ADLER airport data + build production dist/
 npm run preview            # Preview production build locally
 npm run typecheck          # Strict TypeScript check (tsc --noEmit)
 npm test                   # Run full Vitest suite (75 files / 497 tests)
 npm run gate               # Run guardrails, typecheck, airport validation, map check & tests
-npm run validate:airports  # Validate ALDER runway ends, nodes & directed edges
+npm run validate:airports  # Validate ADLER runway ends, nodes & directed edges
 npm run guardrails         # Static MVC, determinism & architecture guardrails
 npm run guardrails:realism # Run physical realism guardrail tests
 npm run verify:build       # Verify HTML pages, chunk isolation, SW precache & < 2.5 MB gzip
@@ -257,7 +258,7 @@ npm run map                # Rebuild docs/REPO_MAP.md and shards
 ```text
 .
 ├── vite.config.ts        # Vite root=src/, multi-page build to dist/ root, chunk isolation & SW precache
-├── public/               # ALDER logo, PWA icons/manifest, guide & diagram WebP assets
+├── public/               # ADLER logo, PWA icons/manifest, guide & diagram WebP assets
 ├── src/
 │   ├── main.tsx          # App bootstrap & stylesheet imports
 │   ├── offline.ts        # Service worker registration
@@ -307,7 +308,7 @@ npm run map                # Rebuild docs/REPO_MAP.md and shards
 - **Hosting:** Vercel ([privacy policy](https://vercel.com/legal/privacy-policy))
 - **Source:** [github.com/gautam7-github/FlyFromAdler-BrowserGame](https://github.com/gautam7-github/FlyFromAdler-BrowserGame)
 
-All airlines, callsigns, liveries, schedules, and **Alder Island International Airport (`ALDER`)** are fictional. No real-world airline endorses, sponsors, or is affiliated with this game. Do not use this simulator for real-world flight planning, navigation, pilot training, or air traffic control.
+All airlines, callsigns, liveries, schedules, and **Alder Island International Airport (`ADLER`)** are fictional. No real-world airline endorses, sponsors, or is affiliated with this game. Do not use this simulator for real-world flight planning, navigation, pilot training, or air traffic control.
 
 ## License
 

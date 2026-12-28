@@ -21,7 +21,7 @@ const noop = () => {}
 
 describe('reload protection and save-before-reload dialog', () => {
   it('tracks dirty shift state accurately across saves and shift end', () => {
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'RELOAD01' })
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'RELOAD01' })
     const s = sim.state
 
     const initial = { time: s.time, movements: s.stats.movements, radioLen: s.radio.length }
@@ -69,7 +69,7 @@ describe('reload protection and save-before-reload dialog', () => {
   })
 
   it('renders clear save-first warning and actions in the reload modal', () => {
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'RELOAD02' })
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'RELOAD02' })
     const html = renderToStaticMarkup(
       <Game
         sim={sim}

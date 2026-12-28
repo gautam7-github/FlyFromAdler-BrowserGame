@@ -9,12 +9,12 @@ import {
   tickTimetableForecasts,
   type TimetableMovement,
 } from '../../src/model/ops/timetable'
-import { ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder/routes'
-import { alderAirport } from '../../src/model/airports'
+import { ADLER_ROUTE_CATALOGUE } from '../../src/model/airports/adler/compat/routes'
+import { adlerAirport } from '../../src/model/airports'
 import { resolveTurnaroundPolicy } from '../../src/model/ops/turnaround-policy'
 import type { Aircraft, Wake } from '../../src/model/types'
 import { getSolarState } from '../../src/view/canvas/day-night'
-import { ALDER_SIDS } from '../../src/model/airports/alder/procedures'
+import { ADLER_SIDS } from '../../src/model/airports/adler/compat/procedures'
 import { perf } from '../../src/model/flight/physics'
 
 function runUntil(fn: () => boolean, step: (s: number) => void, maxSec = 1200, dt = 1) {
@@ -34,9 +34,9 @@ function policyTarget(
   registration?: string
 ): number {
   const wake = (perf[type]?.wake ?? 'M') as Wake
-  const standNode = alderAirport.data.graph.nodes.find(n => n.id === stand)
+  const standNode = adlerAirport.data.graph.nodes.find(n => n.id === stand)
   return resolveTurnaroundPolicy({
-    catalogue: ALDER_ROUTE_CATALOGUE,
+    catalogue: ADLER_ROUTE_CATALOGUE,
     origin,
     type,
     wake,
@@ -50,7 +50,7 @@ function policyTarget(
 
 describe('Alder authoritative timetable & mixed-fleet gates', () => {
   it('Gate 1: cold launch shows populated future timetable with zero live aircraft, then admits first scheduled arrival', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'TT-COLD01', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'TT-COLD01', weather: { windDir: 80, windSpeed: 6 } })
     expect(sim.state.aircraft.length).toBe(0)
     expect(sim.state.timetable && sim.state.timetable.length).toBeGreaterThanOrEqual(20)
     const firstArr = sim.state.timetable!.find(r => r.kind === 'arrival')!
@@ -82,7 +82,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
 
     // Save/reload preserves timetable admissions and never double-spawns
     const saved = sim.exportSave!()
-    const reloaded = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'TT-COLD01', weather: { windDir: 80, windSpeed: 6 } })
+    const reloaded = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'TT-COLD01', weather: { windDir: 80, windSpeed: 6 } })
     expect(reloaded.loadSave!(saved)).toBe(true)
     expect(reloaded.state.aircraft.length).toBe(1)
     reloaded.step(30)
@@ -92,7 +92,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
   })
 
   it('seeds route- and size-aware planned turns and updates simultaneous admission forecasts from the shared policy', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'TT-ROUTE01', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'TT-ROUTE01', weather: { windDir: 80, windSpeed: 6 } })
     const rows = sim.state.timetable!
     expect(sim.state.aircraft.length).toBe(0)
 
@@ -137,7 +137,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
         rotationId,
         kind: 'arrival',
         origin: route.origin,
-        destination: 'ALDER',
+        destination: 'ADLER',
         carrier: 'NLD',
         type: 'B77W',
         wake: 'H',
@@ -157,7 +157,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
         movementId: `MV-SYN-${index}-D`,
         rotationId,
         kind: 'departure',
-        origin: 'ALDER',
+        origin: 'ADLER',
         destination: 'EKCH',
         carrier: 'NLD',
         type: 'B77W',
@@ -200,7 +200,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
   })
 
   it('recomputes pre-in-block turnaround forecast from the assigned stand profile without touching immutable schedules', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'TT-STAND01', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'TT-STAND01', weather: { windDir: 80, windSpeed: 6 } })
     sim.step(12)
     sim.setArrivalsEnabled?.(false)
     const live = sim.state.aircraft[0]
@@ -223,7 +223,7 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
   })
 
   it('Gate 4: go-around clears provisional ETA without writing actual landing and delays linked outbound; Alder SIDs are used', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'TT-GA0001', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'TT-GA0001', weather: { windDir: 80, windSpeed: 6 } })
     sim.step(12)
     const arr = sim.state.aircraft[0]
     const arrRow = sim.state.timetable!.find(r => r.movementId === arr.movementId)!
@@ -263,16 +263,16 @@ describe('Alder authoritative timetable & mixed-fleet gates', () => {
     expect(thirdOut.terminalOutcome).toBe('CANCELLED')
 
     // Ensure Alder uses Alder SIDs exclusively.
-    const validSids = new Set(Object.values(ALDER_SIDS).flat())
-    for (const sidList of Object.values(ALDER_SIDS)) {
+    const validSids = new Set(Object.values(ADLER_SIDS).flat())
+    for (const sidList of Object.values(ADLER_SIDS)) {
       for (const s of sidList) expect(validSids.has(s)).toBe(true)
     }
     expect(sim.state.timetable!.some(r => r.epochStartClock === 6 * 3600)).toBe(true)
   })
 
   it('Gate 4: always starts at 06:00Z on internal game clock and advances solar cycle (plus +1D midnight rollover)', () => {
-    const daySim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'CLK-DAY01', weather: { windDir: 80, windSpeed: 6 } })
-    const nightSim = createSimulation({ airport: 'ALDER', mode: 'endless', night: true, seed: 'CLK-NGT01', weather: { windDir: 80, windSpeed: 6 } })
+    const daySim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'CLK-DAY01', weather: { windDir: 80, windSpeed: 6 } })
+    const nightSim = createSimulation({ airport: 'ADLER', mode: 'endless', night: true, seed: 'CLK-NGT01', weather: { windDir: 80, windSpeed: 6 } })
     expect(daySim.state.zulu).toBe(6 * 3600)
     expect(nightSim.state.zulu).toBe(6 * 3600)
     expect(getSolarState(daySim.state.zulu, 'Auto').phase).toBe('MORNING')

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { quadraticRadius, validateAirport, type AirportData } from '../../scripts/airport/validate-airports'
-import { alderAirport } from '../../src/model'
+import { adlerAirport } from '../../src/model'
 
-const alderData = alderAirport.data as unknown as AirportData
+const adlerData = adlerAirport.data as unknown as AirportData
 
 const mutate=(data:AirportData,fn:(graph:AirportData['graph'])=>void)=>{
   const bad=structuredClone(data)
@@ -11,9 +11,9 @@ const mutate=(data:AirportData,fn:(graph:AirportData['graph'])=>void)=>{
 }
 
 describe('FRAGO-01 graph audit',()=>{
-  for(const data of [alderData]){
+  for(const data of [adlerData]){
     it(data.id+' permits only validated layouts',()=>{
-      expect(validateAirport(data, { facilities: alderAirport.airside.facilities })).toEqual([])
+      expect(validateAirport(data, { facilities: adlerAirport.airside.facilities })).toEqual([])
     })
     it(data.id+' rejects missing pushback or a pushback without onward taxilane',()=>{
       expect(mutate(data,g=>{g.edges.splice(g.edges.findIndex(e=>e.kind==='PUSHBACK_ARC'),1)})).toMatch(/dedicated pushback arc/)
@@ -72,8 +72,8 @@ describe('FRAGO-01 graph audit',()=>{
     })
   }
   it('checks the tail of every permitted type at each post-runway stop',()=>{
-    const r=alderData.strips.flat().find(r=>r.id==='08L')!
-    const problems=mutate(alderData,g=>{
+    const r=adlerData.strips.flat().find(r=>r.id==='08L')!
+    const problems=mutate(adlerData,g=>{
       const exit=g.edges.find(e=>e.kind==='RWY_EXIT'&&e.runway===r.id)!
       const stop=g.nodes.find(n=>n.id===exit.target)!
       stop.y+=100
@@ -81,7 +81,7 @@ describe('FRAGO-01 graph audit',()=>{
     expect(problems).toMatch(/tail clearance below 110 m/)
   })
   it('rejects a runway crossing disguised as a normal taxiway',()=>{
-    const problems=mutate(alderData,g=>{
+    const problems=mutate(adlerData,g=>{
       g.nodes.push(
         {id:'BAD_N',kind:'TAXI_JUNCTION',x:0,y:1400,stopTurn:true},
         {id:'BAD_S',kind:'TAXI_JUNCTION',x:0,y:1200,stopTurn:true},

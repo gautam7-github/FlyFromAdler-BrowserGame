@@ -14,7 +14,7 @@ function stepUntil(sim: ReturnType<typeof createSimulation>, pred: () => boolean
 
 describe('Airborne airspeed & altitude clearances with pilot feasibility', () => {
   it('parses SPD, ALT, CLB, DES, and FL commands cleanly across GA and jet ranges', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'VEC-CLI01', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'VEC-CLI01', weather: { windDir: 80, windSpeed: 6 } })
     sim.step(12)
     const a = sim.state.aircraft[0]
 
@@ -27,7 +27,7 @@ describe('Airborne airspeed & altitude clearances with pilot feasibility', () =>
   })
 
   it('executes feasible airspeed and altitude requests on approach and says Unable when infeasible', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'VEC-APP01', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'VEC-APP01', weather: { windDir: 80, windSpeed: 6 } })
     sim.step(12)
     sim.setArrivalsEnabled!(false)
     const a = sim.state.aircraft[0] // A320 at ~12.5 NM
@@ -70,7 +70,7 @@ describe('Airborne airspeed & altitude clearances with pilot feasibility', () =>
   })
 
   it('supports airspeed & altitude on go-around / climb-out and enforces per-type envelopes (C172 vs A320)', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', mode: 'sandbox', seed: 'VEC-GA001', weather: { windDir: 80, windSpeed: 6 } })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', mode: 'sandbox', seed: 'VEC-GA001', weather: { windDir: 80, windSpeed: 6 } })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     expect(sim.command(arr.id, 'goaround').ok).toBe(true)
     expect(stepUntil(sim, () => arr.state === 'GO_AROUND' && arr.z >= 500 * FT, 45)).toBe(true)

@@ -8,15 +8,15 @@ describe('Controller setup recovery and offline fallback',()=>{
  it('survives unavailable storage and damaged history without corrupting legacy choices',()=>{
   const store=new Map<string,string>()
   vi.stubGlobal('localStorage',{getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>store.set(k,v)})
-  save('last',{...defaults,airport:'ALDER',mode:'sandbox'})
-  expect(restore('last',defaults)).toMatchObject({airport:'ALDER',mode:'sandbox'})
+  save('last',{...defaults,airport:'ADLER',mode:'sandbox'})
+  expect(restore('last',defaults)).toMatchObject({airport:'ADLER',mode:'sandbox'})
   for(const bad of ['','{','{}','[null]','[{"completed":true}]','false']){
    store.set('tower.1.history',bad)
    expect(restore('history',[])).toEqual([])
   }
   store.set('tower.1.last','{"airport":"BROKEN","mode":null}')
   const options={...defaults,...restore('last',{})}
-  expect(['ALDER']).toContain(options.airport)
+  expect(['ADLER']).toContain(options.airport)
   expect(['sandbox','shift','endless']).toContain(options.mode)
   vi.stubGlobal('localStorage',{getItem(){throw Error('storage disabled')},setItem(){throw Error('storage disabled')}})
   expect(()=>save('last',defaults)).not.toThrow()

@@ -61,7 +61,7 @@ export async function clearAllBrowserData(): Promise<{ ok: boolean; removed: num
 export const SITE_INVENTORY = {
   svgAssets: 700,
   fictionalLiveries: 53,
-  alderCarriers: 12,
+  adlerCarriers: 12,
   aircraftTypes: 34,
   meceDomains: 13,
   meceSubEngines: 53,
@@ -69,7 +69,7 @@ export const SITE_INVENTORY = {
   orchestrators: 6,
 } as const
 
-// [icao, name, radioCallsign, tailHex, accentHex, alderTerminalOrNull]
+// [icao, name, radioCallsign, tailHex, accentHex, adlerTerminalOrNull]
 export const AIRLINE_DIRECTORY: readonly [string, string, string, string, string, string | null][] = [
   ['ALB', 'Albion Airways', 'Albion', '#132d4f', '#3b82f6', 'B'],
   ['ALX', 'Albion Shuttle', 'Albion Shuttle', '#132d4f', '#3b82f6', null],
@@ -126,8 +126,8 @@ export const AIRLINE_DIRECTORY: readonly [string, string, string, string, string
   ['CHX', 'Alder Executive', 'Exec', '#0f172a', '#38bdf8', 'R'],
 ]
 
-// Active ALDER carriers without a custom entry in AIRLINE_LIVERIES (use fallback livery)
-export const ALDER_EXTRA_CARRIERS: readonly [string, string, string][] = [
+// Active ADLER carriers without a custom entry in AIRLINE_LIVERIES (use fallback livery)
+export const ADLER_EXTRA_CARRIERS: readonly [string, string, string][] = [
   ['FRT', 'FreightLine', 'F'],
   ['SLV', 'SilverWing Jets', 'R'],
 ]
@@ -172,7 +172,7 @@ export const AIRCRAFT_DIRECTORY: readonly [string, string, number, number, numbe
 
 export const SITE_METADATA = {
   appName: 'Fly From ADLER',
-  airportName: 'Alder Island International Airport (ALDER)',
+  airportName: 'Alder Island International Airport (ADLER)',
   developerName: 'ProdiGiniX Solutions (Not Registered anywhere)',
   contactName: 'Gautam Bansal',
   contactEmail: 'Gautam.Bansal@warwick.ac.uk',
@@ -334,7 +334,7 @@ export const QUALITY_GATES: readonly QualityGateInfo[] = [
   { gate: 'sim-deterministic', enforces: 'No Math.random(), Date.now(), or new Date() inside src/model/.' },
   { gate: 'render-read-only', enforces: 'No mutating sim calls inside src/view/canvas/.' },
   { gate: 'sim-monolith-cap', enforces: 'Prevents src/model/index.ts from growing beyond its thin facade.' },
-  { gate: 'airport-validation', enforces: 'Declarative ALDER graph validation (runway ends, nodes, directed edges).' },
+  { gate: 'airport-validation', enforces: 'Declarative ADLER graph validation (runway ends, nodes, directed edges).' },
   { gate: 'mece-isolation', enforces: 'Zero cross-domain imports, read-only orchestrators, and isolated flight-trace engine.' },
 ]
 
@@ -342,11 +342,11 @@ export const FICTIONAL_DISCLAIMER = {
   summary:
     'All airlines, callsigns, liveries, tail graphics, schedules, and airport operations in Fly From ADLER are fictional and created for software engineering demonstration and entertainment only. No real-world airline endorses, sponsors, or is affiliated with this game.',
   airportNote:
-    'Alder Island International Airport (ALDER) is a fictional island airport. It is not a real aerodrome and must never be used for real-world flight planning, navigation, pilot training, or air traffic control.',
+    'Alder Island International Airport (ADLER) is a fictional island airport. It is not a real aerodrome and must never be used for real-world flight planning, navigation, pilot training, or air traffic control.',
   aircraftNote:
     'Standard ICAO aircraft type designators (such as A320 or B77W) appear solely as descriptive performance references for physics simulation and imply zero manufacturer endorsement.',
   legacyNote:
-    'Older internal repository filenames, asset IDs, comments, and alliance labels still contain legacy inspiration terms from early prototypes. They are not active real-world airline brands in the live ALDER roster.',
+    'Older internal repository filenames, asset IDs, comments, and alliance labels still contain legacy inspiration terms from early prototypes. They are not active real-world airline brands in the live ADLER roster.',
 } as const
 
 export const LEGAL_NOTICE_DISCLAIMER =

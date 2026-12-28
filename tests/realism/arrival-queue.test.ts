@@ -17,14 +17,14 @@ import type { Aircraft } from '../../src/model/types'
 
 describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   it('starts empty on 06:00Z cold start', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'COLDQ001', mode: 'sandbox', traffic: 0 })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'COLDQ001', mode: 'sandbox', traffic: 0 })
     expect(sim.state.arrivalQueues).toEqual({})
     sim.step(5)
     expect(sim.state.arrivalQueues).toEqual({})
   })
 
   it('ranks multiple arrivals contiguously (1..N) with wake/LVP spacing and staggered FAF', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'QUEUE001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'QUEUE001', mode: 'sandbox' })
     const s = sim.state
     const arrs = s.aircraft.filter(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')
     expect(arrs.length).toBeGreaterThanOrEqual(2)
@@ -58,7 +58,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   })
 
   it('strictly excludes rotorcraft from jet runway arrival queues', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'HELIQ001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'HELIQ001', mode: 'sandbox' })
     const s = sim.state
     const heli = { ...s.aircraft[0], id: 'HELI1', type: 'H135', kind: 'arrival' as const, runway: '26R', state: 'APPROACH' as const }
     s.aircraft.push(heli)
@@ -67,7 +67,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   })
 
   it('dequeues cleanly on go-around/removal and promotes followers to contiguous ranks', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DEQ00001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DEQ00001', mode: 'sandbox' })
     const s = sim.state
     const arrs = s.aircraft.filter(a => a.kind === 'arrival' && a.type !== 'H135')
     const [a1, a2] = arrs
@@ -85,7 +85,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   })
 
   it('prunes closed runways on config change and rebuilds legacy saves missing arrivalQueues', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'MIGQ0001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'MIGQ0001', mode: 'sandbox' })
     const s = sim.state
     const arr = s.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135')!
     arr.runway = '26R'
@@ -102,7 +102,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   })
 
   it('assigns runway arrival queue entry via live sim.command("assign")', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ASSIGNQ1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ASSIGNQ1', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
     arr.runway = ''
     arr.distance = 13 * NM
@@ -114,7 +114,7 @@ describe('Per-Runway Arrival Queue & ILS Sequencing', () => {
   })
 
   it('keeps closed runway absent across ticks, treats B752 as Heavy, and sorts inserted rank consistently', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'CLOSEQ01', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'CLOSEQ01', mode: 'sandbox' })
     const s = sim.state
     const arr = s.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135')!
     arr.runway = '26R'

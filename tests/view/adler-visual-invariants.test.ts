@@ -9,9 +9,9 @@ vi.hoisted(() => {
 })
 
 import { createSimulation, getAirport } from '../../src/model'
-import { ALDER_GRID, alderToWorld } from '../../src/model/airports/alder/layout'
-import { ALDER_LANDSIDE_MAP } from '../../src/model/airports/alder/landside'
-import { ALDER_AUTHORED_STANDS } from '../../src/model/airports/alder/stands'
+import { ADLER_GRID, adlerToWorld } from '../../src/model/airports/adler/visuals/layout'
+import { ADLER_LANDSIDE_MAP } from '../../src/model/airports/adler/compat/landside'
+import { ADLER_AUTHORED_STANDS } from '../../src/model/airports/adler/compat/stands'
 import { prefDefaults } from '../../src/controller/core'
 import { getSolarState, localShadowOffset, worldShadowVector } from '../../src/view/canvas/day-night'
 import { paintAirsideBase, paintAirside } from '../../src/view/canvas/airside'
@@ -37,7 +37,7 @@ function makeMockCtx() {
   return ctx as unknown as CanvasRenderingContext2D
 }
 
-describe('ALDER Airport CEO orthographic visual invariants', () => {
+describe('ADLER Airport CEO orthographic visual invariants', () => {
   it('updates Auto cacheBucket when solar azimuth shifts shadows and aligns localShadowOffset with worldShadowVector', () => {
     const morning = getSolarState(7 * 3600, 'Auto')
     const noon = getSolarState(12.75 * 3600, 'Auto')
@@ -61,32 +61,32 @@ describe('ALDER Airport CEO orthographic visual invariants', () => {
     const islandMinY = -1700
     const islandMaxY = 2500
 
-    const headMin = alderToWorld(ALDER_GRID.headhouse.minX, ALDER_GRID.headhouse.minY)
-    const headMax = alderToWorld(ALDER_GRID.headhouse.maxX, ALDER_GRID.headhouse.maxY)
+    const headMin = adlerToWorld(ADLER_GRID.headhouse.minX, ADLER_GRID.headhouse.minY)
+    const headMax = adlerToWorld(ADLER_GRID.headhouse.maxX, ADLER_GRID.headhouse.maxY)
     expect(headMin.x).toBeGreaterThan(islandMinX)
     expect(headMax.x).toBeLessThan(islandMaxX)
     expect(-headMin.y).toBeLessThan(islandMaxY)
     expect(-headMax.y).toBeGreaterThan(islandMinY)
 
-    expect(ALDER_LANDSIDE_MAP.buildings.some(b => b.id === 'CARGO_SHEDS')).toBe(false)
-    const carparks = ALDER_LANDSIDE_MAP.zones.filter(z => z.kind === 'CARPARK')
+    expect(ADLER_LANDSIDE_MAP.buildings.some(b => b.id === 'CARGO_SHEDS')).toBe(false)
+    const carparks = ADLER_LANDSIDE_MAP.zones.filter(z => z.kind === 'CARPARK')
     expect(carparks.length).toBeGreaterThanOrEqual(2)
     for (const cp of carparks) {
       expect(-cp.y + (cp.depth ?? 0) * 0.5).toBeLessThan(islandMaxY)
     }
 
-    const hliPads = ALDER_AUTHORED_STANDS.filter(s => s.id.startsWith('HLI'))
+    const hliPads = ADLER_AUTHORED_STANDS.filter(s => s.id.startsWith('HLI'))
     expect(hliPads.map(s => s.id)).toEqual(['HLI00', 'HLI01', 'HLI02', 'HLI03', 'HLI04', 'HLI05'])
     expect(hliPads.every(s => s.helipad)).toBe(true)
 
     // Cargo stands F01/F02 have zero passenger jetbridges
-    const simCheck = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'GATECHK1' })
+    const simCheck = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'GATECHK1' })
     expect(simCheck.state.gates?.gates.F01?.installedBridges).toBe(0)
     expect(simCheck.state.gates?.gates.F02?.installedBridges).toBe(0)
 
     // CARGO_SE_APPROACH must never intersect LOGISTICS-E building footprint
-    const log = getAirport('ALDER').airside.supportBuildings.find(b => b.id === 'LOGISTICS-E')!
-    const cargoRoad = ALDER_LANDSIDE_MAP.roads.find(r => r.id === 'CARGO_SE_APPROACH')!
+    const log = getAirport('ADLER').airside.supportBuildings.find(b => b.id === 'LOGISTICS-E')!
+    const cargoRoad = ADLER_LANDSIDE_MAP.roads.find(r => r.id === 'CARGO_SE_APPROACH')!
     for (const pt of cargoRoad.points) {
       const inside =
         pt.x > log.x - log.width * 0.5 &&
@@ -97,12 +97,12 @@ describe('ALDER Airport CEO orthographic visual invariants', () => {
     }
 
     // FUEL-FARM east edge stays inside main apron east boundary (ax=-3020, aw=5280 -> +2260)
-    const fuel = getAirport('ALDER').airside.facilities?.find(f => f.kind === 'FUEL_FARM')!
+    const fuel = getAirport('ADLER').airside.facilities?.find(f => f.kind === 'FUEL_FARM')!
     expect(fuel.x + fuel.width * 0.5).toBeLessThanOrEqual(2260)
   })
 
   it('renders base, airside base, labels, and aircraft cleanly on a headless mock canvas with zero Math.random/Date.now in canvas renderers', () => {
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', seed: 'VISINV01' })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', seed: 'VISINV01' })
     const g = makeMockCtx()
     const cam: Camera = { x: 0, y: 0, scale: 0.25, cx: 640, cy: 360, w: 1280, h: 720 }
     const solar = getSolarState(12 * 3600, 'Day')

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Comprehensive zero-dependency headless Chrome QA screenshot & annotation runner
- * for Fly from ALDER. Drives Chrome directly via Chrome DevTools Protocol (CDP)
+ * for Fly from ADLER. Drives Chrome directly via Chrome DevTools Protocol (CDP)
  * using built-in Node `fetch` + `WebSocket`.
  *
  * Captures every major UI state, menu, overlay, dialog, theme, camera preset,
@@ -25,7 +25,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const args = process.argv.slice(2)
 
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`Fly from ALDER — Comprehensive Annotated Screenshot Runner
+  console.log(`Fly from ADLER — Comprehensive Annotated Screenshot Runner
 
 Options:
   --url <url>        Attach to an already running server (default: serve dist/ via vite preview)
@@ -458,7 +458,7 @@ function writeContactSheet(report) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Fly from ALDER — Comprehensive In-Action QA Gallery</title>
+<title>Fly from ADLER — Comprehensive In-Action QA Gallery</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; margin: 0; padding: 24px; background: #f4f3ef; color: #141413; }
   h1 { margin: 0 0 6px; font-size: 20px; }
@@ -495,7 +495,7 @@ function writeContactSheet(report) {
 </style>
 </head>
 <body>
-  <h1>Fly from ALDER — Comprehensive In-Action QA Gallery</h1>
+  <h1>Fly from ADLER — Comprehensive In-Action QA Gallery</h1>
   <div class="kpis">
     <div class="kpi"><strong>${report.shots.length}</strong>Captures</div>
     <div class="kpi ${totalOverflows ? 'bad' : 'good'}"><strong>${totalOverflows}</strong>Overflow warnings</div>
@@ -689,7 +689,7 @@ async function main() {
     for (const [slug, item, note] of [
       ['4nm-final', '4 NM final', 'Approach final corridor close-up'],
       ['threshold', 'Active threshold', 'Runway end threshold, ALS & markings'],
-      ['fit', 'Fit airport', 'Full ALDER estuary island overview'],
+      ['fit', 'Fit airport', 'Full ADLER estuary island overview'],
     ]) {
       if (await clickMoreItem(cdp, item)) {
         await sleep(360)

@@ -16,7 +16,7 @@ describe('urlState codec', () => {
       dur: 60,
       diff: 'hardcore',
       wx: 'fog',
-      seed: 'ALDER42',
+      seed: 'ADLER42',
       night: true,
       emg: true,
       maint: true,

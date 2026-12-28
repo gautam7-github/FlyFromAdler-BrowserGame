@@ -1,0 +1,37 @@
+{
+  "routeCatalogue": {
+    "domesticPorts": [
+      "EGLW",
+      "EGKB",
+      "EGGW",
+      "EGPB"
+    ],
+    "intlClosePorts": [
+      "EHAM",
+      "EBBR",
+      "EIDW",
+      "LFPG",
+      "EDDF",
+      "EKCH",
+      "EDDM",
+      "LEPA",
+      "LSZH",
+      "LFOB",
+      "EHBK"
+    ],
+    "intlFarPorts": [
+      "KJFK",
+      "OMDB",
+      "KLAX",
+      "WSSS",
+      "VHHH",
+      "CYYZ"
+    ],
+    "cargoPorts": [
+      "ELLX",
+      "PANC",
+      "RKSI",
+      "KMEM"
+    ]
+  }
+}

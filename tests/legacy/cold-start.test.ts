@@ -7,7 +7,7 @@ function until(sim:Simulation,condition:()=>boolean,max:number){
  expect(condition(),`condition not met at ${sim.state.time}s`).toBe(true)
 }
 describe('public cold-start sessions',()=>{
- const starts:Options['airport'][]=['ALDER']
+ const starts:Options['airport'][]=['ADLER']
  const modes:Mode[]=['shift','endless','sandbox']
  it.each(starts.flatMap(airport=>modes.map(mode=>[airport,mode] as const)))('%s %s starts empty even with an old pre-staged drill setting',(airport,mode)=>{
   const sim=createSimulation({...fixture,airport,mode,conditionalDrill:true,traffic:1.25,emergencies:true})
@@ -36,7 +36,7 @@ describe('public cold-start sessions',()=>{
   expect(sim.state.arrivalFeed).toEqual({nextAt:null,pending:0,admitted:0})
   expect(createSimulation({mode:'sandbox',seed:'NOFILLIN',traffic:2},{benchmark:true}).state.aircraft).toHaveLength(0)
  })
- it.each(['ALDER'] as const)('%s only admits newly seen airframes airborne and does not reuse a retired ID',airport=>{
+ it.each(['ADLER'] as const)('%s only admits newly seen airframes airborne and does not reuse a retired ID',airport=>{
   const sim=createSimulation({...fixture,airport,mode:'sandbox',traffic:2})
   const seen=new Map<string,{registration:string;spawned:number}>()
   for(let n=0;n<500;n++){
@@ -54,7 +54,7 @@ describe('public cold-start sessions',()=>{
   expect(seen.size).toBeGreaterThan(2)
   expect(sim.state.arrivalFeed?.admitted).toBe(seen.size)
  })
- it.each(['ALDER'] as const)('%s rewinds to the empty start and replays an identical admission',(airport:Airport)=>{
+ it.each(['ADLER'] as const)('%s rewinds to the empty start and replays an identical admission',(airport:Airport)=>{
   const sim=createSimulation({...fixture,airport})
   sim.step(30)
   const arrival=structuredClone(sim.state.aircraft)
@@ -68,7 +68,7 @@ describe('public cold-start sessions',()=>{
   expect(sim.state.arrivalFeed).toEqual(feed)
  })
  it('holds demand off-screen until a valid runway direction is in use',()=>{
-  const sim=createSimulation({...fixture,airport:'ALDER',mode:'sandbox'})
+  const sim=createSimulation({...fixture,airport:'ADLER',mode:'sandbox'})
   expect(sim.configureWeather({windDir:80,windSpeed:28,gust:28}).ok).toBe(true)
   expect(sim.state.changeRequired).toBe(true)
   sim.step(20)
@@ -81,7 +81,7 @@ describe('public cold-start sessions',()=>{
   expect(sim.state.aircraft[0].z).toBeGreaterThan(0)
  })
  it('produces a departure only after the same admitted aircraft lands, parks and turns',()=>{
-  const sim=createSimulation({...fixture,airport:'ALDER',mode:'sandbox',traffic:1,turnaroundRate:2})
+  const sim=createSimulation({...fixture,airport:'ADLER',mode:'sandbox',traffic:1,turnaroundRate:2})
   expect(sim.state.aircraft).toEqual([])
   sim.step(8)
   const a:Aircraft=sim.state.aircraft[0],identity=[a.id,a.registration],arrivalCallsign=a.callsign

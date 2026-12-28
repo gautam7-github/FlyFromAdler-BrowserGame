@@ -1,6 +1,6 @@
 import type { Aircraft, FlightDeckState } from '../../types'
 import { FT, KT } from '../../flight/physics'
-import { isHeliType } from '../../airports/alder/fleet'
+import { isHeliType } from '../../airports/shared/aircraft-rules'
 
 /**
  * Flight-deck flow state machine (IGOM 1.2, 2.1, 2.6, 2.7):

@@ -8,7 +8,7 @@ import { serviceBlock } from '../surface/ramp'
 import { pushbackFacing } from '../surface/surface-control'
 import { clearCommand, emergency, enqueue, newOperations } from '../ops/operations'
 import { initTrafficConfig } from '../ops/init-traffic'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { TUTORIAL_STAND_ID, TUTORIAL_START_NM } from '../ops/tutorial'
 import { syncTimetableDiverted, tickTimetableForecasts } from '../ops/timetable'
 import { createDefaultOrchestratorRegistry } from './orchestrators'
@@ -1281,7 +1281,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     if (!saved || saved.version !== 1 || !saved.state) return false
     try {
       const raw = structuredClone(saved.state) as Record<string, unknown>
-      // M06: Strict airport & layout-hash isolation (a non-ALDER save can never load into ALDER or vice versa).
+      // M06: Strict airport & layout-hash isolation (a non-ADLER save can never load into ADLER or vice versa).
       const savedAirport = typeof raw.airport === 'string' ? raw.airport.toUpperCase() : saved.options?.airport?.toUpperCase()
       if (!savedAirport || savedAirport !== ctx.s.airport.toUpperCase()) return false
       const expectedSchema = typeof ctx.airport.data.schemaVersion === 'string' ? ctx.airport.data.schemaVersion : undefined

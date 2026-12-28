@@ -4,9 +4,9 @@
  * Replaces ad-hoc console.log instrumentation with compact, filtered state transitions.
  *
  * Usage:
- *   npm run trace -- --seed=s1 --airport=ALDER --to=300
- *   npm run trace -- --seed=s1 --airport=ALDER --from=60 --to=240 --filter=ALB --gse
- *   Flags: --seed=<s>, --airport=ALDER, --preset=calm|crosswind|front|fog,
+ *   npm run trace -- --seed=s1 --airport=ADLER --to=300
+ *   npm run trace -- --seed=s1 --airport=ADLER --from=60 --to=240 --filter=ALB --gse
+ *   Flags: --seed=<s>, --airport=ADLER, --preset=calm|crosswind|front|fog,
  *          --from=<sec>, --to=<sec>, --stuck=<sec>, --filter=<substr>,
  *          --gse, --max=<N>, --json
  */
@@ -23,7 +23,7 @@ function getNum(prefix: string, fallback: number): number {
 }
 
 const seed = getArg('--seed') || 'trace-1'
-const airport = (getArg('--airport') || 'ALDER') as Airport
+const airport = (getArg('--airport') || 'ADLER') as Airport
 const presetRaw = getArg('--preset') || 'calm'
 const preset = (['calm', 'crosswind', 'front', 'fog'].includes(presetRaw) ? presetRaw : 'calm') as Preset
 const fromSec = getNum('--from', 0)

@@ -5,7 +5,7 @@ import { formatTimetableStatus } from '../../src/controller/core'
 describe('Turnaround deduplication, helicopter conflict avoidance, and collision timetable sync', () => {
   it('P1: dispatches FUEL and BAGGAGE only once per turnaround after service completes', () => {
     const sim = createPreStagedTestSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       seed: 'NOREPEAT1',
       mode: 'sandbox',
       emptyStart: true,
@@ -13,11 +13,11 @@ describe('Turnaround deduplication, helicopter conflict avoidance, and collision
       turnaroundRate: 2,
     })
     const ac = sim.state.aircraft[0] ?? (() => {
-      const s2 = createSimulation({ airport: 'ALDER', seed: 'NOREPEAT2', mode: 'sandbox', traffic: 1, turnaroundRate: 2 })
+      const s2 = createSimulation({ airport: 'ADLER', seed: 'NOREPEAT2', mode: 'sandbox', traffic: 1, turnaroundRate: 2 })
       s2.step(12)
       return s2.state.aircraft[0]
     })()
-    const targetSim = sim.state.aircraft.length ? sim : createSimulation({ airport: 'ALDER', seed: 'NOREPEAT2', mode: 'sandbox', traffic: 1, turnaroundRate: 2 })
+    const targetSim = sim.state.aircraft.length ? sim : createSimulation({ airport: 'ADLER', seed: 'NOREPEAT2', mode: 'sandbox', traffic: 1, turnaroundRate: 2 })
     if (!targetSim.state.aircraft.length) targetSim.step(12)
     targetSim.setArrivalsEnabled?.(false)
     const f = targetSim.state.aircraft[0]
@@ -59,7 +59,7 @@ describe('Turnaround deduplication, helicopter conflict avoidance, and collision
 
   it('P0: separates converging helicopters on VFR corridor without collision and lands both on distinct pads', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       seed: 'HELICONF',
       mode: 'sandbox',
       traffic: 1,
@@ -108,7 +108,7 @@ describe('Turnaround deduplication, helicopter conflict avoidance, and collision
 
   it('P0: updates timetable rows from AIRBORNE to COLLISION (and cancels linked outbound legs) on physical overlap', () => {
     const sim = createSimulation({
-      airport: 'ALDER',
+      airport: 'ADLER',
       seed: 'COLLSYNC',
       mode: 'sandbox',
       traffic: 1,

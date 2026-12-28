@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest'
 import {createPreStagedTestSimulation as createSimulation} from '../../src/model'
 import {completeCommand,decision,dockActions,phaseProgress,parseCommand,urgent} from '../../src/controller/core'
 describe('Avionics command deck',()=>{
- const sim=createSimulation({seed:'HUD',airport:'ALDER'})
+ const sim=createSimulation({seed:'HUD',airport:'ADLER'})
  const arrival=sim.state.aircraft.find(a=>a.kind==='arrival')!
  const departure=sim.state.aircraft.find(a=>a.kind==='departure')!
  it('reserves an emergency slot without adding stale or disabled verbs',()=>{

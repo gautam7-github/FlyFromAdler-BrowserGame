@@ -92,7 +92,7 @@ export interface AirportRouteCatalogue {
 }
 
 export interface AirportMetadata {
-  /** 4-letter ICAO code, e.g. 'ALDER' or any custom code. */
+  /** 4-letter ICAO code, e.g. 'ADLER' or any custom code. */
   id: string
   /** Full airport name, e.g. 'Alder Island International Airport'. */
   name: string
@@ -151,7 +151,7 @@ export interface AirportTrafficPack {
   /** Deterministic flight generator returning [carrierIcao, aircraftIcaoType]. */
   pickFlight: (rand: () => number, zuluSeconds: number, maintenance?: boolean) => [string, string]
   /** Stand affinity rank (0 = exact terminal match, higher = overflow). */
-  standAffinityRank: (standId: string, carrier: string, isHeavy: boolean) => number
+  standAffinityRank: (standId: string, carrier: string, isHeavy: boolean, aircraftType?: string) => number
   /** Fallback carrier ICAO when maintenance downgrades a heavy aircraft. */
   defaultNarrowbodyCarrier: string
 }

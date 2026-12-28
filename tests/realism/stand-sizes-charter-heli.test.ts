@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { alderAirport, createSimulation, perf } from '../../src/model'
-import { alderStandAffinityRank, isHeliType, preferredStandSizeFor } from '../../src/model/airports/alder/fleet'
-import { ALDER_AUTHORED_STANDS, ALDER_INVENTORY_COUNTS } from '../../src/model/airports/alder/stands'
+import { adlerAirport, createSimulation, perf } from '../../src/model'
+import { adlerStandAffinityRank, isHeliType, preferredStandSizeFor } from '../../src/model/airports/adler/compat/fleet'
+import { ADLER_AUTHORED_STANDS, ADLER_INVENTORY_COUNTS } from '../../src/model/airports/adler/compat/stands'
 
 describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traffic', () => {
   it('assigns SMALL, MEDIUM, LARGE, and HELI stand classes across COMMERCIAL, CHARTER, and CARGO terminals', () => {
-    expect(ALDER_INVENTORY_COUNTS.contact).toBe(76)
-    expect(ALDER_INVENTORY_COUNTS.remote).toBe(14)
-    expect(ALDER_INVENTORY_COUNTS.helipads).toBe(6)
-    expect(ALDER_INVENTORY_COUNTS.cargo).toBe(4)
-    expect(ALDER_INVENTORY_COUNTS.totalPrimary).toBe(94)
-    expect(ALDER_INVENTORY_COUNTS.total).toBe(114)
+    expect(ADLER_INVENTORY_COUNTS.contact).toBe(76)
+    expect(ADLER_INVENTORY_COUNTS.remote).toBe(14)
+    expect(ADLER_INVENTORY_COUNTS.helipads).toBe(6)
+    expect(ADLER_INVENTORY_COUNTS.cargo).toBe(4)
+    expect(ADLER_INVENTORY_COUNTS.totalPrimary).toBe(94)
+    expect(ADLER_INVENTORY_COUNTS.total).toBe(114)
 
-    const nodes = new Map(alderAirport.data.graph.nodes.map(n => [n.id, n]))
+    const nodes = new Map(adlerAirport.data.graph.nodes.map(n => [n.id, n]))
     expect(nodes.get('A01')?.standSize).toBe('SMALL')
     expect(nodes.get('A01')?.terminalKind).toBe('COMMERCIAL')
     expect(nodes.get('A09')?.standSize).toBe('MEDIUM')
@@ -32,7 +32,7 @@ describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traf
     expect(nodes.get('F01')?.terminalKind).toBe('CARGO')
     expect(nodes.get('F04')?.terminalKind).toBe('CARGO')
 
-    expect(ALDER_AUTHORED_STANDS.filter(s => s.sizeClass === 'HELI' && s.terminalKind === 'CHARTER' && s.helipad).length).toBe(6)
+    expect(ADLER_AUTHORED_STANDS.filter(s => s.sizeClass === 'HELI' && s.terminalKind === 'CHARTER' && s.helipad).length).toBe(6)
   })
 
   it('prefers matching aircraft sizes and routes charters & helicopters to the Charter & Heli terminal', () => {
@@ -45,10 +45,10 @@ describe('Stand sizes, Commercial vs Charter/Heli terminals, and helicopter traf
     expect(preferredStandSizeFor('B77W', true)).toBe('LARGE')
 
     // Heli & charter operators strongly prefer HLI00–HLI05 pads over commercial piers
-    expect(alderStandAffinityRank('HLI00', 'HLI', false, 'H135')).toBe(0)
-    expect(alderStandAffinityRank('HLI05', 'HLI', false, 'H135')).toBe(0)
-    expect(alderStandAffinityRank('A01', 'HLI', false, 'H135')).toBeGreaterThan(0)
-    expect(alderStandAffinityRank('HLI00', 'CHX', false, 'C510')).toBe(0)
+    expect(adlerStandAffinityRank('HLI00', 'HLI', false, 'H135')).toBe(0)
+    expect(adlerStandAffinityRank('HLI05', 'HLI', false, 'H135')).toBe(0)
+    expect(adlerStandAffinityRank('A01', 'HLI', false, 'H135')).toBeGreaterThan(0)
+    expect(adlerStandAffinityRank('HLI00', 'CHX', false, 'C510')).toBe(0)
   })
 
   it('includes civil helicopter types and scheduled heli traffic in the cold-start timetable', () => {

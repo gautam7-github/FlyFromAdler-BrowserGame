@@ -14,7 +14,7 @@ describe('60-90 second guided first-run tutorial', () => {
     expect(validOptions({ ...defaults, tutorial: false })).toBe(true)
     expect(validOptions({ ...defaults, tutorial: 'yes' as unknown as boolean })).toBe(false)
 
-    const cold = createSimulation({ ...defaults, airport: 'ALDER', seed: 'COLDT001', traffic: 0 })
+    const cold = createSimulation({ ...defaults, airport: 'ADLER', seed: 'COLDT001', traffic: 0 })
     expect(cold.state.aircraft).toHaveLength(0)
     cold.step(5)
     expect(cold.state.aircraft).toHaveLength(0)

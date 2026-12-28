@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
-import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
+import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
 import { formatTimetableStatus, getPhase, runwayName } from '../../controller/core'
 
 const FIND_PAGE_SIZE = 12
@@ -97,7 +97,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       })
     }
 
-    for (const p of ALDER_CAMERA_PRESETS) {
+    for (const p of ADLER_CAMERA_PRESETS) {
       const matchStr = `${p.id} ${p.label}`.toUpperCase()
       if (q && !matchStr.includes(q)) continue
       items.push({

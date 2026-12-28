@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   AIRCRAFT_DIRECTORY,
   AIRLINE_DIRECTORY,
-  ALDER_EXTRA_CARRIERS,
+  ADLER_EXTRA_CARRIERS,
   LIVE_ENGINES,
   QUALITY_GATES,
   RUNTIME_FLOW_STEPS,
@@ -36,7 +36,7 @@ export function ArchitecturePage() {
   const orchestratorCount = SITE_INVENTORY.orchestrators
   const svgCount = SITE_INVENTORY.svgAssets
   const liveryCount = SITE_INVENTORY.fictionalLiveries
-  const alderActive = AIRLINE_DIRECTORY.filter(entry => entry[5] !== null)
+  const adlerActive = AIRLINE_DIRECTORY.filter(entry => entry[5] !== null)
 
   return (
     <InfoDocLayout
@@ -243,11 +243,11 @@ export function ArchitecturePage() {
                   tones from <code className="info-doc-code">src/model/data/airlines.ts</code>.
                 </p>
                 <h3 className="info-doc-subhead">
-                  Active at Alder Island ({alderActive.length + ALDER_EXTRA_CARRIERS.length}{' '}
+                  Active at Alder Island ({adlerActive.length + ADLER_EXTRA_CARRIERS.length}{' '}
                   operators)
                 </h3>
                 <div className="info-doc-swatch-grid">
-                  {alderActive.map(([icao, name, radio, tail, accent, terminal]) => (
+                  {adlerActive.map(([icao, name, radio, tail, accent, terminal]) => (
                     <div key={icao} className="info-doc-airline-chip">
                       <span
                         className="info-doc-swatch"
@@ -267,7 +267,7 @@ export function ArchitecturePage() {
                       </div>
                     </div>
                   ))}
-                  {ALDER_EXTRA_CARRIERS.map(([icao, name, terminal]) => (
+                  {ADLER_EXTRA_CARRIERS.map(([icao, name, terminal]) => (
                     <div key={icao} className="info-doc-airline-chip">
                       <span
                         className="info-doc-swatch"

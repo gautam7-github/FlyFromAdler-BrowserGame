@@ -1,5 +1,5 @@
 import type { Aircraft, DeiceState, Point, Weather } from '../../types'
-import { isHeliType } from '../../airports/alder/fleet'
+import { isHeliType } from '../../airports/shared/aircraft-rules'
 
 /**
  * Winter de-icing sub-engine (IGOM 2.6):

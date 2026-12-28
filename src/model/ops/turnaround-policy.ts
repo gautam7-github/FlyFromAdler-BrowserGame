@@ -1,6 +1,6 @@
 import type { Aircraft, GraphNode, IgomTurnState, Wake } from '../types'
 import type { AirportRouteCatalogue } from '../airports/types'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import {
   fuelDelaySeconds,
   serviceOverhead,

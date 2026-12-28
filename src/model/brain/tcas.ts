@@ -1,5 +1,5 @@
 import { FT, G, NM, clamp, perf } from '../flight/physics'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import type { Aircraft, TcasAdvisoryKind, TcasSensitivityLevel, TcasState } from '../types'
 
 /**

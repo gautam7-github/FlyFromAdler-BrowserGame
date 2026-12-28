@@ -46,8 +46,8 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   })
 
   it('keeps cold start 06:00Z empty of active crew and passengers (EC-1)', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'COLDOPS1', mode: 'sandbox' })
-    const idx = graphIndex(getAirport('ALDER').data.graph as SurfaceGraph)
+    const sim = createSimulation({ airport: 'ADLER', seed: 'COLDOPS1', mode: 'sandbox' })
+    const idx = graphIndex(getAirport('ADLER').data.graph as SurfaceGraph)
     const pool = createPeoplePool()
     const count = rebuildPeoplePool(pool, sim.state, idx.nodes)
     expect(sim.state.aircraft.length).toBe(0)
@@ -93,7 +93,7 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   })
 
   it('caps extended GSE roster strictly at MAX_VEHICLES = 150 (EC-2)', () => {
-    const sim = createSimulation({ airport: 'ALDER', seed: 'EXTCAP01', mode: 'sandbox' })
+    const sim = createSimulation({ airport: 'ADLER', seed: 'EXTCAP01', mode: 'sandbox' })
     const gse = sim.state.gse!
     const extra = createExtendedGseRoster(gse.hangars, gse.vehicles.length, 200)
     expect(gse.vehicles.length + extra.length).toBe(MAX_VEHICLES)
@@ -101,8 +101,8 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   })
 
   it('respects heli, cargo, dual-bridge, and remote-stand rules inside peoplePool (EC-13)', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ROLESIM1', mode: 'sandbox' })
-    const idx = graphIndex(getAirport('ALDER').data.graph as SurfaceGraph)
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ROLESIM1', mode: 'sandbox' })
+    const idx = graphIndex(getAirport('ADLER').data.graph as SurfaceGraph)
     const pool = createPeoplePool()
     const base = sim.state.aircraft[0]
 
@@ -135,7 +135,7 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   })
 
   it('enforces ESA_HOLD while beacon is ON and routes FUEL_BOWSER < 20% to FUEL-FARM gantry (EC-10, EC-11)', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ESAFUEL1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ESAFUEL1', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     const gse = sim.state.gse!
     arr.state = 'PARKED_AT_STAND'
@@ -165,9 +165,9 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   })
 
   it('keeps people pool deterministic, bounded at MAX_PEOPLE, and under 0.4 ms/rebuild (EC-2, EC-16, EC-20)', () => {
-    const sim1 = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'PERFOPS1', mode: 'sandbox' })
-    const sim2 = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'PERFOPS1', mode: 'sandbox' })
-    const idx = graphIndex(getAirport('ALDER').data.graph as SurfaceGraph)
+    const sim1 = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'PERFOPS1', mode: 'sandbox' })
+    const sim2 = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'PERFOPS1', mode: 'sandbox' })
+    const idx = graphIndex(getAirport('ADLER').data.graph as SurfaceGraph)
     const p1 = createPeoplePool(MAX_PEOPLE)
     const p2 = createPeoplePool(MAX_PEOPLE)
 
@@ -187,8 +187,8 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
     expect(avgMs).toBeLessThan(2.5) // Headless CI safety margin; typical ~0.05–0.2 ms
   })
 
-  it('keeps ALDER hangars/facilities non-overlapping, routes fuel farm outside tanks, keeps nearestSafeY airside, and keeps moving ARFF crew inside cab', () => {
-    const alder = getAirport('ALDER')
+  it('keeps ADLER hangars/facilities non-overlapping, routes fuel farm outside tanks, keeps nearestSafeY airside, and keeps moving ARFF crew inside cab', () => {
+    const alder = getAirport('ADLER')
     const boxes = [
       ...alder.airside.hangars.map(h => ({ id: h.id, minX: h.x - h.width * 0.5, maxX: h.x + h.width * 0.5, minY: h.y - h.depth * 0.5, maxY: h.y + h.depth * 0.5 })),
       ...alder.airside.facilities.map(f => ({ id: f.id, minX: f.x - f.width * 0.5, maxX: f.x + f.width * 0.5, minY: f.y - f.depth * 0.5, maxY: f.y + f.depth * 0.5 })),
@@ -225,7 +225,7 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
     }
 
     // Moving/requesting ARFF must emit 0 dismounted firefighters
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'ARFFCAB1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'ARFFCAB1', mode: 'sandbox' })
     const idx = graphIndex(alder.data.graph as SurfaceGraph)
     const pool = createPeoplePool()
     sim.state.aircraft = []
@@ -238,7 +238,7 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
   it('keeps GSE state valid both with and without Rapier2D initialized (EC-17)', async () => {
     const ready = await initRapierPhysics()
     expect(ready).toBe(true)
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'DUALMOD1', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'DUALMOD1', mode: 'sandbox' })
     for (let i = 0; i < 60; i++) sim.step(1)
     for (const v of sim.state.gse?.vehicles ?? []) {
       expect(Number.isFinite(v.x) && Number.isFinite(v.y)).toBe(true)

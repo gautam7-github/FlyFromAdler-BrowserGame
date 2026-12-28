@@ -20,7 +20,7 @@ import { opsRunwayBlocked } from '../surface/airside'
 import { exitClear } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
 import { advanceCourse, planCourse, planHoldOrbit } from '../ops/planning'
-import type { ArrivalFixSpec } from '../airports/alder/procedures'
+import type { ArrivalFixSpec } from '../airports/adler/compat/procedures'
 import {
   nextScheduledArrival,
   syncTimetableAdmitted,
@@ -28,7 +28,7 @@ import {
   syncTimetableInBlock,
   syncTimetableTouchdown,
 } from '../ops/timetable'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { completeTcasRecovery, hasActiveTcasRa, stepTcasVertical } from '../brain/tcas'
 import {
   ILS_QUEUE_RELEASE_GAP_NM,

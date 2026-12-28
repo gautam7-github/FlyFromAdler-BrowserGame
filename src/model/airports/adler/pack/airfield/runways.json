@@ -1,0 +1,352 @@
+{
+  "strips": [
+    [
+      {
+        "id": "08L",
+        "reciprocal": "26R",
+        "trueDeg": 90,
+        "length": 3800,
+        "width": 60,
+        "displaced": 0,
+        "tora": 3800,
+        "lda": 3800,
+        "start": {
+          "x": -2800,
+          "y": 1300
+        },
+        "end": {
+          "x": 1000,
+          "y": 1300
+        },
+        "threshold": {
+          "x": -2800,
+          "y": 1300
+        },
+        "gate": {
+          "x": -25950,
+          "y": 1299.9999999999986
+        },
+        "holds": [
+          {
+            "id": "A1",
+            "point": {
+              "x": -2800,
+              "y": 1190
+            },
+            "offset": 0
+          },
+          {
+            "id": "A2",
+            "point": {
+              "x": -2620,
+              "y": 1190
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "A5",
+            "point": {
+              "x": -1050,
+              "y": 1300
+            },
+            "offset": 1750,
+            "rapid": true
+          },
+          {
+            "id": "A6",
+            "point": {
+              "x": -250,
+              "y": 1300
+            },
+            "offset": 2550,
+            "rapid": true
+          },
+          {
+            "id": "A7",
+            "point": {
+              "x": 820,
+              "y": 1300
+            },
+            "offset": 3620,
+            "rapid": false
+          },
+          {
+            "id": "A8",
+            "point": {
+              "x": 1000,
+              "y": 1300
+            },
+            "offset": 3800,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3,
+          "category": "I"
+        }
+      },
+      {
+        "id": "26R",
+        "reciprocal": "08L",
+        "trueDeg": 270,
+        "length": 3800,
+        "width": 60,
+        "displaced": 0,
+        "tora": 3800,
+        "lda": 3800,
+        "start": {
+          "x": 1000,
+          "y": 1300
+        },
+        "end": {
+          "x": -2800,
+          "y": 1300
+        },
+        "threshold": {
+          "x": 1000,
+          "y": 1300
+        },
+        "gate": {
+          "x": 24150,
+          "y": 1300.0000000000043
+        },
+        "holds": [
+          {
+            "id": "A8",
+            "point": {
+              "x": 1000,
+              "y": 1190
+            },
+            "offset": 0
+          },
+          {
+            "id": "A7",
+            "point": {
+              "x": 820,
+              "y": 1190
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "A4",
+            "point": {
+              "x": -750,
+              "y": 1300
+            },
+            "offset": 1750,
+            "rapid": true
+          },
+          {
+            "id": "A3",
+            "point": {
+              "x": -1550,
+              "y": 1300
+            },
+            "offset": 2550,
+            "rapid": true
+          },
+          {
+            "id": "A2",
+            "point": {
+              "x": -2620,
+              "y": 1300
+            },
+            "offset": 3620,
+            "rapid": false
+          },
+          {
+            "id": "A1",
+            "point": {
+              "x": -2800,
+              "y": 1300
+            },
+            "offset": 3800,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3,
+          "category": "I"
+        }
+      }
+    ],
+    [
+      {
+        "id": "08R",
+        "reciprocal": "26L",
+        "trueDeg": 90,
+        "length": 3800,
+        "width": 60,
+        "displaced": 0,
+        "tora": 3800,
+        "lda": 3800,
+        "start": {
+          "x": -2800,
+          "y": -1200
+        },
+        "end": {
+          "x": 1000,
+          "y": -1200
+        },
+        "threshold": {
+          "x": -2800,
+          "y": -1200
+        },
+        "gate": {
+          "x": -25950,
+          "y": -1200.0000000000014
+        },
+        "holds": [
+          {
+            "id": "D1",
+            "point": {
+              "x": -2800,
+              "y": -1090
+            },
+            "offset": 0
+          },
+          {
+            "id": "D2",
+            "point": {
+              "x": -2620,
+              "y": -1090
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "D5",
+            "point": {
+              "x": -1050,
+              "y": -1200
+            },
+            "offset": 1750,
+            "rapid": true
+          },
+          {
+            "id": "D6",
+            "point": {
+              "x": -250,
+              "y": -1200
+            },
+            "offset": 2550,
+            "rapid": true
+          },
+          {
+            "id": "D7",
+            "point": {
+              "x": 820,
+              "y": -1200
+            },
+            "offset": 3620,
+            "rapid": false
+          },
+          {
+            "id": "D8",
+            "point": {
+              "x": 1000,
+              "y": -1200
+            },
+            "offset": 3800,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3,
+          "category": "I"
+        }
+      },
+      {
+        "id": "26L",
+        "reciprocal": "08R",
+        "trueDeg": 270,
+        "length": 3800,
+        "width": 60,
+        "displaced": 0,
+        "tora": 3800,
+        "lda": 3800,
+        "start": {
+          "x": 1000,
+          "y": -1200
+        },
+        "end": {
+          "x": -2800,
+          "y": -1200
+        },
+        "threshold": {
+          "x": 1000,
+          "y": -1200
+        },
+        "gate": {
+          "x": 24150,
+          "y": -1199.9999999999957
+        },
+        "holds": [
+          {
+            "id": "D8",
+            "point": {
+              "x": 1000,
+              "y": -1090
+            },
+            "offset": 0
+          },
+          {
+            "id": "D7",
+            "point": {
+              "x": 820,
+              "y": -1090
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "D4",
+            "point": {
+              "x": -750,
+              "y": -1200
+            },
+            "offset": 1750,
+            "rapid": true
+          },
+          {
+            "id": "D3",
+            "point": {
+              "x": -1550,
+              "y": -1200
+            },
+            "offset": 2550,
+            "rapid": true
+          },
+          {
+            "id": "D2",
+            "point": {
+              "x": -2620,
+              "y": -1200
+            },
+            "offset": 3620,
+            "rapid": false
+          },
+          {
+            "id": "D1",
+            "point": {
+              "x": -2800,
+              "y": -1200
+            },
+            "offset": 3800,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3,
+          "category": "I"
+        }
+      }
+    ]
+  ]
+}

@@ -13,7 +13,7 @@ describe('night shift theme propagation', () => {
     expect(resolveShiftThemeOverride({ night: false })).toBeNull()
     expect(resolveShiftThemeOverride(undefined)).toBeNull()
 
-    const sim = createSimulation({ airport: 'ALDER', mode: 'endless', night: true, seed: 'NGTPROP1' })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'endless', night: true, seed: 'NGTPROP1' })
     const override = resolveShiftThemeOverride(sim.state.options)
     expect(sim.state.zulu).toBe(6 * 3600)
     expect(override).toBe('Night')

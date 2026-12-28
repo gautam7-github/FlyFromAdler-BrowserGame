@@ -1,0 +1,41 @@
+{
+  "templateVersion": 1,
+  "meta": {
+    "id": "ADLER",
+    "name": "Alder Island International Airport",
+    "shortName": "Alder",
+    "country": "Fictional Coastal Hub",
+    "phraseology": "ICAO",
+    "towerCallsign": "Alder Tower",
+    "workspaceSubtitle": "ADLER TOWER · ESTUARY INFIELD · FICTIONAL GAME",
+    "elevationFt": 18,
+    "description": "Purpose-built fictional two-strip coastal midfield hub with 30° RETs, one-way parallel taxiways (A/B/C/D), dual alleys (L1–L6), MARS stands, Charter & Heli annex, and 9 GSE depots.",
+    "highlights": [
+      "08L / 08R · 26R / 26L",
+      "Piers A · B · C · MARS",
+      "30° RETs · L1–L6",
+      "Cold Start"
+    ],
+    "defaultSeed": "ADLER08L",
+    "primaryFlowHeadingDeg": 80
+  },
+  "dataset": {
+    "schemaVersion": "adler-v2.1.0",
+    "layoutHash": "ef7fe11a",
+    "variation": 10,
+    "arp": {
+      "lat": 51.42,
+      "lon": 0.78
+    }
+  },
+  "files": {
+    "runways": "airfield/runways.json",
+    "graph": "airfield/graph.json",
+    "airside": "airfield/airside.json",
+    "procedures": "operations/procedures.json",
+    "traffic": "operations/traffic.json",
+    "routes": "operations/routes.json",
+    "landside": "landside/landside.json",
+    "visuals": "visuals/visuals.json"
+  }
+}

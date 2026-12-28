@@ -12,7 +12,7 @@ import {
 } from '../../src/model'
 import { validateAirport, type AirportData } from '../../src/controller/airport/validate'
 import { validateRouteCatalogue } from '../../src/model/ops/turnaround-policy'
-import { ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder/routes'
+import { ADLER_ROUTE_CATALOGUE } from '../../src/model/airports/adler/compat/routes'
 
 function buildSyntheticAirportDataset(): AirportDataset {
   const RWY_Y = 360
@@ -127,17 +127,17 @@ describe('Modular Airport Pack & Registry', () => {
     unregisterAirport('EXMP')
   })
 
-  it('registers ALDER as the sole playable airport and exposes full metadata, airside, visuals, and traffic packs', () => {
-    expect(hasAirport('ALDER')).toBe(true)
+  it('registers ADLER as the sole playable airport and exposes full metadata, airside, visuals, and traffic packs', () => {
+    expect(hasAirport('ADLER')).toBe(true)
     expect(hasAirport('ZZZZ')).toBe(false)
-    const alder = getAirport('ALDER')
-    expect(alder.meta.id).toBe('ALDER')
+    const alder = getAirport('ADLER')
+    expect(alder.meta.id).toBe('ADLER')
     expect(alder.meta.name).toBe('Alder Island International Airport')
     expect(alder.airside.hangars.length).toBeGreaterThanOrEqual(2)
     expect(alder.airside.serviceRoads.length).toBeGreaterThan(0)
     expect(alder.airside.exclusionZones.length).toBeGreaterThanOrEqual(3)
     expect(alder.traffic.carriers.length).toBeGreaterThanOrEqual(6)
-    expect(alder.routeCatalogue).toEqual(ALDER_ROUTE_CATALOGUE)
+    expect(alder.routeCatalogue).toEqual(ADLER_ROUTE_CATALOGUE)
     expect(validateRouteCatalogue(alder.routeCatalogue)).toEqual([])
   })
 

@@ -37,7 +37,7 @@ import { AlderRadarConsole } from '../ui/AlderRadarConsole'
 import { AlderActionConsole } from '../ui/AlderActionConsole'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
-import { ALDER_CAMERA_PRESETS } from '../../model/airports/alder/fixtures'
+import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
 import { deriveTutorialStep } from '../../model/ops/tutorial'
 import { ABBREVIATION_TIPS, explainAlert, explainWeatherMode } from '../../controller/aviationGlossary'
@@ -864,7 +864,7 @@ export function Game(props: Props) {
         onRunwayInfo={() => openModal({ kind: 'runways' })}
         onLegend={() => openModal({ kind: 'legend' })}
         onResetLayout={resetLayout}
-        cameraPresets={ALDER_CAMERA_PRESETS}
+        cameraPresets={ADLER_CAMERA_PRESETS}
         onCameraView={(preset, v) => show(preset, v)}
         onFocusArea={focusArea}
         prefs={prefs}

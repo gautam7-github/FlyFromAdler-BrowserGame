@@ -33,7 +33,7 @@ describe('playback controls and sticky simulation speed', () => {
   })
 
   it('renders explicit Play and Pause buttons and never shows slowed-to-1x lock copy during alerts', () => {
-    const sim = createSimulation({ ...defaults, airport: 'ALDER', seed: 'PLAYCTRL', difficulty: 'ranked' })
+    const sim = createSimulation({ ...defaults, airport: 'ADLER', seed: 'PLAYCTRL', difficulty: 'ranked' })
     sim.state.slowUntil = sim.state.time + 10
 
     const html = renderToStaticMarkup(

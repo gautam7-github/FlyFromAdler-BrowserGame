@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALDER_ROUTE_CATALOGUE } from '../../src/model/airports/alder/routes'
+import { ADLER_ROUTE_CATALOGUE } from '../../src/model/airports/adler/compat/routes'
 import { createInitialIgomState, resolveIgomTier } from '../../src/model/engines/03-gate-turnaround/turnaround-igom-sub'
 import {
   TURNAROUND_BASELINE_MINUTES,
@@ -50,10 +50,10 @@ const ROUTE_ORIGIN: Record<TurnaroundRouteClass, string> = {
 }
 
 describe('Route- and aircraft-size-aware turnaround policy', () => {
-  it('classifies ALDER catalogue ports into domestic, close, far, and cargo routes', () => {
-    for (const port of ALDER_ROUTE_CATALOGUE.domesticPorts) {
+  it('classifies ADLER catalogue ports into domestic, close, far, and cargo routes', () => {
+    for (const port of ADLER_ROUTE_CATALOGUE.domesticPorts) {
       const policy = resolveTurnaroundPolicy({
-        catalogue: ALDER_ROUTE_CATALOGUE,
+        catalogue: ADLER_ROUTE_CATALOGUE,
         origin: port,
         type: 'A320',
         wake: 'M',
@@ -64,9 +64,9 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
       expect(policy.routeClass, port).toBe('DOMESTIC')
       expect(policy.source).toBe('CATALOGUE')
     }
-    for (const port of ALDER_ROUTE_CATALOGUE.intlClosePorts) {
+    for (const port of ADLER_ROUTE_CATALOGUE.intlClosePorts) {
       const policy = resolveTurnaroundPolicy({
-        catalogue: ALDER_ROUTE_CATALOGUE,
+        catalogue: ADLER_ROUTE_CATALOGUE,
         origin: port,
         type: 'A320',
         wake: 'M',
@@ -77,9 +77,9 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
       expect(policy.routeClass, port).toBe('INTL_CLOSE')
       expect(policy.source).toBe('CATALOGUE')
     }
-    for (const port of ALDER_ROUTE_CATALOGUE.intlFarPorts) {
+    for (const port of ADLER_ROUTE_CATALOGUE.intlFarPorts) {
       const policy = resolveTurnaroundPolicy({
-        catalogue: ALDER_ROUTE_CATALOGUE,
+        catalogue: ADLER_ROUTE_CATALOGUE,
         origin: port,
         type: 'A320',
         wake: 'M',
@@ -90,9 +90,9 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
       expect(policy.routeClass, port).toBe('INTL_FAR')
       expect(policy.source).toBe('CATALOGUE')
     }
-    for (const port of ALDER_ROUTE_CATALOGUE.cargoPorts) {
+    for (const port of ADLER_ROUTE_CATALOGUE.cargoPorts) {
       const policy = resolveTurnaroundPolicy({
-        catalogue: ALDER_ROUTE_CATALOGUE,
+        catalogue: ADLER_ROUTE_CATALOGUE,
         origin: port,
         type: 'A320',
         wake: 'M',
@@ -108,7 +108,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
 
   it('gives cargo operation cues precedence over origin and suppresses them only with explicit knownCargo=false', () => {
     const base = {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EGLW',
       type: 'B77W',
       wake: 'H' as const,
@@ -137,7 +137,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
     expect(classifySizeClass('E190', 'M')).toBe('REGIONAL')
     expect(classifySizeClass('B789', 'H')).toBe('WIDE')
     const ezs = resolveTurnaroundPolicy({
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EHAM',
       type: 'A320',
       wake: 'M',
@@ -146,7 +146,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
       serviceProfile: contact,
     })
     const baw = resolveTurnaroundPolicy({
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EHAM',
       type: 'A320',
       wake: 'M',
@@ -172,7 +172,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
     for (const [type, wake, routeClass, sizeClass] of cases) {
       for (const origin of [undefined, '', 'ZZZZ']) {
         const policy = resolveTurnaroundPolicy({
-          catalogue: ALDER_ROUTE_CATALOGUE,
+          catalogue: ADLER_ROUTE_CATALOGUE,
           origin,
           type,
           wake,
@@ -214,7 +214,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
         expect(baselineTurnaroundSec(routeClass, item.size, 1)).toBe(minutes * 60)
         expect(baselineTurnaroundSec(routeClass, item.size, 2)).toBe((minutes * 60) / 2)
         const one = resolveTurnaroundPolicy({
-          catalogue: ALDER_ROUTE_CATALOGUE,
+          catalogue: ADLER_ROUTE_CATALOGUE,
           origin: ROUTE_ORIGIN[routeClass],
           type: item.type,
           wake: item.wake,
@@ -224,7 +224,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
           rate: 1,
         })
         const two = resolveTurnaroundPolicy({
-          catalogue: ALDER_ROUTE_CATALOGUE,
+          catalogue: ADLER_ROUTE_CATALOGUE,
           origin: ROUTE_ORIGIN[routeClass],
           type: item.type,
           wake: item.wake,
@@ -249,7 +249,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
   it('allocates stage shares deterministically, omits cargo dispatch wait, and sums tasks to target', () => {
     for (const routeClass of Object.keys(TURNAROUND_BASELINE_MINUTES) as TurnaroundRouteClass[]) {
       const policy = resolveTurnaroundPolicy({
-        catalogue: ALDER_ROUTE_CATALOGUE,
+        catalogue: ADLER_ROUTE_CATALOGUE,
         origin: ROUTE_ORIGIN[routeClass],
         type: 'B77W',
         wake: 'H',
@@ -275,7 +275,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
 
   it('applies dual-bridge, remote-bus, and deterministic fuel overlays onto the same policy total', () => {
     const baseInput = {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'KJFK',
       type: 'B77W',
       wake: 'H' as const,
@@ -312,7 +312,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
 
   it('is repeatable and maps IGOM target/tier/cargo fields from the same resolved policy', () => {
     const input = {
-      catalogue: ALDER_ROUTE_CATALOGUE,
+      catalogue: ADLER_ROUTE_CATALOGUE,
       origin: 'EHAM',
       type: 'A320',
       wake: 'M' as const,
@@ -329,7 +329,7 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
     const igom = createInitialIgomState(
       { type: 'A320', wake: 'M', livery: 'NLD', stand: 'A01', beacon: false, registration: 'N30001' },
       1,
-      { catalogue: ALDER_ROUTE_CATALOGUE, origin: 'EHAM', serviceProfile: contact }
+      { catalogue: ADLER_ROUTE_CATALOGUE, origin: 'EHAM', serviceProfile: contact }
     )
     expect(igom.tier).toBe(first.tier)
     expect(igom.targetDurationS).toBe(first.targetDurationS)
@@ -344,8 +344,8 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
     })
   })
 
-  it('validates ALDER route catalogue format, duplicates, and cross-category overlap', () => {
-    expect(validateRouteCatalogue(ALDER_ROUTE_CATALOGUE)).toEqual([])
+  it('validates ADLER route catalogue format, duplicates, and cross-category overlap', () => {
+    expect(validateRouteCatalogue(ADLER_ROUTE_CATALOGUE)).toEqual([])
     expect(
       validateRouteCatalogue({
         domesticPorts: ['EGLW', 'EGLW'],

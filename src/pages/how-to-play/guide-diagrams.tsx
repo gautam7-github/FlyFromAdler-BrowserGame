@@ -466,10 +466,10 @@ export function RunwayWindDiagram() {
     <svg
       viewBox="0 0 760 198"
       role="img"
-      aria-label="Comparison of ALDER parallel runway directions in westerly wind (26R and 26L) versus easterly wind (08L and 08R)"
+      aria-label="Comparison of ADLER parallel runway directions in westerly wind (26R and 26L) versus easterly wind (08L and 08R)"
       className="htp-svg"
     >
-      <title>ALDER runway direction flips into the wind</title>
+      <title>ADLER runway direction flips into the wind</title>
       <rect x="0" y="0" width="760" height="198" rx="6" fill="#FAF9F6" stroke="#D6D4CC" strokeWidth="1" />
       <line x1="380" y1="16" x2="380" y2="182" stroke="#D6D4CC" strokeWidth="1" />
 

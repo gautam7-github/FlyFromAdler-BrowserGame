@@ -37,7 +37,7 @@ function canvas(){
     addEventListener:(k:string,f:typeof handlers[string])=>{handlers[k]=f},removeEventListener(){},
     style:{},setPointerCapture(){},handlers,clientWidth:1440,clientHeight:780}
 }
-for(const airport of ['ALDER'] as const)for(const theme of ['Obsidian','Dusk','Night']){
+for(const airport of ['ADLER'] as const)for(const theme of ['Obsidian','Dusk','Night']){
   it(airport+' '+theme+' draws field, contact, remote, hold and radar views without changing traffic',()=>{
     vi.stubGlobal('window',{devicePixelRatio:1})
     vi.stubGlobal('document',{createElement:canvas})
@@ -95,7 +95,7 @@ it('distinguishes a touch tap from pan, pinch and cancellation and prioritises a
   vi.stubGlobal('ResizeObserver',class{observe(){}disconnect(){}})
   vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{frame=f;return 1})
   vi.stubGlobal('cancelAnimationFrame',()=>{})
-  const sim=createSimulation({airport:'ALDER',seed:'SURFTEST'}),onSelect=vi.fn(),onTaxi=vi.fn()
+  const sim=createSimulation({airport:'ADLER',seed:'SURFTEST'}),onSelect=vi.fn(),onTaxi=vi.fn()
   const a=sim.state.aircraft.find(a=>a.rampStage==='READY_FOR_PUSHBACK')!
   const props:Parameters<typeof Scope>[0]={sim,prefs:prefDefaults,selected:a.id,onSelect,onTaxi,view:'airport',route:{points:[a],destination:a.stand,via:[],nodeId:a.nodeId,limit:a.nodeId},camera:{preset:0,change:0}}
   stacks=[];root=canvas()

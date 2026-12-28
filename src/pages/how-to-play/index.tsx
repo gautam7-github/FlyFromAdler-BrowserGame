@@ -21,7 +21,7 @@ const GUIDE_SECTIONS = [
 ] as const
 
 const GUIDE_META = [
-  { label: 'Airport', value: 'ALDER', mono: true },
+  { label: 'Airport', value: 'ADLER', mono: true },
   { label: 'Runways', value: '08L/26R, 08R/26L', mono: true },
   { label: 'Helipads', value: 'HLI00–HLI05', mono: true },
 ] as const
@@ -417,7 +417,7 @@ export function HowToPlayPage() {
                   <figure className="info-doc-figure">
                     <img
                       src="./diagrams/09_land_to_takeoff_ops.webp"
-                      alt="Complete landing to turnaround to takeoff operational lifecycle diagram for ALDER"
+                      alt="Complete landing to turnaround to takeoff operational lifecycle diagram for ADLER"
                     />
                     <figcaption>
                       Detailed operations map connecting touchdown, taxi-in, automatic stand

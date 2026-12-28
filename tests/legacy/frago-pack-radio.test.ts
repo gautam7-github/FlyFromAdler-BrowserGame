@@ -4,7 +4,7 @@ import type {Aircraft, Simulation} from '../../src/model/types'
 
 const seed='GATE0042'
 function prepare(){
- const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed,weather:{windSpeed:0}})
+ const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed,weather:{windSpeed:0}})
  sim.state.options.traffic=0
  return sim
 }
@@ -18,7 +18,7 @@ function isolatedPush(heavy=false){
  if(heavy){
   // Force the largest stand and a heavy aircraft so the test does not rely
   // on a lucky traffic mixture. The simulator must select the correct arc.
-  const n=airports.ALDER.graph.nodes.find(n=>n.kind==='STAND'&&n.maxCode==='F')!
+  const n=airports.ADLER.graph.nodes.find(n=>n.kind==='STAND'&&n.maxCode==='F')!
   Object.assign(a,{type:'B77W',wake:'H',span:perf.B77W.span,length:perf.B77W.length,
    x:n.x,y:n.y,heading:n.heading,track:n.heading,stand:n.id,nodeId:n.id})
  }
@@ -133,7 +133,7 @@ describe('FRAGO-02 radio and mechanical gates',()=>{
 
 describe('FRAGO-02/03 live safety and peer transmissions',()=>{
  it('detects a simultaneous pilot key-up, retries both calls, and applies the +5 kt PIREP margin',()=>{
-  const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed,weather:{windSpeed:0,shear:5}})
+  const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed,weather:{windSpeed:0,shear:5}})
   const lead=sim.state.aircraft.find(a=>a.state==='FINAL')!
   const trail=sim.state.aircraft.find(a=>a.state==='APPROACH')!
   const r=sim.state.runways.find(r=>r.id===lead.runway)!
@@ -148,7 +148,7 @@ describe('FRAGO-02/03 live safety and peer transmissions',()=>{
   for(let i=1;i<air.length;i++)expect(air[i].time).toBeGreaterThanOrEqual(air[i-1].time+air[i-1].duration!-.001)
  })
  it('measures Foxtrot breakaway and crossing separately from the VHF loop',()=>{
-  const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed})
+  const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed})
   const a=sim.state.aircraft.find(x=>x.crossRunway)!
   expect(sim.command(a.id,'cross','28L').ok).toBe(true)
   wait(sim,()=>!a.pending)
@@ -163,7 +163,7 @@ describe('FRAGO-02/03 live safety and peer transmissions',()=>{
   expect(a.nodeId).toBe('28L:F:done');expect(a.authority).toBeNull()
  })
  it('hard-locks an invalidated ground clearance and calls a peer incursion alert',()=>{
-  const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed})
+  const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed})
   const a=sim.state.aircraft.find(x=>x.crossRunway)!
   expect(sim.command(a.id,'cross').ok).toBe(true)
   wait(sim,()=>a.edgeProgress>65)

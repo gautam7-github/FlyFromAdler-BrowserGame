@@ -8,7 +8,7 @@ function wait(sim:Simulation,a:Aircraft,when:()=>boolean,max=1050,dt=1){
  expect(when(),a.callsign+' at '+sim.state.time+'s remained '+a.state+' / '+a.rampStage+' on '+(a.nodeId||a.edgeId)).toBe(true)
 }
 function vacate(rate:1|2,type?:'B738'|'B77W'){
- const sim=createSimulation({mode:'sandbox',airport:'ALDER',weather:{windSpeed:0},seed,turnaroundRate:rate})
+ const sim=createSimulation({mode:'sandbox',airport:'ADLER',weather:{windSpeed:0},seed,turnaroundRate:rate})
  const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,a);sim.state.options.traffic=0
  if(type)Object.assign(a,{type,livery:'ALB',wake:perf[type].wake,length:perf[type].length,span:perf[type].span})
@@ -21,13 +21,13 @@ function vacate(rate:1|2,type?:'B738'|'B77W'){
  return {sim,a}
 }
 describe('FRAGO-03 ramp inventory and same-airframe turnaround',()=>{
- for(const airport of ['ALDER'] as const){
+ for(const airport of ['ADLER'] as const){
   it(airport+' starts with a reproducible staggered ramp and admits only airborne arrivals afterwards',()=>{
    const args={airport,seed,mode:'sandbox' as const,traffic:2}
    const sim=createSimulation(args)
    const ramp=sim.state.aircraft.filter(a=>a.state==='PARKED_AT_STAND')
-   expect(ramp.length).toBeGreaterThanOrEqual(airport==='ALDER'?10:18)
-   expect(ramp.length).toBeLessThanOrEqual(airport==='ALDER'?16:26)
+   expect(ramp.length).toBeGreaterThanOrEqual(airport==='ADLER'?10:18)
+   expect(ramp.length).toBeLessThanOrEqual(airport==='ADLER'?16:26)
    expect(new Set(ramp.map(a=>a.stand)).size).toBe(ramp.length)
    expect(new Set(ramp.map(a=>a.registration)).size).toBe(ramp.length)
    expect(new Set(ramp.map(a=>a.rampStage)).size).toBeGreaterThanOrEqual(2)
@@ -115,7 +115,7 @@ describe('FRAGO-03 ramp inventory and same-airframe turnaround',()=>{
  })
  it('routes to a remote bay when every compatible stand is occupied, waits, then takes an explicit taxi clearance',()=>{
   const {sim,a}=vacate(1,'B738')
-  const graph=airports.ALDER.graph
+  const graph=airports.ADLER.graph
   // Occupy each valid gate with a stationary, uniquely identified fixture.
   // Keep the actual arrival, controller, planner and surface physics live.
   const occupants=graph.nodes.filter(n=>n.kind==='STAND'&&capacity[n.maxCode!]>=a.span).map(n=>{

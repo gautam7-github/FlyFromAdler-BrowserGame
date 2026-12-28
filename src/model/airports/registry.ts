@@ -1,6 +1,6 @@
 import type { AirportDataset, AirportModule } from './types'
 
-export const DEFAULT_AIRPORT_ID = 'ALDER'
+export const DEFAULT_AIRPORT_ID = 'ADLER'
 
 const REGISTRY = new Map<string, AirportModule>()
 

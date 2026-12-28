@@ -7,7 +7,7 @@ describe('Public cold start default & warm test fixture separation', () => {
     expect(initTrafficConfig.enabled).toBe(false)
 
     // Default public shift: normal traffic enabled (no emptyStart, no traffic: 0).
-    const sim = createSimulation({ airport: 'ALDER', mode: 'shift', seed: 'COLDSHIFT1', traffic: 1 })
+    const sim = createSimulation({ airport: 'ADLER', mode: 'shift', seed: 'COLDSHIFT1', traffic: 1 })
 
     // Tick 0 must be completely cold: zero aircraft, zero active apron/GSE jobs, zero airside units.
     expect(sim.state.time).toBe(0)
@@ -29,12 +29,12 @@ describe('Public cold start default & warm test fixture separation', () => {
   })
 
   it('keeps traffic: 0 and emptyStart: true as a separate no-feed check', () => {
-    const zero = createSimulation({ airport: 'ALDER', seed: 'INITTRF2', traffic: 0 })
+    const zero = createSimulation({ airport: 'ADLER', seed: 'INITTRF2', traffic: 0 })
     zero.step(20)
     expect(zero.state.aircraft.length).toBe(0)
     expect(zero.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
 
-    const empty = createSimulation({ airport: 'ALDER', seed: 'INITTRF3', traffic: 1, emptyStart: true })
+    const empty = createSimulation({ airport: 'ADLER', seed: 'INITTRF3', traffic: 1, emptyStart: true })
     expect(empty.state.aircraft.length).toBe(0)
     expect(empty.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
     empty.step(20)
@@ -44,7 +44,7 @@ describe('Public cold start default & warm test fixture separation', () => {
   })
 
   it('keeps warm pre-staged traffic available as a test-only fixture', () => {
-    const fixture = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'WARMFIX1', traffic: 1 })
+    const fixture = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'WARMFIX1', traffic: 1 })
     expect(fixture.state.aircraft.length).toBeGreaterThan(0)
   })
 })

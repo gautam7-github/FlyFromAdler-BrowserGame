@@ -1,4 +1,4 @@
-import type { GseHangar, Point } from '../types'
+import type { GseHangar } from '../types'
 import type {
   AirportDataset,
   AirportModule,
@@ -8,6 +8,17 @@ import type {
   ExclusionBox,
   RunwayRole,
 } from './types'
+import {
+  createNearestSafeY,
+  createServiceRoadRouter,
+  defaultDistanceToServiceRoad,
+  defaultHangarApron,
+  defaultHangarBaySlot,
+  defaultIsPointInHangarApron,
+  defaultRouteGse,
+} from './shared/airside-defaults'
+
+export { defaultNearestSafeY, defaultRouteGse } from './shared/airside-defaults'
 
 export const EMPTY_ROUTE_CATALOGUE: AirportRouteCatalogue = {
   domesticPorts: [],
@@ -70,17 +81,6 @@ export function defaultResolveRunwayRoles(
     if (maintenance && i === 0) return 'CLOSED'
     return i % 2 === (reversed ? 0 : 1) ? 'ARR' : 'DEP'
   })
-}
-
-export function defaultNearestSafeY(p: Point, box: ExclusionBox): number {
-  const midY = (box.minY + box.maxY) * 0.5
-  return p.y >= midY ? box.maxY + 12 : box.minY - 12
-}
-
-export function defaultRouteGse(start: Point, target: Point): Point[] {
-  const mid: Point = { x: target.x, y: start.y }
-  if (Math.hypot(mid.x - start.x, mid.y - start.y) < 5) return [{ x: target.x, y: target.y }]
-  return [mid, { x: target.x, y: target.y }]
 }
 
 export function createCarrierFlightPicker(carriers: CarrierSpec[]) {
@@ -156,6 +156,17 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
     primaryFlowHeadingDeg: input.meta.primaryFlowHeadingDeg ?? (firstRunway?.trueDeg ?? 270),
   }
 
+  const airsideCore = {
+    hangars: input.airside?.hangars ?? [],
+    facilities: input.airside?.facilities ?? [],
+    supportBuildings: input.airside?.supportBuildings ?? [],
+    serviceRoads: input.airside?.serviceRoads ?? [],
+    exclusionZones: input.airside?.exclusionZones ?? buildDefaultExclusionZones(input.data),
+  }
+  const baySlot = input.airside?.getHangarBaySlot ?? defaultHangarBaySlot
+  const router = createServiceRoadRouter(airsideCore)
+  const safeY = createNearestSafeY(airsideCore)
+
   return {
     meta,
     data: input.data,
@@ -163,20 +174,26 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
       input.resolveRunwayRoles ??
       ((reversed, maintenance) => defaultResolveRunwayRoles(input.data.strips.length, reversed, maintenance)),
     airside: {
-      hangars: input.airside?.hangars ?? [],
-      facilities: input.airside?.facilities ?? [],
-      supportBuildings: input.airside?.supportBuildings ?? [],
-      serviceRoads: input.airside?.serviceRoads ?? [],
-      exclusionZones: input.airside?.exclusionZones ?? buildDefaultExclusionZones(input.data),
+      ...airsideCore,
       gseFleetPerHangar: input.airside?.gseFleetPerHangar,
-      getHangarApron: input.airside?.getHangarApron,
-      getHangarBaySlot: input.airside?.getHangarBaySlot,
-      distanceToServiceRoad: input.airside?.distanceToServiceRoad,
-      isPointInHangarApron: input.airside?.isPointInHangarApron,
-      routeGseToStand: input.airside?.routeGseToStand ?? ((start, _standId, target) => defaultRouteGse(start, target)),
+      getHangarApron: input.airside?.getHangarApron ?? ((h: GseHangar | string) => defaultHangarApron(airsideCore, h)),
+      getHangarBaySlot: baySlot,
+      distanceToServiceRoad:
+        input.airside?.distanceToServiceRoad ?? ((p) => defaultDistanceToServiceRoad(p, airsideCore)),
+      isPointInHangarApron:
+        input.airside?.isPointInHangarApron ??
+        ((p, margin = 2) => defaultIsPointInHangarApron(airsideCore, p, margin)),
+      routeGseToStand:
+        input.airside?.routeGseToStand ??
+        ((start, _standId, target) => (airsideCore.serviceRoads.length ? router(start, target) : defaultRouteGse(start, target))),
       routeGseToHangar:
-        input.airside?.routeGseToHangar ?? ((start, _standId, hangar: GseHangar) => defaultRouteGse(start, hangar)),
-      nearestSafeY: input.airside?.nearestSafeY ?? defaultNearestSafeY,
+        input.airside?.routeGseToHangar ??
+        ((start, _standId, hangar: GseHangar, slot?: { x: number; y: number }, kind: 'BAGGAGE' | 'FUEL' | 'TUG' = 'BAGGAGE', slotIdx = 1) => {
+          const bay = slot ?? baySlot(hangar, kind, slotIdx)
+          const target = { x: bay.x, y: bay.y }
+          return airsideCore.serviceRoads.length ? router(start, target) : defaultRouteGse(start, target)
+        }),
+      nearestSafeY: input.airside?.nearestSafeY ?? safeY,
     },
     ...(input.landside ? { landside: input.landside } : {}),
     visuals: {

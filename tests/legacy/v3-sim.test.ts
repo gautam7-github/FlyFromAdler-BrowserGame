@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest'
 import {createPreStagedTestSimulation as createSimulation} from '../../src/model/index'
 
-const open=()=>createSimulation({airport:'ALDER',seed:'V3SIM000',mode:'sandbox',traffic:1.25})
+const open=()=>createSimulation({airport:'ADLER',seed:'V3SIM000',mode:'sandbox',traffic:1.25})
 describe('v3 radio, geometry and peak banks',()=>{
  for(const t of [0,.1])it('revokes an unacknowledged clearance at '+t+' s',()=>{
   const sim=open(),a=sim.state.aircraft[0]
@@ -39,16 +39,16 @@ describe('v3 radio, geometry and peak banks',()=>{
   expect(Math.hypot(a.x-start.x,a.y-start.y)).toBeLessThan(2500)
   expect(sim.flightPath(a.id).length).toBeGreaterThan(20)
  })
- for(const airport of ['ALDER'] as const)it('stages the playable '+airport+' bank without duplicating gates',()=>{
+ for(const airport of ['ADLER'] as const)it('stages the playable '+airport+' bank without duplicating gates',()=>{
   const sim=createSimulation({airport,mode:'shift',seed:'V3SIM000',traffic:1.25})
   const ramp=sim.state.aircraft.filter(x=>x.state==='PARKED_AT_STAND')
-  expect(ramp.filter(a=>sim.actions(a.id).includes('pushback')).length).toBe(airport==='ALDER'?6:9)
+  expect(ramp.filter(a=>sim.actions(a.id).includes('pushback')).length).toBe(airport==='ADLER'?6:9)
   expect(new Set(ramp.map(a=>a.stand)).size).toBe(ramp.length)
  })
 })
 
 it('reuses a retired callsign without aliasing the old airframe, including after rewind',()=>{
- const sim=createSimulation({airport:'ALDER',seed:'TWR0001Y',mode:'sandbox',preset:'front',traffic:1})
+ const sim=createSimulation({airport:'ADLER',seed:'TWR0001Y',mode:'sandbox',preset:'front',traffic:1})
  const state=sim.state as typeof sim.state & {rng:number;serial:number;nextArrival:number}
  const retired=state.aircraft.find(a=>a.registration==='N30008')!
  expect(retired.id).toBe('CRS2047')

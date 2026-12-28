@@ -12,7 +12,7 @@ it('prioritizes readback and safety actions and defers advanced commands',()=>{
  expect(primaryActions(['heading','assign','correct','sayagain','goaround','extend'])).toEqual(['correct','sayagain','goaround'])
  expect(primaryActions(['assign'])).toEqual([])
 })
-it.each(['ALDER'] as const)('starts %s with coexisting timetable, docked radio, radar scope and Needs action strip rail, not a second command dock',airport=>{
+it.each(['ADLER'] as const)('starts %s with coexisting timetable, docked radio, radar scope and Needs action strip rail, not a second command dock',airport=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport,seed:'OPSHUD1'})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
@@ -37,7 +37,7 @@ it.each(['ALDER'] as const)('starts %s with coexisting timetable, docked radio, 
 
 it('reserves the Flight Control bottom dock height on desktop without standby filler while Radar remains a separate view',()=>{
  vi.stubGlobal('innerWidth',1366)
- const sim=createSimulation({airport:'ALDER',seed:'OPSHUD1'})
+ const sim=createSimulation({airport:'ADLER',seed:'OPSHUD1'})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  expect(html).not.toContain('dock-hidden')
  expect(html).not.toContain('aria-label="Flight control standby"')
@@ -56,7 +56,7 @@ it('reserves the Flight Control bottom dock height on desktop without standby fi
  expect(html).not.toContain('radio-hidden')
 })
 
-it.each(['ALDER'] as const)('explains the opening at %s before any aircraft are admitted',airport=>{
+it.each(['ADLER'] as const)('explains the opening at %s before any aircraft are admitted',airport=>{
  vi.stubGlobal('innerWidth',390)
  const sim=cold({airport,seed:'OPSHUD1',emptyStart:true})
  const render=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
@@ -74,7 +74,7 @@ it.each(['ALDER'] as const)('explains the opening at %s before any aircraft are 
 
 it('surfaces a time-sensitive readback even with no flight selected',()=>{
  vi.stubGlobal('innerWidth',1366)
- const sim=createSimulation({airport:'ALDER',seed:'OPSHUD1'})
+ const sim=createSimulation({airport:'ADLER',seed:'OPSHUD1'})
  const flight=sim.state.aircraft.find(a=>a.kind==='arrival')!
  flight.radioStage='READBACK_CHECK'
  flight.radioUntil=16

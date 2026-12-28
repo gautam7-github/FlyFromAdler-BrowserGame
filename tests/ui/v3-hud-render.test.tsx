@@ -6,7 +6,7 @@ import {Game} from '../../src/view/components/Game'
 import {prefDefaults} from '../../src/controller/core'
 import {createPreStagedTestSimulation as createSimulation, createSimulation as createColdSimulation} from '../../src/model'
 
-it.each(['ALDER'] as const)('mounts the live %s v3.0 workstation with Toolbar, Strips, Timetable, Radio and weather summary',airport=>{
+it.each(['ADLER'] as const)('mounts the live %s v3.0 workstation with Toolbar, Strips, Timetable, Radio and weather summary',airport=>{
  vi.stubGlobal('innerWidth',1280)
  try{
   const sim=createSimulation({airport,seed:'HUDCHECK'})
@@ -19,7 +19,7 @@ it.each(['ALDER'] as const)('mounts the live %s v3.0 workstation with Toolbar, S
 it('renders the KendoReact Free Grid timetable on cold start with zero live aircraft and zero license banner',()=>{
  vi.stubGlobal('innerWidth',1280)
  try{
-  const sim=createColdSimulation({airport:'ALDER',mode:'endless',difficulty:'practice',duration:60,seed:'V3COLD01',preset:'calm',traffic:1})
+  const sim=createColdSimulation({airport:'ADLER',mode:'endless',difficulty:'practice',duration:60,seed:'V3COLD01',preset:'calm',traffic:1})
   const noop=()=>{}
   const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
   expect(sim.state.aircraft.length).toBe(0)

@@ -1,7 +1,7 @@
 import type { Aircraft, GraphNode, IgomPhase, IgomTurnState } from '../../types'
 import type { AirportRouteCatalogue } from '../../airports/types'
 import type { StandService } from '../../surface/ramp'
-import { isHeliType } from '../../airports/alder/fleet'
+import { isHeliType } from '../../airports/shared/aircraft-rules'
 import {
   hasCargoCue,
   resolveTurnaroundPolicy,

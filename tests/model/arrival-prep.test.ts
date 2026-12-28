@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
-import { alderAirport } from '../../src/model/airports/alder'
+import { adlerAirport } from '../../src/model/airports/adler'
 import { formatStandSummary } from '../../src/model/ops/arrival-prep'
 import { availableExit } from '../../src/model/surface/exit-availability'
 import { graphIndex } from '../../src/model/surface/rails'
@@ -8,7 +8,7 @@ import { KT } from '../../src/model/flight/physics'
 
 describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind)', () => {
   it('formats stand summaries from graph metadata (distinguishing HLI00 Charter/Heli vs R02–R09 East Remote)', () => {
-    const idx = graphIndex(alderAirport.data.graph)
+    const idx = graphIndex(adlerAirport.data.graph)
     expect(formatStandSummary(idx.nodes.get('HLI00'))).toBe('HLI00 (Charter & Heli)')
     expect(formatStandSummary(idx.nodes.get('R02'))).toBe('R02 (Remote Code C)')
     expect(formatStandSummary(idx.nodes.get('A01'))).toBe('A01 (Code C)')
@@ -18,7 +18,7 @@ describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind
   })
 
   it('reassigns arrival stand via instant ramp INTPH, enforces MARS mutual exclusion, and supports rewind', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'PREP0001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'PREP0001', mode: 'sandbox' })
     const arrs = sim.state.aircraft.filter(a => a.kind === 'arrival')
     expect(arrs.length).toBeGreaterThanOrEqual(2)
     const [a1, a2] = arrs
@@ -59,7 +59,7 @@ describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind
   })
 
   it('supports early/full/auto exit modes, resets on go-around, and rejects helicopters', () => {
-    const sim = createPreStagedTestSimulation({ airport: 'ALDER', seed: 'EXIT0001', mode: 'sandbox' })
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'EXIT0001', mode: 'sandbox' })
     const arr = sim.state.aircraft.find(a => a.kind === 'arrival')!
     arr.state = 'APPROACH'
     arr.z = 900
@@ -80,7 +80,7 @@ describe('Pre-landing arrival prep (stand reassignment, MARS, exit mode & rewind
     expect(getArr().exitMode).toBe('auto')
 
     // Verify availableExit preferLast selects a later exit than default on clear 3800 m runway.
-    const idx = graphIndex(alderAirport.data.graph)
+    const idx = graphIndex(adlerAirport.data.graph)
     const rwy = sim.state.runways[0]
     const probe = { ...arr, state: 'ROLLOUT' as const, z: 0, gs: 25 * KT }
     const firstExit = availableExit(probe, rwy, [], sim.state.runways, idx, 2.2, 400, Infinity, false, undefined, false)

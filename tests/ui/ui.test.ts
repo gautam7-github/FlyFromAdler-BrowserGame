@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest'
 import { createPreStagedTestSimulation as createSimulation, type Aircraft } from '../../src/model'
 import {parseCommand,commands,byKey,keyAction,getPhase,kt,ft,stripGroup,urgent,time,csv} from '../../src/controller/core'
 
-const egkk=createSimulation({airport:'ALDER',seed:'TEST2026'}),sfo=createSimulation({airport:'ALDER',seed:'TEST2026'})
+const egkk=createSimulation({airport:'ADLER',seed:'TEST2026'}),sfo=createSimulation({airport:'ADLER',seed:'TEST2026'})
 function pick(a:Aircraft[],kind:string){return a.find(x=>x.kind===kind)!}
 const arr=pick(egkk.state.aircraft,'arrival'),dep=pick(egkk.state.aircraft,'departure')
 const parse=(v:string,a?:Aircraft)=>parseCommand(v,[...egkk.state.aircraft,...sfo.state.aircraft],a)
@@ -69,7 +69,7 @@ describe('command input',()=>{
   }
  })
  it('converts live radio commands into explicit push, taxi, hold, and resume',()=>{
-  const sim=createSimulation({airport:'ALDER',seed:'TEST2026'})
+  const sim=createSimulation({airport:'ADLER',seed:'TEST2026'})
   const a=pick(sim.state.aircraft,'departure')
   const send=(cmd:string)=>{
    const parsed=parseCommand(a.callsign+' '+cmd,sim.state.aircraft)
@@ -125,7 +125,7 @@ describe('surface chart',()=>{
    const {paintBase,surface}=await import('../../src/view/canvas/map')
    const {prefDefaults}=await import('../../src/controller/core')
    const camera={x:0,y:0,cx:500,cy:400,w:1000,h:800,scale:.17}
-   for(const airport of ['ALDER'] as const){
+   for(const airport of ['ADLER'] as const){
     const state=structuredClone(createSimulation({airport,seed:'TEST2026'}).state)
     const idx=surface(state),curves=new Set<string>(),translations=new Set<string>(),paths:string[]=[]
     const g=new Proxy({

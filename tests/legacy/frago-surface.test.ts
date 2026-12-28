@@ -90,7 +90,7 @@ function follow(sim:Simulation,a:Aircraft,done:()=>boolean,seconds=970) {
 }
 
 describe('FRAGO-01 authority and rails',()=>{
-  for(const airport of ['ALDER'] as const){
+  for(const airport of ['ADLER'] as const){
     it(airport+' keeps pre-shift departures parked until ready and explicitly cleared',()=>{
       const sim=createSimulation({airport,mode:'sandbox',seed})
       const positions=new Map<string,unknown[]>()
@@ -185,13 +185,13 @@ describe('FRAGO-01 authority and rails',()=>{
       const arrival=follow(sim,a,()=>a.state==='HOLD_AFTER_VACATE',180)
       expect(arrival.kinds.has('RWY_EXIT')).toBe(true)
       checkIdle(sim,a,20)
-      if(airport==='ALDER')expect(sim.changeConfiguration().ok).toBe(false)
+      if(airport==='ADLER')expect(sim.changeConfiguration().ok).toBe(false)
       approve(sim,a,'handoff');wait(sim,a,()=>a.frequency==='GND',20)
       let plan=sim.previewRoute(a.id)!
       expect(plan).toBeTruthy()
       const destination=plan.destination
       approve(sim,a,'taxi',destination)
-      if(airport==='ALDER'){
+      if(airport==='ADLER'){
         wait(sim,a,()=>a.state==='TAXI_IN'&&a.gs>.1)
         expect(sim.changeConfiguration().ok).toBe(false)
         approve(sim,a,'hold')
@@ -201,7 +201,7 @@ describe('FRAGO-01 authority and rails',()=>{
         approve(sim,a,'taxi',destination)
       }
       follow(sim,a,()=>a.state==='HOLD_SHORT'||a.state==='PARKED_AT_STAND')
-      if(airport==='ALDER'){
+      if(airport==='ADLER'){
         expect(a.state).toBe('HOLD_SHORT');expect(a.crossRunway).toBe('28L')
         expect(a.nodeId).toBe('28L:F:CROSS')
         checkIdle(sim,a,15)
@@ -231,7 +231,7 @@ describe('FRAGO-01 authority and rails',()=>{
   }
   for(const [windDir,runway] of [[250,'26R'],[80,'08L']] as const){
     it('EGKK standby '+runway+' taxi authority never traverses the active strip',()=>{
-      const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed,maintenance:true,weather:{windSpeed:0,windDir}})
+      const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed,maintenance:true,weather:{windSpeed:0,windDir}})
       sim.state.aircraft.splice(1);sim.state.options.traffic=0
       const a=sim.state.aircraft[0]
       const r=sim.state.runways.find(r=>r.active==='MIX')!
@@ -253,7 +253,7 @@ describe('FRAGO-01 authority and rails',()=>{
   it('resolves Gatwick N/L opposing traffic and still permits the arriving flight to reach ST2',()=>{
     // TWR00000 originally left the departing TNG14 and arriving HRP2718
     // facing each other indefinitely on different but only 22 m apart roads.
-    const sim=createSimulation({airport:'ALDER',mode:'shift',duration:30,difficulty:'ranked',seed:'TWR00000'})
+    const sim=createSimulation({airport:'ADLER',mode:'shift',duration:30,difficulty:'ranked',seed:'TWR00000'})
     const [first,second,,inbound]=sim.state.aircraft
     sim.state.aircraft.splice(0,sim.state.aircraft.length,first,second,inbound)
     sim.state.options.traffic=0
@@ -278,7 +278,7 @@ describe('FRAGO-01 authority and rails',()=>{
     expect(inbound.nodeId).toBe('ST2')
   })
   it('keeps traffic clear on the opposing SFO taxi routes and reaches B01R on pavement',()=>{
-    const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed,weather:{windSpeed:0}})
+    const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed,weather:{windSpeed:0}})
     const group=sim.state.aircraft.filter(a=>a.kind==='departure').slice(0,3)
     sim.state.aircraft.splice(0,sim.state.aircraft.length,...group);sim.state.options.traffic=0
     for(const a of group)approve(sim,a,'pushback')
@@ -305,12 +305,12 @@ describe('FRAGO-01 authority and rails',()=>{
     expect(group.every(a=>a.state==='HOLD_SHORT')).toBe(true)
     expect(new Set(group.map(a=>a.nodeId)).size).toBe(3)
     expect(skw.nodeId).toBe('01R:B01R')
-    const node=airports.ALDER.graph.nodes.find(n=>n.id===skw.nodeId)!
+    const node=airports.ADLER.graph.nodes.find(n=>n.id===skw.nodeId)!
     expect(distance(skw,node)).toBeLessThan(.03)
     expect(Math.cos(skw.heading-node.heading!)).toBeCloseTo(1,4)
   })
   it('holds a second F crossing until the first aircraft clears the downstream taxiway',()=>{
-    const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed,weather:{windSpeed:0}})
+    const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed,weather:{windSpeed:0}})
     const lead=sim.state.aircraft.find(a=>a.crossRunway==='28L')!
     const follower=sim.state.aircraft.find(a=>a.state==='FINAL')!
     sim.state.aircraft.splice(0,sim.state.aircraft.length,lead,follower);sim.state.options.traffic=0
@@ -324,20 +324,20 @@ describe('FRAGO-01 authority and rails',()=>{
     expect(sim.command(follower.id,'cross').ok).toBe(false)
     checkIdle(sim,follower)
     approve(sim,lead,'taxi')
-    wait(sim,lead,()=>distance(lead,airports.ALDER.graph.nodes.find(n=>n.id==='28L:F:done')!)>100,70)
+    wait(sim,lead,()=>distance(lead,airports.ADLER.graph.nodes.find(n=>n.id==='28L:F:done')!)>100,70)
     approve(sim,follower,'cross')
     wait(sim,follower,()=>sim.state.stats.crossings===2,70)
     expect(follower.nodeId).toBe('28L:F:done')
   })
   it('anchors both reported SFO positions to real taxiway nodes',()=>{
-    const g=airports.ALDER.graph
+    const g=airports.ADLER.graph
     for(const id of ['01R:B01R','28L:F:CROSS']){
       const n=g.nodes.find(n=>n.id===id)!
       expect(n.kind).toBe('HOLD_SHORT')
       expect(g.edges.some(e=>e.kind==='TAXIWAY'&&e.target===id)).toBe(true)
       expect(g.edges.some(e=>e.source===id&&e.kind===(id.includes('CROSS')?'RWY_CROSSING':'RWY_ENTRY'))).toBe(true)
     }
-    const sim=createSimulation({airport:'ALDER',seed})
+    const sim=createSimulation({airport:'ADLER',seed})
     const a=sim.state.aircraft.find(a=>a.crossRunway==='28L')!
     const e=g.edges.find(e=>e.kind==='RWY_CROSSING'&&e.source===a.nodeId)!
     const b=g.nodes.find(n=>n.id===e.target)!

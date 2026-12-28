@@ -1,5 +1,5 @@
 import { FT, KT, NM, clamp, wakeDistance } from '../flight/physics'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { planCourse } from './planning'
 import type { Aircraft, ArrivalQueueEntry, Runway, SimState, Wake } from '../types'
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
-import { isHeliType } from '../../model/airports/alder/fleet'
+import { isHeliType } from '../../model/airports/adler/compat/fleet'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import {

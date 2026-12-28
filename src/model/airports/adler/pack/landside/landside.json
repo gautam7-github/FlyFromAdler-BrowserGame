@@ -1,0 +1,338 @@
+{
+  "map": {
+    "roads": [
+      {
+        "id": "PUBLIC_CURB_ARR",
+        "kind": "CURB_LANE",
+        "width": 14,
+        "lanes": 2,
+        "oneWay": true,
+        "points": [
+          {
+            "x": -1300,
+            "y": -1660
+          },
+          {
+            "x": 700,
+            "y": -1660
+          }
+        ]
+      },
+      {
+        "id": "PUBLIC_CURB_DEP",
+        "kind": "CURB_LANE",
+        "width": 14,
+        "lanes": 2,
+        "oneWay": true,
+        "points": [
+          {
+            "x": -1300,
+            "y": -2120
+          },
+          {
+            "x": 700,
+            "y": -2120
+          }
+        ]
+      },
+      {
+        "id": "CARGO_SE_APPROACH",
+        "kind": "APPROACH",
+        "width": 14,
+        "lanes": 2,
+        "oneWay": false,
+        "points": [
+          {
+            "x": 3400,
+            "y": -2180
+          },
+          {
+            "x": 3160,
+            "y": -420
+          },
+          {
+            "x": 3160,
+            "y": 360
+          }
+        ]
+      }
+    ],
+    "lanes": [
+      {
+        "id": "ADLER_ARR_LANE",
+        "kind": "CURB_LANE",
+        "width": 4.5,
+        "loop": false,
+        "allowHeavy": false,
+        "points": [
+          {
+            "x": -1300,
+            "y": -1660
+          },
+          {
+            "x": 700,
+            "y": -1660
+          }
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "id": "TIDE_HALL_DROP",
+        "kind": "DROP_OFF",
+        "x": -295,
+        "y": -1660,
+        "width": 240,
+        "depth": 16,
+        "heading": 1.5707963267948966,
+        "label": "ARRIVALS CURB"
+      },
+      {
+        "id": "CARPARK_T1_WEST",
+        "kind": "CARPARK",
+        "x": -700,
+        "y": -2280,
+        "width": 340,
+        "depth": 160,
+        "heading": 0,
+        "label": "SHORT STAY WEST"
+      },
+      {
+        "id": "CARPARK_T1_EAST",
+        "kind": "CARPARK",
+        "x": 140,
+        "y": -2280,
+        "width": 340,
+        "depth": 160,
+        "heading": 0,
+        "label": "SHORT STAY EAST"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "TIDE_HALL",
+        "label": "TIDE HALL",
+        "subtitle": "HEADHOUSE · TWO-LEVEL CURB",
+        "kind": "TERMINAL_HEADHOUSE",
+        "x": -295,
+        "y": -1875,
+        "width": 1210,
+        "depth": 370,
+        "levels": 2,
+        "accent": "#59a6d8"
+      }
+    ],
+    "railLines": [],
+    "railStops": [],
+    "curbStops": [
+      {
+        "id": "TIDE_STOP_W",
+        "laneId": "ADLER_ARR_LANE",
+        "x": -580,
+        "y": -1660,
+        "zoneId": "TIDE_HALL_DROP",
+        "terminalDoorX": -580,
+        "terminalDoorY": -1690,
+        "sidewalkX": -580,
+        "sidewalkY": -1674,
+        "turnSignal": -1,
+        "accepts": [
+          "CAR_SEDAN",
+          "CAR_SUV",
+          "TAXI_BLACK_CAB",
+          "BUS_TFL"
+        ],
+        "label": "Tide Hall West Drop"
+      },
+      {
+        "id": "TIDE_STOP_C",
+        "laneId": "ADLER_ARR_LANE",
+        "x": -295,
+        "y": -1660,
+        "zoneId": "TIDE_HALL_DROP",
+        "terminalDoorX": -295,
+        "terminalDoorY": -1690,
+        "sidewalkX": -295,
+        "sidewalkY": -1674,
+        "turnSignal": 0,
+        "accepts": [
+          "CAR_SEDAN",
+          "CAR_SUV",
+          "TAXI_BLACK_CAB",
+          "COACH"
+        ],
+        "label": "Tide Hall Central Drop"
+      },
+      {
+        "id": "TIDE_STOP_E",
+        "laneId": "ADLER_ARR_LANE",
+        "x": -10,
+        "y": -1660,
+        "zoneId": "TIDE_HALL_DROP",
+        "terminalDoorX": -10,
+        "terminalDoorY": -1690,
+        "sidewalkX": -10,
+        "sidewalkY": -1674,
+        "turnSignal": 1,
+        "accepts": [
+          "CAR_SEDAN",
+          "CAR_SUV",
+          "TAXI_BLACK_CAB",
+          "BUS_TFL",
+          "COACH"
+        ],
+        "label": "Tide Hall East Drop"
+      }
+    ],
+    "crosswalks": [
+      {
+        "id": "TIDE_XW_W",
+        "zoneId": "TIDE_HALL_DROP",
+        "x": -580,
+        "y": -2120,
+        "halfSpan": 10,
+        "halfWidth": 2.5,
+        "walkNorthSouth": true
+      },
+      {
+        "id": "TIDE_XW_E",
+        "zoneId": "TIDE_HALL_DROP",
+        "x": -10,
+        "y": -2120,
+        "halfSpan": 10,
+        "halfWidth": 2.5,
+        "walkNorthSouth": true
+      }
+    ],
+    "parkingSpots": [],
+    "pedestrianWalks": [
+      {
+        "id": "TIDE_WALK_CURB_W",
+        "zoneId": "TIDE_HALL_DROP",
+        "from": {
+          "x": -700,
+          "y": -1676
+        },
+        "to": {
+          "x": -295,
+          "y": -1676
+        }
+      },
+      {
+        "id": "TIDE_WALK_CURB_E",
+        "zoneId": "TIDE_HALL_DROP",
+        "from": {
+          "x": -295,
+          "y": -1676
+        },
+        "to": {
+          "x": 110,
+          "y": -1676
+        }
+      },
+      {
+        "id": "TIDE_WALK_CP_W",
+        "zoneId": "CARPARK_T1_WEST",
+        "from": {
+          "x": -580,
+          "y": -2200
+        },
+        "to": {
+          "x": -580,
+          "y": -2060
+        }
+      },
+      {
+        "id": "TIDE_WALK_CP_E",
+        "zoneId": "CARPARK_T1_EAST",
+        "from": {
+          "x": -10,
+          "y": -2200
+        },
+        "to": {
+          "x": -10,
+          "y": -2060
+        }
+      }
+    ]
+  },
+  "undergroundShuttle": {
+    "id": "ADLER_SHUTTLE",
+    "zLayer": -1,
+    "name": "Alder Estuary Underground Shuttle",
+    "stations": [
+      {
+        "id": "SH-HEAD",
+        "label": "Tide Hall",
+        "x": -295,
+        "y": -1875
+      },
+      {
+        "id": "SH-A",
+        "label": "Pier A · Northlight",
+        "x": -1935,
+        "y": 20
+      },
+      {
+        "id": "SH-B",
+        "label": "Pier B · Lantern",
+        "x": -705,
+        "y": 30
+      },
+      {
+        "id": "SH-C",
+        "label": "Pier C · Breakwater",
+        "x": 565,
+        "y": 35
+      }
+    ],
+    "corridors": [
+      {
+        "id": "SH-SPINE",
+        "zLayer": -1,
+        "points": [
+          {
+            "x": -295,
+            "y": -1875
+          },
+          {
+            "x": -295,
+            "y": 30
+          },
+          {
+            "x": -705,
+            "y": 30
+          }
+        ]
+      },
+      {
+        "id": "SH-WEST",
+        "zLayer": -1,
+        "points": [
+          {
+            "x": -705,
+            "y": 30
+          },
+          {
+            "x": -1935,
+            "y": 20
+          }
+        ]
+      },
+      {
+        "id": "SH-EAST",
+        "zLayer": -1,
+        "points": [
+          {
+            "x": -705,
+            "y": 30
+          },
+          {
+            "x": 565,
+            "y": 35
+          }
+        ]
+      }
+    ]
+  }
+}

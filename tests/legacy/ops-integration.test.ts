@@ -8,7 +8,7 @@ function until(sim:Simulation,predicate:()=>boolean,seconds:number,step=.25){
  expect(predicate()).toBe(true)
 }
 function atHold(){
- const sim=createSimulation({airport:'ALDER',mode:'sandbox',seed:'ACTHOLD1',weather:{windSpeed:0}})
+ const sim=createSimulation({airport:'ADLER',mode:'sandbox',seed:'ACTHOLD1',weather:{windSpeed:0}})
  const hold=sim.state.aircraft.find(a=>sim.actions(a.id).includes('pushback'))!
  const lead=sim.state.aircraft.find(a=>a.state==='FINAL')!
  sim.state.aircraft.splice(0,sim.state.aircraft.length,hold);sim.state.options.traffic=0
@@ -33,7 +33,7 @@ it('uses the named first arrival and local entry, not only runway threshold, for
  expect(sim.command(hold.id,'conditionalLineup',lead.id+'-retired').ok).toBe(false)
  expect(sim.command(hold.id,'conditionalLineup',lead.id).ok).toBe(true)
  until(sim,()=>hold.conditional?.ready===true,14)
- const g=graphIndex(airports.ALDER.graph)
+ const g=graphIndex(airports.ADLER.graph)
  const edge=g.edges.get(hold.conditional!.edge)!
  const entry=along(runway,g.nodes.get(edge.target)!)
  expect(entry).toBeGreaterThanOrEqual(runway.displaced)
@@ -59,7 +59,7 @@ it('cancels a conditional lineup on missed approach with no ground movement',()=
 function attemptedLanding(){
  for(let i=0;i<200;i++){
   const seed='ERR'+String(i).padStart(5,'0')
-  const sim=createSimulation({airport:'ALDER',mode:'sandbox',difficulty:'ranked',seed})
+  const sim=createSimulation({airport:'ADLER',mode:'sandbox',difficulty:'ranked',seed})
   const a=sim.state.aircraft.find(a=>a.state==='FINAL')!
   if(!a||!badReadback(seed,a.id,1))continue
   sim.state.aircraft.splice(0,sim.state.aircraft.length,a)
@@ -121,7 +121,7 @@ it('allows a stationary lineup under the departure wake timer but refuses takeof
 })
 
 it('completes the fictional Gatwick conditional crossing via the actual ground rail',()=>{
- const options={airport:'ALDER',mode:'sandbox',conditionalDrill:true,seed:'CROSS101'} as const
+ const options={airport:'ADLER',mode:'sandbox',conditionalDrill:true,seed:'CROSS101'} as const
  const sim=createSimulation(options)
  const lead=sim.state.aircraft.find(a=>a.callsign==='HRP1550')!,cross=sim.state.aircraft.find(a=>a.callsign==='ALB2598')!
  expect(cross).toMatchObject({state:'HOLD_SHORT',nodeId:'26L:DRILL:CROSS',gs:0})
@@ -134,7 +134,7 @@ it('completes the fictional Gatwick conditional crossing via the actual ground r
  until(sim,()=>sim.state.stats.crossings===1,220)
  expect(cross.nodeId).toBe('26L:DRILL:CLEAR')
  expect(sim.state.stats.incidents.some(i=>i.text==='Runway incursion')).toBe(false)
- for(const patch of [{mode:'shift'} as const,{airport:'ALDER'} as const,{night:true} as const]){
+ for(const patch of [{mode:'shift'} as const,{airport:'ADLER'} as const,{night:true} as const]){
   const other=createSimulation({...options,...patch})
   expect(other.state.aircraft.some(a=>a.nodeId==='26L:DRILL:CROSS')).toBe(false)
  }

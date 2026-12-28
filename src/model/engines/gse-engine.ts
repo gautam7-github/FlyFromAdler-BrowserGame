@@ -26,7 +26,12 @@ import {
   shouldYieldPriority,
 } from '../surface/gse-physics'
 import { airsideVehiclePriority } from '../surface/airside'
-import { isHeliType } from '../airports/alder/fleet'
+import { isHeliType } from '../airports/shared/aircraft-rules'
+import {
+  defaultDistanceToServiceRoad,
+  defaultHangarApron,
+  defaultHangarBaySlot,
+} from '../airports/shared/airside-defaults'
 import { tutorialGseRateMultiplier } from '../ops/tutorial'
 import { DT, heavy, inbound, type EngineContext, type Flight, type GseEngine } from './context'
 
@@ -34,61 +39,6 @@ const APRON_SPEED_MPS = 8.5 // ~16.5 kt apron service road speed
 const PRE_STAGE_BUFFER_S = 20 // Trucks reach stand ~20s before aircraft arrives on blocks
 const FUEL_REFILL_THRESHOLD = 0.2
 const FUEL_REFILL_RATE_PER_S = 0.08
-
-function defaultHangarBaySlot(
-  hangar: GseHangar,
-  kind: 'BAGGAGE' | 'FUEL' | 'TUG',
-  slotIdx: number,
-): { x: number; y: number; heading: number } {
-  const dir = hangar.y > 0 ? 1 : -1
-  const col = (kind === 'BAGGAGE' ? -1 : kind === 'FUEL' ? 1 : 0) * Math.min(28, Math.max(12, hangar.width * 0.3))
-  return {
-    x: hangar.x + col + ((slotIdx - 1) % 2 === 0 ? -6 : 6),
-    y: hangar.y + dir * (hangar.depth * 0.5 + 8 + Math.floor((slotIdx - 1) / 2) * 14),
-    heading: hangar.heading,
-  }
-}
-
-function defaultHangarApron(airside: AirportModule['airside'], hangarOrId: GseHangar | string) {
-  const h = typeof hangarOrId === 'string' ? airside.hangars.find(x => x.id === hangarOrId) : hangarOrId
-  if (!h) return undefined
-  let roadY = h.y
-  let best = Infinity
-  for (const seg of airside.serviceRoads) {
-    for (const pt of seg.points) {
-      const d = Math.abs(pt.y - h.y)
-      if (d < best) {
-        best = d
-        roadY = pt.y
-      }
-    }
-  }
-  return {
-    minX: h.x - h.width * 0.5 - 6,
-    maxX: h.x + h.width * 0.5 + 6,
-    minY: Math.min(h.y - h.depth * 0.5 - 12, roadY),
-    maxY: Math.max(h.y + h.depth * 0.5 + 12, roadY),
-    roadY,
-    drivewayX: h.x,
-  }
-}
-
-function defaultDistanceToServiceRoad(p: Point, airside: AirportModule['airside']): number {
-  let best = Infinity
-  for (const seg of airside.serviceRoads) {
-    for (let i = 1; i < seg.points.length; i++) {
-      const a = seg.points[i - 1]
-      const b = seg.points[i]
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const lenSq = dx * dx + dy * dy
-      const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq)) : 0
-      const d = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
-      if (d < best) best = d
-    }
-  }
-  return best
-}
 
 interface ActiveRoute {
   points: Point[]
