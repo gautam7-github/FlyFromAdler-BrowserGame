@@ -179,6 +179,7 @@
       "mode": "subagent",
       "model": "ollama/adler-gemma-worker:latest",
       "steps": 14,
+      "options": { "reasoningEffort": "none" },
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "*", "effect": "deny" },
