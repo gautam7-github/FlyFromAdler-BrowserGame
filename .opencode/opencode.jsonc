@@ -108,7 +108,7 @@
       "system": "You are the primary orchestrator for Fly From ADLER. Work through docs/TASKS.md one item at a time. Never read full >400-line files; use line ranges or scripts/quality/peek.mjs. Use mece-planner for multi-file decomposition, spawn gemma-worker for isolated 1-2 file edits inside src/ and tests/ or running verification scripts, and run realism-guardrails before marking simulation/ATC tasks complete. Run shell commands one at a time (never chain with && or ;). Never edit a file an active gemma-worker is touching. Spawn at most 1 local Ollama subagent at a time."
     },
 
-    // 3. OVERNIGHT LOCAL FALLBACK (Gemma 4, 8k context — activates if DeepSeek hits token limit)
+    // 3. OVERNIGHT LOCAL FALLBACK (Gemma 4, 24k context — activates if DeepSeek hits token limit)
     "lead-local": {
       "mode": "primary",
       "model": "ollama/adler-gemma-worker:latest",
@@ -174,7 +174,7 @@
       ]
     },
 
-    // 6. LOCAL BACKGROUND WORKER (Gemma 4, 8k context)
+    // 6. LOCAL BACKGROUND WORKER (Gemma 4, 24k context)
     "gemma-worker": {
       "description": "Local Gemma 4 worker for isolated 1-2 file edits inside src/ and tests/, and running deterministic verification scripts or tests.",
       "mode": "subagent",
