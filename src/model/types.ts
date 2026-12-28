@@ -186,7 +186,9 @@ export interface ReplayFrame { time:number; aircraft:(Point & {id:string; regist
 export interface Incident { time:number; callsign:string; text:string; penalty:number; replay:ReplayFrame[] }
 export interface Stats {
  score:number; safety:number; movements:number; rate:number; avgRot:number; goArounds:number; avgDelay:number; grade:'S'|'A'|'B'|'C'|'F';
- arrivals:number; departures:number; crossings:number; history:Movement[]; incidents:Incident[]; separations:number[]
+ arrivals:number; departures:number; crossings:number; history:Movement[]; incidents:Incident[]; separations:number[];
+ /** Match event report (optional so legacy saves/state without it stay valid). */
+ report?:import('./report/types').MatchReport
 }
 export type GseKind = 'BAGGAGE' | 'FUEL' | 'TUG'
 export type TugClass = 'NARROW' | 'WIDE' | 'SUPER'
