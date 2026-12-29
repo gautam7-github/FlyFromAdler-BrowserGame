@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { matchTaskRoutes, TASK_ROUTES } from './lib/rules.mjs'
 
 const startMs = performance.now()
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -29,11 +30,27 @@ const masterFile = path.join(repoRoot, 'docs', 'REPO_MAP.md')
 const shardsDir = path.join(repoRoot, 'docs', 'repo-map')
 
 const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log([
+    'Usage: npm run map [-- <flag>]',
+    '  (no flags)          Rebuild docs/REPO_MAP.md and docs/repo-map/*.md shards',
+    '  --check             Exit 1 if generated map differs from disk',
+    '  --file <path>       Print live detailed breakdown of one file',
+    '  --find <query>      Search symbols, blocks, CSS & tests in shards',
+    '  --route <query>     Match a task query against TASK_ROUTES',
+    '  --json              Emit JSON output for --file, --find, or --route',
+    '  --help              Print this help without modifying any files'
+  ].join('\n'))
+  process.exit(0)
+}
+const jsonMode = args.includes('--json')
 const checkMode = args.includes('--check')
 const fileFlagIdx = args.indexOf('--file')
 const fileTargetArg = fileFlagIdx >= 0 ? args[fileFlagIdx + 1] : null
 const findFlagIdx = args.indexOf('--find')
 const findQueryArg = findFlagIdx >= 0 ? args[findFlagIdx + 1] : null
+const routeFlagIdx = args.indexOf('--route')
+const routeQueryArg = routeFlagIdx >= 0 ? args[routeFlagIdx + 1] : null
 
 function walk(dir, exts) {
   const out = []
@@ -498,29 +515,6 @@ const SHARD_TITLES = {
   tests: 'Test Suites (`tests/`)'
 }
 
-const TASK_ROUTES = [
-  ['Boot / sim kernel / orchestration', ['src/main.tsx', 'src/model/index.ts', 'src/model/brain/index.ts'], ['tests/engines/engines.test.ts']],
-  ['MECE registry & saga orchestrators', ['src/model/engines/mece-domains.ts', 'src/model/brain/engine-registry.ts', 'src/model/brain/orchestrator-registry.ts', 'src/model/engines/orchestrators/index.ts'], ['tests/engines/mece-architecture.test.ts']],
-  ['Commands / veto / shift loop', ['src/model/engines/session-engine.ts', 'src/controller/core.ts'], ['tests/legacy/sim.test.ts']],
-  ['Taxi / rails / holds / fillets', ['src/model/engines/surface-engine.ts', 'src/model/surface/rails.ts', 'src/model/surface/taxi-turn-fillet.ts', 'src/model/surface/blocker-diagnostics.ts'], ['tests/legacy/cold-surface-control.test.ts', 'tests/realism/taxi-turn-fillet.test.ts']],
-  ['Pushback / tug / GSE / people pools', ['src/model/engines/gse-engine.ts', 'src/model/surface/gse-roles.ts', 'src/model/surface/gse-physics.ts', 'src/model/surface/people-flow.ts', 'src/model/surface/vehicle-kinematics.ts'], ['tests/engines/gse-engine.test.ts', 'tests/realism/people-and-ground-ops.test.ts', 'tests/realism/ground-loop.test.ts']],
-  ['Arrivals / queue / go-around', ['src/model/engines/arrivals-engine.ts', 'src/model/ops/arrival-queue.ts', 'src/model/flight/arrival.ts', 'src/model/realism/cap413-arrivals.ts'], ['tests/legacy/cold-arrivals.test.ts', 'tests/realism/arrival-queue.test.ts']],
-  ['Departures / flight deck / de-icing', ['src/model/engines/departures-engine.ts', 'src/model/engines/airspace/index.ts', 'src/model/engines/01-airspace/flight-deck-flow-sub.ts', 'src/model/engines/08-airfield-integrity/winter-deicing-sub.ts'], ['tests/ops/airborne-vectors.test.ts']],
-  ['Stands / gates / jetbridges / IGOM', ['src/model/engines/gate/index.ts', 'src/model/engines/gate/jetbridge-sub-engine.ts', 'src/model/engines/03-gate-turnaround/turnaround-igom-sub.ts', 'src/model/engines/03-gate-turnaround/vdgs-marshalling-sub.ts'], ['tests/engines/gate-engine.test.ts']],
-  ['Landside roads / shuttles / parking', ['src/model/engines/landside-engine.ts', 'src/view/canvas/landside.ts', 'src/model/airports/adler/compat/landside.ts', 'src/model/airports/layout-types.ts'], ['tests/engines/landside-engine.test.ts']],
-  ['Weather / wind / night shift', ['src/model/engines/weather-engine.ts', 'src/model/flight/weather-instrument.ts', 'src/view/canvas/day-night.ts'], ['tests/surface/cold-wind.test.ts', 'tests/ui/night-propagation.test.ts']],
-  ['VHF radio / audio / comms', ['src/model/engines/comms-engine.ts', 'src/controller/audio/vhf-radio.ts', 'src/controller/audio/audio.ts'], ['tests/engines/vhf-radio.test.ts']],
-  ['Safety / wake / incidents / TCAS', ['src/model/engines/safety-engine.ts', 'src/model/brain/tcas.ts', 'src/model/flight/safety.ts'], ['tests/legacy/ops-safety.test.ts', 'tests/realism/tcas.test.ts', 'tests/realism/physical-realism-guardrails.test.ts']],
-  ['Timetable / schedules / init traffic', ['src/model/ops/timetable.ts', 'src/model/ops/init-traffic.ts'], ['tests/ops/timetable.test.ts', 'tests/engines/init-traffic.test.ts']],
-  ['Airports (template packs / ADLER custom pack)', ['src/model/airports/registry.ts', 'src/model/airports/template/index.ts', 'src/model/airports/adler/pack/pack.ts', 'src/model/airports/layout-types.ts', 'src/controller/airport/template.ts', 'src/controller/airport/validate.ts'], ['tests/airports/adler-estuary.test.ts', 'tests/airports/airport-template.test.ts']],
-  ['Rapier physics / plane brain', ['src/model/brain/physics-world.ts', 'src/model/brain/plane-brain.ts'], ['tests/engines/rapier-physics.test.ts', 'tests/realism/plane-brain.test.ts']],
-  ['Canvas scope / stands / models', ['src/view/canvas/Scope.tsx', 'src/view/canvas/map.ts', 'src/view/canvas/stands.ts', 'src/view/canvas/taxiways.ts', 'src/view/canvas/terminals.ts', 'src/view/canvas/aircraft-models.ts', 'src/view/canvas/vehicle-models.ts'], ['tests/view/adler-visual-invariants.test.ts']],
-  ['HUD / strips / toolbar / console', ['src/view/components/Game.tsx', 'src/view/components/Chrome.tsx', 'src/view/ui/AlderActionConsole.tsx', 'src/view/ui/AlderStripRail.tsx', 'src/view/ui/AlderToolbar.tsx'], ['tests/ui/ui-compliance.test.tsx', 'tests/ui/action-console-ux.test.tsx']],
-  ['Info & guide pages (one folder per page)', ['src/pages/architecture/index.tsx', 'src/pages/features/index.tsx', 'src/pages/how-to-play/index.tsx', 'src/pages/privacy/index.tsx', 'src/pages/shared/InfoDocLayout.tsx', 'src/controller/siteInfo.ts', 'src/view/styles/info-pages.css'], ['tests/ui/info-pages.test.tsx']],
-  ['Styles / layout / tokens', ['src/view/styles/alder-v3.css', 'src/view/styles/workstation.css', 'src/view/styles/airport-profile.css', 'src/view/ui/tokens.ts'], ['tests/ui/ui-compliance.test.tsx']],
-  ['Save / URL state / preferences', ['src/controller/core.ts', 'src/controller/urlState.ts'], ['tests/engines/save-restore.test.ts', 'tests/controller/url-state.test.ts']]
-]
-
 function validateTaskRoutes() {
   const missing = []
   for (const [task, primary, tests] of TASK_ROUTES) {
@@ -727,7 +721,7 @@ function buildAll() {
     '- Hard guardrails: `src/model/` is DOM-free and deterministic (no `Math.random`/`Date.now`); `src/view/canvas/` is read-only on `SimState`; keep `src/model/index.ts` thin.',
     `- Token trap: \`src/view/styles/alder-v3.css\` is \`${adlerCssLines}L\` — check \`docs/repo-map/styles.md\` instead of reading the whole sheet.`,
     '- Each HTML entry lives in its own folder at `src/pages/<page>/index.html` (Vite `root: src`, flattened to `dist/` root by `vite.config.ts`) and bundles `src/main.tsx` or co-located `src/pages/<page>/index.tsx`; info pages read `src/controller/siteInfo.ts` and never import Rapier2D or the game canvas. Design system catalog lives in `docs/DESIGN_SYSTEM.md` + `docs/design-system/` shards + `src/view/styles/design-system.css`.',
-    '- Gate before done: `npm run guardrails && npm run typecheck && npm run validate:airports && npm test`.',
+    '- Gate before done: `npm run gate` (runs `guardrails`, `typecheck`, `validate:airports`, `map:check`, and `test`; add `-- --full` for `audit:static` + `bundle`).',
     '',
     '## Task-to-File Router',
     '| Task | Start here | Tests |',
@@ -739,9 +733,11 @@ function buildAll() {
     '',
     '## On-Demand Commands',
     '- Rebuild full map: `npm run map`',
-    '- Check if stale: `npm run map -- --check`',
+    '- Check if stale: `npm run map:check` (or `npm run map -- --check`)',
+    '- Route a task query: `npm run map -- --route tcas`',
     '- Inspect one file live: `npm run map -- --file src/model/engines/surface-engine.ts`',
     '- Search all shards: `npm run map -- --find <term>`',
+    '- Add `--json` to `--route`, `--file`, or `--find` for structured output',
     '',
     `Totals: ${srcCodeFiles.length} TS/TSX (${totalSrcLines}L, ${totalSymbols} mapped entries), ${cssFiles.length} CSS, ${jsonFiles.length} JSON, ${scriptFiles.length} scripts, ${testFiles.length} tests.`,
     '',
@@ -782,6 +778,24 @@ function buildAll() {
   return { outputs, srcInfo, usedBySrc, usedByTest, formatFileSection, knownFiles }
 }
 
+if (routeQueryArg) {
+  const matches = matchTaskRoutes(routeQueryArg)
+  if (jsonMode) {
+    console.log(JSON.stringify({ query: routeQueryArg, matches }, null, 2))
+    process.exit(0)
+  }
+  if (!matches.length) {
+    console.log(`No task route matching "${routeQueryArg}".`)
+    process.exit(0)
+  }
+  for (const m of matches) {
+    console.log(`${m.task}`)
+    console.log(`  files: ${m.files.join(', ')}`)
+    console.log(`  tests: ${m.tests.join(', ')}`)
+  }
+  process.exit(0)
+}
+
 if (fileTargetArg) {
   const abs = path.resolve(repoRoot, fileTargetArg)
   if (!fs.existsSync(abs)) {
@@ -790,19 +804,43 @@ if (fileTargetArg) {
   }
   if (abs.endsWith('.css')) {
     const detail = extractCssDetail(fs.readFileSync(abs, 'utf8'))
+    if (jsonMode) {
+      console.log(JSON.stringify({ file: rel(abs), ...detail }, null, 2))
+      process.exit(0)
+    }
     console.log(`### \`${rel(abs)}\` (${detail.lines}L, ${detail.tokenCount} CSS vars)`)
     for (const s of detail.sections) console.log(s)
     for (const s of detail.atRules) console.log(s)
     process.exit(0)
   }
-  const { formatFileSection, srcInfo } = buildAll()
+  const { formatFileSection, srcInfo, usedBySrc, usedByTest } = buildAll()
   if (srcInfo.has(abs)) {
-    console.log(formatFileSection(abs).join('\n'))
+    const info = srcInfo.get(abs)
+    if (jsonMode) {
+      console.log(JSON.stringify({
+        file: rel(abs),
+        lines: info.lines,
+        imports: info.imports.map(rel),
+        usedBySrc: (usedBySrc.get(abs) ?? []).map(rel),
+        usedByTest: (usedByTest.get(abs) ?? []).map(rel),
+        symbols: info.entries.map(e => e.trim())
+      }, null, 2))
+    } else {
+      console.log(formatFileSection(abs).join('\n'))
+    }
   } else {
     const text = fs.readFileSync(abs, 'utf8')
     const info = extractTsFile(abs, text, new Set())
-    console.log(`### \`${rel(abs)}\` (${info.lines}L)`)
-    console.log(...info.entries.map(e => `${e}\n`))
+    if (jsonMode) {
+      console.log(JSON.stringify({
+        file: rel(abs),
+        lines: info.lines,
+        symbols: info.entries.map(e => e.trim())
+      }, null, 2))
+    } else {
+      console.log(`### \`${rel(abs)}\` (${info.lines}L)`)
+      console.log(...info.entries.map(e => `${e}\n`))
+    }
   }
   process.exit(0)
 }
@@ -816,26 +854,35 @@ if (findQueryArg) {
     console.error('No repo-map shards found. Run `npm run map` first.')
     process.exit(1)
   }
-  let hits = 0
+  const hits = []
   const maxHits = 80
-  for (const file of files) {
+  outer: for (const file of files) {
     const lines = fs.readFileSync(file, 'utf8').split('\n')
     let section = ''
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
       if (line.startsWith('### ')) section = line.slice(4)
       if (line.toLowerCase().includes(q)) {
-        const ctx = line.startsWith('### ') ? '' : ` [${section}]`
-        console.log(`${rel(file)}:${i + 1}${ctx}: ${line.trim()}`)
-        hits++
-        if (hits >= maxHits) {
-          console.log(`... (capped at ${maxHits} hits; narrow your query)`)
-          process.exit(0)
-        }
+        hits.push({
+          file: rel(file),
+          line: i + 1,
+          section: line.startsWith('### ') ? '' : section,
+          text: line.trim()
+        })
+        if (hits.length >= maxHits) break outer
       }
     }
   }
-  console.log(`Found ${hits} match(es) for "${findQueryArg}".`)
+  if (jsonMode) {
+    console.log(JSON.stringify({ query: findQueryArg, capped: hits.length >= maxHits, hits }, null, 2))
+    process.exit(0)
+  }
+  for (const h of hits) {
+    const ctx = h.section ? ` [${h.section}]` : ''
+    console.log(`${h.file}:${h.line}${ctx}: ${h.text}`)
+  }
+  if (hits.length >= maxHits) console.log(`... (capped at ${maxHits} hits; narrow your query)`)
+  else console.log(`Found ${hits.length} match(es) for "${findQueryArg}".`)
   process.exit(0)
 }
 

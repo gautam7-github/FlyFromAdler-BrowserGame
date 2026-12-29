@@ -18,6 +18,7 @@ import { independentFinals, physicalOverlap, runwayIntersection, towerAirborne, 
 import { opsRunwayBlocked } from '../surface/airside'
 import { availableExit } from '../surface/exit-availability'
 import { clearCommand } from '../ops/operations'
+import { classifyPenaltyReason, ensureReport, flightReportId, recordFlightScore } from '../report/score-ledger'
 import { getArrivalQueueEntry } from '../ops/arrival-queue'
 import { syncTimetableCollision } from '../ops/timetable'
 import { isHeliType } from '../airports/shared/aircraft-rules'
@@ -46,7 +47,23 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
     st.score -= cost
     st.safety = Math.max(0, st.safety - loss)
     s.gradeCap ||= cap
-    st.incidents.push({ callsign: a.callsign, text, time: s.time, penalty: cost, replay: ctx.bench ? [] : ctx.frames.slice() })
+    const evt = recordFlightScore(ensureReport(st), a, {
+      at: s.ticks,
+      simTime: s.time,
+      reason: classifyPenaltyReason(text),
+      label: text,
+      delta: -cost,
+      ...(loss ? { safetyDelta: -loss } : {}),
+    })
+    st.incidents.push({
+      callsign: a.callsign,
+      text,
+      time: s.time,
+      penalty: cost,
+      replay: ctx.bench ? [] : ctx.frames.slice(),
+      flightId: flightReportId(a),
+      eventId: evt.id,
+    })
     if (st.incidents.length > 350) st.incidents.shift()
     ctx.engines.comms.log('SYSTEM', a.callsign + ' · ' + text + ' (−' + cost + ')', loss >= 5 ? 'alert' : 'warning')
     if (loss >= 5) alert(text + ' · ' + a.callsign)

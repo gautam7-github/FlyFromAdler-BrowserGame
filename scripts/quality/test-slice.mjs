@@ -13,14 +13,19 @@
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { absFromArg, buildImportGraph, rel, repoRoot } from './lib/code-index.mjs'
+import { BARREL_FILES } from './lib/rules.mjs'
 
 const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: npm run test:slice -- [--changed | <file...>] [--dry] [--barrel] [--all] [--depth N] [--max N] [--json]')
+  process.exit(0)
+}
 const changedMode = args.includes('--changed')
 const dryMode = args.includes('--dry')
 const allMode = args.includes('--all')
 const includeBarrel = args.includes('--barrel')
 const jsonMode = args.includes('--json')
-const barrelFiles = new Set(['src/model/index.ts', 'src/model/engines/index.ts', 'src/model/airports/index.ts'])
+const barrelFiles = BARREL_FILES
 const depthIdx = args.indexOf('--depth')
 const maxDepth = depthIdx >= 0 ? Math.max(1, Number(args[depthIdx + 1]) || 3) : 3
 const maxIdx = args.indexOf('--max')

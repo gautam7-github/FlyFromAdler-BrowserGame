@@ -19,6 +19,20 @@ import { createInitialDeiceState, deiceTakeoffBlockReason, stepDeicingSubEngine 
 import { hasActiveTcasRa, updateTcasAdvisories } from '../brain/tcas'
 import { dequeueArrival, rebuildQueuesFromAircraft, reconcileArrivalQueues } from '../ops/arrival-queue'
 import {
+  closeFlight,
+  createMatchReport,
+  ensureReport,
+  flightReportId,
+  incrementFlightDecision,
+  isValidMatchReport,
+  recomputeTotals,
+  recordDecision,
+  recordFlightScore,
+  truncateTo,
+  upsertFlight,
+} from '../report/score-ledger'
+import { recordFlowTick } from '../report/flow-sampler'
+import {
   DT,
   arrivalGate,
   asWake,
@@ -203,6 +217,15 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     }
     s.issuedIds.add(callsign)
     s.aircraft.push(a)
+    upsertFlight(ensureReport(s.stats), {
+      flightId: flightReportId(a),
+      callsign: a.callsign,
+      type: a.type,
+      wake: a.wake,
+      kind: a.kind,
+      spawnedAt: s.time,
+      status: 'active',
+    })
     if (arr) {
       ctx.engines.comms.log(
         a.callsign,
@@ -547,6 +570,24 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
   }
 
   function command(id: string, act: Action, arg?: string | number): Result {
+    const flight = ctx.s.aircraft.find(x => x.id === id)
+    const res = commandInner(id, act, arg)
+    const report = ensureReport(ctx.s.stats)
+    recordDecision(report, {
+      at: ctx.s.ticks,
+      simTime: ctx.s.time,
+      callsign: flight?.callsign ?? id,
+      flightId: flight ? flightReportId(flight) : id,
+      action: act,
+      ...(arg !== undefined ? { argument: arg } : {}),
+      outcome: res.ok ? 'accepted' : 'rejected',
+      ...(res.message ? { resultMessage: res.message } : {}),
+    })
+    if (flight) incrementFlightDecision(report, flight)
+    return res
+  }
+
+  function commandInner(id: string, act: Action, arg?: string | number): Result {
     const s = ctx.s
     const a = s.aircraft.find(x => x.id === id)
     if (!a || s.ended) return fail('Flight no longer on frequency.')
@@ -963,7 +1004,17 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
 
   function handoff(a: Flight) {
     const s = ctx.s
-    if (s.time - a.moveAt <= 15) s.stats.score += 10
+    const report = ensureReport(s.stats)
+    if (s.time - a.moveAt <= 15) {
+      s.stats.score += 10
+      recordFlightScore(report, a, {
+        at: s.ticks,
+        simTime: s.time,
+        reason: 'timelyHandoff',
+        label: 'Timely handoff',
+        delta: 10,
+      })
+    }
     a.nextHandoffCall = undefined
     if (a.groundContactDue && a.state === 'HOLD_AFTER_VACATE') {
       a.groundContactDue = false
@@ -980,6 +1031,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     a.frequency = 'DEP'
     ctx.engines.comms.log(a.callsign, 'Over to Departure, good day.', 'success')
     setPhase(a, 'HANDED_OFF')
+    closeFlight(report, flightReportId(a), { status: a.kind === 'departure' ? 'departed' : 'handedOff', closedAt: s.time })
     a.pending = null
   }
 
@@ -999,6 +1051,29 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       st.departures++
     }
     st.score += 100 + (a.priority ? 50 : 0)
+    const report = ensureReport(st)
+    recordFlightScore(report, a, {
+      at: s.ticks,
+      simTime: s.time,
+      reason: 'movement',
+      label: 'Movement cleared',
+      delta: 100,
+    })
+    if (a.priority) {
+      recordFlightScore(report, a, {
+        at: s.ticks,
+        simTime: s.time,
+        reason: 'priorityMovement',
+        label: 'Priority movement',
+        delta: 50,
+      })
+    }
+    const line = report.flights.find(f => f.flightId === flightReportId(a))
+    if (line) {
+      line.movements += 1
+      line.delayS = delay
+      line.rotS = rot
+    }
     st.history.push({
       time: s.time,
       callsign: a.callsign,
@@ -1046,6 +1121,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         ctx.engines.safety.penalty(a, 'Diverted on fuel', 150, 3)
         syncTimetableDiverted(s, a, 'Diverted')
         dequeueArrival(s, a.id)
+        closeFlight(ensureReport(s.stats), flightReportId(a), { status: 'diverted', closedAt: s.time })
         setPhase(a, 'HANDED_OFF')
         return
       }
@@ -1132,8 +1208,16 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (a.state === 'HANDED_OFF') remove = true
     }
     if (remove) {
+      const report = ensureReport(s.stats)
       for (const a of s.aircraft) {
-        if (a.state === 'HANDED_OFF') dequeueArrival(s, a.id)
+        if (a.state === 'HANDED_OFF') {
+          dequeueArrival(s, a.id)
+          const fId = flightReportId(a)
+          const existing = report.flights.find(f => f.flightId === fId)
+          if (existing && existing.status === 'active') {
+            closeFlight(report, fId, { status: a.kind === 'departure' ? 'departed' : 'handedOff', closedAt: s.time })
+          }
+        }
       }
       s.aircraft = s.aircraft.filter(a => a.state !== 'HANDED_OFF')
     }
@@ -1189,6 +1273,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     tickTimetableForecasts(s)
     ctx.engines.arrivals.tickFeed()
     ctx.engines.safety.score()
+    if (s.ticks % 900 === 0) recordFlowTick(s, ctx.uk ? 50 : s.weather.vmc ? 80 : 55, s.ticks)
     if (!ctx.bench) capture()
     s.canRewind = ctx.rewindable && s.time >= 1
     if (s.ticks % 120 === 0) snap()
@@ -1216,6 +1301,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     if (!chosen) return false
     ctx.s = structuredClone(chosen.state)
     ctx.s.recovered = true
+    if (ctx.s.stats.report) truncateTo(ctx.s.stats.report, chosen.at)
     ctx.accumulator = 0
     ctx.frames.splice(0, ctx.frames.length, ...chosen.frames)
     ctx.telemetry.length = Math.min(ctx.telemetry.length, chosen.count)
@@ -1235,6 +1321,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     const previouslyRecovered = ctx.s.recovered
     ctx.s = structuredClone(chosen.state)
     if (previouslyRecovered) ctx.s.recovered = true
+    if (ctx.s.stats.report) truncateTo(ctx.s.stats.report, chosen.at)
     ctx.accumulator = 0
     orchestrators.reset()
     ctx.engines.gse.reset()
@@ -1359,6 +1446,32 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           const openRunways = new Set(ctx.s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id))
           reconcileArrivalQueues(ctx.s, openRunways)
         }
+        if (isValidMatchReport(ctx.s.stats.report)) {
+          const t = ctx.s.stats.report.totals
+          const okTotals =
+            Number.isFinite(t.score) &&
+            Number.isFinite(t.gainTotal) &&
+            Number.isFinite(t.lossTotal) &&
+            Number.isFinite(t.safetyDelta) &&
+            Number.isFinite(t.eventCount) &&
+            Number.isFinite(t.decisionCount)
+          if (!okTotals) recomputeTotals(ctx.s.stats.report)
+        } else {
+          const fresh = createMatchReport()
+          ctx.s.stats.report = fresh
+          for (const a of ctx.s.aircraft) {
+            if (a.state === 'HANDED_OFF') continue
+            upsertFlight(fresh, {
+              flightId: flightReportId(a),
+              callsign: a.callsign,
+              type: a.type,
+              wake: a.wake,
+              kind: a.kind,
+              spawnedAt: a.spawned,
+              status: 'active',
+            })
+          }
+        }
         ctx.engines.gse.reset()
         ctx.planeBrains?.sync(ctx.s.aircraft)
         ctx.engines.surface.refreshGrid()
@@ -1392,6 +1505,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       options: s.options,
       time: s.time,
       stats: s.stats,
+      matchReport: s.stats.report ?? createMatchReport(),
       radio: s.transcript,
       positions: ctx.telemetry,
     })
@@ -1462,6 +1576,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       }
     }
     ctx.engines.safety.status()
+    recordFlowTick(s, ctx.uk ? 50 : s.weather.vmc ? 80 : 55, s.ticks)
     if (!ctx.bench) capture()
     snap()
   }

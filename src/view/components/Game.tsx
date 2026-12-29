@@ -35,6 +35,7 @@ import { AlderTimetableGrid } from '../ui/AlderTimetableGrid'
 import { AlderRadioConsole } from '../ui/AlderRadioConsole'
 import { AlderRadarConsole } from '../ui/AlderRadarConsole'
 import { AlderActionConsole } from '../ui/AlderActionConsole'
+import { AdlerMatchPanel } from '../ui/AdlerMatchPanel'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
@@ -209,8 +210,12 @@ export function Game(props: Props) {
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
   const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
-  const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable'>(() =>
-    s.options.tutorial ? 'control' : initialUrl.dock === 'radio' || initialUrl.dock === 'control' ? initialUrl.dock : 'timetable',
+  const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable' | 'match'>(() =>
+    s.options.tutorial
+      ? 'control'
+      : initialUrl.dock === 'radio' || initialUrl.dock === 'control' || initialUrl.dock === 'match'
+        ? initialUrl.dock
+        : 'timetable',
   )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
@@ -227,7 +232,7 @@ export function Game(props: Props) {
     setDeskState(d)
     syncGameUrl({ desk: d })
   }
-  const setDockTab = (tab: 'control' | 'radio' | 'timetable') => {
+  const setDockTab = (tab: 'control' | 'radio' | 'timetable' | 'match') => {
     setDockTabState(tab)
     syncGameUrl({ dock: tab })
   }
@@ -1268,6 +1273,7 @@ export function Game(props: Props) {
               { id: 'control', label: 'Flight control' },
               { id: 'timetable', label: 'Timetable' },
               { id: 'radio', label: 'Radio' },
+              { id: 'match', label: 'Score & flow' },
             ]}
           />
           <div className="v3-toolbar-grow" />
@@ -1379,6 +1385,11 @@ export function Game(props: Props) {
             }
           />
         </div>
+        {dockTab === 'match' && (
+          <div className="v3-dock-panel v3-dock-match-slot">
+            <AdlerMatchPanel s={s} />
+          </div>
+        )}
       </section>
 
       {hasLeftPane && (

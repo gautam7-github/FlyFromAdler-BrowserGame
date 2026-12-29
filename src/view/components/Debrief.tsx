@@ -3,7 +3,14 @@ import { summarize } from '../../controller/telemetry/metrics'
 import { modified } from '../../controller/airport/airport'
 import { useEffect, useState, useRef } from 'react'
 import type { Simulation, Incident, SimState } from '../../model/types'
+import { createMatchReport } from '../../model/report/score-ledger'
+import { gradeGateStatus } from '../../model/report/summarize'
 import { csv, download, time, ft } from '../../controller/core'
+import { getAirport } from '../../model/airports'
+import { TabGroup } from '../ui/primitives'
+import { ScoreBreakdown } from './debrief/ScoreBreakdown'
+import { FlightScoreTable } from './debrief/FlightScoreTable'
+import { FlowChart } from './debrief/FlowChart'
 
 const INCIDENTS_CAP = 8
 
@@ -99,9 +106,20 @@ function DebriefGraphsSkeleton() {
 export function Debrief({ sim, done, again }: { sim: Simulation; done: () => void; again: () => void }) {
   const s = sim.state
   const st = s.stats
+  const report = st.report ?? createMatchReport()
+  const [tab, setTab] = useState<'scorecard' | 'flights' | 'flow'>('scorecard')
   const [focus, setFocus] = useState(-1)
   const [visibleIncidents, setVisibleIncidents] = useState(INCIDENTS_CAP)
   const [metrics, publish] = useState<ReturnType<typeof summarize> | null>(null)
+  const uk = (() => {
+    try {
+      return getAirport(s.airport).meta.phraseology === 'UK_CAP413'
+    } catch {
+      return true
+    }
+  })()
+  const gate = gradeGateStatus(st, uk, s.weather.vmc, s.time, Boolean((s as SimState & { gradeCap?: boolean }).gradeCap))
+  const startClock = (((s.zulu - s.time) % 86400) + 86400) % 86400
 
   useEffect(() => {
     const input = { history: st.history, separations: st.separations, time: s.time }
@@ -159,6 +177,8 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
         <div>
           <h2>{st.score} points</h2>
           <p className="debrief-meta">
+            <span className="mr-gain mr-num">+{report.totals.gainTotal}</span>
+            <span className="mr-loss mr-num">−{report.totals.lossTotal}</span>
             <span>{s.airport}</span>
             <span>{s.seed}</span>
             <span>{time(s.time)}</span>
@@ -182,53 +202,83 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
         </button>
       )}
 
-      <div className="summary">
-        {[
-          ['Safety', st.safety.toFixed(0) + '%'],
-          ['Movements', st.movements],
-          ['Arrivals', st.arrivals],
-          ['Departures', st.departures],
-          ['Average delay', st.avgDelay.toFixed(0) + ' s'],
-          ['Average ROT', st.avgRot.toFixed(0) + ' s'],
-          ['Go-arounds', st.goArounds],
-          ['Crossings', st.crossings],
-        ].map(([k, v]) => (
-          <div key={k}>
-            <small>{k}</small>
-            <b>{v}</b>
-          </div>
-        ))}
+      <div className="mr-tabs-row">
+        <TabGroup
+          label="Debrief report sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'scorecard', label: 'Scorecard' },
+            { id: 'flights', label: `Flights (${report.flights.length})` },
+            { id: 'flow', label: 'Flow & congestion' },
+          ]}
+        />
       </div>
 
-      {(s.recovered || modified(s.airport)) && (
-        <p>
-          Unranked ({s.recovered ? 'recovered snapshot' : 'custom layout'}). Not saved in history.
-        </p>
+      {tab === 'scorecard' && (
+        <>
+          <ScoreBreakdown report={report} startClock={startClock} gate={gate} />
+
+          <div className="summary">
+            {[
+              ['Safety', st.safety.toFixed(0) + '%'],
+              ['Movements', st.movements],
+              ['Arrivals', st.arrivals],
+              ['Departures', st.departures],
+              ['Average delay', st.avgDelay.toFixed(0) + ' s'],
+              ['Average ROT', st.avgRot.toFixed(0) + ' s'],
+              ['Go-arounds', st.goArounds],
+              ['Crossings', st.crossings],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <small>{k}</small>
+                <b>{v}</b>
+              </div>
+            ))}
+          </div>
+
+          {(s.recovered || modified(s.airport)) && (
+            <p>
+              Unranked ({s.recovered ? 'recovered snapshot' : 'custom layout'}). Not saved in history.
+            </p>
+          )}
+
+          {!metrics ? (
+            <DebriefGraphsSkeleton />
+          ) : (
+            <div className="graphs">
+              <div>
+                <h3>Movements by time</h3>
+                <Bars data={bins} labels={bins.map((_, i) => time((s.time * i) / 6))} />
+              </div>
+              <div>
+                <h3>Separation samples (NM)</h3>
+                <Bars data={separations} labels={['<3', '3–4', '4–5', '5+']} />
+              </div>
+            </div>
+          )}
+
+          <h3>Runway occupancy by wake category</h3>
+          <div className="rot-values">
+            {rot.map(({ wake, seconds }, i) => (
+              <span key={wake}>
+                {['Light', 'Medium', 'Heavy', 'Super'][i]} {seconds === null ? '—' : seconds + ' s'}
+              </span>
+            ))}
+          </div>
+        </>
       )}
 
-      {!metrics ? (
-        <DebriefGraphsSkeleton />
-      ) : (
-        <div className="graphs">
-          <div>
-            <h3>Movements by time</h3>
-            <Bars data={bins} labels={bins.map((_, i) => time((s.time * i) / 6))} />
-          </div>
-          <div>
-            <h3>Separation samples (NM)</h3>
-            <Bars data={separations} labels={['<3', '3–4', '4–5', '5+']} />
-          </div>
-        </div>
+      {tab === 'flights' && (
+        <FlightScoreTable
+          report={report}
+          startClock={startClock}
+          incidents={st.incidents}
+          onReviewIncident={review}
+        />
       )}
 
-      <h3>Runway occupancy by wake category</h3>
-      <div className="rot-values">
-        {rot.map(({ wake, seconds }, i) => (
-          <span key={wake}>
-            {['Light', 'Medium', 'Heavy', 'Super'][i]} {seconds === null ? '—' : seconds + ' s'}
-          </span>
-        ))}
-      </div>
+      {tab === 'flow' && <FlowChart report={report} startClock={startClock} />}
 
       <h3>Incidents ({st.incidents.length})</h3>
       {st.incidents.length === 0 ? (

@@ -18,6 +18,7 @@ import { arrivalBrake, touchdownSpan, unstableReason } from '../flight/arrival'
 import { feasibleSpeedRange } from '../flight/envelope'
 import { opsRunwayBlocked } from '../surface/airside'
 import { exitClear } from '../surface/exit-availability'
+import { ensureReport, recordFlightScore } from '../report/score-ledger'
 import { clearCommand } from '../ops/operations'
 import { advanceCourse, planCourse, planHoldOrbit } from '../ops/planning'
 import type { ArrivalFixSpec } from '../airports/adler/compat/procedures'
@@ -897,7 +898,16 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     const ds = Math.min(Math.max(0, rem), a.gs * DT)
     ctx.engines.surface.onRunway(a, r, a.travel + ds)
     if (rem <= ds + 1e-6) {
-      if (exit.rapid && !a.expedited && !rto) s.stats.score += 15
+      if (exit.rapid && !a.expedited && !rto) {
+        s.stats.score += 15
+        recordFlightScore(ensureReport(s.stats), a, {
+          at: s.ticks,
+          simTime: s.time,
+          reason: 'rapidExit',
+          label: 'Rapid exit bonus',
+          delta: 15,
+        })
+      }
       const edge = ctx.engines.surface.exitEdge(r, exit.id)!
       a.nodeId = edge.source
       ctx.engines.surface.beginRail(a, [edge.id], rto ? 'TAKEOFF' : 'LAND', 'VACATING')

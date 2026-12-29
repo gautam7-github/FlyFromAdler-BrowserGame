@@ -12,10 +12,15 @@ top, overflow hidden, z30. Hidden state `.dock-hidden` sets `display:none` and
 ### Dock tabs bar
 
 `.v3-dock-tabs`: `flex 0 0 36px`, `padding 0 8px`, gap 8px, canvas bg, hairline bottom.
-Uses **canonical `TabGroup`** with tabs `Flight control`, `Timetable`, `Radio`
+Uses **canonical `TabGroup`** with tabs `Flight control`, `Timetable`, `Radio`, `Score & flow`
 (`aria-label="Bottom dock views"`). Changing tab while dock is hidden restores `md`
 height. Trailing `.v3-toolbar-grow` then a 24×24 `.v3-toolbar-icon-btn` labelled
 "Hide bottom dock" (× icon).
+
+`Score & flow` mounts `AdlerMatchPanel` (read-only over `SimState`, zero `data-flight`
+attributes): 10-tick precision congestion gauge, `role="status" aria-atomic="true"`
+status summary, 4 tabular readouts (`Ledger`, `Rate`, `Arr queue`, `Dep wait`), and
+reverse-chronological tape of the latest 12 score events.
 
 `.v3-dock-panel`: flex 1, column flex, overflow hidden, `container-type: inline-size`,
 so inner deck reflows on container width. Inactive panels stay mounted with

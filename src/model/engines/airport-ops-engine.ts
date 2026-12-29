@@ -8,6 +8,7 @@ import { fuelEvent, standService } from '../surface/ramp'
 import { tutorialTurnaroundPlan } from '../ops/tutorial'
 import { findInboundTimetableMovement, syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
 import { resolveTurnaroundPolicy, type TurnaroundPolicy } from '../ops/turnaround-policy'
+import { closeFlight, ensureReport, flightReportId, upsertFlight } from '../report/score-ledger'
 import { heavy, type AirportOpsEngine, type EngineContext, type Flight } from './context'
 
 const separation = (a: Flight, b: Flight) => Math.max((a.span + b.span) * 0.5 + 3, (a.length + b.length) * 0.5 + 5)
@@ -117,6 +118,8 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
       if (task.stage === 'BOARDING_AND_LOAD') ctx.engines.comms.interphone(a, 'Boarding and final load sheet in progress.')
       return
     }
+    const report = ensureReport(s.stats)
+    closeFlight(report, flightReportId(a), { status: 'arrived', closedAt: s.time })
     const rand = ctx.engines.session.rand
     let next: string
     do {
@@ -147,6 +150,15 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     a.calledTraffic = false
     a.reported = false
     a.turnaroundEnd = s.time
+    upsertFlight(report, {
+      flightId: flightReportId(a),
+      callsign: a.callsign,
+      type: a.type,
+      wake: a.wake,
+      kind: 'departure',
+      spawnedAt: s.time,
+      status: 'active',
+    })
     ctx.engines.departures.assignDeparture(a, ctx.engines.session.selectRunway(a))
     a.sid = ctx.engines.departures.sid(a)
     stage(a, 'READY_FOR_PUSHBACK')

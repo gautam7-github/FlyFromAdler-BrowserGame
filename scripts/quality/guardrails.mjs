@@ -12,11 +12,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { HEAVY_GAME_IMPORT_RE, INFO_PAGE_NAMES, MODEL_INDEX_MAX_LINES, MODEL_INDEX_WARN_LINES } from './lib/rules.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const sourceDir = path.resolve(__dirname, '../..')
 const srcDir = path.join(sourceDir, 'src')
-const jsonMode = process.argv.includes('--json')
+const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: npm run guardrails [-- --json]')
+  process.exit(0)
+}
+const jsonMode = args.includes('--json')
 
 const errors = []
 const warnings = []
@@ -100,28 +106,51 @@ scanPattern(
 )
 
 // ---------------------------------------------------------------------------
-// HARD GATE 4: Do not grow the src/model/index.ts monolith (cap: 2000 lines)
+// HARD GATE 4: Do not grow src/model/index.ts (keep it a thin barrel)
 // ---------------------------------------------------------------------------
 const simIndexPath = path.join(srcDir, 'model', 'index.ts')
 if (fs.existsSync(simIndexPath)) {
   const lineCount = fs.readFileSync(simIndexPath, 'utf8').split('\n').length
-  const MAX_SIM_INDEX_LINES = 2000
-  if (lineCount > MAX_SIM_INDEX_LINES) {
+  if (lineCount > MODEL_INDEX_MAX_LINES) {
     errors.push({
       rule: 'sim-monolith-cap',
       file: rel(simIndexPath),
       line: lineCount,
-      message: `src/model/index.ts has ${lineCount} lines (cap ${MAX_SIM_INDEX_LINES}). Extract new logic into focused modules.`
+      message: `src/model/index.ts has ${lineCount} lines (cap ${MODEL_INDEX_MAX_LINES}). Extract new logic into focused modules.`
     })
-  } else if (lineCount > 500) {
+  } else if (lineCount > MODEL_INDEX_WARN_LINES) {
     warnings.push({
       rule: 'sim-monolith-debt',
       file: rel(simIndexPath),
       line: lineCount,
-      message: `src/model/index.ts is ${lineCount} lines (target < 300 lines after Phase 0 decomposition).`
+      message: `src/model/index.ts is ${lineCount} lines (target <= ${MODEL_INDEX_WARN_LINES} lines).`
     })
   }
 }
+
+// ---------------------------------------------------------------------------
+// HARD GATE 5: View canvas & info-page isolation boundaries
+// ---------------------------------------------------------------------------
+scanPattern(renderFiles, /from\s+['"](?:\.\.\/)+components\//, (file, line, text) => {
+  errors.push({
+    rule: 'canvas-no-components-import',
+    file: rel(file),
+    line,
+    message: `src/view/canvas/ must not import React view components: ${text.slice(0, 80)}`
+  })
+})
+
+const infoPageFiles = [...INFO_PAGE_NAMES, 'shared'].flatMap(name =>
+  walk(path.join(srcDir, 'pages', name), ['.ts', '.tsx', '.js', '.mjs'])
+)
+scanPattern(infoPageFiles, HEAVY_GAME_IMPORT_RE, (file, line, text) => {
+  errors.push({
+    rule: 'info-page-isolated',
+    file: rel(file),
+    line,
+    message: `Info page must not import Rapier2D, src/model/engines/, or src/view/canvas/: ${text.slice(0, 80)}`
+  })
+})
 
 // ---------------------------------------------------------------------------
 // WARNING TRACKERS: Architectural & Realism Debt

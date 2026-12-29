@@ -12,6 +12,7 @@ import { computeQueueSlot, enqueueArrival, shouldAutoHoldForSequence } from '../
 import { isHeliType } from '../airports/shared/aircraft-rules'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
 import { deiceTakeoffBlockReason } from './08-airfield-integrity/winter-deicing-sub'
+import { ensureReport, recordFlightScore } from '../report/score-ledger'
 import {
   DT,
   fail,
@@ -878,6 +879,13 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       a.crossRunway = ''
       s.stats.crossings++
       s.stats.score += 25
+      recordFlightScore(ensureReport(s.stats), a, {
+        at: s.ticks,
+        simTime: s.time,
+        reason: 'crossing',
+        label: 'Runway crossing',
+        delta: 25,
+      })
       ctx.engines.session.setPhase(a, a.kind === 'arrival' || a.returning ? 'HOLD_AFTER_VACATE' : 'READY_TO_TAXI')
       if (a.followMe) {
         a.followMe.waiting = true

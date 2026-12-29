@@ -1,7 +1,7 @@
 // Match Event Report — deterministic score ledger & decision log.
 // Pure data in / pure data out: DOM-free, no randomness, no clock reads.
 // All retained records are plain objects so the report stays structuredClone-safe.
-import type { Action, Wake } from '../types'
+import type { Action, Stats, Wake } from '../types'
 import {
   MATCH_REPORT_CAPS,
   MATCH_REPORT_VERSION,
@@ -293,6 +293,13 @@ export function truncateTo(report: MatchReport, tick: number): MatchReport {
   report.decisions = keptDecisions
 
   report.flow = report.flow.filter(sample => sample.at <= tick)
+  if (report.flow.some(s => s.bottleneck !== undefined)) {
+    const counts = emptyBottleneckCounts()
+    for (const sample of report.flow) {
+      if (sample.bottleneck) counts[sample.bottleneck] += 1
+    }
+    report.bottleneckCounts = counts
+  }
   return report
 }
 
@@ -322,6 +329,126 @@ export function recomputeTotals(report: MatchReport): MatchReport {
   totals.decisionCount = report.decisions.length
   syncFlightTotals(report)
   return report
+}
+
+/** Ensure `stats.report` exists (safe for legacy saves and test fixtures). */
+export function ensureReport(stats: Stats): MatchReport {
+  if (!stats.report) stats.report = createMatchReport()
+  return stats.report
+}
+
+/**
+ * Stable per-leg identifier for flight score lines.
+ * Arrivals that recycle into departures at the gate keep the same `a.id`,
+ * so departure legs receive a deterministic `#dep` suffix after turnaround.
+ */
+export function flightReportId(a: { id: string; kind: 'arrival' | 'departure'; turnaroundEnd?: number }): string {
+  return a.kind === 'departure' && a.turnaroundEnd ? `${a.id}#dep` : a.id
+}
+
+/** Map live `penalty()` text strings to canonical `ScoreReason` classifications. */
+export function classifyPenaltyReason(text: string): ScoreReason {
+  const t = text.toLowerCase()
+  if (t.includes('runway incursion')) return 'runwayIncursion'
+  if (t.includes('collision')) return 'collision'
+  if (t.includes('wake violation')) return 'wakeViolation'
+  if (t.includes('loss of separation')) return 'lossOfSeparation'
+  if (t.includes('diverted on fuel')) return 'fuelDiverted'
+  if (t.includes('departure delay')) return 'departureDelay'
+  if (t.includes('go-around')) return 'goAround'
+  if (t.includes('line-up over')) return 'lineUpExcess'
+  if (t.includes('runway excursion')) return 'runwayExcursion'
+  if (t.includes('late departure handoff')) return 'lateHandoff'
+  return 'other'
+}
+
+/** Pure reverse scan for the most recent accepted decision on a flight leg (no closure state). */
+export function latestAcceptedDecisionId(report: MatchReport, flightId: string): string | undefined {
+  for (let i = report.decisions.length - 1; i >= 0; i--) {
+    const d = report.decisions[i]
+    if (d.flightId === flightId && d.outcome === 'accepted') return d.id
+  }
+  return undefined
+}
+
+export interface FlightRef {
+  id: string
+  callsign: string
+  type: string
+  wake: Wake
+  kind: 'arrival' | 'departure'
+  spawned: number
+  turnaroundEnd?: number
+}
+
+/**
+ * Atomically record a `ScoreEvent` and update the owning flight leg's running totals.
+ * Auto-links the most recent accepted decision for that flight leg when omitted.
+ */
+export function recordFlightScore(
+  report: MatchReport,
+  flight: FlightRef,
+  input: Omit<ScoreEventInput, 'callsign' | 'flightId'>,
+): ScoreEvent {
+  const fId = flightReportId(flight)
+  const decisionId = input.decisionId ?? latestAcceptedDecisionId(report, fId)
+  const event = recordScore(report, {
+    ...input,
+    callsign: flight.callsign,
+    flightId: fId,
+    ...(decisionId !== undefined ? { decisionId } : {}),
+  })
+  let line = report.flights.find(f => f.flightId === fId)
+  if (!line) {
+    line = upsertFlight(report, {
+      flightId: fId,
+      callsign: flight.callsign,
+      type: flight.type,
+      wake: flight.wake,
+      kind: flight.kind,
+      spawnedAt: flight.turnaroundEnd && flight.kind === 'departure' ? flight.turnaroundEnd : flight.spawned,
+      status: 'active',
+    })
+  }
+  line.scoreDelta += event.delta
+  if (event.delta >= 0) line.gainTotal += event.delta
+  else {
+    line.lossTotal += -event.delta
+    line.penalties += 1
+  }
+  return event
+}
+
+/** Increment the decision counter on a flight leg (creating the line if needed). */
+export function incrementFlightDecision(report: MatchReport, flight: FlightRef): void {
+  const fId = flightReportId(flight)
+  let line = report.flights.find(f => f.flightId === fId)
+  if (!line) {
+    line = upsertFlight(report, {
+      flightId: fId,
+      callsign: flight.callsign,
+      type: flight.type,
+      wake: flight.wake,
+      kind: flight.kind,
+      spawnedAt: flight.turnaroundEnd && flight.kind === 'departure' ? flight.turnaroundEnd : flight.spawned,
+      status: 'active',
+    })
+  }
+  line.decisionCount += 1
+}
+
+/** Validate a deserialized MatchReport object (safe for legacy saves). */
+export function isValidMatchReport(raw: unknown): raw is MatchReport {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  const r = raw as Record<string, unknown>
+  if (r.version !== MATCH_REPORT_VERSION) return false
+  if (!Array.isArray(r.events) || !Array.isArray(r.decisions) || !Array.isArray(r.flights) || !Array.isArray(r.flow)) {
+    return false
+  }
+  if (!r.bottleneckCounts || typeof r.bottleneckCounts !== 'object' || !r.totals || typeof r.totals !== 'object') {
+    return false
+  }
+  return true
 }
 
 /** True when every record list is within its retention cap. */

@@ -101,11 +101,15 @@ shift grid 2 cols; share rows remain two-column inside their column. Focus-visib
 Modern disclosure open/closed state is React state (`aria-expanded`); legacy `<details>`
 remain in info pages only.
 
-## 2. Debrief charts (`Debrief.tsx` + `play.css`)
+## 2. Debrief charts & match event report (`Debrief.tsx`, `debrief/*` + `play.css`)
 
 | Element | Behaviour / states |
 | :--- | :--- |
-| Score card `.report` / `.gx-report` | Grade badge `b`; loaded only; `.gx-retry` actions |
+| Score card `.report` / `.gx-report` | Grade badge `b`; signed `+gain` / `−loss` ledger summary in `.debrief-meta`; `.gx-retry` actions |
+| Debrief tabs `.mr-tabs-row` | Canonical `TabGroup`: `Scorecard`, `Flights (N)`, `Flow & congestion` |
+| Grade gate & breakdown `.mr-gates` / `.mr-split-bar` / `.mr-ledger-cols` | Two hairline tracks (`Safety gate`, `Throughput vs aim`); proportional credits/deductions tape; grouped reason rows and notable events (`±pts`, Zulu, callsign) |
+| Flight score table `.mr-table-wrap` / `.mr-table` / `.mr-drawer` | Canonical `TabGroup` filter (`All`, `Arrivals`, `Departures`, `Penalized`), sort cycle (`Impact`, `Callsign`, `Delay`), expandable `aria-expanded` drawer with score events, ATC decisions, and `Replay incident` link |
+| Flow & congestion chart `.mr-chart-svg` | Flat archival SVG (`640×180`, `<title>` + `aria-label`): Calm/Tight/Saturated bands, solid ink congestion line, dashed arrival-blue queue line, dotted amber departure-wait line, peak marker, LVP baseline ticks, bottleneck share bars, narrative bullets |
 | Loading `.graphs[role=status]` | Three skeleton cards with `.bars` mock columns (`aria-hidden`) and headings; replaced when chart data ready |
 | Movement + separation `.graphs` | Card grid; `.bars` flat column marks proportional to value, hairline baseline, no axes chrome beyond min/max labels; bar colour ink with vermilion for violations |
 | Runway occupancy `.rot-values` | Key/value list by wake category, tabular |

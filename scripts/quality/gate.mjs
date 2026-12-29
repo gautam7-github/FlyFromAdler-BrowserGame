@@ -7,17 +7,27 @@
  * Usage:
  *   npm run gate
  *   npm run gate -- --quick         (runs test:slice --changed instead of full test suite)
+ *   npm run gate -- --full          (adds audit:static and bundle checks)
+ *   npm run gate -- --fail-fast     (stop on first failing step)
  *   npm run gate -- --skip-tests    (static checks only)
  *   npm run gate -- --skip-map      (skip repo-map staleness check)
  *   npm run gate -- --json
+ *   npm run gate -- --help
  */
 
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import { repoRoot } from './lib/code-index.mjs'
 
 const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: npm run gate [-- --quick] [--full] [--fail-fast] [--skip-tests] [--skip-map] [--json]')
+  process.exit(0)
+}
 const quick = args.includes('--quick')
+const full = args.includes('--full')
+const failFast = args.includes('--fail-fast')
 const skipTests = args.includes('--skip-tests')
 const skipMap = args.includes('--skip-map')
 const jsonMode = args.includes('--json')
@@ -54,6 +64,12 @@ const steps = [
 if (!skipMap) {
   steps.push({ name: 'map:check', cmd: process.execPath, argv: ['scripts/quality/build-repo-map.mjs', '--check'] })
 }
+if (full) {
+  steps.push({ name: 'audit:static', cmd: process.execPath, argv: ['scripts/quality/audit-scan.mjs'] })
+  if (fs.existsSync(path.join(repoRoot, 'dist'))) {
+    steps.push({ name: 'bundle', cmd: process.execPath, argv: ['scripts/quality/bundle-check.mjs'] })
+  }
+}
 if (!skipTests) {
   if (quick) {
     steps.push({ name: 'test:slice', cmd: process.execPath, argv: ['scripts/quality/test-slice.mjs', '--changed'] })
@@ -84,9 +100,10 @@ for (const step of steps) {
     } else if (step.name === 'test:slice') {
       const first = clean.trim().split('\n').filter(Boolean).pop()
       if (first) detail = first.trim().slice(0, 72)
-    } else if (step.name === 'validate:airports') {
-      const line = clean.trim().split('\n').filter(Boolean).pop()
-      if (line) detail = line.trim().slice(0, 72)
+    } else if (step.name === 'validate:airports' || step.name === 'audit:static' || step.name === 'bundle') {
+      const lines = clean.trim().split('\n').filter(Boolean)
+      const pick = step.name === 'bundle' ? lines[0] : lines[lines.length - 1]
+      if (pick) detail = pick.trim().slice(0, 72)
     }
   } else {
     failed = true
@@ -101,6 +118,7 @@ for (const step of steps) {
     console.log(`${tag} ${step.name.padEnd(18)} ${(ms / 1000).toFixed(2)}s${suffix}`)
     for (const line of errLines) console.log(`  ${line}`)
   }
+  if (failed && failFast) break
 }
 
 if (jsonMode) {

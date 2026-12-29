@@ -101,6 +101,8 @@ export interface FlowSample {
   totalStands: number
   avgDelayS: number
   lvp: boolean
+  /** Bottleneck classification recorded with this sample (used to rebuild counts on rewind). */
+  bottleneck?: BottleneckKind
 }
 
 export interface MatchReportTotals {

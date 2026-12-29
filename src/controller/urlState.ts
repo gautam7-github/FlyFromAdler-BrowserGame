@@ -2,7 +2,7 @@ import type { Difficulty, Mode, Preset } from '../model/types'
 
 export type UrlView = 'airport' | 'radar' | 'weather'
 export type UrlDeskScope = 'BOTH' | 'TWR' | 'GND'
-export type UrlDockTab = 'control' | 'radio' | 'timetable'
+export type UrlDockTab = 'control' | 'radio' | 'timetable' | 'match'
 export type UrlMobileTab = 'field' | 'panels' | 'strips' | 'timetable' | 'radio' | 'radar'
 export type UrlDetailTab = 'approach' | 'vectors' | 'console'
 export type UrlStripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
@@ -128,7 +128,7 @@ const DIFFS: readonly Difficulty[] = ['practice', 'ranked', 'hardcore']
 const PRESETS: readonly Preset[] = ['calm', 'crosswind', 'front', 'fog']
 const VIEWS: readonly UrlView[] = ['airport', 'radar', 'weather']
 const DESKS: readonly UrlDeskScope[] = ['BOTH', 'TWR', 'GND']
-const DOCKS: readonly UrlDockTab[] = ['control', 'radio', 'timetable']
+const DOCKS: readonly UrlDockTab[] = ['control', 'radio', 'timetable', 'match']
 const MTABS: readonly UrlMobileTab[] = ['field', 'panels', 'strips', 'timetable', 'radio', 'radar']
 const DTABS: readonly UrlDetailTab[] = ['approach', 'vectors', 'console']
 const STRIP_FILTERS: readonly UrlStripFilter[] = ['ALL', 'NEEDS', 'ARR', 'DEP', 'GND']

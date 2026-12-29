@@ -33,6 +33,7 @@ import './view/styles/play.css'
 import { BudgetPanel } from './view/components/BudgetPanel'
 import { AirportProfileDialog } from './view/ui/AirportProfileDialog'
 import { modified } from './controller/airport/airport'
+import { buildCompactReportSummary } from './model/report/summarize'
 import './view/styles/platform.css'
 import './view/styles/gx-launch.css'
 import './view/styles/workstation.css'
@@ -192,6 +193,7 @@ function App() {
         movements: st.movements,
         grade: st.grade,
         completed: s.ended && s.duration > 0 && s.time >= s.duration - 0.1,
+        ...(buildCompactReportSummary(st.report) ? { reportSummary: buildCompactReportSummary(st.report) } : {}),
       }
       save('history', [row, ...restore<HistoryEntry[]>('history', [])].slice(0, 50))
       recorded.current = sim

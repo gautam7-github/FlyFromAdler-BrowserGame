@@ -183,7 +183,7 @@ export interface Aircraft extends Point {
 export interface Radio { channel:'TWR'|'INTPH';aircraftId?:string;peer?:boolean;blocked?:boolean;duration?:number;time:number; from:string; text:string; level:'info'|'warning'|'alert'|'success' }
 export interface Movement { time:number; callsign:string; kind:'arrival'|'departure'; runway:string; wake:Wake; rot:number; sid?:string; heading?:number }
 export interface ReplayFrame { time:number; aircraft:(Point & {id:string; registration:string; callsign:string; z:number; heading:number})[] }
-export interface Incident { time:number; callsign:string; text:string; penalty:number; replay:ReplayFrame[] }
+export interface Incident { time:number; callsign:string; text:string; penalty:number; replay:ReplayFrame[]; flightId?:string; eventId?:string }
 export interface Stats {
  score:number; safety:number; movements:number; rate:number; avgRot:number; goArounds:number; avgDelay:number; grade:'S'|'A'|'B'|'C'|'F';
  arrivals:number; departures:number; crossings:number; history:Movement[]; incidents:Incident[]; separations:number[];

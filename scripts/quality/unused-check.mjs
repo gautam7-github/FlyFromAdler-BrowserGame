@@ -6,15 +6,20 @@
  *
  * Usage:
  *   npm run unused
- *   npm run unused -- --file src/model/brain/
- *   Flags: --file <substr>, --max <N> (default 40), --json
+ *   npm run unused -- --file src/model/brain/ --no-types
+ *   Flags: --file <substr>, --no-types, --max <N> (default 40), --json, --help
  */
 
 import fs from 'node:fs'
-import { buildImportGraph, rel } from './lib/code-index.mjs'
+import { buildImportGraph, collectSymbols, rel } from './lib/code-index.mjs'
 
 const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: npm run unused [-- --file <substr>] [--no-types] [--max N] [--json]')
+  process.exit(0)
+}
 const jsonMode = args.includes('--json')
+const noTypes = args.includes('--no-types')
 const fileIdx = args.indexOf('--file')
 const fileFilter = fileIdx >= 0 ? args[fileIdx + 1] : null
 const maxIdx = args.indexOf('--max')
@@ -80,13 +85,22 @@ for (const file of graph.files) {
   if (used.has('*')) continue
   const exps = [...(graph.exportsOf.get(file) ?? [])].sort()
   const text = fs.readFileSync(file, 'utf8')
+  const symMeta = new Map()
+  for (const s of collectSymbols(file, text)) {
+    if (!s.parent && s.exported) symMeta.set(s.name, s)
+  }
   for (const name of exps) {
     if (name === 'default' || used.has(name)) continue
-    // Ignore simple intra-file re-exports/types only referenced in tests via wildcard? Already checked '*'.
-    const re = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|class|interface|type|enum)\\s+${name}\\b`)
-    const match = text.match(re)
-    const line = match ? text.slice(0, match.index).split('\n').length : 1
-    unused.push({ file: rp, line, symbol: name })
+    const meta = symMeta.get(name)
+    const kind = meta?.kind ?? 'unknown'
+    if (noTypes && (kind === 'type' || kind === 'interface')) continue
+    let line = meta?.start ?? 1
+    if (!meta) {
+      const re = new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let|class|interface|type|enum)\\s+${name}\\b`)
+      const match = text.match(re)
+      line = match ? text.slice(0, match.index).split('\n').length : 1
+    }
+    unused.push({ file: rp, line, symbol: name, kind })
   }
 }
 

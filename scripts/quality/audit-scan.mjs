@@ -20,6 +20,10 @@ import ts from 'typescript'
 import { lineSpan, parseSource, rel, repoRoot, srcDir, walk } from './lib/code-index.mjs'
 
 const args = process.argv.slice(2)
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: npm run audit:static [-- --strict] [--max N] [--json]')
+  process.exit(0)
+}
 const jsonMode = args.includes('--json')
 const strict = args.includes('--strict')
 const maxIdx = args.indexOf('--max')

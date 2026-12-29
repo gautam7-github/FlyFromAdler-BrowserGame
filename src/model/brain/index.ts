@@ -11,6 +11,7 @@ import { createBrainEventBus } from './event-bus'
 import { createBrainRealismEnforcer } from './realism-enforcer'
 import { createBrainPhysicsWorld } from './physics-world'
 import { createPlaneBrainRegistry } from './plane-brain'
+import { createMatchReport } from '../report/score-ledger'
 export {
   buildPlaneGuidebook,
   createPlaneBrain,
@@ -137,6 +138,7 @@ export function createAirportBrain(
       history: [],
       incidents: [],
       separations: [],
+      report: createMatchReport(),
     },
     windObservations: [],
     config: '',

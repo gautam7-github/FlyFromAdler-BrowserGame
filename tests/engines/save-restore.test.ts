@@ -87,4 +87,30 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
     expect(sim.state.time).toBeCloseTo(10, 3)
     expect(capture()).toEqual(at10)
   })
+
+  it('persists matchReport on modern saves and tolerates legacy saves missing stats.report', () => {
+    const simA = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'SAVE-RPT1', mode: 'sandbox', traffic: 1 })
+    const ac = simA.state.aircraft.find(a => simA.actions(a.id).includes('pushback'))
+    if (ac) simA.command(ac.id, 'pushback')
+    simA.step(16)
+    const saved = JSON.parse(JSON.stringify(simA.exportSave!()))
+    expect(saved.state.stats.report?.version).toBe(1)
+
+    const simB = createSimulation(saved.options)
+    expect(simB.loadSave!(saved)).toBe(true)
+    expect(simB.state.stats.report?.decisions.length).toBe(saved.state.stats.report.decisions.length)
+    expect(simB.state.stats.report?.totals.score).toBe(simB.state.stats.score)
+
+    const legacy = structuredClone(saved)
+    delete legacy.state.stats.report
+    const simLegacy = createSimulation(legacy.options)
+    expect(simLegacy.loadSave!(legacy)).toBe(true)
+    expect(simLegacy.state.stats.report?.version).toBe(1)
+    expect(simLegacy.state.stats.report?.flights.length).toBeGreaterThan(0)
+    simLegacy.step(5)
+    expect(simLegacy.state.time).toBeGreaterThan(simA.state.time)
+    simA.dispose?.()
+    simB.dispose?.()
+    simLegacy.dispose?.()
+  })
 })

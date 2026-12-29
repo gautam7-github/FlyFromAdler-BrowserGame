@@ -150,7 +150,7 @@ export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Prefere
  }
  return {prefs:nextPrefs,override:null}
 }
-export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean}
+export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean;reportSummary?:{gainTotal:number;lossTotal:number;peakCongestion:number;dominantBottleneck:string;decisionCount:number}}
 export function save(key:string, val:unknown) {try {localStorage.setItem(STORAGE_PREFIX+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
 export function buildShiftRecord(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
  const payload = sim.exportSave?.()
