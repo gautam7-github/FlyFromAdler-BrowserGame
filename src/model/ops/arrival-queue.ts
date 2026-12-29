@@ -302,6 +302,26 @@ export function releaseQueueHold(s: SimState, aircraftId: string): void {
 }
 
 /**
+ * Compute smooth metering IAS cap (m/s) for a `#2+` arrival behind a slower leader
+ * so trailing traffic decelerates ahead of 4 NM instead of braking hard or going around late.
+ */
+export function recommendedMeterSpeedMps(
+  lead: Pick<Aircraft, 'gs' | 'distance'>,
+  trail: Pick<Aircraft, 'gs' | 'distance'>,
+  spacingNm: number,
+  minSpeedMps: number,
+): number | undefined {
+  const gapM = trail.distance - lead.distance
+  if (gapM <= 0 || !(lead.gs > 0)) return undefined
+  const reqM = Math.max(3.0, spacingNm) * NM
+  const marginM = gapM - reqM
+  if (marginM >= 3.0 * NM) return undefined
+  const leadFloor = Math.max(minSpeedMps, lead.gs)
+  const t = clamp(marginM / (3.0 * NM), 0, 1)
+  return leadFloor + t * (45 * KT)
+}
+
+/**
  * Reconcile all runway queues against live `s.aircraft` (Real-World Hybrid Policy):
  * - Established final (`!fms && distance <= 8.5 NM`) ordered strictly by physical distance to threshold.
  * - Pre-final (`fms || distance > 8.5 NM`) ordered strictly by FIFO clearance order (`queuedAt`, `queueSeq`).

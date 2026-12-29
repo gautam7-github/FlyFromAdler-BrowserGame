@@ -6,6 +6,7 @@ import {
   NM,
   along,
   clamp,
+  delta,
   glide,
   lateral,
   perf,
@@ -36,6 +37,7 @@ import {
   canReleaseQueueHold,
   dequeueArrival,
   getArrivalQueueEntry,
+  recommendedMeterSpeedMps,
   releaseQueueHold,
 } from '../ops/arrival-queue'
 import {
@@ -153,9 +155,13 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
 
     // Hold in low hover clear of pad if another aircraft/heli occupies it.
     if (!padFree && distM < 0.2 * NM) {
-      a.gs = a.ias = a.tas = 0
+      a.gs = toward(a.gs, 0, 4 * DT)
+      a.ias = a.tas = a.gs
       a.z = toward(a.z, 180 * FT, 4 * DT)
-      a.heading = a.track = dir
+      a.track += clamp(delta(dir - a.track), -42 * DEG * DT, 42 * DEG * DT)
+      a.heading = a.track
+      a.bank = toward(a.bank, 0, 10 * DEG * DT)
+      a.pitch = toward(a.pitch, 0, 4 * DEG * DT)
       a.distance = distM
       return
     }
@@ -216,15 +222,27 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.ias = toward(a.ias, desiredSpeed, DT * (threat ? 6.0 : 3.5))
     a.tas = trueSpeed(a.ias, a.z + ctx.elev, s.weather.temperature)
     a.gs = a.tas
-    a.heading = a.track = steerDir
+    const turnErr = delta(steerDir - a.track)
+    const maxYaw = (threat ? 65 : 42) * DEG
+    const yawStep = clamp(turnErr, -maxYaw * DT, maxYaw * DT)
+    a.track += yawStep
+    a.heading = a.track
+    const targetBank = clamp((yawStep / DT) * 0.45, -18 * DEG, 18 * DEG)
+    a.bank = toward(a.bank, targetBank, 12 * DEG * DT)
     const stepM = threat ? a.gs * DT : Math.min(distM, a.gs * DT)
-    a.x += Math.sin(steerDir) * stepM
-    a.y += Math.cos(steerDir) * stepM
+    a.x += Math.sin(a.track) * stepM
+    a.y += Math.cos(a.track) * stepM
     const remM = Math.hypot(padX - a.x, padY - a.y)
     a.distance = remM
-    const climbRate = targetZ > a.z ? Math.max(4.5, (targetZ - a.z) * 0.45 + 3.0) : Math.max(2.5, (a.z - targetZ) * 0.35 + 2.5)
+    const flareScale = remM < 120 ? clamp(remM / 120, 0.2, 1) : 1
+    const climbRate =
+      targetZ > a.z
+        ? Math.max(4.5, (targetZ - a.z) * 0.45 + 3.0)
+        : Math.max(1.2, ((a.z - targetZ) * 0.35 + 2.0) * flareScale)
+    const prevHeliZ = a.z
     a.z = toward(a.z, targetZ, climbRate * DT)
-    a.pitch = targetZ > a.z + 1 ? 0.08 : a.z > 1 ? -0.06 : 0
+    const desiredPitch = remM <= 12 && targetZ === 0 ? 0 : clamp(Math.atan2(a.z - prevHeliZ, Math.max(2, a.gs * DT)), -0.1, 0.1)
+    a.pitch = toward(a.pitch, desiredPitch, 4 * DEG * DT)
     if (!threat && remM < 1.2 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
 
     if (!threat && remM <= 8 && padFree) {
@@ -293,7 +311,6 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     return Array.isArray(raw) ? raw : []
   }
 
-  const towWaitById = new Map<string, number>()
   const MAX_STACK_ALT_FT = 15000
 
   function lowestFreeStackAltFt(fixId: string, baseAltFt: number, exclude?: Flight, allowAbove = false): number | null {
@@ -633,6 +650,16 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         return
       }
     }
+    const qEntry = getArrivalQueueEntry(s, a.id)
+    if (qEntry?.leadId && !a.speedOverride) {
+      const lead = s.aircraft.find(x => x.id === qEntry.leadId)
+      a.metered =
+        lead && !lead.fms
+          ? recommendedMeterSpeedMps(lead, a, qEntry.spacingNm, perf[a.type].vapp)
+          : undefined
+    } else if (!qEntry?.leadId) {
+      a.metered = undefined
+    }
     const turbulent = ctx.uk && r.id === '27L' && a.distance < 4 * NM && w.windSpeed > 20 && w.windDir >= 200 && w.windDir <= 265
     const nominal = approachSpeed(a) + (turbulent ? 5 * KT * Math.sin(s.time * 0.43) : 0)
     const targetIas = a.speedOverride || !a.metered ? nominal : Math.min(nominal, a.metered)
@@ -832,8 +859,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           ctx.engines.comms.log(a.callsign, 'Runway exits blocked. Braking on runway ' + r.id + '.', 'warning')
           a.warned = true
         }
-        if (rto && !casualty && !towWaitById.has(a.id)) towWaitById.set(a.id, s.time + 30)
-        const waitAt = towWaitById.get(a.id)
+        if (rto && !casualty && a.towWaitAt === undefined) a.towWaitAt = s.time + 30
+        const waitAt = a.towWaitAt
         const towBackReady = tow || (rto && !casualty && waitAt !== undefined && s.time >= waitAt)
         if (!towBackReady) {
           a.gs = Math.max(0, a.gs - DT * b)
@@ -881,7 +908,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
               ctx.engines.surface.onRunway(a, r, nextTravel)
               a.parkingBrake = false
               if (Math.abs(nextTravel - fallbackExit.along) <= 1.5) {
-                towWaitById.delete(a.id)
+                a.towWaitAt = undefined
                 a.exit = fallbackExit.id
                 a.exitAlong = fallbackExit.along
                 a.plannedExit = true
@@ -899,7 +926,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         }
         return
       }
-      towWaitById.delete(a.id)
+      a.towWaitAt = undefined
       a.parkingBrake = false
       a.exit = exit.id
       const ee = ctx.engines.surface.exitEdge(r, exit.id)!
@@ -911,7 +938,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       v = (exit.rapid ? 43 : 13) * KT
     const rem = a.exitAlong - a.travel
     const req = (a.gs * a.gs - v * v) / Math.max(0.01, 2 * rem)
-    const dec = Math.min(b + (a.gs > 60 * KT && t > 2.8 ? 0.28 : 0), Math.max(0.5, req))
+    const taper = a.gs > v && req < b ? clamp((a.gs - v) / (15 * KT), 0.35, 1) : 1
+    const dec = Math.min(b + (a.gs > 60 * KT && t > 2.8 ? 0.28 : 0), Math.max(0.35, req) * taper)
     a.gs = tow
       ? Math.min(7.5 * KT, a.gs + DT)
       : rto

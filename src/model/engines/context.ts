@@ -128,6 +128,7 @@ export type Flight = OpsFlight & {
   moveAt: number
   trackTarget: number
   exitAlong: number
+  towWaitAt?: number
   plannedExit: boolean
   requestedExit?: string
   exitIntentReported?: string

@@ -600,19 +600,23 @@ export function stepTcasVertical(a: Aircraft, dt: number, timeS: number): { acti
     tcas.pendingTargetVsFpm = undefined
   }
 
-  // Respect reversal/increase delay before boosting acceleration to 0.35g.
+  // Respect reversal/increase delay before boosting acceleration to 0.35g,
+  // and ease VS smoothly within ±250 fpm of target so vertical acceleration has no step jerk.
   const accelG =
     tcas.advisory === 'INCREASE_CLIMB' || tcas.advisory === 'INCREASE_DESCEND' || tcas.reversal
       ? TCAS_STRENGTH_ACCEL_G
       : TCAS_INITIAL_ACCEL_G
   const accelFpmPerS = ((accelG * G) / FT) * 60
-  const maxStep = accelFpmPerS * dt
   const diff = tcas.targetVsFpm - tcas.currentVsFpm
+  const ease = clamp(Math.abs(diff) / 250, 0.2, 1)
+  const maxStep = accelFpmPerS * ease * dt
   tcas.currentVsFpm += clamp(diff, -maxStep, maxStep)
 
   const vsMps = (tcas.currentVsFpm * FT) / 60
   const nextZ = Math.max(0.5, a.z + vsMps * dt)
-  const nextPitch = Math.atan2(vsMps, Math.max(20, a.tas || a.gs || 60))
+  const targetPitch = Math.atan2(vsMps, Math.max(20, a.tas || a.gs || 60))
+  const maxPitchStep = ((3 * Math.PI) / 180) * dt
+  const nextPitch = a.pitch + clamp(targetPitch - a.pitch, -maxPitchStep, maxPitchStep)
   return { active: true, nextZ, nextPitch }
 }
 

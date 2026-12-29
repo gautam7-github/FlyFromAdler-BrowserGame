@@ -45,12 +45,18 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
       if ((a.flow.releaseUntil ?? 0) <= s.time) return 'Departure release required. Request APPREQ.'
     }
     if (ctx.o.difficulty !== 'practice' && a.sid) {
-      const relevant = s.stats.history.slice(-24).findLast(m => m.kind === 'departure' && m.callsign !== a.callsign && m.sid)
-      if (relevant?.heading !== undefined) {
-        const spacing = relevant.sid === a.sid ? 180 : headingDiverges(a.assignedHeading, relevant.heading) ? 60 : 120
-        const wait = spacing - (s.time - relevant.time)
-        if (wait > 0) return 'Departure spacing ' + Math.ceil(wait) + ' s · ' + relevant.sid + '.'
+      let maxWait = 0
+      let waitSid = ''
+      for (const m of s.stats.history.slice(-24)) {
+        if (m.kind !== 'departure' || m.callsign === a.callsign || !m.sid || m.heading === undefined) continue
+        const spacing = m.sid === a.sid ? 180 : headingDiverges(a.assignedHeading, m.heading) ? 60 : 120
+        const wait = spacing - (s.time - m.time)
+        if (wait > maxWait) {
+          maxWait = wait
+          waitSid = m.sid
+        }
       }
+      if (maxWait > 0) return 'Departure spacing ' + Math.ceil(maxWait) + ' s · ' + waitSid + '.'
     }
     return ''
   }
@@ -88,7 +94,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     a.parkingBrake = !a.rolling
     a.rotate = 0
     a.gs = a.rolling ? a.gs : 0
-    a.ias = 0
+    a.ias = a.rolling ? a.gs : 0
     a.ready = true
     ctx.engines.session.setPhase(a, 'TAKEOFF_ROLL')
     if (!a.rolling) {
@@ -202,14 +208,15 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     if (ga && t > 220) a.trackTarget = delta(r.heading + Math.PI / 2)
     const target = ga ? a.trackTarget : a.z > 500 * FT ? a.trackTarget : r.heading
     const env = feasibleSpeedRange(a.type)
+    const phaseBlend = clamp((a.z / FT - 300) / 700, 0, 1)
+    const smoothPhase = phaseBlend * phaseBlend * (3 - 2 * phaseBlend)
+    const climbTargetIas = ga ? 185 * KT : a.v2 + 10 * KT + (250 * KT - (a.v2 + 10 * KT)) * smoothPhase
     const desiredIas =
       a.speedOverride === 1 && a.speedTarget > 0
         ? clamp(a.speedTarget, env.minKt, env.maxKt) * KT
         : a.z < 300 * FT
           ? a.v2 + 10 * KT
-          : ga
-            ? 185 * KT
-            : 250 * KT
+          : climbTargetIas
     a.ias = toward(a.ias, desiredIas, DT * (a.ias < desiredIas ? 1.1 : 1.0))
     a.tas = trueSpeed(a.ias, ctx.elev + a.z, w.temperature)
     const wanted = clamp(delta(target - a.track) * 1.6, -25 * DEG, 25 * DEG)
@@ -219,7 +226,8 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     a.heading = wind.heading
     a.gs = wind.gs
     if (!a.tcas || a.tcas.phase !== 'RA_ACTIVE') {
-      a.pitch = Math.abs(a.z - top) < 2 ? 0 : a.z < top ? Math.atan(climbRate / a.tas) : -Math.atan(descendRate / a.tas)
+      const targetPitch = Math.abs(a.z - top) < 2 ? 0 : a.z < top ? Math.atan(climbRate / Math.max(20, a.tas)) : -Math.atan(descendRate / Math.max(20, a.tas))
+      a.pitch = toward(a.pitch, targetPitch, 3 * DEG * DT)
     }
     a.x += Math.sin(a.track) * a.gs * DT
     a.y += Math.cos(a.track) * a.gs * DT
@@ -231,7 +239,6 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
         ctx.engines.comms.log(a.callsign, 'Back with you, established runway ' + a.runway + '.')
       } else if (Math.hypot(a.x, a.y) > 15 * NM) {
         a.trackTarget = Math.atan2(-a.x, -a.y)
-        a.track = a.trackTarget
       }
     } else if (a.z >= 1000 * FT) {
       if (!a.moveAt) {
