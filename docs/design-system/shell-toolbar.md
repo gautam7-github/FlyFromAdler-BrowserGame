@@ -84,8 +84,10 @@ width or height; spare space stays whitespace.
 
 ### Accordion submenus
 
+- Top **Quick ops** block (`.v3-menu-quick`, always visible above accordions): live active runway summary, remaining clock (timed shifts), **Runways & lighting** (opens `Settings` directly on `Runways`), **Weather & ATIS**, **Save shift** (`⌘S`), and **Mute/Unmute audio**.
 - Header: `button.v3-menu-submenu[aria-expanded][aria-controls]`, full-width, justify
   space-between, gap 8px, `margin-top 2px`, `padding 7px 10px`, 11px/600 ink-tertiary.
+- Lower sections (single-open accordion): **Airside requests** (when pending, opens first), **Inspect & workspace** (Find `⌘K`, Runway status, Airport profile, Map symbols, Reset layout, Fullscreen), **Camera views**, **Settings & docs** (All settings + external docs links), **Exit** (`End shift`).
 - Expanded header: select bg, ink text.
 - `.v3-menu-triangle`: 6×8px, `clip-path polygon(0 0, 100% 50%, 0 100%)`, currentColor,
   `transition transform 150ms ease`; expanded rotates 90°.

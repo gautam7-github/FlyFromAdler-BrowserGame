@@ -272,15 +272,15 @@ function App() {
           </Dialog>
         )}
         {modalKind === 'settings' && (
-          <Dialog title="Settings" close={close}>
+          <Dialog title="Settings" close={close} width={580}>
             <Settings
               prefs={effectivePrefs}
               set={setPrefs}
               sim={sim}
               notify={notify}
+              initialTab={modal?.kind === 'settings' ? modal.tab : undefined}
               onImportSave={rec => resumeSaved(rec)}
             />
-            {msg && <p role="status">{msg}</p>}
           </Dialog>
         )}
         {modalKind === 'history' && (
@@ -296,9 +296,12 @@ function App() {
           />
         )}
         {sim && modalKind === 'weather' && (
-          <Dialog title="Weather and runways" close={close}>
-            <WeatherPanel {...{ sim, notify, prefs: effectivePrefs, setPrefs }} />
-            {msg && <p role="status">{msg}</p>}
+          <Dialog title="Weather and ATIS" close={close} width={540}>
+            <WeatherPanel
+              sim={sim}
+              notify={notify}
+              onOpenRunways={() => setModal({ kind: 'settings', tab: 'runways' })}
+            />
           </Dialog>
         )}
         {sim && modalKind === 'end' && (

@@ -4,6 +4,7 @@ import { createSimulation, getAirport, listAirports } from '../../model'
 import { unregisterAirport } from '../../model/airports/registry'
 import { collectTemplateFilesFromEntries, installAirportTemplate, validateAirportTemplateSource } from '../../controller/airport/template'
 import { downloadAirportGuide } from '../../controller/airportGuide'
+import { evaluateSwapGuard } from '../../controller/runwayGuards'
 import { TUTORIAL_OPTIONS } from '../../model/ops/tutorial'
 import {
   TRAFFIC_DENSITY_LEVELS,
@@ -14,6 +15,7 @@ import {
   download,
   loadSavedShift,
   loadSavedShiftSecure,
+  saveShiftSecure,
   clearSavedShift,
   clearSavedShiftSecure,
   modes,
@@ -32,11 +34,11 @@ import {
   importPassphraseSave,
 } from '../../controller/secureSave'
 import { createUrlStateDebouncer, readUrlState, writeUrlState } from '../../controller/urlState'
-import { lightCircuits, lightLevel } from '../canvas/lighting'
 import { Scope } from '../canvas/Scope'
 import { averageWind } from '../../model/flight/weather-instrument'
 import { Dialog as SharedDialog, Slider as SharedSlider, TabGroup, Toggle as SharedToggle } from '../ui/primitives'
 import { AlderSelect } from '../ui/AlderSelect'
+import { AlderRunwayPanel } from '../ui/AlderRunwayPanel'
 import { enableBudget, showBudget } from './BudgetPanel'
 
 const icons = {
@@ -80,11 +82,13 @@ const icons = {
 
 export type IconName = keyof typeof icons
 
+export type SettingsTab = 'runways' | 'display' | 'audio' | 'save'
+
 export type Panel = 'settings' | 'history' | 'customise' | 'weather' | 'airport' | 'end' | 'debrief' | 'error' | null
 
 export type ActiveModal =
   | null
-  | { kind: 'settings' }
+  | { kind: 'settings'; tab?: SettingsTab }
   | { kind: 'history' }
   | { kind: 'customise' }
   | { kind: 'weather' }
@@ -164,14 +168,16 @@ export function Dialog({
   title,
   close,
   wide = false,
+  width,
 }: {
   children: ReactNode
   title: string
   close?: () => void
   wide?: boolean
+  width?: number
 }) {
   return (
-    <SharedDialog title={title} onClose={close} wide={wide}>
+    <SharedDialog title={title} onClose={close} wide={wide} width={width}>
       {children}
     </SharedDialog>
   )
@@ -250,28 +256,54 @@ export function Settings({
   sim,
   notify,
   onImportSave,
+  initialTab,
 }: {
   prefs: Preferences
   set: (v: Preferences) => void
   sim?: Simulation | null
   notify?: (msg: string) => void
   onImportSave?: (record: SavedShiftRecord) => void
+  initialTab?: SettingsTab
 }) {
   const update = (x: Partial<Preferences>) => set({ ...prefs, ...x })
-  const [, redraw] = useState(0)
   const [passphrase, setPassphrase] = useState('')
   const [saveMsg, setSaveMsg] = useState('')
+  const [saveErr, setSaveErr] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [tab, setTab] = useState<'airfield' | 'display' | 'audio' | 'save'>(() =>
-    sim?.state ? 'airfield' : 'display',
+  const [tab, setTab] = useState<SettingsTab>(() =>
+    initialTab ?? (sim?.state ? 'runways' : 'display'),
   )
+  useEffect(() => {
+    if (initialTab) setTab(initialTab)
+  }, [initialTab])
   const s = sim?.state
-  const activeTab = !sim || !s ? (tab === 'airfield' ? 'display' : tab) : tab
+  const activeTab = !sim || !s ? (tab === 'runways' ? 'display' : tab) : tab
+
+  async function handleQuickSave() {
+    if (!sim) return
+    setBusy(true)
+    setSaveMsg('')
+    setSaveErr(false)
+    try {
+      const { encrypted } = await saveShiftSecure(sim, 'manual')
+      const msg = encrypted
+        ? 'Shift saved locally (AES-GCM encrypted).'
+        : 'Shift saved locally.'
+      setSaveMsg(msg)
+      notify?.(msg)
+    } catch (e) {
+      setSaveErr(true)
+      setSaveMsg(e instanceof Error ? e.message : 'Could not save shift.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function handleExportEncrypted() {
     if (!sim) return
     setBusy(true)
     setSaveMsg('')
+    setSaveErr(false)
     try {
       const record = buildShiftRecord(sim, 'manual')
       if (!record) throw new Error('Shift export unavailable.')
@@ -280,6 +312,7 @@ export function Settings({
       setSaveMsg('Exported encrypted save file (PBKDF2 + AES-256-GCM).')
       notify?.('Encrypted save exported.')
     } catch (e) {
+      setSaveErr(true)
       setSaveMsg(e instanceof Error ? e.message : 'Could not export encrypted save.')
     } finally {
       setBusy(false)
@@ -290,6 +323,7 @@ export function Settings({
     if (!file) return
     setBusy(true)
     setSaveMsg('')
+    setSaveErr(false)
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error('Encrypted save file is too large.')
       const record = await importPassphraseSave(await file.text(), passphrase)
@@ -297,6 +331,7 @@ export function Settings({
       setSaveMsg('Encrypted save verified and loaded.')
       onImportSave?.(record)
     } catch (e) {
+      setSaveErr(true)
       setSaveMsg(e instanceof Error ? e.message : 'Could not unlock encrypted save.')
     } finally {
       setBusy(false)
@@ -311,11 +346,11 @@ export function Settings({
           onChange={setTab}
           tabs={[
             ...(sim && s
-              ? [{ id: 'airfield' as const, label: 'Airfield', tabId: 'settings-tab-airfield', controls: 'settings-panel-airfield' }]
+              ? [{ id: 'runways' as const, label: 'Runways', tabId: 'settings-tab-runways', controls: 'settings-panel-runways' }]
               : []),
             { id: 'display' as const, label: 'Display', tabId: 'settings-tab-display', controls: 'settings-panel-display' },
             { id: 'audio' as const, label: 'Audio', tabId: 'settings-tab-audio', controls: 'settings-panel-audio' },
-            { id: 'save' as const, label: 'Encrypted save', tabId: 'settings-tab-save', controls: 'settings-panel-save' },
+            { id: 'save' as const, label: 'Save', tabId: 'settings-tab-save', controls: 'settings-panel-save' },
           ]}
         />
       </div>
@@ -323,65 +358,13 @@ export function Settings({
       <div className="mac-tab-panels">
       {sim && s && (
         <div
-          id="settings-panel-airfield"
+          id="settings-panel-runways"
           role="tabpanel"
-          aria-labelledby="settings-tab-airfield"
+          aria-labelledby="settings-tab-runways"
           className="mac-tab-panel v3-settings-panel"
-          hidden={activeTab !== 'airfield'}
+          hidden={activeTab !== 'runways'}
         >
-          <div className="v3-settings-list">
-            <Toggle
-              label="Receive arriving aircraft"
-              checked={!s.arrivalsPaused}
-              set={enabled => {
-                const res = sim.setArrivalsEnabled?.(enabled)
-                redraw(n => n + 1)
-                if (res && notify) notify(res.message)
-              }}
-            />
-          </div>
-          {s.runways.map((r, i) => {
-            const { westId, eastId } = runwayEnds(r)
-            const stripName = i === 0 ? 'Northern runway' : 'Southern runway'
-            return (
-              <React.Fragment key={westId}>
-                <div className="field">
-                  <span>{stripName} direction</span>
-                  <Segment<string>
-                    label={stripName + ' direction'}
-                    choices={[
-                      [westId, westId + ' (Westbound)'],
-                      [eastId, eastId + ' (Eastbound)'],
-                    ]}
-                    value={r.id}
-                    onChange={targetId => {
-                      const res = sim.setRunwayDirection?.(r.id, targetId)
-                      redraw(n => n + 1)
-                      if (res && notify) notify(res.message)
-                    }}
-                  />
-                </div>
-                <div className="field">
-                  <span>Runway {r.id} mode</span>
-                  <Segment<'CLOSED' | 'ARR' | 'DEP' | 'MIX'>
-                    label={'Runway ' + r.id + ' mode'}
-                    choices={[
-                      ['CLOSED', 'Off'],
-                      ['ARR', 'Arr only'],
-                      ['DEP', 'Dep only'],
-                      ['MIX', 'Mixed'],
-                    ]}
-                    value={r.active}
-                    onChange={mode => {
-                      const res = sim.setRunwayMode?.(r.id, mode)
-                      redraw(n => n + 1)
-                      if (res && notify) notify(res.message)
-                    }}
-                  />
-                </div>
-              </React.Fragment>
-            )
-          })}
+          <AlderRunwayPanel sim={sim} prefs={prefs} setPrefs={set} notify={notify} />
         </div>
       )}
 
@@ -397,7 +380,7 @@ export function Settings({
             values={{ Auto: 'Auto', Day: 'Day', Obsidian: 'Obsidian', Dusk: 'Dusk', Night: 'Night' }}
             value={prefs.theme}
             set={theme => update({ theme })}
-            label="Lighting"
+            label="Theme"
           />
           <div className="field">
             <span>Projected track</span>
@@ -451,6 +434,9 @@ export function Settings({
               />
             )}
           </div>
+          <small className="v3-settings-note">
+            Enabling voice synthesis unmutes radio audio automatically and uses your browser&apos;s installed voices.
+          </small>
         </div>
       )}
 
@@ -462,8 +448,22 @@ export function Settings({
           className="mac-tab-panel v3-settings-panel"
           hidden={activeTab !== 'save'}
         >
+          {sim && (
+            <div className="v3-save-actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() => void handleQuickSave()}
+              >
+                Save shift now
+              </button>
+            </div>
+          )}
           <div className="field">
-            <label htmlFor="save-passphrase">Passphrase (minimum {MIN_PASSPHRASE_LENGTH} characters, never stored)</label>
+            <label htmlFor="save-passphrase">
+              Passphrase ({passphrase.length}/{MIN_PASSPHRASE_LENGTH} min characters, never stored)
+            </label>
             <input
               id="save-passphrase"
               type="password"
@@ -471,7 +471,7 @@ export function Settings({
               autoComplete="new-password"
               value={passphrase}
               onChange={e => setPassphrase(e.target.value)}
-              placeholder="Enter passphrase to lock or unlock"
+              placeholder="Enter passphrase to lock or unlock file"
             />
           </div>
           <div className="v3-save-actions">
@@ -498,7 +498,14 @@ export function Settings({
               />
             </label>
           </div>
-          {saveMsg && <small role="status">{saveMsg}</small>}
+          {saveMsg && (
+            <small
+              className={`v3-rwy-feedback ${saveErr ? 'is-err' : 'is-ok'}`}
+              role={saveErr ? 'alert' : 'status'}
+            >
+              {saveMsg}
+            </small>
+          )}
         </div>
       )}
       </div>
@@ -630,23 +637,25 @@ export function WindRose({ dir }: { dir: number }) {
 export function WeatherPanel({
   sim,
   notify,
-  prefs,
-  setPrefs,
+  onOpenRunways,
 }: {
   sim: Simulation
   notify: (s: string) => void
-  prefs: Preferences
-  setPrefs: (p: Preferences) => void
+  onOpenRunways?: () => void
 }) {
   const s = sim.state
   const w = s.weather
   const average = averageWind(s.windObservations, s.time)
   const [, redraw] = useState(0)
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
 
   function apply(patch: Partial<Weather>) {
     const r = sim.configureWeather(patch)
     redraw(n => n + 1)
-    if (!r.ok) notify(r.message)
+    if (!r.ok) {
+      setFeedback({ ok: false, text: r.message })
+      notify(r.message)
+    }
   }
 
   useEffect(() => {
@@ -703,43 +712,43 @@ export function WeatherPanel({
             {r.status !== 'FREE' && <span>{r.status}</span>}
           </div>
         ))}
-      <button
-        type="button"
-        className="secondary block"
-        title="Clear the runway and land or divert traffic inside 6 NM before swapping direction."
-        onClick={() => {
-          const result = sim.changeConfiguration()
-          redraw(n => n + 1)
-          notify(result.message)
-        }}
-      >
-        Swap runway configuration
-      </button>
+      <div className="v3-rwy-actions">
+        <button
+          type="button"
+          className="secondary v3-rwy-action-btn"
+          title={evaluateSwapGuard(s).allowed ? 'Clear the runway and land or divert traffic inside 6 NM before swapping direction.' : evaluateSwapGuard(s).reason}
+          onClick={() => {
+            const result = sim.changeConfiguration()
+            setFeedback({ ok: result.ok, text: result.message })
+            redraw(n => n + 1)
+            notify(result.message)
+          }}
+        >
+          Swap runway configuration
+        </button>
+        {onOpenRunways && (
+          <button
+            type="button"
+            className="primary v3-rwy-action-btn"
+            onClick={onOpenRunways}
+          >
+            Manage runways &amp; lights
+          </button>
+        )}
+      </div>
+      {feedback && (
+        <p
+          className={`v3-rwy-feedback ${feedback.ok ? 'is-ok' : 'is-err'}`}
+          role={feedback.ok ? 'status' : 'alert'}
+        >
+          {feedback.text}
+        </p>
+      )}
       {w.lvp && (
         <p>
           RVR touchdown, midpoint, rollout: <b>{w.rvr.map(v => Math.round(v)).join(' / ')} m</b>
         </p>
       )}
-      <h3 title="Adjust simulated airfield fixtures. Safety stop-bars are not affected.">
-        Airfield lights
-      </h3>
-      {lightCircuits.map(([key, label]) => (
-        <div className="field" key={key}>
-          <span>{label}</span>
-          <Segment<number>
-            label={label}
-            choices={[
-              [1, '1'],
-              [2, '2'],
-              [3, '3'],
-              [4, '4'],
-              [5, '5'],
-            ]}
-            value={lightLevel(prefs[key])}
-            onChange={step => setPrefs({ ...prefs, [key]: step })}
-          />
-        </div>
-      ))}
       {s.options.mode === 'sandbox' && (
         <>
           <h3>Sandbox conditions</h3>

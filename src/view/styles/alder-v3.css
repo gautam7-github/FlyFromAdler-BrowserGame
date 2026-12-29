@@ -1033,6 +1033,14 @@
   display: none;
 }
 
+.v3-menu-quick {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
 .v3-popover button,
 .v3-popover a {
   display: flex;
@@ -5440,6 +5448,209 @@ button.v3-modal-close:hover:not(:disabled) {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-primary);
+}
+
+.v3-settings-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.v3-rwy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.v3-rwy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.v3-rwy-action-btn {
+  flex: 1 1 200px;
+  min-height: 36px;
+}
+
+.v3-rwy-guard-note,
+.v3-rwy-card-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.v3-rwy-feedback {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.v3-rwy-feedback.is-ok {
+  background: var(--accent-emerald-tint);
+  border-color: var(--accent-emerald);
+  color: var(--ink-primary);
+}
+
+.v3-rwy-feedback.is-err {
+  background: var(--accent-vermilion-tint);
+  border-color: var(--accent-vermilion);
+  color: var(--ink-primary);
+}
+
+.v3-rwy-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v3-rwy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.v3-rwy-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.v3-rwy-card-head strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.v3-rwy-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.v3-rwy-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.v3-rwy-pill.tone-ok {
+  background: var(--accent-emerald-tint);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.v3-rwy-pill.tone-warn {
+  background: var(--accent-amber-tint);
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+.v3-rwy-pill.tone-danger {
+  background: var(--accent-vermilion-tint);
+  border-color: var(--accent-vermilion);
+  color: var(--accent-vermilion);
+}
+
+.v3-rwy-lights {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.v3-rwy-lights-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.v3-rwy-lights-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.v3-rwy-lights-head small {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.v3-rwy-inspector-meta {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.v3-rwy-inspector-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.v3-rwy-inspector-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) 72px auto minmax(150px, 1.4fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 8px;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+.v3-rwy-inspector-row + .v3-rwy-inspector-row {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.v3-rwy-inspector-row.is-closed {
+  background: var(--accent-vermilion-tint);
+}
+
+.v3-rwy-inspector-metrics {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .v3-rwy-action-btn,
+  .v3-rwy-card .mac-tab-btn,
+  .v3-rwy-lights .mac-tab-btn {
+    min-height: 40px;
+  }
+
+  .v3-rwy-inspector-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+
+  .v3-rwy-inspector-metrics {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
 }
 
 .v3-save-passphrase {

@@ -868,6 +868,7 @@ export function Game(props: Props) {
         lastSavedAt={lastSavedAt}
         onAirportInfo={() => openModal({ kind: 'airport' })}
         onRunwayInfo={() => openModal({ kind: 'runways' })}
+        onOpenRunways={() => openModal({ kind: 'settings', tab: 'runways' })}
         onLegend={() => openModal({ kind: 'legend' })}
         onResetLayout={resetLayout}
         cameraPresets={getAirport(s.airport)?.visuals.cameraPresets ?? ADLER_CAMERA_PRESETS}
@@ -1610,7 +1611,7 @@ export function Game(props: Props) {
         <RunwayInspectorDialog
           s={s}
           onClose={() => openModal(null)}
-          onOpenWeather={() => openModal({ kind: 'weather' })}
+          onOpenRunways={() => openModal({ kind: 'settings', tab: 'runways' })}
         />
       )}
       {modalKind === 'entity' && flight && (

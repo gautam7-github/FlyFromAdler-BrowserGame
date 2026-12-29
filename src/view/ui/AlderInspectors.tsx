@@ -4,6 +4,7 @@ import type { Aircraft, SimState } from '../../model/types'
 import { formatAuthority, formatRadioStage, ft, getPhase, kt, runwayName, time } from '../../controller/core'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
+import { runwayStatusLabel, stripDisplayName } from '../../controller/runwayGuards'
 import { V3_COLORS } from './tokens'
 
 const LOG_PAGE_SIZE = 10
@@ -59,58 +60,40 @@ export function LegendDialog({ onClose }: { onClose: () => void }) {
 export function RunwayInspectorDialog({
   s,
   onClose,
-  onOpenWeather,
+  onOpenRunways,
 }: {
   s: SimState
   onClose: () => void
-  onOpenWeather: () => void
+  onOpenRunways: () => void
 }) {
   return (
-    <Dialog title="Runway status" onClose={onClose} width={560}>
-      <p style={{ margin: '0 0 12px', fontSize: 13, color: V3_COLORS.inkSecondary }}>
+    <Dialog title="Runway status" onClose={onClose} width={580}>
+      <p className="v3-rwy-inspector-meta">
         Active configuration: <strong>{s.config}</strong>
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {s.runways.map((r, i) => (
-          <div
-            key={r.id}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '72px 72px 92px 1fr',
-              gap: 12,
-              alignItems: 'center',
-              padding: '10px 8px',
-              borderBottom: i === s.runways.length - 1 ? 0 : `1px solid ${V3_COLORS.hairline}`,
-              background: r.active === 'CLOSED' ? V3_COLORS.restrictionBg : 'transparent',
-              fontSize: 13,
-            }}
-          >
-            <strong className="v3-num">{r.id}</strong>
-            <span>{humanizeEnum(r.active)}</span>
-            <span
-              style={{
-                fontWeight: 600,
-                color:
-                  r.status === 'CLOSED'
-                    ? V3_COLORS.restriction
-                    : r.status === 'FREE'
-                      ? V3_COLORS.verified
-                      : V3_COLORS.attention,
-              }}
+      <div className="v3-rwy-inspector-list">
+        {s.runways.map((r, i) => {
+          const badge = runwayStatusLabel(r)
+          return (
+            <div
+              key={r.id}
+              className={'v3-rwy-inspector-row' + (r.active === 'CLOSED' ? ' is-closed' : '')}
             >
-              {r.status === 'FREE' ? 'Clear' : humanizeEnum(r.status)}
-            </span>
-            <span className="v3-num" style={{ fontSize: 12, color: V3_COLORS.inkSecondary }}>
-              HW {Math.round(r.headwind)} kt  XW {Math.round(Math.abs(r.crosswind))} kt  TORA {Math.round(r.tora)} m
-            </span>
-          </div>
-        ))}
+              <strong className="v3-num">{stripDisplayName(r, i)}</strong>
+              <span>{humanizeEnum(r.active)}</span>
+              <span className={`v3-rwy-pill tone-${badge.tone}`}>{badge.text}</span>
+              <span className="v3-num v3-rwy-inspector-metrics">
+                {r.headwind >= 0 ? `HW ${Math.round(r.headwind)}` : `TW ${Math.round(-r.headwind)}`} kt · XW {Math.round(Math.abs(r.crosswind))} kt · TORA {Math.round(r.tora)} m
+              </span>
+            </div>
+          )
+        })}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-        <button type="button" className="v3-btn" onClick={onOpenWeather}>
-          Configure weather
+      <div className="cta-row">
+        <button type="button" className="secondary" onClick={onOpenRunways}>
+          Edit runways &amp; lights
         </button>
-        <button type="button" className="v3-btn primary" onClick={onClose}>
+        <button type="button" className="primary" onClick={onClose}>
           Close
         </button>
       </div>

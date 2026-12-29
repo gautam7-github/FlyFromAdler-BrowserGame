@@ -1,12 +1,10 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect,it,vi } from 'vitest'
+import { expect,it } from 'vitest'
 import { lightCircuits,lightIntensity } from '../../src/view/canvas/lighting'
 import { createSimulation } from '../../src/model'
-import { WeatherPanel } from '../../src/view/components/Chrome'
+import { AlderRunwayPanel } from '../../src/view/ui/AlderRunwayPanel'
 import { prefDefaults } from '../../src/controller/core'
-
-vi.mock('../../src/view/canvas/Scope',()=>({Scope:()=>null}))
 
 it('has five monotonically brighter settings with safe defaults and boundaries',()=>{
  const levels=[1,2,3,4,5].map(lightIntensity)
@@ -16,9 +14,10 @@ it('has five monotonically brighter settings with safe defaults and boundaries',
  expect(lightIntensity(7)).toEqual(levels[4])
 })
 it('renders independent labelled light circuits and keeps safety stop-bars out of the switches',()=>{
- const html=renderToStaticMarkup(React.createElement(WeatherPanel,
-  {sim:createSimulation(),prefs:{...prefDefaults,approachLights:5,taxiLights:1},setPrefs:()=>{},notify:()=>{}}))
+ const html=renderToStaticMarkup(React.createElement(AlderRunwayPanel,
+  {sim:createSimulation(),prefs:{...prefDefaults,approachLights:5,taxiLights:1},setPrefs:()=>{}}))
  for(const [,label] of lightCircuits)expect(html).toContain('aria-label="'+label+'"')
- expect(html.match(/aria-pressed="true"/g)).toHaveLength(4)
- expect(html).toContain('Safety stop-bars are not affected.')
+ expect(html).toContain('safety stop-bars stay active')
+ expect(html).toContain('aria-label="All airfield light circuits"')
+ expect((html.match(/aria-label="Approach and threshold identifiers"[\s\S]*?<\/div>/)?.[0]??'').match(/aria-pressed="true"/g)).toHaveLength(1)
 })

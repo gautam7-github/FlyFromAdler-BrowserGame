@@ -41,7 +41,7 @@ function ToolbarGlyph({ kind, size = 14 }: { kind: 'panel' | 'menu' | 'save' | '
   )
 }
 
-type ToolbarMenuSection = 'airside' | 'session' | 'inspect' | 'camera' | 'display' | 'exit'
+type ToolbarMenuSection = 'quick' | 'airside' | 'inspect' | 'camera' | 'help' | 'exit'
 
 function MenuSubmenuHeader({
   id,
@@ -97,6 +97,7 @@ export interface AlderToolbarProps {
   lastSavedAt: number | null
   onAirportInfo: () => void
   onRunwayInfo: () => void
+  onOpenRunways?: () => void
   onLegend: () => void
   onResetLayout: () => void
   onCameraView?: (preset: number, view: View) => void
@@ -131,6 +132,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
     lastSavedAt,
     onAirportInfo,
     onRunwayInfo,
+    onOpenRunways,
     onLegend,
     onResetLayout,
     onCameraView,
@@ -151,7 +153,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreViewsOpen, setMoreViewsOpen] = useState(false)
   const [openMenuSection, setOpenMenuSection] = useState<ToolbarMenuSection | null>(() =>
-    pendingAirside.length > 0 ? 'airside' : 'session',
+    pendingAirside.length > 0 ? 'airside' : 'inspect',
   )
   const toggleMenuSection = (section: ToolbarMenuSection) =>
     setOpenMenuSection(current => (current === section ? null : section))
@@ -365,35 +367,42 @@ export function AlderToolbar(props: AlderToolbarProps) {
               </button>
               {menuOpen && (
                 <div className="v3-popover v3-toolbar-menu" role="menu" aria-label="Menu">
-                  <MenuSubmenuHeader
-                    id="toolbar-menu-session"
-                    label="Session"
-                    open={openMenuSection === 'session'}
-                    onToggle={() => toggleMenuSection('session')}
-                  />
-                  <div id="toolbar-menu-session" className="v3-menu-section" hidden={openMenuSection !== 'session'}>
+                  <div className="v3-menu-quick" role="group" aria-label="Quick ops">
+                    <div className="v3-menu-fact">
+                      <span>Active runways</span>
+                      <b className="v3-num">{rwySummary}</b>
+                    </div>
                     {s.duration > 0 && (
                       <div className="v3-menu-fact">
                         <span>Remaining</span>
                         <b className="v3-num">{time(Math.max(0, Math.ceil(s.duration - s.time)))}</b>
                       </div>
                     )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={closeAnd(() => (onOpenRunways ? onOpenRunways() : onOpen('settings')))}
+                    >
+                      <Icon name="settings" size={14} />
+                      <span>Runways &amp; lighting</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('weather'))}>
+                      <Icon name="weather" size={14} />
+                      <span>Weather &amp; ATIS</span>
+                    </button>
                     <button type="button" role="menuitem" onClick={closeAnd(onSave)}>
                       <ToolbarGlyph kind="save" size={14} />
                       <span>{lastSavedAt ? 'Save shift (saved)' : 'Save shift'}</span>
                       <kbd>⌘S</kbd>
                     </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
-                      <Icon name="tower" size={14} />
-                      <span>Airport profile</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
-                      <ToolbarGlyph kind="panel" size={14} />
-                      <span>Reset layout</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
-                      <Icon name="screen" size={14} />
-                      <span>Toggle fullscreen</span>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      aria-pressed={!prefs.muted}
+                      onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
+                    >
+                      <Icon name={prefs.muted ? 'muted' : 'sound'} size={14} />
+                      <span>{prefs.muted ? 'Unmute audio' : 'Mute audio'}</span>
                     </button>
                   </div>
 
@@ -423,7 +432,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
 
                   <MenuSubmenuHeader
                     id="toolbar-menu-inspect"
-                    label="Find and inspect"
+                    label="Inspect & workspace"
                     open={openMenuSection === 'inspect'}
                     onToggle={() => toggleMenuSection('inspect')}
                   />
@@ -436,6 +445,22 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
                       <Icon name="airport" size={14} />
                       <span>Runway status</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
+                      <Icon name="tower" size={14} />
+                      <span>Airport profile</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(onLegend)}>
+                      <ToolbarGlyph kind="legend" size={14} />
+                      <span>Map symbols</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
+                      <ToolbarGlyph kind="panel" size={14} />
+                      <span>Reset layout</span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
+                      <Icon name="screen" size={14} />
+                      <span>Toggle fullscreen</span>
                     </button>
                   </div>
 
@@ -497,28 +522,15 @@ export function AlderToolbar(props: AlderToolbarProps) {
                   )}
 
                   <MenuSubmenuHeader
-                    id="toolbar-menu-display"
-                    label="Display and help"
-                    open={openMenuSection === 'display'}
-                    onToggle={() => toggleMenuSection('display')}
+                    id="toolbar-menu-help"
+                    label="Settings & docs"
+                    open={openMenuSection === 'help'}
+                    onToggle={() => toggleMenuSection('help')}
                   />
-                  <div id="toolbar-menu-display" className="v3-menu-section" hidden={openMenuSection !== 'display'}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-pressed={!prefs.muted}
-                      onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
-                    >
-                      <Icon name={prefs.muted ? 'muted' : 'sound'} size={14} />
-                      <span>{prefs.muted ? 'Unmute audio' : 'Mute audio'}</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onLegend)}>
-                      <ToolbarGlyph kind="legend" size={14} />
-                      <span>Map symbols</span>
-                    </button>
+                  <div id="toolbar-menu-help" className="v3-menu-section" hidden={openMenuSection !== 'help'}>
                     <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('settings'))}>
                       <Icon name="settings" size={14} />
-                      <span>Settings</span>
+                      <span>All settings</span>
                     </button>
                     <a
                       role="menuitem"

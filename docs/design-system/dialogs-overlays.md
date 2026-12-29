@@ -27,21 +27,18 @@ catalogues every concrete dialog and overlay with its states.
 
 ## 2. Settings dialog (`SettingsPanel`)
 
-Title "Settings", default width 520px. Root `.v3-settings` column gap 20px. Tabs row
-`.v3-settings-tabs-row` uses canonical `TabGroup` (`Settings sections`):
-**Airfield** (only while a sim is running), **Display**, **Audio**, **Encrypted save**.
-Panels in `.mac-tab-panels` (height stable). Each `.v3-settings-panel` gap 12px.
+Title "Settings", width `580px` on desktop (`calc(100vw - 16px)` on `<= 600px`). Root `.v3-settings` column gap `20px`. Tabs row `.v3-settings-tabs-row` uses canonical `TabGroup` (`Settings sections`):
+**Runways** (only while a sim is running; mounts `AlderRunwayPanel`), **Display**, **Audio**, **Save**.
+Panels in `.mac-tab-panels` (height stable). Supports `initialTab` so toolbar shortcuts and `WeatherPanel` open directly to `Runways`.
 
 | Tab | Content | Controls |
 | :--- | :--- | :--- |
-| Airfield | Live-sim only | `.v3-settings-list` rows with `Toggle` (e.g. receive arriving aircraft), 40px rows, hairline separators |
-| Display | Visual preferences | `Toggle` rows (contrast, reduced effects, labels, map options); each row 40px, label 13px ink left, 16px checkbox right |
-| Audio | Sound | `Toggle` rows + volume `Slider`; checkbox accent vermilion |
-| Encrypted save | Export/import passphrase save | Label 13px ink; input `.v3-save-passphrase` 36px strong border; helper copy; `.v3-save-actions` flex wrap gap 8px: primary export button, file import label `.v3-save-import-lbl` (hidden file input, styled as `.secondary`), status line |
+| Runways | Live-sim only (`AlderRunwayPanel`) | Arrivals intake `Toggle`; swap configuration + segregated preset buttons; inline top-layer feedback (`role="status"`/`role="alert"`); dynamic per-runway cards (`.v3-rwy-card`: heading-neutral strip name, dual-coded status pill, `HW`/`XW`/`TORA`/`LDA`, direction & mode segments with pre-flight guard notes from `runwayGuards.ts`); `Airfield lights` (`All circuits` + 4 circuits, steps `1–5`) |
+| Display | Visual preferences | `Theme` segment (`Auto`, `Day`, `Obsidian`, `Dusk`, `Night` — distinct from `Airfield lights`), projected track segment, `Toggle` rows (taxiway labels, landside traffic, high contrast, quick guide) |
+| Audio | Sound | `Toggle` rows (radio/warning audio, voice synthesis) + helper copy (`.v3-settings-note`) |
+| Save | Quick local save + encrypted file export/import | Primary **Save shift now** (`saveShiftSecure`); passphrase input `.v3-save-passphrase` with live `len/min` count; `.v3-save-actions` export/import buttons; inline feedback |
 
-States: toggles on = vermilion check; password input focus ring; import/export errors
-render inline in body text (`role="status"`/`alert`); passphrase minimum length enforced
-with disabled export button until satisfied. No passphrase is persisted.
+States: toggles on = vermilion check; inline `.v3-rwy-feedback.is-ok`/`.is-err` renders inside the native `<dialog>` top layer (never hidden behind backdrop); no passphrase is persisted.
 
 ## 3. Shift history dialog
 
