@@ -1,135 +1,139 @@
-# Match Event Report & Flow Analytics — Atomic Task Queue
+# Air & Ground Traffic Smoothness — Atomic Task Queue
 
-Goal: Every shift produces a deterministic, inspectable **match event report** showing:
-what gained score, what lost score, per-flight scores, ATC decisions made,
-airport congestion, and flow over time — visible both live and in Debrief.
+Goal: Eliminate step jumps, stop-start oscillations, instant heading/pitch snaps, and binary yield freezes across airborne arrivals/departures/TCAS/helicopters (`S1`–`S10`) and ground taxi/pushback/Follow-Me/GSE motion (`S11`–`S20`).
+
+Previous queue (`T1`–`T15b`, Match Event Report & Flow Analytics) completed and logged in `docs/PROGRESS.md`.
 
 Rules for every task:
-- `src/model/` stays 100% DOM-free & deterministic (no `Math.random`, `Date.now`, `new Date`).
-- Never grow `src/model/index.ts`; add focused modules under `src/model/report/`.
+- `src/model/` stays 100% DOM-free & deterministic (no `Math.random`, `Date.now`, `new Date`, or closure-held mutable maps that break rewind/save).
+- Never grow `src/model/index.ts`; keep edits focused inside existing modules or small helpers.
 - `src/view/canvas/` stays read-only on `SimState`.
-- No CSS `!important` or duplicate selectors.
-- Never read full >400-line files (such as `session-engine.ts`); read targeted line ranges or use `node scripts/quality/peek.mjs`.
-- Load ONLY the skills listed under each task's `Skills:` line via the `skill` tool (if `none`, do not load skills). Run `realism-guardrails` via the `realism-guardrails` subagent where listed.
+- Preserve existing physics limits, ICAO/RECAT separation, wake timers, and score totals unless a task explicitly says otherwise.
+- Never read full >400-line files; use `adler_peek` (`scripts/quality/peek.mjs`) and `adler_context`.
+- Load ONLY skills listed under each task's `Skills:` line (`none` = skip). Run `realism-local` subagent where listed.
 - Run shell commands one at a time (never chain with `&&` or `;`).
-- Run targeted tests after each task; run `npm run gate` before checking off.
-- Keep existing score totals identical unless a task explicitly changes rules.
+- Run targeted tests via `vitest` after each task; run `adler_verify(mode='quick')` (or `npm run gate`) before checking off with `adler_task`.
 
-- [x] **T1 — Define match-report data contracts**
-  - Skills: `none`
-  - Files: `src/model/types.ts`, new `src/model/report/types.ts`
-  - Add bounded, `structuredClone`-safe types: `ScoreReason` union (movement, priorityMovement, rapidExit, crossing, timelyHandoff, lateHandoff, departureDelay, goAround, fuelDiverted, lineUpExcess, runwayExcursion, runwayIncursion, collision, wakeViolation, lossOfSeparation, other), `ScoreEvent { id, at, simTime, callsign?, flightId?, reason, label, delta, safetyDelta?, decisionId? }`, `DecisionRecord { id, at, simTime, callsign, flightId?, action, argument?, outcome: 'accepted' | 'rejected' | 'pending' | 'auto', resultMessage?, scoreDelta? }`, `FlightScoreLine { flightId, callsign, type, wake, kind, spawnedAt, closedAt, status, scoreDelta, gainTotal, lossTotal, movements, penalties, delayS, rotS, decisionCount }`, `FlowSample { at, simTime, congestionIndex, movementsPerHour, arrivalsQueueDepth, departuresWaiting, holdShortCount, taxiingCount, finalCount, occupiedRunways, occupiedStands, totalStands, avgDelayS, lvp }`, `MatchReport { version, events, decisions, flights, flow, bottleneckCounts, totals }`.
-  - Add optional `report?: MatchReport` to `Stats` (or `SimState`) with legacy-safe defaults.
-  - Tests: type-level + construct/round-trip via `structuredClone`.
+## Air Traffic Smoothness (`S1`–`S10`)
 
-- [x] **T2 — Implement deterministic score ledger & decision log module**
-  - Skills: `none`
-  - Files: new `src/model/report/score-ledger.ts`, new `tests/report/score-ledger.test.ts`
-  - Pure factory `createMatchReport()` with `recordScore`, `recordDecision`, `upsertFlight`, `closeFlight`, `recordFlowSample`, `truncateTo(tick)`, bounded caps.
-  - Deterministic IDs derived from tick/sequence (no randomness, no `Date.now`).
-  - Tests: ordering, caps, truncation, clone-safety, deterministic replay equality.
+- [ ] **S1 — Smooth FMS course transition & speed ramp into final**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/ops/planning.ts:L111-L133`, `src/model/engines/arrivals-engine.ts:L585-L591`
+  - Taper `advanceCourse()` speed smoothly across 2–5 NM remaining (no step jump at `remaining === 2 * NM`), align bank/track smoothly over final 0.4 NM instead of snapping `a.bank = 0` and `a.track = r.heading` at `completed`, and match IAS decel slew (`0.98 * dt` vs `DT * 1.2` in `approach()`).
+  - Tests: extend or add arrival FMS transition test asserting continuous `ias`, `bank`, and `track` deltas across course completion.
 
-- [x] **T3 — Instrument all score penalties and incidents**
-  - Skills: `engine-safety`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/safety-engine.ts` (`penalty()` at ~L43-53), `src/model/engines/context.ts` types if needed
-  - Route every penalty through the ledger with reason classification and link to incident (`incidentId` / decision).
-  - Preserve exact score, safety, `gradeCap`, incident records, and comms text.
-  - Tests: `tests/legacy/ops-safety.test.ts` unchanged pass + new assertions that penalties emit loss events with labels.
+- [ ] **S2 — Eliminate 1-tick stall on queue-gated HOLD exit**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/engines/arrivals-engine.ts:L546-L565`
+  - After `releaseQueueHold()` and `planCourse()` on `fmsKind === 'HOLD'`, do not `return` early for a dead tick; advance 1 step on the new course preserving entry `a.ias` and bounded `a.bank`.
+  - Tests: verify released holding arrival advances position continuously with zero 1-tick `gs`/position stall.
 
-- [x] **T4a — Instrument positive score changes (session & arrivals)**
-  - Skills: `engine-session`, `engine-arrivals`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/session-engine.ts` (~L966 handoff +10, ~L1001 movement +100/+50), `src/model/engines/arrivals-engine.ts` (~L900 rapid exit +15)
-  - Emit gain events keyed by callsign + flightId + tick with human labels ("Movement cleared", "Priority movement", "Rapid exit bonus", "Timely handoff").
-  - Tests: targeted arrival/session score tests pass with byte-identical totals.
+- [ ] **S3 — Smooth altitude capture & pitch-rate limiting on approach**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/engines/arrivals-engine.ts:L572-L582`, `src/model/engines/arrivals-engine.ts:L636-L656`
+  - Replace instant `a.pitch = Math.atan2(...)` snaps on `CLEAR_OF_CONFLICT`, `heldAlt`, and `>100 ft` glideslope recapture with proportional vertical-speed easing inside ±250 ft and bounded pitch-rate slewing (`<= 3°/s`).
+  - Tests: verify bounded per-tick `pitch` delta on level-off and glideslope recapture.
 
-- [x] **T4b — Instrument remaining score changes (surface & departures) + ledger invariant**
-  - Skills: `engine-surface`, `engine-departures`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/surface-engine.ts` (~L880 crossing +25), `src/model/engines/departures-engine.ts` (~L250 late handoff if scoring), any remaining `st.score` / `s.stats.score` writes, new `tests/report/score-invariant.test.ts`
-  - Emit gain/loss events with human labels ("Runway crossing", "Late handoff", etc.).
-  - Tests: existing score totals byte-identical; ledger sum (gains − losses) equals `stats.score` at every sampled tick on a seeded run.
+- [ ] **S4 — Smooth approach speed breakpoints & asymmetric accel/decel**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/engines/arrivals-engine.ts:L54-L70`, `src/model/engines/arrivals-engine.ts:L611-L621`
+  - Remove sharp target shifts at `nm` breakpoints (`4`, `5`, `8`, `12`) and speed override releases; use realistic asymmetric IAS accel vs decel rates instead of symmetric `DT * 1.2`.
+  - Tests: verify continuous monotonic deceleration from 14 NM to 3 NM with no speed spikes.
 
-- [x] **T5 — Instrument ATC decisions made**
-  - Skills: `engine-session`, `engine-comms` *(only if touching `comms-engine.ts`)*, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/session-engine.ts` (`command`, `execute`, `veto`, `cancel`, `record` ~L56-60 and command path), `src/model/engines/comms-engine.ts` if readbacks relevant, new `tests/report/decisions.test.ts`
-  - Record every accepted/rejected/vetoed controller action with callsign, action, argument, tick, and outcome; attach `decisionId` to correlated score events where possible.
-  - Deterministic; bounded; zero behavior change to command resolution.
-  - Tests: accepted command appears once; rejected veto records rejection reason; rewind/journal replay doesn't duplicate decisions.
+- [ ] **S5 — Smooth TCAS RA ease-in/out & low-altitude exit blend**
+  - Skills: `engine-tcas`, `realism-local`
+  - Files: `src/model/brain/tcas.ts:L575-L617`
+  - Ease `currentVsFpm` smoothly inside ±250 fpm of `targetVsFpm` and slew `nextPitch` continuously instead of jumping on RA entry/exit. Keep `TCAS_RA_INHIBIT_AGL_FT` inhibit rule and `CLEAR_OF_CONFLICT` phase intact.
+  - Tests: extend TCAS tests confirming zero pitch/VS step jumps on RA initiation, reversal, and inhibit.
 
-- [x] **T6 — Per-flight score roll-up & lifecycle closure**
-  - Skills: `engine-session`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/report/score-ledger.ts`, `src/model/engines/session-engine.ts` spawn (~L89-222), `movement` (~L986-1012), handoff (~L964-984), removal filter (~L1134-1139), diversions (~L1046-1050)
-  - On spawn: create flight line. On movement/handoff/divert/removal: update `scoreDelta`, gain/loss totals, movements, delay, ROT, penalty count, decision count, final status (`arrived`, `departed`, `diverted`, `handedOff`, `active`).
-  - Handle handoff-without-movement, RTO, go-around retry; never delete airframe lines.
-  - Tests: per-flight deltas sum to global score; closing twice is idempotent; rewind restores pre-event lines.
+- [ ] **S6 — Add arrival-queue speed metering to prevent final bunching**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/ops/arrival-queue.ts:L127-L255`, `src/model/engines/arrivals-engine.ts:L546-L565`
+  - Add pure helper computing recommended metering IAS for `#2+` behind a slower lead (`AT76`/`C172`) using `requiredSpacingNm()` and lead speed, and feed `a.metered` smoothly inside `approach()` instead of late go-arounds or braking slams.
+  - Tests: fast jet trailing `C172` decelerates smoothly ahead of 4 NM and preserves `requiredSpacingNm()`.
 
-- [x] **T7 — Deterministic flow & congestion sampler**
-  - Skills: `engine-session`, `stand-state-derive`, `realism-guardrails` (subagent before completion)
-  - Files: new `src/model/report/flow-sampler.ts`, hook into `src/model/engines/session-engine.ts` tick (~L1147-1195 on 60s/mod-15 cadence), new `tests/report/flow-sampler.test.ts`
-  - Sample at fixed sim cadence (e.g., every 15 s, bounded ring): arrivals queue depth (`s.arrivalQueues`), departures waiting (`HOLD_SHORT` / `READY_TO_TAXI` / `PUSHING_BACK` counts), taxiing count, final/approach count, occupied runways (excluding `CLOSED`), occupied/available stands, rolling movements/hour (`s.stats.rate` or computed), avg delay, LVP flag.
-  - Pure over `SimState`; no DOM; no extra O(n²).
-  - Tests: cold-start `06:00Z` empty field yields zeroed sample; deterministic sequence for seed; bounded memory.
+- [ ] **S7 — Remove instant track snap on go-around rejoin & phase climb speeds**
+  - Skills: `engine-departures`, `realism-local`
+  - Files: `src/model/engines/departures-engine.ts:L182-L235`
+  - Replace instant `a.track = a.trackTarget` snap at `>15 NM` (L234) with banked turning toward the field; phase `desiredIas` smoothly across `300 ft` and `1,000 ft` AGL (no step jump from `v2 + 10` to `250 kt`); slew `a.pitch` with `toward()`.
+  - Tests: go-around past 15 NM turns smoothly under bank limit; departure climb pitch/IAS deltas stay bounded.
 
-- [x] **T8 — Congestion index & bottleneck attribution**
-  - Skills: `realism-guardrails` (subagent before completion)
-  - Files: new `src/model/report/congestion.ts`, new `tests/report/congestion.test.ts`
-  - Compute normalized 0–100 `congestionIndex` from weighted factors (runway occupancy saturation, arrival stack depth, departures waiting, taxi/hold-short queue, stand occupancy, rolling rate vs airport capacity aim, LVP/weather penalty).
-  - Deterministic bottleneck classification per sample: `RUNWAY`, `STANDS`, `TAXI`, `ARRIVAL_STACK`, `WEATHER_LVP`, `TURNAROUND`, `BALANCED`, with top factors and human explanation. Track `bottleneckCounts` over run.
-  - Tests: low traffic → low index/`BALANCED`; synthetic runway block/queue spike → index rises and `RUNWAY` labeled; pure deterministic.
+- [ ] **S8 — Smooth departure spacing lookup & takeoff roll transition**
+  - Skills: `engine-departures`, `realism-local`
+  - Files: `src/model/engines/departures-engine.ts:L40-L121`
+  - In `departureFlow()`, evaluate all recent matching departures in `s.stats.history.slice(-24)` (not only `findLast()`) so a diverging prop does not mask an earlier Heavy/same-SID wake wait; keep `startRoll()`/`align()` throttle transition continuous.
+  - Tests: Heavy + diverging prop + trailing jet enforces full Heavy/SID spacing; smooth `align` → `TAKEOFF_ROLL` speed curve.
 
-- [x] **T9a — Snapshots, rewind & recover consistency**
-  - Skills: `engine-session`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/session-engine.ts` `snap()` (~L1101-1114), `rewind()` (~L1230-1255), `recover()` (~L1214-1228), new `tests/report/rewind-report.test.ts`
-  - Ensure `report` survives `structuredClone`, snapshots, and `-30s` rewind truncation/recompute consistency.
-  - Tests: rewind consistency test (ledger sum == `stats.score`, no orphan flight lines, no duplicate decisions).
+- [ ] **S9 — Smooth helicopter approach deceleration & pad flare**
+  - Skills: `engine-arrivals`, `realism-local`
+  - Files: `src/model/engines/arrivals-engine.ts:L123-L231`
+  - Audit `heliApproach()` for abrupt heading, bank, airspeed, or descent-rate jumps into FATO/TLOF hover (`R01`+); replace step clamps with smooth deceleration and flare curve preserving helipad safety rules.
+  - Tests: helicopter approach to `R01` shows bounded speed, altitude, and heading deltas per tick.
 
-- [x] **T9b — Save/load serialization & legacy save compatibility**
-  - Skills: `engine-session`, `surface-hosted-upgrade`, `realism-guardrails` (subagent before completion)
-  - Files: `src/model/engines/session-engine.ts` `exportSave` / `loadSave` (~L1257-1385), `src/controller/secureSave.ts` if schema whitelist matters, `tests/engines/save-restore.test.ts`
-  - Ensure `report` persists across save/load and tolerates legacy saves missing `report` (initialize empty or derive baseline without failing load).
-  - Tests: extend `tests/engines/save-restore.test.ts` for both modern and legacy saves.
+- [ ] **S10 — Smooth rollout braking into RET & remove `towWaitById` closure map**
+  - Skills: `engine-arrivals`, `engine-session`, `realism-local`
+  - Files: `src/model/engines/arrivals-engine.ts:L278`, `src/model/engines/arrivals-engine.ts:L762-L870`, `src/model/types.ts`
+  - Move `towWaitById` timer onto `Flight` (`towWaitAt?: number`) so rewind/save stay deterministic (resolves open `realism-guardrails` WARN). Taper `rollout()` deceleration toward the chosen RET exit speed limit instead of hard-clamping at exit turn-off.
+  - Tests: save/rewind mid-RTO preserves tow timer; rollout enters RET near exit speed with no step drop.
 
-- [x] **T10 — Report selectors, narrative summary, telemetry export & shift history**
-  - Skills: `engine-session`
-  - Files: new `src/model/report/summarize.ts` (pure selectors: `summarizeScoreBreakdown`, `topDrivers`, `flightScoreTable`, `flowKpis`, `buildNarrativeBullets`), `src/model/engines/session-engine.ts` `exportTelemetry` (~L1387-1398), `src/controller/core.ts` (`HistoryEntry` / `SavedShiftRecord` ~L7-24, 153-177, 228-230)
-  - `exportTelemetry()` includes `matchReport` (events, decisions, flights, flow, congestion summary).
-  - Optionally persist compact `reportSummary` in history records with strict finite-field validation and backward-compatible restore.
-  - Tests: selector unit tests; export JSON contains report and remains JSON-safe; legacy history rows still restore.
+## Ground Traffic Smoothness (`S11`–`S20`)
 
-- [x] **T11 — Debrief UI: “What scored you” breakdown**
-  - Skills: `ui-ux-pro-max`
-  - Files: `src/view/components/Debrief.tsx`, `src/view/styles/play.css` (or design tokens), new `tests/ui/debrief-report.test.tsx`
-  - Add a score-breakdown section: total gained vs total lost, grouped by reason with count and points, top positive and negative events list (labels, time, callsign, ±points), dual-coded (text + sign + icon/color), empty-state for zero events.
-  - Explain grading inputs (safety, throughput) from existing stats.
-  - Tests: seeded sim renders breakdown labels; gains/losses match `stats.score`; no overflow at 390×844.
+- [ ] **S11 — Unify jerk-limited braking & accel curve in `railStep`**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L1134-L1163`, `src/model/engines/surface-engine.ts:L1182-L1245`
+  - Remove sudden fillet `stepRate` jump to `Math.max(brake, 3.2)` (L1140) and blend accel/decel smoothly across straight-to-fillet and fillet-to-straight transitions while keeping stop-bar safety guarantees.
+  - Tests: aircraft braking on taxiway and fillet exhibits continuous deceleration without single-tick rate jumps.
 
-- [x] **T12 — Debrief UI: per-flight scores & decisions drill-down**
-  - Skills: `ui-ux-pro-max`
-  - Files: `src/view/components/Debrief.tsx` (or new `src/view/components/debrief/FlightScoreTable.tsx`), `src/view/styles/play.css`, tests under `tests/ui/`
-  - Table/cards of every flight: callsign, type/wake, kind, score delta (gain/loss split), movements, penalties, delay, ROT, status; expandable row showing that flight's decisions and score events; filter by arrivals/departures/penalized.
-  - Link incident rows to flight where possible; keep existing replay behavior intact.
-  - Tests: per-flight rows appear; expand shows decisions; sorting stable; a11y roles/headings.
+- [ ] **S12 — Replace stop-start jitter in `trafficAhead` & `filletTrafficAhead` with IDM following**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L785-L840`, `src/model/engines/surface-engine.ts:L988-L1052`
+  - Smooth aligned taxi car-following (`aligned` / `alignedNext`) by matching lead `b.gs` with a distance-based speed cap instead of oscillating between full `taxiLimit` and hard `stop`. Interpolate/refine fillet arc clearance checks to prevent discrete sample-step jumps (L999, L1045).
+  - Tests: queue of 3 taxiing jets holds steady gaps with reduced acceleration reversals.
 
-- [x] **T13 — Debrief UI: congestion & flow visualisation**
-  - Skills: `ui-ux-pro-max`, `surface-schematic-disclosure`
-  - Files: `src/view/components/Debrief.tsx` or new `src/view/components/debrief/FlowChart.tsx`, `src/view/styles/play.css`, tests under `tests/ui/`
-  - SVG timeline (no canvas mutation): congestion index over time with shaded bands/labels, arrivals queue depth, departures waiting, movements/hour, runway occupancy; bottleneck legend/summary counts; plain-language narrative bullets (“Peak congestion 14:20Z — runway saturation, 6 holding short”).
-  - Handles single-sample/empty data and mobile width; accessible `<title>` / aria labels; color-blind dual coding.
-  - Tests: renders for empty, mid, and complete shift; bottleneck label shown; snapshot SVG includes aria labels.
+- [ ] **S13 — Add 2-edge look-ahead speed preview for short connectors**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L1180-L1245`
+  - When `next.length < 120 m`, inspect `a.route[2]` for upcoming sharp turns, lower `speedKt`, or `HOLD_SHORT` bars so aircraft begin slowing smoothly before entering short apron/taxilane links.
+  - Tests: aircraft traversing a short connector slows smoothly before the downstream turn or hold-short bar.
 
-- [x] **T14 — Live in-shift visibility: running score events & flow gauge**
-  - Skills: `ui-ux-pro-max`, `surface-mobile-hit-targets`
-  - Files: `src/view/components/Game.tsx`, `src/view/components/Chrome.tsx`, new `src/view/ui/AdlerMatchPanel.tsx` (read-only on `SimState`), tests under `tests/ui/`
-  - Add a compact live panel/tab showing current congestion index, queue/rate snapshot, and recent score events (gain/loss feed) sourced from `SimState` only; no mutating calls.
-  - Responsive for mobile tab layout; hidden/collapsed when empty at cold start.
-  - Tests: render with seeded state; no crash with missing report; keyboard/aria tab behavior.
+- [ ] **S14 — Ease fallback nosewheel pivot turns without abrupt lock**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L1164-L1177`
+  - Scale fallback turn `yawRate` proportionally to remaining angle `diff` (soft arrival without overshooting or hard-stopping heading) and keep `parkingBrake` transitions consistent with `a.gs === 0`.
+  - Tests: reversal/micro-segment turn finishes with smooth decaying yaw rate and zero heading snap.
 
-- [x] **T15a — Styling & mobile parity polish**
-  - Skills: `improve-ui`, `ui-ux-pro-max`
-  - Files: `src/view/styles/*.css` (tokens only, zero `!important` or duplicate selectors), UI layout tests under `tests/ui/`
-  - Audit and polish CSS for all new report and live panels using existing design tokens; verify 390×844 and 1280×720 parity with zero horizontal overflow or token drift.
+- [ ] **S15 — Smooth Follow-Me escort spacing with proportional speed matching**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L1095-L1133`, `src/model/engines/surface-engine.ts:L1258-L1284`
+  - Replace binary `target = 0` stops (L1131, L1282) when `distance < wanted - 3` with proportional speed matching against escort lead advance so escorted aircraft glide smoothly behind the van.
+  - Tests: escorted jet in LVP tracks Follow-Me without repeated halt-and-lunge cycles.
 
-- [x] **T15b — End-to-end report test & full verification gate**
-  - Skills: `realism-guardrails` (subagent), `surface-offline-doubleclick`
-  - Files: new `tests/report/e2e-match-report.test.ts`, `REPO_MAP.md` refresh via `npm run map`
-  - Add deterministic end-to-end report test (seeded shift → report totals match stats, flights sum to score, decisions captured, flow samples present, export/load/rewind consistent).
-  - Run separately (never chained): `npm run gate` (0 hard failures), `npm run guardrails:realism`, `npm run build`, `npm run verify:build`, `npm run map`; record PASS/WARN/BLOCK evidence in `docs/PROGRESS.md`.
+- [ ] **S16 — Smooth pushback breakaway & final spot-stop S-curve**
+  - Skills: `engine-surface`, `realism-local`
+  - Files: `src/model/engines/surface-engine.ts:L1185-L1196`
+  - Replace flat `PUSHBACK` plateau speed with soft ramp-up over initial 4 m breakaway and smooth ease-out over final 6 m into parking brake set, preserving ~40 s heavy / ~25 s narrow push duration.
+  - Tests: pushback starts/stops smoothly with bounded acceleration and hits release point cleanly.
+
+- [ ] **S17 — Scale GSE curvature lookahead & remove parked heading snap**
+  - Skills: `engine-gse`, `realism-local`
+  - Files: `src/model/engines/gse-engine.ts:L225-L248`, `src/model/engines/gse-engine.ts:L910-L935`
+  - Scale `curvatureSpeedLimit()` lookahead (L233, currently fixed `36 m`) to stopping distance at `maxSpeed` and `brakeEff`; replace L913 instant `nextHeading = nextPose.heading` / `v.steerAngle = 0` snap (`route.s < 2`) with smooth steering ramp from bay heading.
+  - Tests: fast bowser decelerates ahead of tight curves; departing bay shows zero 1-frame heading snap.
+
+- [ ] **S18 — Smooth GSE yield ramps & fix opposing-lane speed clamp**
+  - Skills: `engine-gse`, `realism-local`
+  - Files: `src/model/engines/gse-engine.ts:L782-L820`, `src/model/engines/gse-engine.ts:L838-L879`
+  - Replace binary `targetSpeed = 0` flickers at exact `22 m` / `30 m` / `80 m` yield boundaries (L785, L792, L860, L874) with distance-scaled braking + hysteresis; clamp winning opposing vehicle speed smoothly until lateral `passOffset` clears the oncoming lane.
+  - Tests: GSE crossing aircraft/ARFF/opposing lane decelerates smoothly with zero pass-through ghosting or boundary flicker.
+
+- [ ] **S19 — Remove abrupt 1.2 m/s GSE terminal stop snap**
+  - Skills: `engine-gse`, `realism-local`
+  - Files: `src/model/engines/gse-engine.ts:L730-L733`, `src/model/engines/gse-engine.ts:L881-L906`
+  - Replace fixed `1.2 m/s` minimum crawl floor (L732) that hard-snaps to `0` at `remTotal <= 0.35` (L886) with a smooth taper down to `0.25 m/s` in the final 2 m and ease final pose alignment before parking.
+  - Tests: GSE bay/stand arrival slows continuously below `0.4 m/s` before stopping; preserve `24/24/27` core fleet invariant.
+
+- [ ] **S20 — Deterministic air & ground smoothness regression suite + full gate**
+  - Skills: `realism-local`
+  - Files: new `tests/realism/traffic-smoothness.test.ts`, `docs/PROGRESS.md`
+  - Run seeded headless 60 Hz shift (`ADLER`, medium/heavy density) asserting zero `NaN`, bounded per-tick deltas for airborne `ias`/`pitch`/`bank`/`track`/`z`, ground `gs`/`heading`, and GSE `speed`/`heading`, plus reduced oscillation/reversal counts across full arrival→turnaround→departure cycles.
+  - Run separately (never chained): `npm run gate`, `npm run guardrails:realism`, `npm run map`; record PASS/WARN/BLOCK evidence in `docs/PROGRESS.md`.

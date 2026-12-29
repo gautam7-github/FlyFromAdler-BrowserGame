@@ -1,10 +1,21 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
-    "AGENTS.md",
-    "docs/REPO_MAP.md"
+    "AGENTS.md"
   ],
   "model": "opencode/deepseek-v4.1-flash-free",
+  "warming": false,
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 6000
+    },
+    "buffer": "25%"
+  },
+  "tool_output": {
+    "max_lines": 280,
+    "max_bytes": 12288
+  },
   "providers": {
     "opencode": {
       "settings": {
@@ -15,6 +26,36 @@
       "settings": {
         "headerTimeout": 600000,
         "chunkTimeout": false
+      },
+      "models": {
+        "qwen3.5:9b": {
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          },
+          "body": {
+            "keep_alive": "2m",
+            "options": {
+              "num_ctx": 32768,
+              "temperature": 0.2,
+              "repeat_penalty": 1.0
+            }
+          }
+        },
+        "qwen3:14b": {
+          "limit": {
+            "context": 24576,
+            "output": 4096
+          },
+          "body": {
+            "keep_alive": "90s",
+            "options": {
+              "num_ctx": 24576,
+              "temperature": 0.2,
+              "repeat_penalty": 1.0
+            }
+          }
+        }
       }
     }
   },
@@ -53,6 +94,21 @@
       "action": "skill",
       "resource": "*",
       "effect": "allow"
+    },
+    {
+      "action": "adler_peek",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "adler_context",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "adler_verify",
+      "resource": "*",
+      "effect": "allow"
     }
   ],
   "agents": {
@@ -72,7 +128,7 @@
     // 1. INTERACTIVE LOCAL CO-DESIGNER (Qwen 9B, 24k context, zero cloud tokens)
     "design-local": {
       "mode": "primary",
-      "model": "ollama/adler-interactive:latest",
+      "model": "ollama/qwen3.5:9b",
       "steps": 25,
       "permissions": [
         {
@@ -82,7 +138,12 @@
         },
         {
           "action": "subagent",
-          "resource": "realism-guardrails",
+          "resource": "realism-local",
+          "effect": "allow"
+        },
+        {
+          "action": "adler_task",
+          "resource": "*",
           "effect": "allow"
         },
         {
@@ -202,11 +263,56 @@
         },
         {
           "action": "shell",
+          "resource": "npx tsc*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run context*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run peek*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run find*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run impact*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run css*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run test:slice*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run diff:brief*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run bundle*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
           "resource": "*scripts/harness/*",
           "effect": "deny"
         }
       ],
-      "system": "You are an interactive design and engineering partner for Fly From ADLER. Discuss architecture, UI hierarchy, and ATC realism trade-offs concisely before editing. Always check REPO_MAP.md first, keep edits minimal inside src/ and tests/, and run targeted tests and scripts/quality/ checks after changes. Run shell commands one at a time (never chain with && or ;). Only spawn realism-guardrails when the user asks for a deep simulation realism audit."
+      "system": "You are an interactive design and engineering partner for Fly From ADLER. Discuss architecture, UI hierarchy, and ATC realism trade-offs concisely before editing. Prefer adler_context, adler_peek, and adler_verify, keep edits minimal inside src/ and tests/, and run targeted checks after changes. Run shell commands one at a time (never chain with && or ;). Only spawn realism-local when the user asks for a deep simulation realism audit."
     },
     // 2. OVERNIGHT PRIMARY ORCHESTRATOR (DeepSeek cloud -> spawns local Gemma 4)
     "lead": {
@@ -251,7 +357,12 @@
         },
         {
           "action": "subagent",
-          "resource": "realism-guardrails",
+          "resource": "realism-local",
+          "effect": "allow"
+        },
+        {
+          "action": "adler_task",
+          "resource": "*",
           "effect": "allow"
         },
         {
@@ -351,17 +462,62 @@
         },
         {
           "action": "shell",
+          "resource": "npx tsc*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run context*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run peek*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run find*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run impact*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run css*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run test:slice*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run diff:brief*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run bundle*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
           "resource": "*scripts/harness/*",
           "effect": "deny"
         }
       ],
-      "system": "You are the primary orchestrator for Fly From ADLER. Work through docs/TASKS.md one item at a time. Never read full >400-line files; use line ranges or scripts/quality/peek.mjs. Use mece-planner for multi-file decomposition, spawn gemma-worker for isolated 1-2 file edits inside src/ and tests/ or running verification scripts, and run realism-guardrails before marking simulation/ATC tasks complete. Run shell commands one at a time (never chain with && or ;). Never edit a file an active gemma-worker is touching. Spawn at most 1 local Ollama subagent at a time."
+      "system": "You are the primary orchestrator for Fly From ADLER. Work through docs/TASKS.md one item at a time. Prefer adler_context, adler_peek, adler_verify, and adler_task; never read full >400-line files. Use mece-planner for multi-file decomposition, spawn gemma-worker for isolated 1-2 file edits inside src/ and tests/ or running verification scripts, and run realism-local before marking simulation/ATC tasks complete. Run shell commands one at a time (never chain with && or ;). Never edit a file an active gemma-worker is touching. Spawn at most 1 local Ollama subagent at a time."
     },
-    // 3. OVERNIGHT LOCAL FALLBACK (Gemma 4, 24k context — activates if DeepSeek hits token limit)
+    // 3. OVERNIGHT LOCAL FALLBACK (Qwen 3.5 9B — activates if DeepSeek hits token limit)
     "lead-local": {
       "mode": "primary",
-      "model": "ollama/adler-gemma-worker:latest",
-      "steps": 18,
+      "model": "ollama/qwen3.5:9b",
+      "steps": 24,
       "permissions": [
         {
           "action": "edit",
@@ -395,12 +551,12 @@
         },
         {
           "action": "subagent",
-          "resource": "gemma-worker",
+          "resource": "realism-local",
           "effect": "allow"
         },
         {
-          "action": "subagent",
-          "resource": "realism-guardrails",
+          "action": "adler_task",
+          "resource": "*",
           "effect": "allow"
         },
         {
@@ -495,11 +651,56 @@
         },
         {
           "action": "shell",
+          "resource": "npx tsc*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run context*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run peek*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run find*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run impact*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run css*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run test:slice*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run diff:brief*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run bundle*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
           "resource": "*scripts/harness/*",
           "effect": "deny"
         }
       ],
-      "system": "You are an autonomous overnight executor for Fly From ADLER, NOT a chat assistant. Never greet the user, never ask for plan: approval, and never run npm run health. On your very first step, call read on docs/TASKS.md and implement the single task named in the user prompt. Keep context lean (never read full >400-line files). End with STATUS: DONE or STATUS: BLOCKED."
+      "system": "You are an autonomous overnight executor for Fly From ADLER, NOT a chat assistant. Never greet the user, never ask for plan: approval, and never re-read docs/TASKS.md when the prompt already gives the active task brief. Prefer adler_context, adler_peek, adler_verify, and adler_task over full file reads or shell chains. Keep edits minimal inside src/ and tests/, mark the task complete when verified, and end with STATUS: DONE or STATUS: BLOCKED."
     },
     // 4. SYMLINKED SUBAGENT: .agents/agents/mece-planner.md (keeps its original Markdown prompt)
     "mece-planner": {
@@ -524,11 +725,17 @@
         }
       ]
     },
-    // 5. SYMLINKED SUBAGENT: .agents/agents/realism-guardrails.md (keeps its original Markdown prompt)
+    // 5. SYMLINKED 24 KB AUDITOR DISABLED IN OPENCODE (keep .agents/agents/realism-guardrails.md untouched for cloud/IDE)
     "realism-guardrails": {
+      "disabled": true
+    },
+    // 5b. COMPACT LOCAL REALISM AUDITOR (<1 KB system prompt for qwen3.5:9b 32k context)
+    "realism-local": {
+      "description": "Compact Aviation & Physical Realism Auditor for local 9B context. Reports PASS, PASS WITH WARNINGS, or BLOCK with file:line evidence.",
       "mode": "subagent",
-      "model": "ollama/adler-gemma-worker:latest",
+      "model": "ollama/qwen3.5:9b",
       "steps": 8,
+      "system": "You are the Aviation & Physical Realism Auditor for Fly From ADLER. Report only; never edit files. Use adler_peek, adler_context, and git diff (never full >400-line reads). Check changed files against 8 rules: (1) HARD zero building/roof collisions in GSE/aircraft paths; (2) HARD zero unauthorized GSE runway crossings; (3) HARD smooth Ackermann/trailer kinematics, no teleports; (4) HARD jetbridge/gate interlocks (no pushback with bridge attached, max 1 aircraft per stand); (5) HARD airframe and GSE/fuel/baggage conservation across recycling, rewind, and save/load; (6) HARD deterministic src/model/ (zero Math.random, Date.now, new Date, DOM, React) and RECAT-EU same-runway separation only; (7) HARD read-only src/view/canvas/ and isolated info pages; (8) HARD run adler_verify(mode='quick') or adler_verify(mode='realism') before verdict. Return verdict PASS, PASS WITH WARNINGS, or BLOCK with a short table of file:line evidence, rule broken, and minimal fix.",
       "permissions": [
         {
           "action": "subagent",
@@ -576,7 +783,7 @@
     "gemma-worker": {
       "description": "Local Gemma 4 worker for isolated 1-2 file edits inside src/ and tests/, and running deterministic verification scripts or tests.",
       "mode": "subagent",
-      "model": "ollama/adler-gemma-worker:latest",
+      "model": "ollama/qwen3.5:9b",
       "steps": 14,
       "permissions": [
         {
@@ -677,6 +884,51 @@
         {
           "action": "shell",
           "resource": "npm run map*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx tsc*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run context*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run peek*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run find*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run impact*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run css*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run test:slice*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run diff:brief*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run bundle*",
           "effect": "allow"
         },
         {

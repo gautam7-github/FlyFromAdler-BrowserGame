@@ -79,7 +79,23 @@ describe('quality harness CLI', () => {
     expect(Array.isArray(data.skills)).toBe(true)
     expect(Array.isArray(data.alerts)).toBe(true)
     expect(data.alerts.some((a: string) => a.includes('console.log in scripts/'))).toBe(false)
-    expect(data.skills.some((s: string) => s.startsWith('stand-') || s.startsWith('surface-'))).toBe(false)
+  })
+
+  it('does not attach src skills to quality script paths', () => {
+    const res = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        "import { getSkillsForPath } from './scripts/quality/lib/rules.mjs'; console.log(JSON.stringify({ gate: getSkillsForPath('scripts/quality/gate.mjs'), guardrails: getSkillsForPath('scripts/quality/guardrails.mjs'), adler: getSkillsForPath('src/model/airports/adler/pack/pack.ts') }))"
+      ],
+      { cwd: repoRoot, encoding: 'utf8' }
+    )
+    expect(res.status).toBe(0)
+    const out = JSON.parse(res.stdout) as { gate: string[]; guardrails: string[]; adler: string[] }
+    expect(out.gate).toEqual([])
+    expect(out.guardrails).toEqual([])
+    expect(out.adler).toContain('airport-chart-provenance')
   })
 
   it('reports clean health JSON with modelIndexCap and unambiguous bundle headroom', () => {
@@ -115,11 +131,42 @@ describe('quality harness CLI', () => {
       'scripts/quality/unused-check.mjs',
       'scripts/quality/test-slice.mjs',
       'scripts/quality/audit-scan.mjs',
-      'scripts/quality/health.mjs'
+      'scripts/quality/health.mjs',
+      'scripts/harness/overnight-harness.mjs',
+      'scripts/harness/dashboard.mjs'
     ]) {
       const res = runNode(script, ['--help'])
       expect(res.status, `${script} --help exit code`).toBe(0)
       expect(res.stdout.length, `${script} --help output`).toBeGreaterThan(0)
     }
+  })
+
+  it('renders dashboard.mjs --once cleanly with design-system headings and real audit counts', () => {
+    const res = runNode('scripts/harness/dashboard.mjs', ['--once', '--no-color'])
+    expect(res.status).toBe(0)
+    expect(res.stdout).toContain('Fly From ADLER · Overnight Harness')
+    expect(res.stdout).toContain('Task queue (docs/TASKS.md)')
+    expect(res.stdout).toContain('Live activity')
+    expect(res.stdout).toContain('Workspace & commits')
+    expect(res.stdout).toContain('Context & token budget')
+    if (fs.existsSync(path.join(repoRoot, '.overnight-logs', 'audit.jsonl'))) {
+      expect(res.stdout).not.toContain('Audit: 0 calls')
+    }
+  })
+
+  it('keeps opencode.jsonc free of REPO_MAP bloat, deleted Ollama tags, and contradicting local prompt', () => {
+    const raw = fs.readFileSync(path.join(repoRoot, '.opencode', 'opencode.jsonc'), 'utf8')
+    const stripped = raw
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+    const cfg = JSON.parse(stripped) as {
+      instructions: string[]
+      agents: Record<string, { system?: string; model?: string; permissions?: Array<{ action: string; resource: string; effect: string }> }>
+    }
+    expect(cfg.instructions).not.toContain('docs/REPO_MAP.md')
+    expect(raw).not.toContain('adler-gemma-worker')
+    expect(raw).not.toContain('adler-interactive')
+    expect(cfg.agents['lead-local'].system).not.toContain('On your very first step, call read on docs/TASKS.md')
+    expect(cfg.agents['lead-local'].permissions?.some(p => p.action === 'subagent' && p.resource === 'gemma-worker')).toBe(false)
   })
 })
