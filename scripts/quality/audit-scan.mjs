@@ -117,7 +117,10 @@ if (fs.existsSync(swPath)) {
   if (navIdx >= 0) {
     const elseIdx = sw.indexOf('} else', navIdx)
     const snippet = sw.slice(navIdx, elseIdx > navIdx ? elseIdx : navIdx + 1400)
-    if (!snippet.includes('fetch(request).catch')) {
+    const isNetworkFirst =
+      snippet.includes('fetch(request).catch') ||
+      (snippet.includes('fetch(request).then(') && snippet.includes('.catch('))
+    if (!isNetworkFirst) {
       add('P0', 'sw-stale-index', swPath, 1, 'Service worker navigation handler is not network-first')
     }
   } else {

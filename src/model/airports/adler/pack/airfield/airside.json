@@ -271,7 +271,7 @@
     },
     {
       "id": "DRV_RFFS_N",
-      "kind": "CONNECTOR",
+      "kind": "STATION_APRON",
       "points": [
         {
           "x": -705,
@@ -285,7 +285,7 @@
     },
     {
       "id": "DRV_RFFS_S",
-      "kind": "CONNECTOR",
+      "kind": "STATION_APRON",
       "points": [
         {
           "x": -705,
@@ -304,16 +304,16 @@
       "kind": "RUNWAY_SURFACE",
       "minX": -2840,
       "maxX": 1040,
-      "minY": 1265,
-      "maxY": 1335
+      "minY": 1225,
+      "maxY": 1375
     },
     {
       "id": "RUNWAY_08R_26L",
       "kind": "RUNWAY_SURFACE",
       "minX": -2840,
       "maxX": 1040,
-      "minY": -1235,
-      "maxY": -1165
+      "minY": -1275,
+      "maxY": -1125
     },
     {
       "id": "TIDE_HALL",

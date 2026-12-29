@@ -93,43 +93,54 @@ export function advanceCourse(a:Aircraft,c:Course,r:Runway|undefined,w:Weather,v
   const so=(a as Aircraft&{speedOverride?:number}).speedOverride
   const nominal=clamp(perf[a.type].vapp/KT+35,85,195)
   const speed=so===1&&a.speedTarget>0?a.speedTarget:so===2?Math.round(perf[a.type].vapp/KT):nominal
-  a.ias=toward(a.ias,speed*KT,.98*dt)
+  const targetIas=speed*KT
+  a.ias=toward(a.ias,targetIas,(a.ias<targetIas?.85:1.25)*dt)
   a.tas=trueSpeed(a.ias,a.z+elev,w.temperature)
   const pose=pointAt(c,c.s),wind=windTriangle(a.tas,pose.h,(w.windDir+variation)*DEG,w.windSpeed*KT)
   a.gs=Math.max(20,wind.gs)
   c.s=c.kind==='HOLD'?(c.s+a.gs*dt)%c.length:Math.min(c.length,c.s+a.gs*dt)
   const next=pointAt(c,c.s)
   a.heading=wind.heading;a.track=next.h;a.x=next.x;a.y=next.y
-  a.bank=Math.atan(next.k*a.gs*a.gs/G)
+  a.bank=toward(a.bank,Math.atan(next.k*a.gs*a.gs/G),10*DEG*dt)
   a.distance=c.kind==='HOLD'?Math.hypot(a.x,a.y):Math.hypot(a.x,a.y)+Math.max(0,c.length-c.s)
   const targetZ=a.assignedAltitude!==undefined?a.assignedAltitude*FT:c.z0
   const old=a.z
   a.z=toward(a.z,targetZ,(600*FT/60)*dt)
-  a.pitch=Math.atan2(a.z-old,a.gs*dt)
+  a.pitch=toward(a.pitch,Math.atan2(a.z-old,Math.max(1,a.gs*dt)),3*DEG*dt)
   return c.kind==='HOLD'?false:c.s>=c.length-1e-6
  }
  const remaining=c.length-c.s
  const finalZ=c.final*glide(r)+thresholdHeight(r)
- const speed=c.kind==='PATTERN'&&remaining>2*NM?190:clamp(perf[a.type].vapp/KT+5+Math.max(0,(c.final+remaining)/NM-3)*5,perf[a.type].vapp/KT+5,185)
- a.ias=toward(a.ias,speed*KT,.98*dt)
+ const finalSpeed=clamp(perf[a.type].vapp/KT+5+Math.max(0,(c.final+remaining)/NM-3)*5,perf[a.type].vapp/KT+5,185)
+ const patternBlend=c.kind==='PATTERN'?(()=>{const t=clamp((remaining/NM-2)/3,0,1);return t*t*(3-2*t)})():0
+ const speed=finalSpeed+(190-finalSpeed)*patternBlend
+ const targetIas=speed*KT
+ a.ias=toward(a.ias,targetIas,(a.ias<targetIas?.85:1.25)*dt)
  a.tas=trueSpeed(a.ias,a.z+elev,w.temperature)
  const pose=pointAt(c,c.s),wind=windTriangle(a.tas,pose.h,(w.windDir+variation)*DEG,w.windSpeed*KT)
  a.gs=Math.max(25,wind.gs)
  c.s=Math.min(c.length,c.s+a.gs*dt)
  const next=pointAt(c,c.s)
- a.heading=wind.heading;a.track=next.h;a.x=next.x;a.y=next.y
- a.bank=Math.atan(next.k*a.gs*a.gs/G)
- a.distance=(c.length-c.s)+c.final
+ const remAfter=Math.max(0,c.length-c.s)
+ // Smoothly align bank and track with runway centerline over the final 0.4 NM so handoff never snaps.
+ const alignBlend=clamp(1-remAfter/(0.4*NM),0,1)
+ const smoothAlign=alignBlend*alignBlend*(3-2*alignBlend)
+ const desiredTrack=next.h+delta(r.heading-next.h)*smoothAlign
+ const desiredBank=Math.atan(next.k*a.gs*a.gs/G)*(1-smoothAlign)
+ const outWind=windTriangle(a.tas,desiredTrack,(w.windDir+variation)*DEG,w.windSpeed*KT)
+ a.heading=outWind.heading;a.track=desiredTrack;a.x=next.x;a.y=next.y
+ a.bank=toward(a.bank,desiredBank,10*DEG*dt)
+ a.distance=remAfter+c.final
  // Maintain 3,000 ft on downwind/pattern legs so re-vectoring traffic stays
  // vertically separated (>= 1,000 ft) above aircraft on lower final approach.
- const target=c.kind==='PATTERN'&&remaining>2.2*NM?Math.max(3000*FT,finalZ):finalZ
- const vs=clamp((target-a.z)/Math.max(.01,remaining/a.gs),-1500*FT/60,1400*FT/60)
+ const target=c.kind==='PATTERN'&&remAfter>2.2*NM?Math.max(3000*FT,finalZ):finalZ
+ const vs=clamp((target-a.z)/Math.max(.01,Math.max(remAfter,1)/a.gs),-1500*FT/60,1400*FT/60)
  // Descend toward the pattern altitude before turning base, then capture
  // the localizer from level flight. No step changes to position or altitude.
  const rate=c.kind==='PATTERN'&&Math.abs(target-a.z)>FT?Math.sign(vs)*Math.max(Math.abs(vs),600*FT/60):vs
  const old=a.z
  a.z=toward(a.z,target,Math.abs(rate)*dt)
- a.pitch=Math.atan2(a.z-old,a.gs*dt)
+ a.pitch=toward(a.pitch,Math.atan2(a.z-old,Math.max(1,a.gs*dt)),3*DEG*dt)
  return c.s>=c.length-1e-6
 }
 export function runwayVeto(a:Aircraft,r:Runway,from:Runway|undefined,w:Weather){

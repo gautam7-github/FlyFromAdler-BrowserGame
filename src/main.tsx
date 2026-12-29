@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createSimulation, initRapierPhysics, type Simulation, type Options } from './model'
 import { TUTORIAL_OPTIONS } from './model/ops/tutorial'
 import {
+  CustomiseAirports,
   Dialog,
   Settings,
   Launch,
@@ -110,6 +111,8 @@ function App() {
   const [sim, load] = useState<Simulation | null>(null)
   const [msg, message] = useState('')
   const [serial, next] = useState(0)
+  const [airportVersion, setAirportVersion] = useState(0)
+  const [selectedAirport, setSelectedAirport] = useState<string>('ADLER')
   const timer = useRef(0)
   const recorded = useRef<Simulation | null>(null)
   const effectivePrefs = sim && shiftThemeOverride ? { ...prefs, theme: shiftThemeOverride } : prefs
@@ -251,7 +254,22 @@ function App() {
             onExitTutorial={reset}
           />
         ) : (
-          <Launch {...{ start, resumeSaved, prefs, open }} />
+          <Launch {...{ start, resumeSaved, prefs, open, selectedAirport, airportVersion }} />
+        )}
+        {modalKind === 'customise' && (
+          <Dialog title="Customise" close={close}>
+            <CustomiseAirports
+              activeAirport={selectedAirport}
+              onSelect={id => {
+                setSelectedAirport(id)
+                setModal(null)
+              }}
+              onRegistryChange={nextId => {
+                setAirportVersion(v => v + 1)
+                if (nextId) setSelectedAirport(nextId)
+              }}
+            />
+          </Dialog>
         )}
         {modalKind === 'settings' && (
           <Dialog title="Settings" close={close}>

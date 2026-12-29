@@ -13,9 +13,12 @@ import {
   type AirportTemplateFiles,
 } from '../../src/model/airports/template'
 import {
+  collectTemplateFilesFromEntries,
   installAirportTemplate,
   validateAirportTemplateSource,
 } from '../../src/controller/airport/template'
+import { validateAirport } from '../../src/controller/airport/validate'
+import { createServiceRoadRouter } from '../../src/model/airports/shared/airside-defaults'
 import { createSimulation } from '../../src/model'
 import { getAirport, hasAirport, listAirports, unregisterAirport } from '../../src/model/airports/registry'
 
@@ -227,6 +230,59 @@ describe('Airport template packs', () => {
     const deepPack = clonePack()
     deepPack['nested.json'] = deep
     expect(() => parseAirportTemplate(deepPack)).toThrow(/nesting too deep/)
+
+    const deepTextPack = clonePack()
+    deepTextPack['nested.json'] = `${'{"a":'.repeat(70)}1${'}'.repeat(70)}`
+    expect(() => parseAirportTemplate(deepTextPack)).toThrow(/nesting too deep/)
+  })
+
+  it('normalizes dropped or picked folder entries via collectTemplateFilesFromEntries', () => {
+    const files = collectTemplateFilesFromEntries([
+      { path: 'EXMP/airport.json', text: '{"templateVersion":1}' },
+      { path: 'EXMP\\airfield\\runways.json', text: '{}' },
+      { path: './EXMP/airfield/graph.json', text: '{}' },
+      { path: 'EXMP/README.md', text: '# ignore me' },
+    ])
+    expect(Object.keys(files).sort()).toEqual([
+      'airfield/graph.json',
+      'airfield/runways.json',
+      'airport.json',
+    ])
+
+    expect(collectTemplateFilesFromEntries([{ path: 'notes.txt', text: 'nope' }])).toEqual({})
+  })
+
+  it('accepts 2-character runway IDs and rejects empty carriers or invalid landside/visual elements', () => {
+    const twoChar = customPack('EXMR', 'Two Char Strip')
+    twoChar['airfield/runways.json'].strips = [twoChar['airfield/runways.json'].strips[0].map((end: any, i: number) => ({
+      ...end,
+      id: i === 0 ? '09' : '27',
+      reciprocal: i === 0 ? '27' : '09',
+    }))]
+    twoChar['operations/procedures.json'].runwayRoles = {
+      normal: ['MIX'],
+      reversed: ['MIX'],
+      maintenance: ['CLOSED'],
+    }
+    const twoCharRunwayErr = errorsFor(twoChar)
+    expect(twoCharRunwayErr).not.toMatch(/runway id/i)
+
+    const emptyCarriers = customPack('EXMT')
+    emptyCarriers['operations/traffic.json'].carriers = []
+    expect(errorsFor(emptyCarriers)).toMatch(/carrier/i)
+
+    const emptyFleet = customPack('EXMT')
+    emptyFleet['operations/traffic.json'].carriers[0].shortHaul = []
+    emptyFleet['operations/traffic.json'].carriers[0].longHaul = []
+    expect(errorsFor(emptyFleet)).toMatch(/shortHaul|longHaul/i)
+
+    const badLandside = customPack('EXMT')
+    badLandside['landside/landside.json'].map.roads = ['not-an-object']
+    expect(errorsFor(badLandside)).toMatch(/roads\[0\]/i)
+
+    const badVisuals = customPack('EXMT')
+    badVisuals['visuals/visuals.json'].pierStyles = { A: { bayPitch: -5 } }
+    expect(errorsFor(badVisuals)).toMatch(/bayPitch/i)
   })
 
   it('validates manifest, graph, runway-role, traffic and route-catalogue schema', () => {
@@ -437,5 +493,44 @@ describe('Airport template packs', () => {
     expect(adlerAirport.meta.id).toBe('ADLER')
     expect(hasAirport('ADLER')).toBe(true)
     expect(listAirports().map(a => a.meta.id)).toEqual(['ADLER'])
+  })
+
+  it('projects facility half-extents against rotated runway axes during RSA/ILS checks', () => {
+    const diagStrip = {
+      ...adlerAirport.data.strips[0][0],
+      start: { x: 0, y: 0 },
+      end: { x: 2000, y: 2000 },
+      threshold: { x: 0, y: 0 },
+      length: Math.hypot(2000, 2000),
+      displaced: 0,
+    }
+    const diagData = {
+      ...adlerAirport.data,
+      strips: [[diagStrip, { ...diagStrip, id: diagStrip.reciprocal, reciprocal: diagStrip.id, start: diagStrip.end, end: diagStrip.start, threshold: diagStrip.end }]],
+    }
+    // Box center at (1000, 1240) sits 240/sqrt(2) = 169.7 m laterally from y=x.
+    // Axis-aligned depth/2 = 15 m would falsely pass (154.7 >= 150 m), whereas rotated
+    // projection gives projLat = (40 + 15)/sqrt(2) = 38.9 m -> minLat = 130.8 m (< 150 m).
+    const errors = validateAirport(diagData as any, {
+      facilities: [{ id: 'TEST_FAC', kind: 'RFFS', x: 1000, y: 1240, width: 80, depth: 30 }],
+    })
+    expect(errors.some((e: string) => e.includes('TEST_FAC infringes') && e.includes('130.8 m'))).toBe(true)
+  })
+
+  it('returns an empty route when service roads are disconnected instead of cutting through blocks', () => {
+    const router = createServiceRoadRouter({
+      hangars: [],
+      supportBuildings: [],
+      facilities: [],
+      serviceRoads: [
+        { id: 'N', kind: 'SPINE', points: [{ x: 0, y: 500 }, { x: 200, y: 500 }] },
+        { id: 'S', kind: 'SPINE', points: [{ x: 0, y: -500 }, { x: 200, y: -500 }] },
+      ],
+      exclusionZones: [{ id: 'RWY', kind: 'RUNWAY_SURFACE', minX: -500, maxX: 500, minY: -75, maxY: 75 }],
+      getHangarApron: () => ({ minX: 0, maxX: 0, minY: 0, maxY: 0 }),
+      isPointInHangarApron: () => false,
+      getHangarBaySlot: () => ({ x: 0, y: 0 }),
+    } as any)
+    expect(router({ x: 50, y: 500 }, { x: 50, y: -500 })).toEqual([])
   })
 })

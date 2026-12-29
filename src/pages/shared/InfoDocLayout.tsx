@@ -19,9 +19,17 @@ export interface DocLink {
   readonly external?: boolean
 }
 
-export type DocPageId = 'features' | 'how-to-play' | 'architecture' | 'privacy'
+export type DocPageId = 'features' | 'how-to-play' | 'architecture' | 'build-airport' | 'privacy'
 
-const DOC_NAV_LINKS: ReadonlyArray<{
+const PAGE_KICKER: Record<DocPageId, string> = {
+  features: 'Systems Catalogue',
+  'how-to-play': 'Controller Briefing',
+  architecture: 'Technical Manual',
+  'build-airport': 'Aerodrome Survey Sheet',
+  privacy: 'Privacy Dossier',
+}
+
+export const DOC_NAV_LINKS: ReadonlyArray<{
   readonly id: DocPageId | 'play'
   readonly label: string
   readonly href: string
@@ -30,6 +38,7 @@ const DOC_NAV_LINKS: ReadonlyArray<{
   { id: 'features', label: 'Features', href: './features.html' },
   { id: 'how-to-play', label: 'How to play', href: './how-to-play.html' },
   { id: 'architecture', label: 'Architecture and internals', href: './architecture.html' },
+  { id: 'build-airport', label: 'Build an airport', href: './build-airport.html' },
   { id: 'privacy', label: 'Privacy policy', href: './privacy.html' },
 ]
 
@@ -38,6 +47,7 @@ export interface InfoDocLayoutProps {
   title: string
   lead: React.ReactNode
   sublead?: React.ReactNode
+  kicker?: string
   tocLabel: string
   mobileTocLabel: string
   sections: ReadonlyArray<DocSection>
@@ -53,6 +63,7 @@ export function InfoDocLayout({
   title,
   lead,
   sublead,
+  kicker,
   tocLabel,
   mobileTocLabel,
   sections,
@@ -113,7 +124,7 @@ export function InfoDocLayout({
       </a>
 
       <header className="info-doc-header">
-        <div className="info-doc-header-inner pp-container">
+        <div className="info-doc-header-inner">
           <a className="info-doc-brand" href="./">
             <img src="./alder-logo.svg" alt={SITE_METADATA.appName} />
           </a>
@@ -131,57 +142,64 @@ export function InfoDocLayout({
         </div>
       </header>
 
-      <div className="pp-shell">
-        <aside className="pp-sidebar">
-          <p className="pp-sidebar-title">Contents</p>
-          <nav className="pp-toc" aria-label={tocLabel}>
-            <ol className="pp-toc-list">
-              {sections.map(sec => (
-                <li key={sec.id}>
-                  <a
-                    href={`#${sec.id}`}
-                    className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
-                    aria-current={activeId === sec.id ? 'location' : undefined}
-                    onClick={() => selectSection(sec.id)}
-                  >
-                    {sec.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <dl className="pp-sidebar-meta">
-            {sidebarMeta.map(item => (
-              <div key={item.label}>
-                <dt>{item.label}</dt>
-                <dd className={item.mono ? 'info-doc-num' : undefined}>{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <a
-            className="pp-sidebar-action"
-            href={sidebarAction.href}
-            target={sidebarAction.external ? '_blank' : undefined}
-            rel={sidebarAction.external ? 'noopener noreferrer' : undefined}
-          >
-            {sidebarAction.label}
-          </a>
-        </aside>
-
-        <main id="info-main" className={wide ? 'pp-content pp-content-wide' : 'pp-content'}>
-          <header className="pp-hero">
-            <h1 className="info-doc-title">{title}</h1>
+      <div className="info-doc-wrap">
+        <section className="info-masthead" aria-labelledby="info-page-title">
+          <div className="info-masthead-lead">
+            <div>
+              <p className="info-kicker">{kicker ?? PAGE_KICKER[currentPage]}</p>
+              <h1 id="info-page-title" className="info-doc-title">
+                {title}
+              </h1>
+            </div>
             <p className="info-doc-lead">{lead}</p>
             {sublead && <p className="info-doc-sublead">{sublead}</p>}
-          </header>
+          </div>
 
-          <details ref={mobileTocRef} className="pp-mobile-toc">
-            <summary>Jump to section</summary>
-            <nav aria-label={mobileTocLabel}>
+          <div className="info-spec-block">
+            <dl className="info-spec-grid">
+              {sidebarMeta.map(item => (
+                <div key={item.label} className="info-spec-cell">
+                  <dt>{item.label}</dt>
+                  <dd className={item.mono ? 'info-doc-num' : undefined}>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="info-masthead-actions">
+              <a
+                className="info-masthead-btn"
+                href={sidebarAction.href}
+                target={sidebarAction.external ? '_blank' : undefined}
+                rel={sidebarAction.external ? 'noopener noreferrer' : undefined}
+              >
+                {sidebarAction.label}
+              </a>
+              <a className="info-masthead-btn info-masthead-btn-ghost" href="./">
+                Back to game
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <nav className="info-jump-rail" aria-label="Page section jumps">
+          {sections.map((sec, i) => (
+            <a
+              key={sec.id}
+              href={`#${sec.id}`}
+              className={`info-jump-link${activeId === sec.id ? ' is-active' : ''}`}
+              onClick={() => selectSection(sec.id)}
+            >
+              <span className="info-jump-num">{String(i + 1).padStart(2, '0')}</span>
+              <span>{sec.label}</span>
+            </a>
+          ))}
+        </nav>
+
+        <div className="pp-shell">
+          <aside className="pp-sidebar">
+            <p className="pp-sidebar-title">Contents</p>
+            <nav className="pp-toc" aria-label={tocLabel}>
               <ol className="pp-toc-list">
-                {sections.map(sec => (
+                {sections.map((sec, i) => (
                   <li key={sec.id}>
                     <a
                       href={`#${sec.id}`}
@@ -189,20 +207,62 @@ export function InfoDocLayout({
                       aria-current={activeId === sec.id ? 'location' : undefined}
                       onClick={() => selectSection(sec.id)}
                     >
-                      {sec.label}
+                      <span className="pp-toc-num">{String(i + 1).padStart(2, '0')}</span>
+                      <span>{sec.label}</span>
                     </a>
                   </li>
                 ))}
               </ol>
             </nav>
-          </details>
 
-          {children}
-        </main>
+            <dl className="pp-sidebar-meta">
+              {sidebarMeta.map(item => (
+                <div key={item.label}>
+                  <dt>{item.label}</dt>
+                  <dd className={item.mono ? 'info-doc-num' : undefined}>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <a
+              className="pp-sidebar-action"
+              href={sidebarAction.href}
+              target={sidebarAction.external ? '_blank' : undefined}
+              rel={sidebarAction.external ? 'noopener noreferrer' : undefined}
+            >
+              {sidebarAction.label}
+            </a>
+          </aside>
+
+          <main id="info-main" className={wide ? 'pp-content pp-content-wide' : 'pp-content'}>
+            <details ref={mobileTocRef} className="pp-mobile-toc">
+              <summary>Jump to section</summary>
+              <nav aria-label={mobileTocLabel}>
+                <ol className="pp-toc-list">
+                  {sections.map((sec, i) => (
+                    <li key={sec.id}>
+                      <a
+                        href={`#${sec.id}`}
+                        className={`pp-toc-link${activeId === sec.id ? ' is-active' : ''}`}
+                        aria-current={activeId === sec.id ? 'location' : undefined}
+                        onClick={() => selectSection(sec.id)}
+                      >
+                        <span className="pp-toc-num">{String(i + 1).padStart(2, '0')}</span>
+                        <span>{sec.label}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
+
+            {children}
+          </main>
+        </div>
       </div>
 
       <footer className="info-doc-footer">
-        <div className="info-doc-footer-inner pp-container">
+        <div className="info-doc-footer-inner">
           <span>
             {SITE_METADATA.appName} by {SITE_METADATA.developerName}
           </span>

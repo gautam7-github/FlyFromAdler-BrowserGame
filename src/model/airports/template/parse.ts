@@ -59,11 +59,13 @@ function parseOne(file: string, raw: string | unknown): unknown {
   if (typeof raw === 'string') {
     if (raw.length > MAX_TEMPLATE_FILE_BYTES) throw new Error(`${file}: maximum file size is 1 MiB.`)
     try {
-      return JSON.parse(raw, (k, v) => {
+      const parsed = JSON.parse(raw, (k, v) => {
         if (FORBIDDEN_KEYS.has(k)) throw new Error(`${file}: unexpected field.`)
         checkPrimitive(v, file)
         return v
       })
+      walkCheck(parsed, file)
+      return parsed
     } catch (err) {
       if (err instanceof Error && err.message.startsWith(`${file}:`)) throw err
       throw new Error(`${file}: invalid JSON (${err instanceof Error ? err.message : String(err)}).`)

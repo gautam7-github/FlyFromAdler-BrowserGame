@@ -182,3 +182,140 @@ dialog .report > b {
   font-size: 11.5px;
   font-weight: 500;
 }
+
+/* --- 5. Customise Airports Dialog ---------------------------------------- */
+.customise-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.customise-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.customise-import {
+  padding-top: 14px;
+  border-top: 1px solid var(--al-outline-variant);
+}
+
+.customise-section h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--al-on-surface-variant);
+}
+
+.customise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.customise-row,
+.customise-import-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--al-surface-low);
+  border: 1px solid var(--al-outline-variant);
+  border-radius: var(--al-radius);
+}
+
+.customise-import-row.is-dragging {
+  border-style: dashed;
+  border-color: var(--al-primary);
+  background: var(--al-surface-container);
+}
+
+.customise-meta,
+.customise-import-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.customise-name {
+  font-size: 12.5px;
+  color: var(--al-on-surface-variant);
+}
+
+.customise-stats,
+.customise-hint {
+  font-size: 11px;
+  color: var(--al-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.customise-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.customise-active {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--al-on-surface-variant);
+  padding: 0 6px;
+}
+
+.customise-status-ok {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--al-success);
+}
+
+.customise-status-err {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--al-error);
+}
+
+.customise-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+  dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  dialog .dialog-body {
+    padding: 14px 14px max(18px, env(safe-area-inset-bottom));
+  }
+
+  .customise-row,
+  .customise-import-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .customise-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .customise-actions > button,
+  .customise-actions > a {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+}

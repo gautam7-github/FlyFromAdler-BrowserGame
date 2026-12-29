@@ -138,11 +138,20 @@ export interface AirportAirsidePack {
   nearestSafeY: (p: Point, box: ExclusionBox) => number
 }
 
+export interface AirportCameraPreset {
+  id: string
+  label: string
+  center: Point
+  scale: number
+}
+
 export interface AirportVisualPack {
   /** Custom architectural styles keyed by graph node `terminal` string. */
   pierStyles: Record<string, PierStyle>
   /** Optional ENU vector surroundings dataset (urban zones, water, rivers, motorways, labels). */
   surroundings?: AirportSurroundings
+  /** Optional camera bookmarks; auto-generated from runways & terminals when omitted. */
+  cameraPresets?: readonly AirportCameraPreset[]
 }
 
 export interface AirportTrafficPack {

@@ -39,6 +39,7 @@ import { AdlerMatchPanel } from '../ui/AdlerMatchPanel'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
+import { getAirport } from '../../model/airports/registry'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
 import { deriveTutorialStep } from '../../model/ops/tutorial'
 import { ABBREVIATION_TIPS, explainAlert, explainWeatherMode } from '../../controller/aviationGlossary'
@@ -869,7 +870,7 @@ export function Game(props: Props) {
         onRunwayInfo={() => openModal({ kind: 'runways' })}
         onLegend={() => openModal({ kind: 'legend' })}
         onResetLayout={resetLayout}
-        cameraPresets={ADLER_CAMERA_PRESETS}
+        cameraPresets={getAirport(s.airport)?.visuals.cameraPresets ?? ADLER_CAMERA_PRESETS}
         onCameraView={(preset, v) => show(preset, v)}
         onFocusArea={focusArea}
         prefs={prefs}
@@ -1550,6 +1551,10 @@ export function Game(props: Props) {
           onLocateFlight={id => show(0, 'airport', id)}
           onFocusArea={focusArea}
           onInspectRunway={() => openModal({ kind: 'runways' })}
+          onOpenTimetable={() => {
+            setDockTab('timetable')
+            if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('timetable')
+          }}
         />
       )}
       {modalKind === 'reload' && (

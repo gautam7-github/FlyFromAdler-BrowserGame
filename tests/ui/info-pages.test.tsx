@@ -18,6 +18,7 @@ import { FeaturesPage } from '../../src/pages/features'
 import { HowToPlayPage } from '../../src/pages/how-to-play'
 import { PrivacyPage } from '../../src/pages/privacy'
 import { ArchitecturePage } from '../../src/pages/architecture'
+import { BuildAirportPage } from '../../src/pages/build-airport'
 import { AIRLINE_LIVERIES } from '../../src/model/data/airlines'
 import { ADLER_CARRIERS } from '../../src/model/airports/adler/compat/fleet'
 import { SVG_ASSETS } from '../../src/view/assets/manifest'
@@ -93,10 +94,11 @@ describe('Dedicated privacy and architecture pages', () => {
       expect(html).toContain(`href="#${secId}"`)
       expect(html).toContain(`id="${secId}"`)
     }
-    expect(html).toContain('four standalone pages')
+    expect(html).toContain('six standalone pages')
+    expect(html).toContain('features.html')
     expect(html).toContain('how-to-play.html')
-    expect(html).toContain('72 test suites and')
-    expect(html).toContain('486 tests')
+    expect(html).toContain('build-airport.html')
+    expect(html).toContain('106 test suites')
     expect(html).toContain(`<strong>${SVG_ASSETS.length}</strong>`)
     expect(html).toContain(`<strong>${Object.keys(AIRLINE_LIVERIES).length}</strong>`)
     expect(html).toContain(`<strong>${Object.keys(aircraftJson).length}</strong>`)
@@ -267,8 +269,59 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).not.toContain('href="#"')
   })
 
+  it('renders BuildAirportPage with all 9 shards, schema explorer, blueprint SVG, and zero middots', () => {
+    const html = renderToStaticMarkup(<BuildAirportPage />)
+    for (const file of [
+      'airport.json',
+      'airfield/runways.json',
+      'airfield/graph.json',
+      'airfield/airside.json',
+      'operations/procedures.json',
+      'operations/traffic.json',
+      'operations/routes.json',
+      'landside/landside.json',
+      'visuals/visuals.json',
+    ]) {
+      expect(html).toContain(file)
+    }
+    for (const token of [
+      'templateVersion',
+      'meta.id',
+      'dataset.arp',
+      'ARP (0, 0)',
+      'All layers',
+      'Copy command',
+      'Copy JSON',
+      'Filter graph keys',
+      'Interactive airport.json example',
+      'ba-group-row',
+      'ba-tok-n',
+      '<svg',
+    ]) {
+      expect(html).toContain(token)
+    }
+    expect((html.match(/class="htp-step-num info-doc-num"/g) ?? []).length).toBe(3)
+    expect(html).not.toContain('·')
+    expect(html).not.toContain('href="#"')
+  })
+
+  it('uses unified Survey Sheet masthead, jump rail, kicker, and zero middots on doc pages', () => {
+    for (const [el, kicker] of [
+      [<PrivacyPage key="p" />, 'Privacy Dossier'],
+      [<ArchitecturePage key="a" />, 'Technical Manual'],
+      [<HowToPlayPage key="h" />, 'Controller Briefing'],
+      [<FeaturesPage key="f" />, 'Systems Catalogue'],
+    ] as const) {
+      const html = renderToStaticMarkup(el)
+      expect(html).toContain('info-masthead')
+      expect(html).toContain('info-jump-rail')
+      expect(html).toContain(kicker)
+      expect(html).not.toContain('·')
+    }
+  })
+
   it('keeps dedicated HTML pages free of external URLs except documented links and includes MIT LICENSE', () => {
-    for (const file of ['features', 'how-to-play', 'privacy', 'architecture']) {
+    for (const file of ['features', 'how-to-play', 'privacy', 'architecture', 'build-airport']) {
       const html = fs.readFileSync(path.join(ROOT, 'src', 'pages', file, 'index.html'), 'utf8')
       expect(html).toContain('<div id="root"></div>')
       expect(html).toContain('<noscript>')

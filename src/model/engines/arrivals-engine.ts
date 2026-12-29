@@ -51,22 +51,42 @@ import {
 } from './context'
 
 export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
+  function smoothstep(t: number) {
+    const u = clamp(t, 0, 1)
+    return u * u * (3 - 2 * u)
+  }
+
   function approachSpeed(a: Flight) {
     const nm = a.distance / NM,
       w = ctx.s.weather
     const v = perf[a.type].vapp + Math.max(0, w.gust - w.windSpeed) * KT * 0.5 + a.approachMargin * KT
-    if (nm > 4 && a.speedOverride === 1) return a.speedTarget * KT
+    const base =
+      nm >= 12
+        ? 210 * KT
+        : nm >= 8
+          ? (180 + smoothstep((nm - 8) / 4) * 30) * KT
+          : nm >= 5
+            ? (160 + smoothstep((nm - 5) / 3) * 20) * KT
+            : nm > 3
+              ? v + smoothstep((nm - 3) / 2) * (160 * KT - v)
+              : v
+    if (a.speedOverride === 1) {
+      // Blend speed override back to nominal profile across 4.0–4.6 NM instead of stepping off at 4.0 NM.
+      const ov = a.speedTarget * KT
+      if (nm >= 4.6) return ov
+      if (nm > 4) return base + smoothstep((nm - 4) / 0.6) * (ov - base)
+    }
     if (a.speedOverride === 2) return v
     if (a.speedOverride === 3 && ctx.s.time < a.waitUntil) return Math.max(v, 135 * KT)
-    return nm >= 12
-      ? 210 * KT
-      : nm >= 8
-        ? (180 + (nm - 8) * 7.5) * KT
-        : nm >= 5
-          ? (160 + ((nm - 5) * 20) / 3) * KT
-          : nm > 3
-            ? v + ((nm - 3) * (160 * KT - v)) / 2
-            : v
+    return base
+  }
+
+  function smoothCaptureZ(z: number, targetZ: number, climbRate: number, descendRate: number, dt: number): number {
+    const dz = targetZ - z
+    const maxRate = dz >= 0 ? climbRate : descendRate
+    const gain = clamp(Math.abs(dz) / (250 * FT), 0.12, 1)
+    const rate = Math.max(Math.min(maxRate, 0.5), maxRate * gain)
+    return toward(z, targetZ, rate * dt)
   }
 
   function heliPadNode(a?: Flight) {
@@ -540,8 +560,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     if (a.fms) {
       const prevZ = a.z
       const prevPitch = a.pitch
-      const fmsKind = a.fms.kind
-      const fmsZ0 = a.fms.z0
+      let fmsKind = a.fms.kind
+      let fmsZ0 = a.fms.z0
       // Auto-release queue-gated holding orbits at 1 Hz using projected course distance (rank #1 always releases; never mid-RA).
       if (fmsKind === 'HOLD' && s.ticks % 60 === 0 && !hasActiveTcasRa(a) && a.tcas?.phase !== 'RA_PENDING') {
         const qEntry = getArrivalQueueEntry(s, a.id)
@@ -553,14 +573,19 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
             lead && lead.fms?.kind !== 'HOLD' ? lead.distance + Math.max(ILS_QUEUE_RELEASE_GAP_NM, qEntry!.spacingNm) * NM : 0
           const targetFafM = Math.max(qEntry!.requestedFafM, ilsFloorM)
           const requestedFafM = targetFafM > 0 ? targetFafM : undefined
+          const entryIas = a.ias
+          const entryBank = a.bank
           a.fms = planCourse(a, undefined, r, s.weather, requestedFafM ? { requestedFafM } : undefined)
+          a.ias = entryIas
+          a.bank = entryBank
           a.distance = a.fms.length + a.fms.final
+          fmsKind = a.fms.kind
+          fmsZ0 = a.fms.z0
           ctx.engines.comms.log(
             a.callsign,
             `Leaving hold, joining runway ${r.id} approach number ${qEntry!.rank}${lead ? ` behind ${lead.callsign}` : ''}.`,
             'info',
           )
-          return
         }
       }
       const completed = advanceCourse(a, a.fms, r, s.weather, s.variation, ctx.elev, DT)
@@ -576,8 +601,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           return
         }
         const rate = Math.min(perf[a.type].climb, (1500 * FT) / 60)
-        a.z = toward(prevZ, targetZ, rate * DT)
-        a.pitch = Math.atan2(a.z - prevZ, Math.max(1, a.gs * DT))
+        a.z = smoothCaptureZ(prevZ, targetZ, rate, rate, DT)
+        a.pitch = toward(prevPitch, Math.atan2(a.z - prevZ, Math.max(1, a.gs * DT)), 3 * DEG * DT)
         if (Math.abs(a.z - targetZ) < 60 * FT) completeTcasRecovery(a)
       }
       a.travel = along(r, a)
@@ -585,8 +610,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       if (completed) {
         a.distance = a.fms.final
         a.travel = r.displaced - a.distance
-        a.bank = 0
-        a.track = r.heading
+        if (Math.abs(a.bank) < 0.01) a.bank = 0
+        if (Math.abs(delta(r.heading - a.track)) < 0.01) a.track = r.heading
         a.fms = undefined
       }
       return
@@ -610,7 +635,8 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
     const turbulent = ctx.uk && r.id === '27L' && a.distance < 4 * NM && w.windSpeed > 20 && w.windDir >= 200 && w.windDir <= 265
     const nominal = approachSpeed(a) + (turbulent ? 5 * KT * Math.sin(s.time * 0.43) : 0)
-    a.ias = toward(a.ias, a.speedOverride || !a.metered ? nominal : Math.min(nominal, a.metered), DT * 1.2)
+    const targetIas = a.speedOverride || !a.metered ? nominal : Math.min(nominal, a.metered)
+    a.ias = toward(a.ias, targetIas, DT * (a.ias < targetIas ? 0.85 : 1.25))
     a.tas = trueSpeed(a.ias, a.z + ctx.elev, w.temperature)
     const shear = clamp((a.z / FT - 300) / 1700, 0, 1)
     const wind = (w.windDir + s.variation + 15 * shear) * DEG,
@@ -638,21 +664,20 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
             goAround(a, 'TCAS RA recovery')
             return
           }
-          const rate = a.z < targetZ ? climbRate : descendRate
-          nextZ = toward(a.z, targetZ, rate * DT)
-          raPitch = Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT))
+          nextZ = smoothCaptureZ(a.z, targetZ, climbRate, descendRate, DT)
+          raPitch = toward(a.pitch, Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT)), 3 * DEG * DT)
           if (Math.abs(nextZ - targetZ) < 60 * FT) completeTcasRecovery(a)
         } else if (heldAlt) {
-          nextZ = a.z < targetZ ? Math.min(targetZ, a.z + climbRate * DT) : Math.max(targetZ, a.z - descendRate * DT)
-          a.pitch = nextZ > a.z + 1e-4 ? Math.atan(climbRate / Math.max(20, a.tas)) : nextZ < a.z - 1e-4 ? -Math.atan(descendRate / Math.max(20, a.tas)) : 0
+          nextZ = smoothCaptureZ(a.z, targetZ, climbRate, descendRate, DT)
+          a.pitch = toward(a.pitch, Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT)), 3 * DEG * DT)
         } else if (Math.abs(a.z - gsZ) > 100 * FT) {
           // Never snap vertically after an RA drops below 1,000 ft AGL: slew smoothly or go around if low.
           if (a.z / FT < 1000 && a.distance < 4 * NM) {
             goAround(a, 'Unstable glideslope after TCAS')
             return
           }
-          nextZ = toward(a.z, gsZ, (a.z < gsZ ? climbRate : descendRate) * DT)
-          raPitch = Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT))
+          nextZ = smoothCaptureZ(a.z, gsZ, climbRate, descendRate, DT)
+          raPitch = toward(a.pitch, Math.atan2(nextZ - a.z, Math.max(1, a.gs * DT)), 3 * DEG * DT)
         }
       }
       const target = perf[a.type].vapp + Math.max(0, w.gust - w.windSpeed) * KT * 0.5 + a.approachMargin * KT

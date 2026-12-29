@@ -34,10 +34,17 @@ self.addEventListener("fetch", (event) => {
       [scope.pathname + "how-to-play.html", "./how-to-play.html"],
       [scope.pathname + "privacy.html", "./privacy.html"],
       [scope.pathname + "architecture.html", "./architecture.html"],
+      [scope.pathname + "build-airport.html", "./build-airport.html"],
     ]);
     const target = routes.get(url.pathname);
     if (!target) return;
-    event.respondWith(fetch(request).catch(async () => {
+    event.respondWith(fetch(request).then(async (res) => {
+      if (res.status >= 500) {
+        const cached = await (await caches.open(cacheName)).match(target);
+        if (cached) return cached;
+      }
+      return res;
+    }).catch(async () => {
       const response = await (await caches.open(cacheName)).match(target);
       return response || Response.error();
     }));

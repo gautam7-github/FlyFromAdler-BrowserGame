@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
+import { getAirport } from '../../model/airports/registry'
 import { formatTimetableStatus, getPhase, runwayName } from '../../controller/core'
 
 const FIND_PAGE_SIZE = 12
@@ -23,10 +24,11 @@ export interface AlderFindPaletteProps {
   onLocateFlight: (id: string) => void
   onFocusArea: (center: Point, scale: number) => void
   onInspectRunway: () => void
+  onOpenTimetable?: () => void
 }
 
 export function AlderFindPalette(props: AlderFindPaletteProps) {
-  const { s, onClose, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway } = props
+  const { s, onClose, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway, onOpenTimetable } = props
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(FIND_PAGE_SIZE)
 
@@ -64,7 +66,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       const label = m.callsign || m.flightNumber
       const matchStr = `${label} ${m.type} ${m.stand} ${m.runway} ${m.origin} ${m.destination}`.toUpperCase()
       if (q && !matchStr.includes(q)) continue
-      const route = m.kind === 'arrival' ? `${m.origin} → ALD` : `ALD → ${m.destination}`
+      const route = m.kind === 'arrival' ? `${m.origin} → ${s.airport}` : `${s.airport} → ${m.destination}`
       const parts = [route]
       if (m.stand) parts.push(`Stand ${m.stand}`)
       if (m.status !== 'SCHEDULED') parts.push(formatTimetableStatus(m.status))
@@ -76,6 +78,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
         detail: parts.join('  '),
         exact: !!q && label.toUpperCase() === q,
         onPick: () => {
+          onOpenTimetable?.()
           onClose()
         },
       })
@@ -97,7 +100,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       })
     }
 
-    for (const p of ADLER_CAMERA_PRESETS) {
+    for (const p of getAirport(s.airport)?.visuals.cameraPresets ?? ADLER_CAMERA_PRESETS) {
       const matchStr = `${p.id} ${p.label}`.toUpperCase()
       if (q && !matchStr.includes(q)) continue
       items.push({
@@ -116,20 +119,20 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
     return items.sort(
       (a, b) => Number(b.exact) - Number(a.exact) || (a.category === 'Flight' ? -1 : 1) - (b.category === 'Flight' ? -1 : 1),
     )
-  }, [s, query, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway, onClose])
+  }, [s, query, onSelectFlight, onLocateFlight, onFocusArea, onInspectRunway, onOpenTimetable, onClose])
 
   const shown = results.slice(0, limit)
   const remaining = results.length - shown.length
 
   return (
     <Dialog title="Find" onClose={onClose} width={520}>
-      <label htmlFor="alder-find-input" className="v3-sr-only">Search flights, runways, stands or views</label>
+      <label htmlFor="alder-find-input" className="v3-sr-only">Search flights, runways or views</label>
       <input
         id="alder-find-input"
         type="search"
         className="v3-find-input"
         autoFocus
-        placeholder="Search flights, runways, stands or views"
+        placeholder="Search flights, runways or views"
         value={query}
         onChange={e => {
           setQuery(e.target.value)

@@ -202,7 +202,7 @@ for (const slug of webpSlugs) {
   const need = force || !fs.existsSync(wp) || fs.statSync(wp).mtimeMs < fs.statSync(pngPath).mtimeMs
   if (!need) continue
   fs.mkdirSync(webpDir, { recursive: true })
-  const proc = spawnSync('cwebp', ['-q', '90', pngPath, '-o', wp], { cwd: repoRoot, encoding: 'utf8' })
+  const proc = spawnSync('cwebp', ['-q', '80', '-m', '6', pngPath, '-o', wp], { cwd: repoRoot, encoding: 'utf8' })
   if (proc.status !== 0) {
     console.error(`FAIL cwebp ${slug}: ${(proc.stderr || '').trim().split('\n')[0]}`)
     process.exit(1)

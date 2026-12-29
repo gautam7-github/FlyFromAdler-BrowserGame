@@ -13,6 +13,7 @@ const PAGE_ENTRIES = [
   { key: "howToPlay", folder: "how-to-play", output: "how-to-play.html" },
   { key: "privacy", folder: "privacy", output: "privacy.html" },
   { key: "architecture", folder: "architecture", output: "architecture.html" },
+  { key: "buildAirport", folder: "build-airport", output: "build-airport.html" },
 ] as const;
 
 const DEV_HTML_REWRITES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -63,7 +64,7 @@ export default defineConfig({
       closeBundle() {
         const dir = distRoot;
         const assets = readdirSync(resolve(dir, "assets")).sort().map((file) => "./assets/" + file);
-        const precache = ["./index.html", "./features.html", "./how-to-play.html", "./privacy.html", "./architecture.html", "./alder-icon.svg", "./alder-logo.svg", "./alder-icon.png", "./manifest.webmanifest", ...assets];
+        const precache = ["./index.html", "./features.html", "./how-to-play.html", "./privacy.html", "./architecture.html", "./build-airport.html", "./alder-icon.svg", "./alder-logo.svg", "./alder-icon.png", "./manifest.webmanifest", ...assets];
         const id = assets.join(",").replace(/[^a-z0-9]/gi, "");
         const template = readFileSync(resolve(repoRoot, "scripts/build/service-worker.js"), "utf8");
         writeFileSync(resolve(dir, "sw.js"), template

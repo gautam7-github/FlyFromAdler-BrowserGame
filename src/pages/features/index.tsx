@@ -290,7 +290,8 @@ export function FeaturesPage() {
         <p>
           Every carrier below is 100% fictional — zero real-world trademarks or licensing risk —
           with its own matching badge logo, tailfin SVG, and full side-fuselage livery SVG shipped
-          offline inside the shared asset bundle.
+          offline inside the shared asset bundle. Of these {AIRLINE_SHOWCASE.length} SVG livery sets,
+          53 are wired into the simulation registry today and 12 ship as showcase art sets.
         </p>
         <div className="feat-filter-row">
           <label htmlFor="feat-livery-filter">Filter liveries</label>

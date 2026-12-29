@@ -13,6 +13,7 @@ const ROLE_VALUES = new Set<RunwayRole>(['ARR', 'DEP', 'MIX', 'CLOSED'])
 const PHRASEOLOGIES = new Set(['UK_CAP413', 'FAA', 'ICAO'])
 const PORT_RE = /^[A-Z0-9]{4}$/
 const ICAO_RE = /^[A-Z0-9]{3,8}$/
+const RUNWAY_ID_RE = /^[A-Z0-9]{2,8}$/
 const CARRIER_RE = /^[A-Z0-9]{2,4}$/
 const HASH_RE = /^[0-9a-f]{8}$/
 
@@ -129,7 +130,7 @@ function validateRunways(errors: string[], pack: AirportTemplatePack): RunwayEnd
         errors.push(`${path} must be an object.`)
         return
       }
-      if (!isStr(end.id, 8) || !ICAO_RE.test(end.id)) errors.push(`${path}.id must be a short uppercase runway designator.`)
+      if (!isStr(end.id, 8) || !RUNWAY_ID_RE.test(end.id)) errors.push(`${path}.id must be a short uppercase runway designator.`)
       else if (seenIds.has(end.id)) errors.push(`${path}.id duplicates "${end.id}".`)
       else seenIds.add(end.id)
       if (!isStr(end.reciprocal, 8)) errors.push(`${path}.reciprocal is required.`)
@@ -450,6 +451,40 @@ function validateLandside(errors: string[], pack: AirportTemplatePack): void {
   for (const key of ['roads', 'lanes', 'zones', 'buildings', 'railLines', 'railStops', 'curbStops', 'crosswalks', 'parkingSpots', 'pedestrianWalks'] as const) {
     checkArray(errors, `landside.map.${key}`, map[key])
   }
+  for (const key of ['roads', 'lanes', 'railLines'] as const) {
+    const arr = Array.isArray(map[key]) ? map[key] : []
+    arr.forEach((item, i) => {
+      const path = `landside.map.${key}[${i}]`
+      if (!isObj(item) || !isStr(item.id, 64)) {
+        errors.push(`${path} must be an object with an id.`)
+      } else {
+        checkPoints(errors, `${path}.points`, item.points, 2)
+      }
+    })
+  }
+  const buildings = Array.isArray(map.buildings) ? map.buildings : []
+  buildings.forEach((item, i) => {
+    const path = `landside.map.buildings[${i}]`
+    if (
+      !isObj(item) ||
+      !isStr(item.id, 64) ||
+      !isNum(item.x) ||
+      !isNum(item.y) ||
+      !isNum(item.width) ||
+      item.width <= 0 ||
+      !isNum(item.depth) ||
+      item.depth <= 0
+    ) {
+      errors.push(`${path} is invalid (requires id, finite x/y, positive width/depth).`)
+    }
+  })
+  const zones = Array.isArray(map.zones) ? map.zones : []
+  zones.forEach((item, i) => {
+    const path = `landside.map.zones[${i}]`
+    if (!isObj(item) || !isStr(item.id, 64) || !isNum(item.x) || !isNum(item.y)) {
+      errors.push(`${path} is invalid (requires id and finite x/y).`)
+    }
+  })
 }
 
 function validateVisuals(errors: string[], pack: AirportTemplatePack): void {
@@ -458,11 +493,35 @@ function validateVisuals(errors: string[], pack: AirportTemplatePack): void {
     errors.push('visuals shard must contain an object.')
     return
   }
-  if (pack.visuals.pierStyles !== undefined && !isObj(pack.visuals.pierStyles)) {
-    errors.push('visuals.pierStyles must be an object.')
+  if (pack.visuals.pierStyles !== undefined) {
+    if (!isObj(pack.visuals.pierStyles)) {
+      errors.push('visuals.pierStyles must be an object.')
+    } else {
+      for (const [key, style] of Object.entries(pack.visuals.pierStyles)) {
+        const path = `visuals.pierStyles.${key}`
+        if (!isObj(style)) {
+          errors.push(`${path} must be an object.`)
+          continue
+        }
+        for (const field of ['label', 'accent', 'roofDay', 'roofNight', 'hullDay', 'hullNight', 'glassDay', 'glassNight'] as const) {
+          if (!isStr(style[field], 120)) errors.push(`${path}.${field} must be a non-empty string.`)
+        }
+        if (!isNum(style.bayPitch) || style.bayPitch <= 0) {
+          errors.push(`${path}.bayPitch must be a positive finite number.`)
+        }
+      }
+    }
   }
-  if (pack.visuals.surroundings !== undefined && !isObj(pack.visuals.surroundings)) {
-    errors.push('visuals.surroundings must be an object.')
+  if (pack.visuals.surroundings !== undefined) {
+    if (!isObj(pack.visuals.surroundings)) {
+      errors.push('visuals.surroundings must be an object.')
+    } else {
+      for (const key of ['urban', 'water', 'rivers', 'roads', 'labels'] as const) {
+        if (pack.visuals.surroundings[key] !== undefined) {
+          checkArray(errors, `visuals.surroundings.${key}`, pack.visuals.surroundings[key])
+        }
+      }
+    }
   }
 }
 
@@ -475,6 +534,7 @@ function validateTraffic(errors: string[], pack: AirportTemplatePack): void {
   }
   if (t.carriers !== undefined) {
     const arr = checkArray(errors, 'traffic.carriers', t.carriers)
+    if (arr.length === 0) errors.push('traffic.carriers must contain at least one carrier.')
     if (arr.length > 64) errors.push('traffic.carriers exceeds the 64-entry limit.')
     const seen = new Set<string>()
     arr.forEach((c, i) => {
@@ -487,13 +547,18 @@ function validateTraffic(errors: string[], pack: AirportTemplatePack): void {
       else if (seen.has(c.icao)) errors.push(`${path}.icao duplicates "${c.icao}".`)
       else seen.add(c.icao)
       if (!isStr(c.name, 120)) errors.push(`${path}.name is required.`)
-      if (!isStr(c.terminal, 8)) errors.push(`${path}.terminal is required.`)
+      if (!isStr(c.terminal, 32)) errors.push(`${path}.terminal is required.`)
       if (!isNum(c.weight) || c.weight! <= 0) errors.push(`${path}.weight must be positive.`)
+      let typeCount = 0
       for (const key of ['shortHaul', 'longHaul'] as const) {
         const list = checkArray(errors, `${path}.${key}`, c[key])
+        typeCount += list.length
         list.forEach((x, j) => {
           if (!isStr(x, 16)) errors.push(`${path}.${key}[${j}] is invalid.`)
         })
+      }
+      if (typeCount === 0) {
+        errors.push(`${path} must declare at least one shortHaul or longHaul aircraft type.`)
       }
     })
     if (t.defaultNarrowbodyCarrier !== undefined) {

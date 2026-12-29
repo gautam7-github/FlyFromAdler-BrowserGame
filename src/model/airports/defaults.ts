@@ -1,5 +1,6 @@
 import type { GseHangar } from '../types'
 import type {
+  AirportCameraPreset,
   AirportDataset,
   AirportModule,
   AirportModuleInput,
@@ -92,6 +93,7 @@ export function createCarrierFlightPicker(carriers: CarrierSpec[]) {
 
     let pool = active.filter(c => (wantLongHaul ? c.longHaul.length > 0 : c.shortHaul.length > 0))
     if (pool.length === 0) pool = active.filter(c => c.shortHaul.length > 0 || c.longHaul.length > 0)
+    if (pool.length === 0) pool = DEFAULT_CARRIERS
     const totalWeight = pool.reduce((sum, c) => sum + Math.max(1, c.weight), 0)
     let r = rand() * totalWeight
     let picked = pool[0]
@@ -121,6 +123,54 @@ export function createStandAffinityRanker(carriers: CarrierSpec[]) {
   }
 }
 
+export function buildDefaultCameraPresets(data: AirportDataset): AirportCameraPreset[] {
+  const presets: AirportCameraPreset[] = []
+  const ends = data.strips.flat()
+  const nodes = data.graph.nodes
+  if (nodes.length > 0) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+    for (const n of nodes) {
+      if (n.x < minX) minX = n.x
+      if (n.x > maxX) maxX = n.x
+      if (n.y < minY) minY = n.y
+      if (n.y > maxY) maxY = n.y
+    }
+    const span = Math.max(600, maxX - minX, maxY - minY)
+    presets.push({
+      id: 'overview',
+      label: 'Overview',
+      center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+      scale: Math.max(0.08, Math.min(0.45, 760 / span)),
+    })
+  }
+  for (const end of ends.slice(0, 4)) {
+    presets.push({
+      id: `rwy-${end.id}`,
+      label: `${end.id} Threshold`,
+      center: { x: end.threshold.x, y: end.threshold.y },
+      scale: 0.3,
+    })
+  }
+  const byTerminal = new Map<string, { sx: number; sy: number; n: number }>()
+  for (const node of nodes) {
+    if ((node.kind !== 'STAND' && node.kind !== 'REMOTE_BAY') || !node.terminal) continue
+    const acc = byTerminal.get(node.terminal) ?? { sx: 0, sy: 0, n: 0 }
+    acc.sx += node.x
+    acc.sy += node.y
+    acc.n += 1
+    byTerminal.set(node.terminal, acc)
+  }
+  for (const [term, acc] of byTerminal) {
+    presets.push({
+      id: `term-${term}`,
+      label: `Terminal ${term}`,
+      center: { x: acc.sx / acc.n, y: acc.sy / acc.n },
+      scale: 0.5,
+    })
+  }
+  return presets
+}
+
 /**
  * Helper to define a complete `AirportModule` with minimal boilerplate.
  * Any omitted airside, visual, traffic, or runway-role section is filled with
@@ -137,7 +187,7 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
 
   const runwayLabels = input.data.strips
     .map(pair => pair.map(r => r.id).join(' / '))
-    .join(' · ')
+    .join(', ')
 
   const meta = {
     id,
@@ -146,7 +196,7 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
     country: input.meta.country ?? 'International',
     phraseology: input.meta.phraseology ?? 'ICAO',
     towerCallsign: input.meta.towerCallsign ?? `${input.meta.shortName ?? input.meta.name} Tower`,
-    workspaceSubtitle: input.meta.workspaceSubtitle ?? `${id} TOWER · ATC OPERATIONS`,
+    workspaceSubtitle: input.meta.workspaceSubtitle ?? `${id} TOWER — ATC OPERATIONS`,
     elevationFt: input.meta.elevationFt ?? input.data.elevationFt,
     description:
       input.meta.description ??
@@ -199,6 +249,7 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
     visuals: {
       pierStyles: input.visuals?.pierStyles ?? {},
       surroundings: input.visuals?.surroundings,
+      cameraPresets: input.visuals?.cameraPresets ?? buildDefaultCameraPresets(input.data),
     },
     traffic: {
       carriers,

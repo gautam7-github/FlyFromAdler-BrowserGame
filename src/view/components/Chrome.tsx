@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
+import { unregisterAirport } from '../../model/airports/registry'
+import { collectTemplateFilesFromEntries, installAirportTemplate, validateAirportTemplateSource } from '../../controller/airport/template'
+import { downloadAirportGuide } from '../../controller/airportGuide'
 import { TUTORIAL_OPTIONS } from '../../model/ops/tutorial'
 import {
   TRAFFIC_DENSITY_LEVELS,
@@ -77,12 +80,13 @@ const icons = {
 
 export type IconName = keyof typeof icons
 
-export type Panel = 'settings' | 'history' | 'weather' | 'airport' | 'end' | 'debrief' | 'error' | null
+export type Panel = 'settings' | 'history' | 'customise' | 'weather' | 'airport' | 'end' | 'debrief' | 'error' | null
 
 export type ActiveModal =
   | null
   | { kind: 'settings' }
   | { kind: 'history' }
+  | { kind: 'customise' }
   | { kind: 'weather' }
   | { kind: 'end' }
   | { kind: 'reload' }
@@ -764,19 +768,282 @@ function loadInitialOptions(): Options {
   }
 }
 
+interface DropEntryLike {
+  isFile: boolean
+  isDirectory: boolean
+  name: string
+  fullPath?: string
+  file?: (cb: (f: File) => void, err?: (e: unknown) => void) => void
+  createReader?: () => {
+    readEntries: (cb: (entries: DropEntryLike[]) => void, err?: (e: unknown) => void) => void
+  }
+}
+
+async function readAllDirectoryEntries(entry: DropEntryLike): Promise<DropEntryLike[]> {
+  const reader = entry.createReader?.()
+  if (!reader) return []
+  const collected: DropEntryLike[] = []
+  while (true) {
+    const batch = await new Promise<DropEntryLike[]>((resolve, reject) => {
+      reader.readEntries(resolve, reject)
+    })
+    if (!batch.length) break
+    collected.push(...batch)
+  }
+  return collected
+}
+
+async function collectDroppedEntries(entry: DropEntryLike, prefix = ''): Promise<{ path: string; text: string }[]> {
+  const nextPath = prefix ? `${prefix}/${entry.name}` : entry.name
+  if (entry.isFile && entry.file) {
+    if (!entry.name.toLowerCase().endsWith('.json')) return []
+    const file = await new Promise<File>((resolve, reject) => {
+      entry.file!(resolve, reject)
+    })
+    return [{ path: (entry.fullPath || nextPath).replace(/^\/+/, ''), text: await file.text() }]
+  }
+  if (entry.isDirectory && entry.createReader) {
+    const children = await readAllDirectoryEntries(entry)
+    const nested = await Promise.all(children.map(child => collectDroppedEntries(child, nextPath)))
+    return nested.flat()
+  }
+  return []
+}
+
+async function extractFilesFromDataTransfer(
+  dataTransfer: DataTransfer,
+): Promise<{ path: string; text: string }[]> {
+  const items = dataTransfer.items ? Array.from(dataTransfer.items) : []
+  const withEntry = items
+    .map(item => ((item as DataTransferItem & { webkitGetAsEntry?: () => unknown }).webkitGetAsEntry?.() as DropEntryLike | null) ?? null)
+    .filter((entry): entry is DropEntryLike => entry !== null)
+  if (withEntry.length > 0) {
+    const nested = await Promise.all(withEntry.map(entry => collectDroppedEntries(entry)))
+    return nested.flat()
+  }
+  return Promise.all(
+    Array.from(dataTransfer.files)
+      .filter(file => file.name.toLowerCase().endsWith('.json'))
+      .map(async file => ({
+        path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+        text: await file.text(),
+      })),
+  )
+}
+
+export function CustomiseAirports({
+  activeAirport,
+  onSelect,
+  onRegistryChange,
+}: {
+  activeAirport: string
+  onSelect: (id: string) => void
+  onRegistryChange: (nextAirportId?: string) => void
+}) {
+  const [version, setVersion] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const dragDepthRef = useRef(0)
+  const installed = useMemo(() => listAirports(), [version])
+
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.setAttribute('webkitdirectory', '')
+    el.setAttribute('directory', '')
+  }, [])
+
+  const installEntries = async (entries: { path: string; text: string }[]) => {
+    const files = collectTemplateFilesFromEntries(entries)
+    if (!Object.keys(files).length) {
+      setStatus({ ok: false, text: 'No JSON files found in folder.' })
+      return
+    }
+    const check = validateAirportTemplateSource(files)
+    if (check.errors.length > 0) {
+      setStatus({ ok: false, text: check.errors[0] })
+      return
+    }
+    if (check.module?.meta.id === 'ADLER') {
+      setStatus({ ok: false, text: 'Cannot overwrite built-in ADLER airport. Use a distinct 3–8 character code.' })
+      return
+    }
+    const mod = installAirportTemplate(files, { replace: true })
+    setVersion(v => v + 1)
+    onRegistryChange(mod.meta.id)
+    setStatus({ ok: true, text: `Loaded ${mod.meta.id} (${mod.meta.name})` })
+  }
+
+  const importFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return
+    try {
+      const entries = await Promise.all(
+        Array.from(fileList)
+          .filter(file => file.name.toLowerCase().endsWith('.json'))
+          .map(async file => ({
+            path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
+            text: await file.text(),
+          })),
+      )
+      await installEntries(entries)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      setStatus({ ok: false, text: message.split('\n')[0] || 'Invalid airport pack.' })
+    } finally {
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  const importDrop = async (dataTransfer: DataTransfer) => {
+    try {
+      const entries = await extractFilesFromDataTransfer(dataTransfer)
+      await installEntries(entries)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      setStatus({ ok: false, text: message.split('\n')[0] || 'Invalid airport pack.' })
+    }
+  }
+
+  const removeAirport = (id: string) => {
+    unregisterAirport(id)
+    setVersion(v => v + 1)
+    onRegistryChange(activeAirport === id ? 'ADLER' : undefined)
+    setStatus({ ok: true, text: `Removed ${id}` })
+  }
+
+  return (
+    <div
+      className="customise-panel"
+      onDragEnter={e => {
+        if (!e.dataTransfer?.types?.includes('Files')) return
+        e.preventDefault()
+        dragDepthRef.current += 1
+        setDragging(true)
+      }}
+      onDragOver={e => {
+        if (e.dataTransfer?.types?.includes('Files')) e.preventDefault()
+      }}
+      onDragLeave={() => {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
+      onDrop={e => {
+        dragDepthRef.current = 0
+        setDragging(false)
+        if (!e.dataTransfer?.files?.length && !e.dataTransfer?.items?.length) return
+        e.preventDefault()
+        void importDrop(e.dataTransfer)
+      }}
+    >
+      <section className="customise-section">
+        <h3>Airports</h3>
+        <div className="customise-list">
+          {installed.map(a => {
+            const isActive = a.meta.id === activeAirport
+            const rwyCount = a.data.strips.flat().length
+            const standCount = a.data.graph.nodes.filter(n => n.kind === 'STAND' || n.kind === 'REMOTE_BAY').length
+            return (
+              <div key={a.meta.id} className="customise-row">
+                <div className="customise-meta">
+                  <strong>{a.meta.id}</strong>
+                  <span className="customise-name">{a.meta.name}</span>
+                  <span className="customise-stats">{rwyCount} rwy, {standCount} stands</span>
+                </div>
+                <div className="customise-actions">
+                  {isActive ? (
+                    <span className="customise-active">Active</span>
+                  ) : (
+                    <button type="button" className="secondary" onClick={() => onSelect(a.meta.id)}>
+                      Use
+                    </button>
+                  )}
+                  {a.meta.id !== 'ADLER' && (
+                    <button type="button" className="secondary" onClick={() => removeAirport(a.meta.id)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="customise-section customise-import">
+        <h3>Add airport pack</h3>
+        <div className={`customise-import-row${dragging ? ' is-dragging' : ''}`}>
+          <div className="customise-import-copy">
+            <span>{dragging ? 'Drop folder to import airport pack' : 'Select or drop a pack folder'}</span>
+            <span className="customise-hint">airport.json, airfield/runways.json, airfield/graph.json</span>
+          </div>
+          <div className="customise-actions">
+            <button type="button" className="primary" onClick={() => inputRef.current?.click()}>
+              Load folder
+            </button>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept=".json,application/json"
+            hidden
+            aria-label="Import airport pack folder"
+            onChange={e => void importFiles(e.target.files)}
+          />
+        </div>
+        {status && (
+          <p
+            role={status.ok ? 'status' : 'alert'}
+            className={status.ok ? 'customise-status-ok' : 'customise-status-err'}
+          >
+            {status.text}
+          </p>
+        )}
+      </section>
+
+      <section className="customise-section customise-import">
+        <h3>Build your own airport</h3>
+        <div className="customise-import-row">
+          <div className="customise-import-copy">
+            <span>Pack schema, validator command, and setup guide</span>
+            <span className="customise-hint">Open the reference page or save the Markdown guide.</span>
+          </div>
+          <div className="customise-actions">
+            <a className="secondary customise-link-btn" href="./build-airport.html">
+              View guide
+            </a>
+            <button type="button" className="secondary" onClick={downloadAirportGuide}>
+              Download guide (.md)
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export function Launch({
   start,
   resumeSaved,
   prefs,
   open,
+  selectedAirport,
+  airportVersion = 0,
 }: {
   start: (o: Options) => void
   resumeSaved?: (record: SavedShiftRecord) => void
   prefs: Preferences
   open: (p: Panel) => void
+  selectedAirport?: string
+  airportVersion?: number
 }) {
-  const availableAirports = listAirports()
+  const availableAirports = useMemo(() => listAirports(), [airportVersion])
   const [o, set] = useState<Options>(loadInitialOptions)
+  useEffect(() => {
+    if (!selectedAirport) return
+    set(prev => (prev.airport === selectedAirport ? prev : { ...prev, airport: selectedAirport }))
+  }, [selectedAirport])
   const airportMod = getAirport(o.airport)
   const seedDebouncer = useRef<ReturnType<typeof createUrlStateDebouncer> | null>(null)
   if (!seedDebouncer.current) seedDebouncer.current = createUrlStateDebouncer(200)
@@ -954,6 +1221,9 @@ export function Launch({
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('history')}>
             History
+          </button>
+          <button type="button" className="ws-launch-nav-btn" onClick={() => open('customise')}>
+            Customise
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('settings')}>
             Settings

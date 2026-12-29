@@ -298,6 +298,9 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const r = s.runways.find(x => x.id === runwayId)
     if (!r) return fail('Unknown runway ' + runwayId + '.')
     if (r.active === mode) return ok('Runway ' + r.id + ' is already ' + mode + '.')
+    if (mode === 'MIX' && s.runways.some(x => x.id !== r.id && x.active === 'MIX')) {
+      return fail('Mixed mode cannot run on both parallel runways at once. Switch the other runway to ARR, DEP, or CLOSED first.')
+    }
     const nextStrips = s.runways.map(x => (x.id === r.id ? { ...x, active: mode } : x))
     if (!nextStrips.some(x => x.active !== 'CLOSED')) return fail('At least one runway must remain open.')
     if (

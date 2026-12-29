@@ -72,6 +72,8 @@ describe('Dedicated 8-Engine Simulation Kernel (ADLER)', () => {
 
     expect(sim.setRunwayMode!(r1.id, 'MIX').ok).toBe(true)
     expect(r1.active).toBe('MIX')
+    expect(sim.setRunwayMode!(r0.id, 'MIX').ok).toBe(false)
+    expect(r0.active).toBe('ARR')
 
     // Independent bidirectional runway ops: flip Northern runway to opposite direction while Southern stays
     sim.configureWeather({ windSpeed: 4, windDir: 270 })

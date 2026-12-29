@@ -3580,7 +3580,7 @@
 
 @media (max-width: 899px) {
   .play.alder-v3 {
-    grid-template-rows: 48px minmax(0, 1fr) 48px;
+    grid-template-rows: calc(48px + env(safe-area-inset-top)) minmax(0, 1fr) calc(48px + env(safe-area-inset-bottom));
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "toolbar"
@@ -3594,6 +3594,7 @@
 
   .v3-mobile-tabs {
     display: flex;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .play.alder-v3[data-tab="field"] .v3-left-desk,
@@ -3664,7 +3665,7 @@
     left: 6px;
     right: 6px;
     max-width: none;
-    bottom: 50px;
+    bottom: calc(50px + env(safe-area-inset-bottom));
   }
 
   .v3-hide-narrow {
@@ -3680,7 +3681,7 @@
   }
 
   .v3-toolbar-host .k-toolbar.v3-toolbar {
-    padding: 0 6px 0 10px;
+    padding: env(safe-area-inset-top) 6px 0 10px;
     gap: 4px;
   }
 

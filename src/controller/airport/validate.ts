@@ -12,6 +12,10 @@ type Node = Point & {id:string;kind:string;heading?:number;bridges?:number;remot
 type Edge = {id:string;source:string;target:string;kind:string;name:string;length:number;maxSpan:number;speedKt:number;oneWay:boolean;control?:Point;runway?:string;radius?:number;turnRadius?:number}
 export type AirportData = {id:string;arp:{lat:number;lon:number};elevationFt:number;variation:number;strips:Runway[][];graph:{nodes:Node[];edges:Edge[]}}
 const classes: Record<string,number> = {C:36,D:52,E:65,F:80}
+const holdSetback = (r: Runway) => {
+  const cat = (r.ils?.category ?? 'I').toUpperCase()
+  return cat === 'II' || cat === 'III' ? 107.5 : 90
+}
 const finite = Number.isFinite
 const dist = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y)
 const near = (a:number,b:number,tol=.05) => Math.abs(a-b) <= tol
@@ -81,7 +85,7 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
   const inbound:Links=new Map(),outbound:Links=new Map()
   const link=(links:Links,id:string,e:Edge)=>{if(!links.has(id))links.set(id,[]);links.get(id)!.push(e)}
   const checkedIDs=new Set<string>()
-  const located=nodes.filter(n=>n.kind==='STAND')
+  const located=nodes.filter(n=>n.kind==='STAND'||n.kind==='REMOTE_BAY')
   const holds=nodes.filter(n=>n.kind==='HOLD_SHORT')
   const aprons=located.map(n=>n.id)
   check(located.length>0 && holds.length>0,'a surface requires stands and hold-short positions')
@@ -128,8 +132,9 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
     }
     if(e.kind==='RWY_CROSSING'){
       const r=byRunway.get(e.runway??'')
+      const setback=r?holdSetback(r):90
       check(r&&a.kind==='HOLD_SHORT'&&a.runway===r.id&&b.kind==='CROSSING_CLEAR'&&crosses(r,a,b,e.control)&&
-        Math.sign(axis(r,a).lateral)!==Math.sign(axis(r,b).lateral)&&Math.abs(axis(r,b).lateral)>=90,'invalid crossing geometry '+e.id)
+        Math.sign(axis(r,a).lateral)!==Math.sign(axis(r,b).lateral)&&Math.abs(axis(r,b).lateral)>=setback,'invalid crossing geometry '+e.id)
     }
     if(e.kind!=='RUNWAY')for(const [r] of data.strips){
       if(!r)continue
@@ -189,7 +194,11 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
       for (const n of compatible) {
         check(accessible.has(n.id), 'no code ' + grade + ' arrival route from ' + arr.join('/') + ' to ' + n.id)
         check(
-          outbound.get(n.id)?.some(e => e.kind === 'PUSHBACK_ARC' && e.maxSpan >= span && toDeparture.has(e.target)),
+          outbound.get(n.id)?.some(e =>
+            (e.kind === 'PUSHBACK_ARC' || (n.kind === 'REMOTE_BAY' && n.powerOut === true && taxi.has(e.kind))) &&
+            e.maxSpan >= span &&
+            toDeparture.has(e.target),
+          ),
           'no code ' + grade + ' departure route to ' + dep.join('/') + ' from ' + n.id,
         )
       }
@@ -247,7 +256,8 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
       check(r,'hold missing assigned runway '+n.id)
       if(r){
         const {along,lateral}=axis(r,n)
-        check(Math.abs(lateral)>=89.95&&along>=-.05&&along<=r.length+.05,'hold inside or beyond assigned runway protection '+n.id)
+        const setback=holdSetback(r)
+        check(Math.abs(lateral)>=setback-.05&&along>=-.05&&along<=r.length+.05,'hold inside or beyond assigned runway protection '+n.id)
       }
       if(outgoing.some(e=>e.kind==='RWY_ENTRY'))check(holdsFromStands.has(n.id),'runway hold is unreachable from all stands '+n.id)
     }
@@ -300,10 +310,14 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
       const halfD = f.depth / 2
       for (const [r] of data.strips) {
         if (!r) continue
+        const dx = (r.end.x - r.start.x) / r.length
+        const dy = (r.end.y - r.start.y) / r.length
+        const projAlong = Math.abs(dx) * halfW + Math.abs(dy) * halfD
+        const projLat = Math.abs(dy) * halfW + Math.abs(dx) * halfD
         const c = axis(r, f)
         // Check closest corner distance against 150 m lateral RSA / ILS protection within +/-300 m longitudinal strip.
-        const alongClear = c.along + halfW >= -300 && c.along - halfW <= r.length + 300
-        const minLat = Math.max(0, Math.abs(c.lateral) - halfD)
+        const alongClear = c.along + projAlong >= -300 && c.along - projAlong <= r.length + 300
+        const minLat = Math.max(0, Math.abs(c.lateral) - projLat)
         check(!alongClear || minLat >= 150, `facility ${f.id} infringes ${r.id} RSA/ILS (${minLat.toFixed(1)} m < 150 m)`)
       }
     }

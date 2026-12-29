@@ -328,6 +328,19 @@ export function createServiceRoadRouter(airside: AirsideCore): ServiceRoadRouter
     return true
   }
 
+  function polylineClear(points: Point[]): boolean {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]
+      const b = points[i]
+      for (const box of blocks) {
+        if (i === 1 && pointInBox(a, box)) continue
+        if (i === points.length - 1 && pointInBox(b, box)) continue
+        if (segmentCrossesBox(a, b, box)) return false
+      }
+    }
+    return true
+  }
+
   function nearestSnap(p: Point): Snap | undefined {
     const out: Snap[] = []
     for (let i = 0; i < network.edges.length; i++) {
@@ -343,13 +356,13 @@ export function createServiceRoadRouter(airside: AirsideCore): ServiceRoadRouter
       out.push({ edgeIdx: i, point: q, dist: dist(p, q), t })
     }
     out.sort((x, y) => x.dist - y.dist)
-    return out.find(s => lineClear(p, s.point)) ?? out[0]
+    return out.find(s => lineClear(p, s.point))
   }
 
   return function route(start: Point, target: Point): Point[] {
     const startSnap = nearestSnap(start)
     const targetSnap = nearestSnap(target)
-    if (!startSnap || !targetSnap) return defaultRouteGse(start, target)
+    if (!startSnap || !targetSnap) return []
 
     // Augmented graph: network nodes plus two snap nodes. Each snapped edge is split at
     // its snap point(s) so vehicles travel along the road rather than back to edge ends.
@@ -417,7 +430,7 @@ export function createServiceRoadRouter(airside: AirsideCore): ServiceRoadRouter
         }
       }
     }
-    if (!Number.isFinite(distances[tIdx])) return defaultRouteGse(start, target)
+    if (!Number.isFinite(distances[tIdx])) return []
     const chain: number[] = []
     for (let cur = tIdx; cur >= 0; cur = prev[cur]) chain.push(cur)
     chain.reverse()
@@ -427,7 +440,8 @@ export function createServiceRoadRouter(airside: AirsideCore): ServiceRoadRouter
       if (dist(pts[pts.length - 1], c) > 0.05) pts.push({ x: c.x, y: c.y })
     }
     if (dist(pts[pts.length - 1], sink) > 0.05) pts.push(sink)
-    const rounded = filletPolyline(pts, 10)
+    const candidate = filletPolyline(pts, 10)
+    const rounded = polylineClear(candidate) ? candidate : pts
     // Waypoints exclude the start point (the engine prepends the vehicle's current pose).
     return rounded.slice(dist(rounded[0], source) < 0.5 ? 1 : 0)
   }

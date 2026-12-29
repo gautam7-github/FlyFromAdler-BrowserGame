@@ -58,6 +58,48 @@ export function validateAirportTemplateSource(source: AirportTemplateSource): Ai
   return { module, errors: [] }
 }
 
+export interface AirportTemplateFileEntry {
+  path: string
+  text: string
+}
+
+/**
+ * Normalizes browser file-picker or drag-and-drop entries into a template file map.
+ * Strips a shared top-level folder prefix (e.g. `EXMP/airfield/runways.json` -> `airfield/runways.json`)
+ * and keeps only `.json` files.
+ */
+export function collectTemplateFilesFromEntries(
+  entries: readonly AirportTemplateFileEntry[],
+): AirportTemplateFiles {
+  const jsonEntries = entries
+    .map(entry => ({
+      path: entry.path.replaceAll('\\', '/').replace(/^\.\//, '').replace(/^\/+/, ''),
+      text: entry.text,
+    }))
+    .filter(entry => entry.path.toLowerCase().endsWith('.json'))
+  if (!jsonEntries.length) return {}
+
+  const topLevels = new Set(
+    jsonEntries.map(entry => {
+      const slash = entry.path.indexOf('/')
+      return slash > 0 ? entry.path.slice(0, slash) : ''
+    }),
+  )
+  const sharedRoot =
+    topLevels.size === 1 && !topLevels.has('') && !jsonEntries.some(e => e.path === 'airport.json')
+      ? `${Array.from(topLevels)[0]}/`
+      : ''
+
+  const files: AirportTemplateFiles = {}
+  for (const entry of jsonEntries) {
+    const key = sharedRoot && entry.path.startsWith(sharedRoot)
+      ? entry.path.slice(sharedRoot.length)
+      : entry.path
+    files[key] = entry.text
+  }
+  return files
+}
+
 /**
  * Validates and atomically installs a template-built airport into the runtime registry.
  * Rejects duplicate ICAO codes unless `replace: true`; any failed cold-start smoke test
@@ -79,15 +121,21 @@ export function installAirportTemplate(
   try {
     for (const preset of ['calm', 'front'] as const) {
       const sim = createSimulation({ airport: id, preset, seed: options.seed ?? 'TEMPLATE1' }, { benchmark: true })
-      if (sim.state.aircraft.length !== 0) throw new Error('Airport did not start empty.')
-      sim.step(9)
-      if (
-        (!sim.state.changeRequired && !sim.state.aircraft.length) ||
-        !sim.state.aircraft.every(
-          a => a.z > 0 && a.kind === 'arrival' && [a.x, a.y, a.z, a.heading].every(Number.isFinite),
-        )
-      ) {
-        throw new Error('Invalid arrival positions.')
+      try {
+        if (sim.state.aircraft.length !== 0) throw new Error('Airport did not start empty.')
+        for (let elapsed = 0; elapsed < 15 && !sim.state.changeRequired && !sim.state.aircraft.length; elapsed += 3) {
+          sim.step(3)
+        }
+        if (
+          (!sim.state.changeRequired && !sim.state.aircraft.length) ||
+          !sim.state.aircraft.every(
+            a => a.z > 0 && a.kind === 'arrival' && [a.x, a.y, a.z, a.heading].every(Number.isFinite),
+          )
+        ) {
+          throw new Error('Invalid arrival positions.')
+        }
+      } finally {
+        sim.dispose?.()
       }
     }
   } catch (err) {

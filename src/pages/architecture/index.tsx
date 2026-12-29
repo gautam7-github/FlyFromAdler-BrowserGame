@@ -119,8 +119,7 @@ export function ArchitecturePage() {
             </a>
             <figcaption>
               High-level separation between UI, controller, deterministic model, and read-only
-              canvas. (Earlier plate labeled TWR CTRL; the current build runs 72 test suites and
-              486 tests.)
+              canvas. The current build runs 106 test suites.
             </figcaption>
           </figure>
         </section>
@@ -413,7 +412,6 @@ export function ArchitecturePage() {
                     </a>
                     <figcaption>
                       Exploded isometric stack from UI chrome down to validated airport data.
-                      (Earlier snapshot plate.)
                     </figcaption>
                   </figure>
                   <figure className="info-doc-figure">
@@ -429,8 +427,7 @@ export function ArchitecturePage() {
                       />
                     </a>
                     <figcaption>
-                      Relative size of the core engine modules around the 60 Hz kernel. (Earlier
-                      snapshot plate.)
+                      Relative size of the core engine modules around the 60 Hz kernel.
                     </figcaption>
                   </figure>
                 </div>
@@ -502,13 +499,16 @@ export function ArchitecturePage() {
               <summary>Packaging, offline support, and automated guardrails</summary>
               <div className="info-doc-details-body">
                 <p>
-                  The build ships as four standalone pages:{' '}
+                  The build ships as six standalone pages:{' '}
                   <code className="info-doc-code">index.html</code> for the simulator,{' '}
+                  <code className="info-doc-code">features.html</code> for the feature showcase,{' '}
                   <code className="info-doc-code">how-to-play.html</code> for the player guide,{' '}
-                  <code className="info-doc-code">architecture.html</code> for this guide, and{' '}
-                  <code className="info-doc-code">privacy.html</code> for data disclosures.
-                  Isolating <code className="info-doc-code">siteInfo.ts</code> in its own tiny chunk
-                  keeps all three documentation pages light — reading them never downloads Rapier2D
+                  <code className="info-doc-code">architecture.html</code> for this guide,{' '}
+                  <code className="info-doc-code">build-airport.html</code> for the custom airport
+                  pack guide, and <code className="info-doc-code">privacy.html</code> for data
+                  disclosures. Isolating <code className="info-doc-code">siteInfo.ts</code> and{' '}
+                  <code className="info-doc-code">airportGuide.ts</code> in their own small chunks
+                  keeps all five documentation pages light — reading them never downloads Rapier2D
                   WASM or the game canvas.
                 </p>
                 <ul className="info-doc-list">

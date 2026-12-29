@@ -7,7 +7,7 @@ export const MODEL_INDEX_WARN_LINES = 120
 export const MODEL_INDEX_MAX_LINES = 250
 
 export const DEFAULT_DIST_BUDGET_BYTES = 2_500_000
-export const INFO_PAGE_NAMES = ['architecture', 'features', 'how-to-play', 'privacy']
+export const INFO_PAGE_NAMES = ['architecture', 'build-airport', 'features', 'how-to-play', 'privacy']
 export const HEAVY_GAME_CHUNK_RE = /rapier-physics|model-engine|view-canvas|svg-assets/
 export const HEAVY_GAME_IMPORT_RE = /rapier2d|(?:\.\.\/)+(?:model\/engines|view\/canvas)|^src\/(?:model\/engines|view\/canvas)\//
 
@@ -63,7 +63,7 @@ export const TASK_ROUTES = [
   ['Rapier physics / plane brain', ['src/model/brain/physics-world.ts', 'src/model/brain/plane-brain.ts'], ['tests/engines/rapier-physics.test.ts', 'tests/realism/plane-brain.test.ts']],
   ['Canvas scope / stands / models', ['src/view/canvas/Scope.tsx', 'src/view/canvas/map.ts', 'src/view/canvas/stands.ts', 'src/view/canvas/taxiways.ts', 'src/view/canvas/terminals.ts', 'src/view/canvas/aircraft-models.ts', 'src/view/canvas/vehicle-models.ts'], ['tests/view/adler-visual-invariants.test.ts']],
   ['HUD / strips / toolbar / console', ['src/view/components/Game.tsx', 'src/view/components/Chrome.tsx', 'src/view/ui/AlderActionConsole.tsx', 'src/view/ui/AlderStripRail.tsx', 'src/view/ui/AlderToolbar.tsx'], ['tests/ui/ui-compliance.test.tsx', 'tests/ui/action-console-ux.test.tsx']],
-  ['Info & guide pages (one folder per page)', ['src/pages/architecture/index.tsx', 'src/pages/features/index.tsx', 'src/pages/how-to-play/index.tsx', 'src/pages/privacy/index.tsx', 'src/pages/shared/InfoDocLayout.tsx', 'src/controller/siteInfo.ts', 'src/view/styles/info-pages.css'], ['tests/ui/info-pages.test.tsx']],
+  ['Info & guide pages (one folder per page)', ['src/pages/architecture/index.tsx', 'src/pages/build-airport/index.tsx', 'src/pages/features/index.tsx', 'src/pages/how-to-play/index.tsx', 'src/pages/privacy/index.tsx', 'src/pages/shared/InfoDocLayout.tsx', 'src/controller/siteInfo.ts', 'src/controller/airportGuide.ts', 'src/view/styles/info-pages.css'], ['tests/ui/info-pages.test.tsx']],
   ['Styles / layout / tokens', ['src/view/styles/alder-v3.css', 'src/view/styles/workstation.css', 'src/view/styles/airport-profile.css', 'src/view/ui/tokens.ts'], ['tests/ui/ui-compliance.test.tsx']],
   ['Save / URL state / preferences', ['src/controller/core.ts', 'src/controller/urlState.ts'], ['tests/engines/save-restore.test.ts', 'tests/controller/url-state.test.ts']],
   ['Quality harness & repo map', ['scripts/quality/gate.mjs', 'scripts/quality/guardrails.mjs', 'scripts/quality/build-repo-map.mjs', 'scripts/quality/bundle-check.mjs', 'scripts/quality/lib/rules.mjs'], ['tests/quality/harness.test.ts']]
@@ -83,7 +83,7 @@ export function getRulesForPath(relPath) {
   if (relPath === 'src/model/index.ts') {
     rules.push(`Keep src/model/index.ts thin (warn >${MODEL_INDEX_WARN_LINES}L, error >${MODEL_INDEX_MAX_LINES}L)`)
   }
-  if (/^src\/pages\/(?:architecture|features|how-to-play|privacy|shared)\//.test(relPath)) {
+  if (/^src\/pages\/(?:architecture|build-airport|features|how-to-play|privacy|shared)\//.test(relPath)) {
     rules.push('Info pages must not import Rapier2D, src/model/engines/, or src/view/canvas/')
   }
   if (/^src\/model\/engines\/(?:0[1-9]|1[0-3])-/.test(relPath)) {

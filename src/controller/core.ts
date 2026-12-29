@@ -42,7 +42,17 @@ export function densityForTraffic(traffic: number): 'light' | 'medium' | 'heavy'
 }
 
 export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:30,preset:'calm',seed:'',traffic:1,trafficDensity:'medium',turnaroundRate:1}
-export const airports: Record<string, string> = airportNamesMap()
+export const airports: Record<string, string> = new Proxy({} as Record<string, string>, {
+  get: (_t, prop) => (typeof prop === 'string' ? airportNamesMap()[prop] : undefined),
+  has: (_t, prop) => typeof prop === 'string' && Object.hasOwn(airportNamesMap(), prop),
+  ownKeys: () => Reflect.ownKeys(airportNamesMap()),
+  getOwnPropertyDescriptor: (_t, prop) => {
+    if (typeof prop !== 'string') return undefined
+    const map = airportNamesMap()
+    if (!Object.hasOwn(map, prop)) return undefined
+    return { value: map[prop], writable: false, enumerable: true, configurable: true }
+  },
+})
 export const modes:Record<Mode,string> = {shift:'Shift',endless:'Endless',sandbox:'Sandbox'}
 export const difficulties:Record<Difficulty,string> = {practice:'Practice',ranked:'Ranked',hardcore:'Hardcore'}
 export const presets:Record<Preset,string> = {calm:'CAVOK calm',crosswind:'Gusty crosswind',front:'Passing front',fog:'Marine fog, LVP'}
