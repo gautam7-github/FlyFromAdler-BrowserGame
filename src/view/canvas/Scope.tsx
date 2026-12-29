@@ -306,7 +306,7 @@ export function Scope(props:Props){
    const showLandside=prefs.landside!==false
    const radar=mini||view!=='airport'||c.scale<0.032
    const rwyKey=s.runways.map(r=>r.active).join(',')
-   const signature=[prefs.theme,solar.cacheBucket,showLandside,prefs.taxi,prefs.contrast,prefs.approachLights,prefs.runwayLights,prefs.papiLights,prefs.taxiLights,s.weather.surface,s.weather.lvp,rwyKey].join(':')
+   const signature=[prefs.theme,solar.cacheBucket,showLandside,prefs.taxi,prefs.contrast,prefs.roofView??'exterior',prefs.approachLights,prefs.runwayLights,prefs.papiLights,prefs.taxiLights,s.weather.surface,s.weather.lvp,rwyKey].join(':')
    if(bg.dataset.theme!==signature){bg.dataset.theme=signature;dirty=true}
    if(dirty){
     paintBase(b,s,c,prefs,view,mini,preview,true)

@@ -210,13 +210,11 @@ export function Game(props: Props) {
   const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? defaultRightW)))
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
-  const [dockSize, setDockSize] = useState<DockSize>(() => (isWideInit ? 'md' : 'hidden'))
+  const [dockSize, setDockSize] = useState<DockSize>(() => 'hidden')
   const [dockTab, setDockTabState] = useState<'control' | 'radio' | 'timetable' | 'match'>(() =>
-    s.options.tutorial
-      ? 'control'
-      : initialUrl.dock === 'radio' || initialUrl.dock === 'control' || initialUrl.dock === 'match'
-        ? initialUrl.dock
-        : 'timetable',
+    initialUrl.dock === 'radio' || initialUrl.dock === 'match'
+      ? initialUrl.dock
+      : 'timetable',
   )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
@@ -647,11 +645,8 @@ export function Game(props: Props) {
       dir(Math.round(a.assignedHeading) || 220)
       setSpeedReq(a.speedTarget > 0 ? Math.round(a.speedTarget) : Math.max(60, kt(a.ias) || 160))
       setAltReq(a.assignedAltitude ?? Math.max(1000, Math.round((Math.round(a.z * 3.28084) || 3000) / 500) * 500))
-      setDockTab('control')
-      setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-      if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('timetable')
-    } else if (dockTab === 'control') {
-      setDockTab('timetable')
+      setStripsOpen(true)
+      if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('strips')
     }
   }
 
@@ -823,6 +818,16 @@ export function Game(props: Props) {
     '--v3-dock-h': showRow3 ? `${bottomH}px` : '0px',
     '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
   } as React.CSSProperties
+
+  const quickNextAction = flight
+    ? flight.readbackError && flight.radioStage === 'READBACK_CHECK'
+      ? (actions.includes('correct') ? 'correct' : actions.includes('sayagain') ? 'sayagain' : undefined)
+      : dock.find(a => a !== 'speed' && a !== 'altitude' && a !== 'heading' && a !== 'goaround' && a !== 'minimum' && a !== 'extend')
+    : undefined
+  const quickUnassignedRwys =
+    flight && flight.kind === 'arrival' && !flight.runway && !flight.pending
+      ? choices.filter(r => s.runways.some(rw => rw.id === r && rw.active !== 'CLOSED')).slice(0, 2)
+      : []
 
   return (
     <div
@@ -1227,6 +1232,36 @@ export function Game(props: Props) {
           </section>
         )}
 
+        {flight && !composer && (quickUnassignedRwys.length > 0 || quickNextAction) && (
+          <div className="v3-map-quick-chip" role="region" aria-label={`Quick action for ${flight.callsign}`}>
+            <strong className="v3-num">{flight.callsign}</strong>
+            {quickUnassignedRwys.length > 0 ? (
+              <>
+                <span className="v3-map-quick-state">Needs RWY</span>
+                {quickUnassignedRwys.map(r => (
+                  <button
+                    key={r}
+                    type="button"
+                    className="v3-btn primary v3-map-quick-btn"
+                    onClick={() => issue(flight.id, 'assign', r)}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </>
+            ) : quickNextAction ? (
+              <button
+                type="button"
+                className={'v3-btn v3-map-quick-btn ' + (quickNextAction === 'abort' ? 'caution' : 'primary')}
+                onClick={() => run(quickNextAction)}
+              >
+                {commands[quickNextAction][0] && <kbd>{commands[quickNextAction][0]}</kbd>}
+                <span>{commands[quickNextAction][1]}</span>
+              </button>
+            ) : null}
+          </div>
+        )}
+
         <div className="v3-camera-bar" role="group" aria-label="Camera controls">
           <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 1.5)}>
             <Icon name="minus" size={14} />
@@ -1259,41 +1294,8 @@ export function Game(props: Props) {
           paused={paused}
           hard={hard}
           onTogglePause={togglePause}
-        />
-      </aside>
-
-      <section className="v3-dock v3-dock-host" aria-label="Flight control, timetable and radio dock">
-        <div className="v3-dock-tabs">
-          <TabGroup
-            label="Bottom dock views"
-            value={dockTab}
-            onChange={tab => {
-              setDockTab(tab)
-              setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-            }}
-            tabs={[
-              { id: 'control', label: 'Flight control' },
-              { id: 'timetable', label: 'Timetable' },
-              { id: 'radio', label: 'Radio' },
-              { id: 'match', label: 'Score & flow' },
-            ]}
-          />
-          <div className="v3-toolbar-grow" />
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn"
-            style={{ width: 24, height: 24 }}
-            aria-label="Hide bottom dock"
-            title="Hide bottom dock"
-            onClick={() => setDockSize('hidden')}
-          >
-            <Icon name="close" size={12} />
-          </button>
-        </div>
-
-        {dockTab === 'control' && (
-          <div className="v3-dock-panel v3-dock-fc-slot">
-            {flight ? (
+          renderSelectedCard={ac =>
+            ac.id === flight?.id ? (
               <AlderActionConsole
                 s={s}
                 flight={flight}
@@ -1344,15 +1346,54 @@ export function Game(props: Props) {
                 detailTab={detailTab}
                 setDetailTab={setDetailTab}
                 onOpenComposer={openComposer}
-                onOpenCli={radioFocus}
+                onOpenCli={() => {
+                  setDockTab('radio')
+                  setDockSize('md')
+                }}
               />
-            ) : (
-              <p className="v3-dock-fc-empty">No flight selected.</p>
-            )}
-          </div>
-        )}
+            ) : null
+          }
+        />
+      </aside>
 
-        <div className="v3-dock-panel v3-dock-radio-slot" style={dockTab === 'radio' ? undefined : { display: 'none' }}>
+      <section
+        className={'v3-dock v3-dock-host' + (!dockShown ? ' is-bar-only' : '')}
+        aria-label="Timetable, radio and score dock"
+      >
+        <div className="v3-dock-tabs">
+          <TabGroup
+            label="Shared workspace views"
+            value={dockShown ? (dockTab === 'control' ? 'timetable' : dockTab) : ('' as 'timetable')}
+            onChange={tab => {
+              if (dockShown && dockTab === tab) {
+                setDockSize('hidden')
+                return
+              }
+              setDockTab(tab)
+              setDockSize('md')
+            }}
+            tabs={[
+              { id: 'timetable', label: 'Timetable' },
+              { id: 'radio', label: 'Radio' },
+              { id: 'match', label: 'Score & flow' },
+            ]}
+          />
+          <div className="v3-toolbar-grow" />
+          {dockShown && (
+            <button
+              type="button"
+              className="v3-toolbar-icon-btn"
+              style={{ width: 24, height: 24 }}
+              aria-label="Hide bottom dock"
+              title="Collapse shared drawer"
+              onClick={() => setDockSize('hidden')}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </div>
+
+        <div className="v3-dock-panel v3-dock-radio-slot" style={dockShown && dockTab === 'radio' ? undefined : { display: 'none' }}>
           <AlderRadioConsole
             docked
             s={s}
@@ -1370,7 +1411,7 @@ export function Game(props: Props) {
           />
         </div>
 
-        <div className="v3-dock-panel v3-dock-tt-slot" style={dockTab === 'timetable' ? undefined : { display: 'none' }}>
+        <div className="v3-dock-panel v3-dock-tt-slot" style={dockShown && dockTab === 'timetable' ? undefined : { display: 'none' }}>
           <AlderTimetableGrid
             s={s}
             selectedFlightId={selected}
@@ -1387,7 +1428,7 @@ export function Game(props: Props) {
             }
           />
         </div>
-        {dockTab === 'match' && (
+        {dockShown && dockTab === 'match' && (
           <div className="v3-dock-panel v3-dock-match-slot">
             <AdlerMatchPanel s={s} />
           </div>

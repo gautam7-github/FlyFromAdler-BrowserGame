@@ -131,7 +131,7 @@ export function AlderRunwayPanel({
           const cardNote = blockedDir?.reason || blockedModes?.reason || ''
           return (
             <section key={r.id + '-' + r.reciprocal} className="v3-rwy-card">
-              <header className="v3-rwy-card-head">
+              <div className="v3-rwy-card-head">
                 <div>
                   <strong>{stripDisplayName(r, i)}</strong>
                   <div className="v3-rwy-metrics v3-num">
@@ -142,7 +142,7 @@ export function AlderRunwayPanel({
                   </div>
                 </div>
                 <span className={`v3-rwy-pill tone-${badge.tone}`}>{badge.text}</span>
-              </header>
+              </div>
 
               <div className="field">
                 <span>Direction</span>

@@ -5,6 +5,7 @@ import { ADLER_GRID, adlerToWorld } from '../../model/airports/adler/visuals/lay
 import { ADLER_ROOF_ACCENTS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import type { Preferences } from '../../controller/core'
 import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
+import { paintBuildingDepth, paintCorrugatedDeck, paintPierCutaway, roofSvgAlpha } from './building-style'
 import { dot, project, ring, text, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 
@@ -17,6 +18,7 @@ function ensureTerminalsWarmed() {
     'buildings/t5-roof-hvac',
     'buildings/t5-roof-skylight',
     'buildings/rooftop-duct-bank',
+    'buildings/cooling-tower-pair',
     'buildings/cargo-shed-roof',
   ])
 }
@@ -127,6 +129,7 @@ function paintAlderPiers(
   c: Camera,
   pierStyles: Record<string, PierStyle>,
   st: SolarState,
+  cutaway: boolean,
 ) {
   const z = c.scale
   const tac = st.tacticalDark
@@ -172,35 +175,31 @@ function paintAlderPiers(
     const y0 = -centre.y - h * 0.5
     const sh = worldShadowVector(st, 1.35, 22)
 
-    if (sh.alpha > 0.005) {
-      g.fillStyle = hexRgba('#09121a', sh.alpha)
-      g.beginPath()
-      g.roundRect(x0 + sh.dx, y0 + sh.dy, w, h, 8)
-      g.fill()
-    }
+    // Structural concourse outer parapet hull with contact AO + sunlit/shadow parapet bevel
+    paintBuildingDepth(g, x0, y0, w, h, 8, st, {
+      fill: parapet,
+      stroke: borderColor,
+      lineWidth: 1.2,
+      shadowOffsetOverride: sh,
+    })
 
-    // Structural concourse outer parapet hull
-    g.fillStyle = parapet
-    g.strokeStyle = borderColor
-    g.lineWidth = 1.2
-    g.beginPath()
-    g.roundRect(x0, y0, w, h, 8)
-    g.fill()
-    g.stroke()
-
-    // Recessed main standing-seam aluminum/zinc roof deck (16 m modular grid)
-    fillRect(g, x0 + 6, y0 + 6, w - 12, h - 12, hullColor)
-    fillRect(g, x0 + 12, y0 + 12, w - 24, h - 24, roofColor)
-    if (z >= 0.14) {
-      const bayStep = 16
-      for (let py = y0 + 12; py < y0 + h - 12; py += bayStep) {
-        const bandH = Math.min(bayStep, y0 + h - 12 - py)
-        if (Math.floor((py - y0) / bayStep) % 2 === 1) fillRect(g, x0 + 12, py, w - 24, bandH, seamAlt)
-        fillRect(g, x0 + 12, py, w - 24, 1, seamLine)
-      }
-      if (z >= 0.35) {
-        for (let px = x0 + 12; px < x0 + w - 12; px += bayStep) {
-          fillRect(g, px, y0 + 12, 0.8, h - 24, seamSub)
+    // Recessed deck: either SimAirport-inspired schematic cutaway or Airport CEO exterior standing-seam roof
+    if (cutaway) {
+      paintPierCutaway(g, x0 + 6, y0 + 6, w - 12, h - 12, z, st, true)
+    } else {
+      fillRect(g, x0 + 6, y0 + 6, w - 12, h - 12, hullColor)
+      fillRect(g, x0 + 12, y0 + 12, w - 24, h - 24, roofColor)
+      if (z >= 0.14) {
+        const bayStep = 16
+        for (let py = y0 + 12; py < y0 + h - 12; py += bayStep) {
+          const bandH = Math.min(bayStep, y0 + h - 12 - py)
+          if (Math.floor((py - y0) / bayStep) % 2 === 1) fillRect(g, x0 + 12, py, w - 24, bandH, seamAlt)
+          fillRect(g, x0 + 12, py, w - 24, 1, seamLine)
+        }
+        if (z >= 0.35) {
+          for (let px = x0 + 12; px < x0 + w - 12; px += bayStep) {
+            fillRect(g, px, y0 + 12, 0.8, h - 24, seamSub)
+          }
         }
       }
     }
@@ -236,50 +235,56 @@ function paintAlderPiers(
       }
     }
 
-    // Central frosted glass skylight spine with 12 m structural mullions
+    // Exterior skylight spine, mechanical wells & solar arrays (hidden in cutaway mode)
     const skyW = Math.min(20, Math.max(12, w * 0.22))
     const skyX = x0 + (w - skyW) * 0.5
     const skyY = y0 + 32
     const skyH = Math.max(20, h - 64)
-    fillRect(g, skyX - 1.5, skyY, skyW + 3, skyH, walkway)
-    g.save()
-    g.globalAlpha = tac ? 0.8 : 0.72 + nf * 0.16
-    fillRect(g, skyX, skyY, skyW, skyH, skylightFill)
-    g.restore()
-    if (z >= 0.18) {
-      for (let my = skyY; my <= skyY + skyH; my += 12) {
-        fillRect(g, skyX, my, skyW, 0.9, ribColor)
+    if (!cutaway) {
+      fillRect(g, skyX - 1.5, skyY, skyW + 3, skyH, walkway)
+      g.save()
+      g.globalAlpha = tac ? 0.8 : 0.72 + nf * 0.16
+      fillRect(g, skyX, skyY, skyW, skyH, skylightFill)
+      g.restore()
+      if (z >= 0.18) {
+        for (let my = skyY; my <= skyY + skyH; my += 12) {
+          fillRect(g, skyX, my, skyW, 0.9, ribColor)
+        }
       }
-    }
 
-    // Grouped mechanical wells (2 recessed dark-grey chiller pits per concourse)
-    const wellW = Math.max(18, Math.min(28, (w - skyW) * 0.34))
-    const wellH = 52
-    for (const wy of [y0 + h * 0.26, y0 + h * 0.68]) {
-      const wx = x0 + w - wellW - 14
-      fillRect(g, wx, wy - wellH * 0.5, wellW, wellH, mechPit)
-      g.strokeStyle = borderColor
-      g.lineWidth = 0.8
-      g.strokeRect(wx, wy - wellH * 0.5, wellW, wellH)
-      if (!drawSvgAsset(g, 'buildings/rooftop-duct-bank', wx + wellW * 0.5, wy, wellW - 4, wellH - 8, { zoom: z })) {
-        for (let cy = wy - wellH * 0.36; cy < wy + wellH * 0.32; cy += 15) {
-          fillRect(g, wx + 3, cy, wellW - 6, 11, hvacFill)
-          if (z >= 0.38) {
-            dot(g, wx + wellW * 0.34, cy + 5.5, 3, '#1d2732')
-            dot(g, wx + wellW * 0.68, cy + 5.5, 3, '#1d2732')
+      // Grouped mechanical wells (2 recessed dark-grey chiller pits per concourse)
+      const wellW = Math.max(18, Math.min(28, (w - skyW) * 0.34))
+      const wellH = 52
+      const wellYs = [y0 + h * 0.26, y0 + h * 0.68]
+      for (let wi = 0; wi < wellYs.length; wi++) {
+        const wy = wellYs[wi]
+        const wx = x0 + w - wellW - 14
+        fillRect(g, wx, wy - wellH * 0.5, wellW, wellH, mechPit)
+        g.strokeStyle = borderColor
+        g.lineWidth = 0.8
+        g.strokeRect(wx, wy - wellH * 0.5, wellW, wellH)
+        const mechKey = wi === 1 ? 'buildings/cooling-tower-pair' : 'buildings/rooftop-duct-bank'
+        const drewMech = z >= 0.2 && drawSvgAsset(g, mechKey, wx + wellW * 0.5, wy, wellW - 4, wellH - 8, { zoom: z, alpha: roofSvgAlpha(st) })
+        if (!drewMech) {
+          for (let cy = wy - wellH * 0.36; cy < wy + wellH * 0.32; cy += 15) {
+            fillRect(g, wx + 3, cy, wellW - 6, 11, hvacFill)
+            if (z >= 0.38) {
+              dot(g, wx + wellW * 0.34, cy + 5.5, 3, '#1d2732')
+              dot(g, wx + wellW * 0.68, cy + 5.5, 3, '#1d2732')
+            }
           }
         }
       }
-    }
 
-    // Clean solar array blocks flanking skylight spine (skipping mechanical wells)
-    for (let py = y0 + 52; py < y0 + h - 78; py += 68) {
-      const sw = Math.max(18, (skyX - x0) - 18)
-      if (!drawSvgAsset(g, 'buildings/solar-panel-array', x0 + 14 + sw * 0.5, py + 12, sw, 24, { zoom: z })) {
-        fillRect(g, x0 + 14, py, sw, 24, solarFrame)
-        for (let sx = 0; sx < 4; sx++) {
-          const cellW = (sw - 10) / 4
-          fillRect(g, x0 + 16 + sx * (cellW + 2), py + 2, cellW, 20, solarFill)
+      // Clean solar array blocks flanking skylight spine (skipping mechanical wells)
+      for (let py = y0 + 52; py < y0 + h - 78; py += 68) {
+        const sw = Math.max(18, (skyX - x0) - 18)
+        if (!(z >= 0.16 && drawSvgAsset(g, 'buildings/solar-panel-array', x0 + 14 + sw * 0.5, py + 12, sw, 24, { zoom: z, alpha: roofSvgAlpha(st) }))) {
+          fillRect(g, x0 + 14, py, sw, 24, solarFrame)
+          for (let sx = 0; sx < 4; sx++) {
+            const cellW = (sw - 10) / 4
+            fillRect(g, x0 + 16 + sx * (cellW + 2), py + 2, cellW, 20, solarFill)
+          }
         }
       }
     }
@@ -327,10 +332,11 @@ export function paintTerminals(
   const shadowColor = st.shadowAlpha > 0.005 ? hexRgba('#09121a', st.shadowAlpha) : ''
   void shadowColor
 
+  const cutaway = prefs.roofView === 'cutaway'
   g.save()
 
   if (s.airport.toUpperCase() === 'ADLER') {
-    paintAlderPiers(g, c, mod.visuals.pierStyles, st)
+    paintAlderPiers(g, c, mod.visuals.pierStyles, st, cutaway)
   } else {
     const piers = derivePiers(idx, mod.visuals.pierStyles)
     for (const pier of piers) {
@@ -372,30 +378,25 @@ export function paintTerminals(
     g.translate(pier.cx, -pier.cy)
     g.rotate(pier.heading)
 
-    // 1. Crisp solar directional drop shadow onto apron/landside (fades cleanly at night)
-    if (shadowColor) {
-      const [sdx, sdy] = localShadow(st.shadowDx * 1.15, st.shadowDy * 1.15, pier.heading)
-      g.fillStyle = shadowColor
+    // 1-2. Contact AO + solar drop shadow + structural concourse hull with parapet bevel
+    const [sdx, sdy] = localShadow(st.shadowDx * 1.15, st.shadowDy * 1.15, pier.heading)
+    paintBuildingDepth(g, -halfW, yBack, pier.length, pier.depth, 6, st, {
+      fill: hullColor,
+      stroke: hullBorder,
+      lineWidth: 1.6,
+      shadowOffsetOverride: { dx: sdx, dy: sdy, alpha: st.shadowAlpha },
+    })
+
+    // 3. Inner deck: cutaway schematic interior or exterior roof deck
+    const inset = 4
+    if (cutaway) {
+      paintPierCutaway(g, -halfW + inset, yBack + inset, pier.length - inset * 2, pier.depth - inset * 2 - 5, z, st, false)
+    } else {
+      g.fillStyle = roofColor
       g.beginPath()
-      g.roundRect(-halfW + sdx, yBack + sdy, pier.length, pier.depth, 6)
+      g.roundRect(-halfW + inset, yBack + inset, pier.length - inset * 2, pier.depth - inset * 2 - 5, 4)
       g.fill()
     }
-
-    // 2. Outer structural concourse hull
-    g.fillStyle = hullColor
-    g.strokeStyle = hullBorder
-    g.lineWidth = 1.6
-    g.beginPath()
-    g.roundRect(-halfW, yBack, pier.length, pier.depth, 6)
-    g.fill()
-    g.stroke()
-
-    // 3. Elevated inner roof deck
-    const inset = 4
-    g.fillStyle = roofColor
-    g.beginPath()
-    g.roundRect(-halfW + inset, yBack + inset, pier.length - inset * 2, pier.depth - inset * 2 - 5, 4)
-    g.fill()
 
     // Subtle sunlit roof sheen strip opposite the shadow side in bright daylight / golden hour
     if (!tac && d > 0.25 && z >= 0.16) {
@@ -457,8 +458,8 @@ export function paintTerminals(
       }
     }
 
-    // 6. Central architectural skylight spine & structural roof ribs
-    if (z >= 0.16) {
+    // 6-7. Exterior skylight spine, roof ribs & HVAC units (hidden in cutaway mode)
+    if (!cutaway && z >= 0.16) {
       const skyY = yBack + pier.depth * 0.42
       const skyH = Math.max(8, pier.depth * 0.2)
       fillRect(g, -halfW + 14, skyY - skyH * 0.5, pier.length - 28, skyH, skylightFrame)
@@ -470,8 +471,7 @@ export function paintTerminals(
       }
     }
 
-    // 7. Rooftop HVAC / mechanical plant units at higher zoom
-    if (z >= 0.38) {
+    if (!cutaway && z >= 0.38) {
       const unitStep = 110
       const hvacBody = tac ? '#4f6370' : mixHex(mixHex('#8e9aa3', '#2b3c47', nf), '#5d5b60', df * 0.2)
       const [hdx, hdy] = localShadow(st.shadowDx * 0.35, st.shadowDy * 0.35, pier.heading)
@@ -480,11 +480,13 @@ export function paintTerminals(
         if (shadowColor) {
           fillRect(g, x - 12 + hdx, uy + hdy, 22, 11, hexRgba('#091118', st.shadowAlpha * 0.85))
         }
-        fillRect(g, x - 12, uy, 22, 11, hvacBody)
-        if (z >= 0.65) {
-          for (const q of [-5, 5]) {
-            dot(g, x + q, uy + 5.5, 3.2, '#1d2a32')
-            ring(g, x + q, uy + 5.5, 2.7, '#6f8591', 0.6)
+        if (!drawSvgAsset(g, 'buildings/cooling-tower-pair', x - 1, uy + 5.5, 22, 11, { zoom: z, alpha: roofSvgAlpha(st) })) {
+          fillRect(g, x - 12, uy, 22, 11, hvacBody)
+          if (z >= 0.65) {
+            for (const q of [-5, 5]) {
+              dot(g, x + q, uy + 5.5, 3.2, '#1d2a32')
+              ring(g, x + q, uy + 5.5, 2.7, '#6f8591', 0.6)
+            }
           }
         }
       }
@@ -524,25 +526,23 @@ export function paintTerminals(
     const x0 = b.x - b.width * 0.5
     const y0 = -b.y - b.depth * 0.5
 
-    // Solar directional drop shadow (unified world vector)
+    // Building parapet hull + contact AO + solar shadow + inner recessed corrugated/cargo membrane
     const supSh = worldShadowVector(st, 1.25, 20)
-    if (supSh.alpha > 0.005) {
-      g.fillStyle = hexRgba('#09121a', supSh.alpha)
-      g.beginPath()
-      g.roundRect(x0 + supSh.dx, y0 + supSh.dy, b.width, b.depth, 5)
-      g.fill()
-    }
-
-    // Building parapet hull + inner recessed membrane
     const supParapet = tac ? '#3b4e5e' : mixHex(ADLER_ROOF_ACCENTS.parapetNight, ADLER_ROOF_ACCENTS.parapetDay, d)
-    g.fillStyle = supParapet
-    g.strokeStyle = b.accent + 'aa'
-    g.lineWidth = 1.4
-    g.beginPath()
-    g.roundRect(x0, y0, b.width, b.depth, 5)
-    g.fill()
-    g.stroke()
+    paintBuildingDepth(g, x0, y0, b.width, b.depth, 5, st, {
+      fill: supParapet,
+      stroke: b.accent + 'aa',
+      lineWidth: 1.4,
+      shadowOffsetOverride: supSh,
+    })
     fillRect(g, x0 + 5, y0 + 5, b.width - 10, b.depth - 10, supHull)
+    if (b.kind === 'CARGO') {
+      if (!(z >= 0.16 && drawSvgAsset(g, 'buildings/cargo-shed-roof', x0 + b.width * 0.5, y0 + b.depth * 0.5, Math.max(20, b.width - 14), Math.max(20, b.depth - 14), { zoom: z, alpha: roofSvgAlpha(st) }))) {
+        paintCorrugatedDeck(g, x0 + 5, y0 + 5, b.width - 10, b.depth - 10, z, st, { step: 14, horizontal: b.depth > b.width })
+      }
+    } else {
+      paintCorrugatedDeck(g, x0 + 5, y0 + 5, b.width - 10, b.depth - 10, z, st, { step: 16 })
+    }
 
     // Roof bay architecture + HVAC units + solar rows
     if (z >= 0.16) {

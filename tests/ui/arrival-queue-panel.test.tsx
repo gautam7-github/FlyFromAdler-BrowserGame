@@ -155,9 +155,9 @@ describe('ArrivalQueuePanel UI', () => {
       const mainIdx = gameHtml.indexOf('id="v3-field-region"')
       const rightIdx = gameHtml.indexOf('class="v3-right-desk"')
       const dockIdx = gameHtml.indexOf('v3-dock-host')
-      const fcTabIdx = gameHtml.indexOf('>Flight control</button>')
       const ttTabIdx = gameHtml.indexOf('>Timetable</button>')
       const radioTabIdx = gameHtml.indexOf('>Radio</button>')
+      const scoreTabIdx = gameHtml.indexOf('>Score &amp; flow</button>')
       expect(leftIdx).toBeGreaterThan(-1)
       expect(aqIdx).toBeGreaterThan(leftIdx)
       expect(aqIdx).toBeLessThan(radarIdx)
@@ -165,9 +165,11 @@ describe('ArrivalQueuePanel UI', () => {
       expect(rightIdx).toBeGreaterThan(mainIdx)
       expect(dockIdx).toBeGreaterThan(rightIdx)
       expect(gameHtml).not.toContain('class="v3-control-pane"')
-      expect(fcTabIdx).toBeGreaterThan(dockIdx)
-      expect(ttTabIdx).toBeGreaterThan(fcTabIdx)
+      // Flight control now expands inside the selected right strip; bottom dock holds shared views only.
+      expect(gameHtml).not.toContain('>Flight control</button>')
+      expect(ttTabIdx).toBeGreaterThan(dockIdx)
       expect(radioTabIdx).toBeGreaterThan(ttTabIdx)
+      expect(scoreTabIdx).toBeGreaterThan(radioTabIdx)
     } finally {
       vi.unstubAllGlobals()
     }

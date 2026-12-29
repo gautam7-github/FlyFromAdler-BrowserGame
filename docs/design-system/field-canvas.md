@@ -5,9 +5,9 @@ in-field overlays. All world rendering lives in `src/view/canvas/` and is strict
 read-only over `SimState`; visual constants derive from `V3_COLORS`, `day-night.ts`, and
 livery/vehicle palettes.
 
-**Sources:** `src/view/canvas/day-night.ts`, `map.ts`, `lighting.ts`, `aircraft-models.ts`,
-`airside.ts`, `vehicle-models.ts`, `map-symbols.ts`, `instruments.ts`, `Scope.tsx`;
-`alder-v3.css` L1204–L1495, L3178–L3268.
+**Sources:** `src/view/canvas/day-night.ts`, `building-style.ts`, `map.ts`, `lighting.ts`,
+`aircraft-models.ts`, `airside.ts`, `terminals.ts`, `landside.ts`, `vehicle-models.ts`,
+`map-symbols.ts`, `instruments.ts`, `Scope.tsx`; `alder-v3.css` L1204–L1495, L3178–L3268.
 
 ## 1. Field container
 
@@ -46,6 +46,43 @@ Surface colours use archival flat fills composited over the dark base; runway as
 is the darkest neutral, taxiway slightly lighter, apron lighter still, grass green
 desaturated, water blue-slate. Night multiplies toward the night backdrop; lamps are
 the only additive glow (restrained warm white/amber).
+
+### 2.1 Building style & roof grammar (`building-style.ts`)
+
+Airside, terminal, and landside structures share one 2.5D exterior depth system
+(`paintBuildingDepth`) inspired by Airport CEO / SimAirport read-clarity:
+- **Solar cast shadow** + **tight contact AO skirt** grounding every hull to pavement.
+- **Rounded parapet rim** with subtle sunlit top/left bevel and shadow-side inner bevel
+  in daylight/dusk (suppressed in tactical dark mode).
+- **Two-tier ATC tower shadow** (shaft + wider octagonal cab crown) to read height.
+- **District roof decks:** corrugated standing-seam steel (`paintCorrugatedDeck`,
+  zoom-gated ≥ `0.14`) on cargo/GSE sheds; white cylindrical tanks + concrete bund wall
+  on Jet-A1 farms; red appliance-bay roofs + hatched keep-clear apron on RFFS stations;
+  spiral ramps, EV bays, taxi canopy, and hotel atrium skylight on landside roofs.
+- **Cutaway mode (`prefs.roofView`):** `Settings → Display → Roof view` switches
+  between `'exterior'` (default) and `'cutaway'`, rendering static schematic terminal
+  interiors (`paintPierCutaway`: concourse spine, baggage belt strip, holdroom bays,
+  and zoom-gated seat rows) with zero simulated interior AI or per-frame cost. The
+  static `bg` cache key includes `prefs.roofView`.
+- **Bundled building SVGs (all 17 wired with procedural fallbacks & zoom LOD):**
+  `airside.ts` wires `fuel-tank-med`, `fuel-tank-small`, `fuel-bund-wall`,
+  `cargo-shed-roof`, `radar-tower-base`, `fire-station-bay`, `anemometer-mast`,
+  `noise-monitor-post`, `substation-box`, `security-gatehouse`, `cctv-mast`, and
+  `acoustic-wall`; `terminals.ts` wires `cooling-tower-pair` and `cargo-shed-roof`;
+  `landside.ts` wires `mscp-spiral-ramp`, `hotel-atrium-roof`, `taxi-rank-canopy`,
+  and `ev-charging-bay`.
+- **All-airport perimeter parity:** `paintAirsideBase` uses pure
+  `computePerimeterSensorPoints` to site `anemometer-mast` (one per physical strip,
+  165 m lateral, shifted clear of midpoint RFFS) and `noise-monitor-post` (190 m past
+  each end, 175 m lateral) outside all 160 m runway strips/90 m RESA, graph edges
+  (≥ 55 m), nodes (≥ 45 m), exclusion boxes, and buildings — skipping any mast when
+  neither side is clear. Drawn at `z ≥ 0.35` in world-scaled size with fallbacks.
+- **Night/Obsidian attenuation:** `roofSvgAlpha(st)` dims daylight-palette building
+  SVGs (`0.42` in Obsidian, `≤ 0.55` in Night) and Day cutaway slabs cap below
+  `#b9c0c6` so aircraft, taxi routes, stop bars, and runway markings stay brightest.
+- **Live bay indicators:** `paintAirside` draws dual-coded RFFS appliance bay-door
+  indicators (occupied red bay + green dot for standby, dark bay + amber dot when
+  deployed). Night hotel atrium tint stays capped (`≤ 0.26` alpha).
 
 ## 3. Aircraft rendering
 

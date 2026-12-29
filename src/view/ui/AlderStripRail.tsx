@@ -50,6 +50,8 @@ export interface AlderStripRailProps {
   paused?: boolean
   hard?: boolean
   onTogglePause?: () => void
+  /** Renders the phase-adaptive Flight Progress Card inline beneath the selected strip. */
+  renderSelectedCard?: (flight: Aircraft) => React.ReactNode
 }
 
 function ownerOf(a: Aircraft): 'TWR' | 'GND' | 'DEP' {
@@ -109,6 +111,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
     paused = false,
     hard = false,
     onTogglePause,
+    renderSelectedCard,
   } = props
 
   const [filter, setFilter] = useState<StripFilter>('NEEDS')
@@ -247,6 +250,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
         className={
           'v3-strip-row' +
           (isSel ? ' selected' : '') +
+          (isSel && renderSelectedCard ? ' expanded' : '') +
           (isNeeds ? ' needs' : '') +
           (isErr ? ' readback-error' : '') +
           (otherDesk ? ' other-desk' : '')
@@ -312,6 +316,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
             </span>
           </div>
         </button>
+        {isSel && renderSelectedCard && renderSelectedCard(a)}
       </div>
     )
   }

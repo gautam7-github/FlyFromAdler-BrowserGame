@@ -106,6 +106,13 @@ describe('runwayGuards & unified Settings / Menu / Runway panel', () => {
     expect(activeHtml).toContain('Passphrase (0/')
     sim.dispose?.()
 
+    const displayHtml = renderToStaticMarkup(
+      <Settings prefs={prefDefaults} set={vi.fn()} initialTab="display" />,
+    )
+    expect(displayHtml).toContain('<span>Roof view</span>')
+    expect(displayHtml).toContain('Exterior')
+    expect(displayHtml).toContain('Cutaway')
+
     const launchHtml = renderToStaticMarkup(
       <Settings prefs={prefDefaults} set={vi.fn()} initialTab="runways" />,
     )

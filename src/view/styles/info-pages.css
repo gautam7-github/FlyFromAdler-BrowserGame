@@ -801,7 +801,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 12 / 7;
   width: 100%;
   background: #eceee9;
   overflow: hidden;
@@ -816,7 +816,7 @@
 }
 
 .info-doc-diagrams .info-doc-figure > img {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 12 / 7;
 }
 
 .info-doc-figure figcaption {

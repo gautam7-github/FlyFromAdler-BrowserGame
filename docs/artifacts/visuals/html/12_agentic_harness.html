@@ -2,430 +2,331 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Fly from ADLER Agentic Harness Blueprint — Agents, Guardrails, Skills and Scripts</title>
+<title>Fly from ADLER Agentic Harness Blueprint</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1280px; height: 990px; background: #ECEEE9; color: #15191C; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 1280px; height: 990px; background: #ECEEE9; }
+  html, body { width: 1280px; height: 960px; background: #ECEEE9; color: #15191C; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 1280px; height: 960px; background: #ECEEE9; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg id="scene" viewBox="0 0 1280 990" width="1280" height="990" xmlns="http://www.w3.org/2000/svg">
+<svg id="scene" viewBox="0 0 1280 960" width="1280" height="960" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <marker id="ai" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.0" markerHeight="6.0" orient="auto-start-reverse">
-      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#15191C" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+    <marker id="ai" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#15191C" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ag" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.0" markerHeight="6.0" orient="auto-start-reverse">
-      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#5A635C" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ar" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6.0" markerHeight="6.0" orient="auto-start-reverse">
-      <path d="M1 1.4 L6.8 4 L1 6.6" fill="none" stroke="#B83B28" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>
+    <marker id="ag" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#5A635C" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-
-  <rect x="0" y="0" width="1280" height="990" fill="#ECEEE9"/>
-
-  <!-- Outer Survey Sheet 1px corner ticks -->
-  <g stroke="#252C2F" stroke-width="1" fill="none">
-    <path d="M 8 24 L 8 8 L 24 8"/>
-    <path d="M 1256 8 L 1272 8 L 1272 24"/>
-    <path d="M 8 966 L 8 982 L 24 982"/>
-    <path d="M 1256 982 L 1272 982 L 1272 966"/>
+  <rect x="0" y="0" width="1280" height="960" fill="#ECEEE9"/>
+  <rect x="12" y="12" width="1256" height="936" fill="none" stroke="#C8CEC4" stroke-width="0.85"/>
+  <rect x="12" y="900" width="1256" height="48" fill="#E5E8E1"/>
+  <line x1="12" y1="900" x2="1268" y2="900" stroke="#C8CEC4" stroke-width="0.9"/>
+  <g stroke="#8B948C" stroke-width="0.85" fill="none">
+    <line x1="640" y1="12" x2="640" y2="18"/>
+    <line x1="12" y1="480" x2="18" y2="480"/>
+    <line x1="1262" y1="480" x2="1268" y2="480"/>
+  </g>
+  <g stroke="#252C2F" stroke-width="1.25" fill="none">
+    <path d="M 12 26 L 12 12 L 26 12"/>
+    <path d="M 1254 12 L 1268 12 L 1268 26"/>
+    <path d="M 12 934 L 12 948 L 26 948"/>
+    <path d="M 1254 948 L 1268 948 L 1268 934"/>
   </g>
 
-  <!-- Subtle harness corner brackets enclosing the test rig -->
-  <g stroke="#B4BDB5" stroke-width="1.1" fill="none">
-    <path d="M 32 42 L 32 24 L 50 24"/>
-    <path d="M 1230 24 L 1248 24 L 1248 42"/>
-    <path d="M 32 368 L 32 386 L 50 386"/>
-    <path d="M 1230 386 L 1248 386 L 1248 368"/>
-  </g>
+  <!-- Recessed track bed under harness spine -->
+  <line x1="56" y1="184" x2="1220" y2="184" stroke="#E5E8E1" stroke-width="6"/>
 
-  <!-- Recessed track bed under top harness rail (y = 186) -->
-  <line x1="48" y1="186" x2="1222" y2="186" stroke="#DDE2DA" stroke-width="6"/>
+  <!-- ACT 1: UPPER PLAN BRANCH -->
+  <path d="M 302 170 L 302 68 L 434 68" fill="none" stroke="#5A635C" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+  <rect x="280" y="122" width="44" height="14" fill="#ECEEE9"/>
+  <text x="302" y="132" font-size="8.3" font-weight="600" fill="#464E48" text-anchor="middle">PLAN</text>
+  <circle cx="356" cy="68" r="4.6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <text x="356" y="42" font-size="9.6" font-weight="600" fill="#15191C" text-anchor="middle">Read-Only Plan</text>
+  <text x="356" y="54" font-size="8.1" fill="#464E48" text-anchor="middle">mece-planner</text>
+  <text x="356" y="88" font-size="7.9" fill="#5A635C" text-anchor="middle">Zero source edits</text>
+  <text x="356" y="99" font-size="7.9" fill="#5A635C" text-anchor="middle">6-axis blueprint</text>
 
-  <!-- ACT 1: UPPER PLAN BRANCH (READ-ONLY) -->
-  <path d="M 302 172 L 302 68 L 434 68" fill="none" stroke="#5A635C" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#ag)"/>
-  <rect x="280" y="124" width="44" height="14" fill="#ECEEE9"/>
-  <text x="302" y="134" font-size="8.4" font-weight="600" fill="#464E48" text-anchor="middle">PLAN</text>
+  <line x1="440" y1="53" x2="440" y2="83" stroke="#B83B28" stroke-width="2.2"/><circle cx="440" cy="50.5" r="2.5" fill="#B83B28"/>
+  <text x="440" y="36" font-size="8.9" font-weight="600" fill="#B83B28" text-anchor="middle">Human Approval</text>
+  <text x="440" y="46" font-size="7.8" fill="#464E48" text-anchor="middle">Gate before edit</text>
+  <path d="M 440 83 L 440 179" fill="none" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
+  <rect x="413" y="122" width="54" height="14" fill="#ECEEE9"/>
+  <text x="440" y="132" font-size="8.1" fill="#15191C" text-anchor="middle">approved</text>
 
-  <circle cx="356" cy="68" r="5" fill="#F7F8F5" stroke="#464E48" stroke-width="1.35"/>
-  <text x="356" y="40" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle">Read-Only Plan</text>
-  <text x="356" y="53" font-size="8.3" fill="#464E48" text-anchor="middle">mece-planner</text>
-  <text x="356" y="88" font-size="8.0" fill="#5A635C" text-anchor="middle">Zero source edits</text>
-  <text x="356" y="99" font-size="8.0" fill="#5A635C" text-anchor="middle">6-axis blueprint</text>
+  <!-- ACT 2: POST-EDIT GUARD HOOK -->
+  <rect x="588" y="42" width="224" height="52" fill="#F3E7E4" stroke="#B83B28" stroke-width="1.25"/>
+  <text x="700" y="63" font-size="10.1" font-weight="600" fill="#B83B28" text-anchor="middle">Post-Edit Guard Hook</text>
+  <text x="700" y="79" font-size="8.2" fill="#15191C" text-anchor="middle">guardrails-check, 6 hard static gates</text>
+  <path d="M 520 184 L 642 184 L 642 98" fill="none" stroke="#15191C" stroke-width="1.35" marker-end="url(#ai)"/>
+  <rect x="614" y="122" width="56" height="14" fill="#ECEEE9"/>
+  <text x="642" y="132" font-size="8.2" fill="#15191C" text-anchor="middle">after edit</text>
+  <line x1="642" y1="184" x2="728" y2="184" stroke="#C8CEC4" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="688" y="175" font-size="7.5" fill="#5A635C" text-anchor="middle">non-source</text>
+  <path d="M 588 68 L 512 68 L 512 172" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
+  <rect x="488" y="122" width="48" height="14" fill="#ECEEE9"/>
+  <text x="512" y="132" font-size="8.2" font-weight="600" fill="#B83B28" text-anchor="middle">violation</text>
+  <path d="M 736 94 L 736 172" fill="none" stroke="#15191C" stroke-width="1.35" marker-end="url(#ai)"/>
+  <rect x="718" y="122" width="36" height="14" fill="#ECEEE9"/>
+  <text x="736" y="132" font-size="8.2" fill="#15191C" text-anchor="middle">clean</text>
 
-  <!-- Human Approval red bar -->
-  <line x1="440" y1="53" x2="440" y2="83" stroke="#B83B28" stroke-width="2.4"/>
-  <circle cx="440" cy="51" r="2.7" fill="#B83B28"/>
-  <text x="440" y="34" font-size="9.0" font-weight="600" fill="#B83B28" text-anchor="middle">Human Approval</text>
-  <text x="440" y="45" font-size="7.9" fill="#464E48" text-anchor="middle">Gate before edit</text>
-  <path d="M 440 83 L 440 181" fill="none" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
-  <rect x="413" y="124" width="54" height="14" fill="#ECEEE9"/>
-  <text x="440" y="134" font-size="8.2" fill="#15191C" text-anchor="middle">approved</text>
+  <!-- MAIN SPINE -->
+  <line x1="72" y1="184" x2="164" y2="184" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="183" y1="184" x2="286" y2="184" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="316" y1="184" x2="500" y2="184" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <rect x="358" y="164" width="40" height="13" fill="#ECEEE9"/>
+  <text x="378" y="174" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">BUILD</text>
+  <line x1="744" y1="184" x2="896" y2="184" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <line x1="916" y1="184" x2="1008" y2="184" stroke="#15191C" stroke-width="1.45"/>
+  <line x1="1020" y1="184" x2="1158" y2="184" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <rect x="1054" y="164" width="70" height="13" fill="#ECEEE9"/>
+  <text x="1089" y="174" font-size="8.1" font-weight="600" fill="#15191C" text-anchor="middle">PASS / WARN</text>
 
-  <!-- ACT 2: POST-EDIT GUARD HOOK (RED INTERLOCK) -->
-  <rect x="588" y="42" width="224" height="52" fill="#F7F8F5" stroke="#B83B28" stroke-width="1.25"/>
-  <text x="700" y="62" font-size="10.2" font-weight="600" fill="#B83B28" text-anchor="middle">Post-Edit Guard Hook</text>
-  <text x="700" y="78" font-size="8.3" fill="#15191C" text-anchor="middle">guardrails-check, 6 hard static gates</text>
+  <circle cx="68" cy="184" r="4.4" fill="#15191C"/>
+  <circle cx="176" cy="184" r="6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <polygon points="302,171 315,184 302,197 289,184" fill="#F7F8F5" stroke="#15191C" stroke-width="1.45"/>
+  <circle cx="302" cy="184" r="2.2" fill="#15191C"/>
+  <circle cx="512" cy="184" r="6.2" fill="#B83B28"/>
+  <circle cx="512" cy="184" r="2.2" fill="#F7F8F5"/>
+  <circle cx="736" cy="184" r="6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
 
-  <!-- Trigger arrow from Execute->Iterate rail UP into Hook -->
-  <path d="M 520 186 L 642 186 L 642 98" fill="none" stroke="#15191C" stroke-width="1.35" marker-end="url(#ai)"/>
-  <rect x="614" y="124" width="56" height="14" fill="#ECEEE9"/>
-  <text x="642" y="134" font-size="8.3" fill="#15191C" text-anchor="middle">after edit</text>
+  <line x1="916" y1="164" x2="916" y2="200" stroke="#B83B28" stroke-width="2.2"/><circle cx="916" cy="161.5" r="2.5" fill="#B83B28"/>
+  <line x1="962" y1="164" x2="962" y2="200" stroke="#B83B28" stroke-width="2.2"/><circle cx="962" cy="161.5" r="2.5" fill="#B83B28"/>
+  <line x1="1008" y1="164" x2="1008" y2="200" stroke="#B83B28" stroke-width="2.2"/><circle cx="1008" cy="161.5" r="2.5" fill="#B83B28"/>
+  <text x="916" y="150" font-size="7.8" font-weight="600" fill="#15191C" text-anchor="middle">Gate</text>
+  <text x="962" y="150" font-size="7.8" font-weight="600" fill="#B83B28" text-anchor="middle">G1–G5</text>
+  <text x="1008" y="150" font-size="7.8" font-weight="600" fill="#15191C" text-anchor="middle">Audit</text>
+  <path d="M 916 200 L 916 205 L 1008 205 L 1008 200 M 962 200 L 962 205" fill="none" stroke="#B83B28" stroke-width="1.2"/>
 
-  <!-- Clean bypass explicitly labeled non-source -->
-  <line x1="642" y1="186" x2="728" y2="186" stroke="#C8CEC4" stroke-width="1" stroke-dasharray="3 3"/>
-  <text x="688" y="177" font-size="7.6" fill="#5A635C" text-anchor="middle">non-source</text>
+  <circle cx="1174" cy="184" r="9.2" fill="#F7F8F5" stroke="#15191C" stroke-width="1.3"/>
+  <circle cx="1174" cy="184" r="4.8" fill="#15191C"/>
 
-  <!-- Hook FAIL arrow back to Execute -->
-  <path d="M 588 68 L 512 68 L 512 174" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
-  <rect x="488" y="124" width="48" height="14" fill="#ECEEE9"/>
-  <text x="512" y="134" font-size="8.3" font-weight="600" fill="#B83B28" text-anchor="middle">violation</text>
+  <text x="68" y="214" font-size="9.6" font-weight="600" fill="#15191C" text-anchor="middle">Request</text><text x="68" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Prompt or tag</text>
+  <text x="176" y="214" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle" class="num">1. Orient</text><text x="176" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Map, Slice, Impact, Skills</text>
+  <text x="302" y="214" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Mode</text><text x="302" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Plan or edit</text>
+  <text x="512" y="214" font-size="9.8" font-weight="600" fill="#B83B28" text-anchor="middle" class="num">2. Execute</text><text x="512" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Minimal scoped edits</text>
+  <text x="736" y="214" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle" class="num">3. Iterate</text><text x="736" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Slice, Diff, CSS, Trace</text>
+  <text x="962" y="220" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle" class="num">4. Verify Gate</text><text x="962" y="232" font-size="7.7" fill="#464E48" text-anchor="middle">Rules, Types, Reviews, Audits</text>
+  <text x="1174" y="214" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle" class="num">5. Ship</text><text x="1174" y="227" font-size="7.8" fill="#464E48" text-anchor="middle">Re-index, Diagrams, Pass</text>
 
-  <!-- Hook PASS arrow down to Iterate -->
-  <path d="M 736 94 L 736 174" fill="none" stroke="#15191C" stroke-width="1.35" marker-end="url(#ai)"/>
-  <rect x="718" y="124" width="36" height="14" fill="#ECEEE9"/>
-  <text x="736" y="134" font-size="8.3" fill="#15191C" text-anchor="middle">clean</text>
-
-  <!-- MAIN TOP HARNESS RAIL (y = 186) -->
-  <line x1="72" y1="186" x2="164" y2="186" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <line x1="183" y1="186" x2="286" y2="186" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <line x1="316" y1="186" x2="500" y2="186" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <rect x="358" y="166" width="40" height="13" fill="#ECEEE9"/>
-  <text x="378" y="176" font-size="8.3" font-weight="600" fill="#15191C" text-anchor="middle">BUILD</text>
-
-  <!-- Iterate -> Verify Gate -->
-  <line x1="744" y1="186" x2="896" y2="186" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <line x1="916" y1="186" x2="1008" y2="186" stroke="#15191C" stroke-width="1.45"/>
-  <line x1="1020" y1="186" x2="1158" y2="186" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <rect x="1054" y="166" width="70" height="13" fill="#ECEEE9"/>
-  <text x="1089" y="176" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">PASS / WARN</text>
-
-  <!-- SPINE NODES -->
-  <circle cx="68" cy="186" r="4.5" fill="#15191C"/>
-
-  <circle cx="176" cy="186" r="6.5" fill="#F7F8F5" stroke="#15191C" stroke-width="1.8"/>
-  <circle cx="176" cy="186" r="2.2" fill="#15191C"/>
-
-  <polygon points="302,173 315,186 302,199 289,186" fill="#F7F8F5" stroke="#15191C" stroke-width="1.5"/>
-  <circle cx="302" cy="186" r="2.2" fill="#15191C"/>
-
-  <circle cx="512" cy="186" r="6.5" fill="#B83B28"/>
-  <circle cx="512" cy="186" r="2.3" fill="#F7F8F5"/>
-
-  <circle cx="736" cy="186" r="6.5" fill="#F7F8F5" stroke="#15191C" stroke-width="1.8"/>
-  <circle cx="736" cy="186" r="2.4" fill="#15191C"/>
-
-  <!-- 4. Verify Gate -->
-  <line x1="916" y1="166" x2="916" y2="202" stroke="#15191C" stroke-width="2.4"/>
-  <line x1="962" y1="166" x2="962" y2="202" stroke="#B83B28" stroke-width="2.4"/>
-  <line x1="1008" y1="166" x2="1008" y2="202" stroke="#15191C" stroke-width="2.4"/>
-  <circle cx="916" cy="163" r="2.7" fill="#B83B28"/>
-  <circle cx="962" cy="163" r="2.7" fill="#B83B28"/>
-  <circle cx="1008" cy="163" r="2.7" fill="#B83B28"/>
-  <text x="916" y="152" font-size="7.9" font-weight="600" fill="#15191C" text-anchor="middle">Gate</text>
-  <text x="962" y="152" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="middle">G1-G5</text>
-  <text x="1008" y="152" font-size="7.9" font-weight="600" fill="#15191C" text-anchor="middle">Audit</text>
-  <path d="M 916 202 L 916 207 L 1008 207 L 1008 202 M 962 202 L 962 207" fill="none" stroke="#B83B28" stroke-width="1.2"/>
-
-  <!-- 5. Ship -->
-  <circle cx="1174" cy="186" r="9.5" fill="#F7F8F5" stroke="#15191C" stroke-width="1.3"/>
-  <circle cx="1174" cy="186" r="5" fill="#15191C"/>
-
-  <!-- STATION TITLES -->
-  <text x="68" y="216" font-size="9.8" font-weight="600" fill="#15191C" text-anchor="middle">Request</text>
-  <text x="68" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Prompt or tag</text>
-
-  <text x="176" y="216" font-size="10.0" font-weight="600" fill="#15191C" text-anchor="middle" class="num">1. Orient</text>
-  <text x="176" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Map, Slice, Impact, Skills</text>
-
-  <text x="302" y="216" font-size="9.6" font-weight="600" fill="#15191C" text-anchor="middle">Mode</text>
-  <text x="302" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Plan or edit</text>
-
-  <text x="512" y="216" font-size="10.0" font-weight="600" fill="#B83B28" text-anchor="middle" class="num">2. Execute</text>
-  <text x="512" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Minimal scoped edits</text>
-
-  <text x="736" y="216" font-size="10.0" font-weight="600" fill="#15191C" text-anchor="middle" class="num">3. Iterate</text>
-  <text x="736" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Slice, Diff, CSS, Trace</text>
-
-  <text x="962" y="222" font-size="10.0" font-weight="600" fill="#15191C" text-anchor="middle" class="num">4. Verify Gate</text>
-  <text x="962" y="234" font-size="7.8" fill="#464E48" text-anchor="middle">Rules, Types, Reviews, Audits</text>
-
-  <text x="1174" y="216" font-size="10.0" font-weight="600" fill="#15191C" text-anchor="middle" class="num">5. Ship</text>
-  <text x="1174" y="229" font-size="7.9" fill="#464E48" text-anchor="middle">Re-index, Diagrams, Pass</text>
-
-  <!-- CENTER CHASSIS: FLY FROM ADLER PHYSICALLY CLAMPED INSIDE HARNESS -->
+  <!-- CLAMPED CHASSIS -->
   <line x1="126" y1="242" x2="126" y2="306" stroke="#15191C" stroke-width="2.4"/>
   <line x1="1226" y1="242" x2="1226" y2="306" stroke="#15191C" stroke-width="2.4"/>
-  <line x1="126" y1="242" x2="136" y2="242" stroke="#15191C" stroke-width="1.4"/>
-  <line x1="126" y1="306" x2="136" y2="306" stroke="#15191C" stroke-width="1.4"/>
-  <line x1="1216" y1="242" x2="1226" y2="242" stroke="#15191C" stroke-width="1.4"/>
-  <line x1="1216" y1="306" x2="1226" y2="306" stroke="#15191C" stroke-width="1.4"/>
-
   <rect x="136" y="246" width="1080" height="56" fill="#F7F8F5" stroke="#15191C" stroke-width="1.15"/>
-  <text x="208" y="271" font-size="11.2" font-weight="700" fill="#15191C" text-anchor="middle">Fly from ADLER</text>
-  <text x="208" y="286" font-size="8.1" fill="#464E48" text-anchor="middle">System under harness</text>
+  <text x="208" y="271" font-size="11" font-weight="700" fill="#15191C" text-anchor="middle">Fly from ADLER</text>
+  <text x="208" y="286" font-size="8" fill="#464E48" text-anchor="middle">System under harness</text>
 
-  <line x1="280" y1="254" x2="280" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="358" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Model</text>
-  <text x="358" y="285" font-size="8.0" fill="#464E48" text-anchor="middle" class="num">60 Hz kernel, 13 domains</text>
+  <line x1="280" y1="254" x2="280" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="358" y1="238" x2="358" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="358" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="358" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Model</text>
+  <text x="358" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">60 Hz kernel, 13 domains</text>
+  <line x1="436" y1="254" x2="436" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="514" y1="238" x2="514" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="514" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="514" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">View</text>
+  <text x="514" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">Read-only canvas, 5 docs</text>
+  <line x1="592" y1="254" x2="592" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="670" y1="238" x2="670" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="670" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="670" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Data</text>
+  <text x="670" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">9-file Pack v1, Cat III</text>
+  <line x1="748" y1="254" x2="748" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="826" y1="238" x2="826" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="826" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="826" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Styles</text>
+  <text x="826" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">10 CSS sheets, 0 !imp</text>
+  <line x1="904" y1="254" x2="904" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="982" y1="238" x2="982" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="982" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="982" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Tests</text>
+  <text x="982" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">106 suites (563 tests)</text>
+  <line x1="1060" y1="254" x2="1060" y2="294" stroke="#C8CEC4" stroke-width="0.95"/>
+  <line x1="1138" y1="238" x2="1138" y2="246" stroke="#B83B28" stroke-width="1.1"/>
+  <circle cx="1138" cy="246" r="2.2" fill="#B83B28"/>
+  <text x="1138" y="270" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Build</text>
+  <text x="1138" y="285" font-size="7.9" fill="#464E48" text-anchor="middle" class="num">Offline, &lt; 2.5 MB gzip</text>
 
-  <line x1="436" y1="254" x2="436" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="514" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">View</text>
-  <text x="514" y="285" font-size="8.0" fill="#464E48" text-anchor="middle">Read-only canvas, 5 docs</text>
-
-  <line x1="592" y1="254" x2="592" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="670" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Data</text>
-  <text x="670" y="285" font-size="8.0" fill="#464E48" text-anchor="middle">9-file Template v1 pack</text>
-
-  <line x1="748" y1="254" x2="748" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="826" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Styles</text>
-  <text x="826" y="285" font-size="8.0" fill="#464E48" text-anchor="middle" class="num">10 CSS sheets, 0 !imp</text>
-
-  <line x1="904" y1="254" x2="904" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="982" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Tests</text>
-  <text x="982" y="285" font-size="8.0" fill="#464E48" text-anchor="middle" class="num">106 test suites</text>
-
-  <line x1="1060" y1="254" x2="1060" y2="294" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="1138" y="270" font-size="9.5" font-weight="600" fill="#15191C" text-anchor="middle">Build</text>
-  <text x="1138" y="285" font-size="8.0" fill="#464E48" text-anchor="middle" class="num">Offline, &lt; 2.5 MB gzip</text>
-
-  <g stroke="#B83B28" stroke-width="1.1">
-    <line x1="358" y1="238" x2="358" y2="246"/>
-    <line x1="514" y1="238" x2="514" y2="246"/>
-    <line x1="670" y1="238" x2="670" y2="246"/>
-    <line x1="826" y1="238" x2="826" y2="246"/>
-    <line x1="982" y1="238" x2="982" y2="246"/>
-    <line x1="1138" y1="238" x2="1138" y2="246"/>
-  </g>
-  <g fill="#B83B28">
-    <circle cx="358" cy="246" r="2.1"/>
-    <circle cx="514" cy="246" r="2.1"/>
-    <circle cx="670" cy="246" r="2.1"/>
-    <circle cx="826" cy="246" r="2.1"/>
-    <circle cx="982" cy="246" r="2.1"/>
-    <circle cx="1138" cy="246" r="2.1"/>
-  </g>
-
-  <!-- RETURN FEEDBACK RAILS -->
-  <path d="M 736 302 L 736 326 L 518 326 L 518 306" fill="none" stroke="#464E48" stroke-width="1.15" stroke-dasharray="3.5 2.5" marker-end="url(#ag)"/>
-  <rect x="580" y="319" width="92" height="13" fill="#ECEEE9"/>
-  <text x="626" y="328.5" font-size="8.2" fill="#464E48" text-anchor="middle">fast edit-test loop</text>
-
-  <path d="M 962 302 L 962 350 L 188 350 L 188 306" fill="none" stroke="#B83B28" stroke-width="1.25" marker-end="url(#ar)"/>
-  <line x1="496" y1="350" x2="496" y2="306" stroke="#B83B28" stroke-width="1.15" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
-  <rect x="194" y="327" width="38" height="13" fill="#ECEEE9"/>
-  <text x="213" y="336.5" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="middle">re-plan</text>
-  <rect x="466" y="327" width="24" height="13" fill="#ECEEE9"/>
-  <text x="478" y="336.5" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="middle">fix</text>
-  <rect x="642" y="343" width="166" height="13" fill="#ECEEE9"/>
-  <text x="725" y="352.5" font-size="8.2" font-weight="600" fill="#B83B28" text-anchor="middle">any hard fail / BLOCK → fix or re-plan</text>
-
-  <path d="M 1174 302 L 1174 374 L 154 374 L 154 306" fill="none" stroke="#5A635C" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#ag)"/>
-  <rect x="556" y="367" width="198" height="13" fill="#ECEEE9"/>
-  <text x="655" y="376.5" font-size="8.2" fill="#464E48" text-anchor="middle">updated index, diagrams feed next task</text>
+  <!-- RETURN RAILS -->
+  <path d="M 736 302 L 736 324 L 518 324 L 518 306" fill="none" stroke="#464E48" stroke-width="1.15" stroke-dasharray="3.5 2.5" marker-end="url(#ag)"/>
+  <rect x="580" y="317" width="92" height="13" fill="#ECEEE9"/>
+  <text x="626" y="326.5" font-size="8.1" fill="#464E48" text-anchor="middle">fast edit-test loop</text>
+  <path d="M 962 302 L 962 348 L 188 348 L 188 306" fill="none" stroke="#B83B28" stroke-width="1.25" marker-end="url(#ar)"/>
+  <line x1="496" y1="348" x2="496" y2="306" stroke="#B83B28" stroke-width="1.15" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
+  <rect x="194" y="325" width="38" height="13" fill="#ECEEE9"/>
+  <text x="213" y="334.5" font-size="7.8" font-weight="600" fill="#B83B28" text-anchor="middle">re-plan</text>
+  <rect x="466" y="325" width="24" height="13" fill="#ECEEE9"/>
+  <text x="478" y="334.5" font-size="7.8" font-weight="600" fill="#B83B28" text-anchor="middle">fix</text>
+  <rect x="642" y="341" width="166" height="13" fill="#ECEEE9"/>
+  <text x="725" y="350.5" font-size="8.1" font-weight="600" fill="#B83B28" text-anchor="middle">any hard fail / BLOCK → fix or re-plan</text>
+  <path d="M 1174 302 L 1174 370 L 154 370 L 154 306" fill="none" stroke="#5A635C" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+  <rect x="556" y="363" width="198" height="13" fill="#ECEEE9"/>
+  <text x="655" y="372.5" font-size="8.1" fill="#464E48" text-anchor="middle">updated index, diagrams feed next task</text>
 
   <!-- ROW 1: 6 GOVERNANCE SECTIONS -->
-  <line x1="36" y1="398" x2="1244" y2="398" stroke="#C8CEC4" stroke-width="1"/>
+  <line x1="36" y1="392" x2="1244" y2="392" stroke="#C8CEC4" stroke-width="1"/>
+  <text x="36" y="414" font-size="9.5" font-weight="600" fill="#15191C" class="num">Specialist Agents (2)</text>
+  <text x="36" y="434" font-size="8.2" font-weight="600" fill="#B83B28">mece-planner</text>
+  <text x="36" y="447" font-size="7.7" fill="#5A635C">Plan mode, read-only</text>
+  <text x="36" y="470" font-size="8.2" font-weight="600" fill="#B83B28">realism-guardrails</text>
+  <text x="36" y="483" font-size="7.7" fill="#5A635C">Verify, 5-gate airside review</text>
+  <text x="36" y="508" font-size="7.7" fill="#464E48">Hook: guardrails-check</text>
+  <line x1="210" y1="406" x2="210" y2="520" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <!-- 1. Specialist Agents (2) -->
-  <text x="36" y="421" font-size="9.6" font-weight="600" fill="#15191C" class="num">Specialist Agents (2)</text>
-  <text x="36" y="443" font-size="8.2" font-weight="600" fill="#B83B28">mece-planner</text>
-  <text x="36" y="456" font-size="7.8" fill="#5A635C">Plan mode, read-only</text>
-  <text x="36" y="479" font-size="8.2" font-weight="600" fill="#B83B28">realism-guardrails</text>
-  <text x="36" y="492" font-size="7.8" fill="#5A635C">Verify, 5-gate airside review</text>
-  <text x="36" y="518" font-size="7.8" fill="#464E48">Hook: guardrails-check</text>
+  <circle cx="231" cy="410.5" r="2.8" fill="#B83B28"/>
+  <text x="239" y="414" font-size="9.5" font-weight="600" fill="#B83B28" class="num">Hard Static Gates (6)</text>
+  <text x="227" y="433" font-size="8" fill="#15191C" class="num">1. Model DOM-free</text>
+  <text x="227" y="448" font-size="8" fill="#15191C" class="num">2. Seeded deterministic PRNG</text>
+  <text x="227" y="463" font-size="8" fill="#15191C" class="num">3. Canvas read-only</text>
+  <text x="227" y="478" font-size="8" fill="#15191C" class="num">4. Model entry ≤ 2,000 lines</text>
+  <text x="227" y="493" font-size="8" fill="#15191C" class="num">5. Dual bridges, remote bays kept</text>
+  <text x="227" y="508" font-size="8" fill="#15191C" class="num">6. 13-domain isolation, pure orch.</text>
+  <line x1="454" y1="406" x2="454" y2="520" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <line x1="210" y1="412" x2="210" y2="530" stroke="#D5DAD0" stroke-width="1"/>
+  <text x="471" y="414" font-size="9.5" font-weight="600" fill="#15191C" class="num">Reviewer Gates (5)</text>
+  <text x="471" y="433" font-size="8" fill="#15191C" class="num">G1. Aviation, chart realism</text>
+  <text x="471" y="448" font-size="8" fill="#15191C" class="num">G2. Airframe, resource conservation</text>
+  <text x="471" y="463" font-size="8" fill="#15191C" class="num">G3. 60 Hz, −30 s rewind purity</text>
+  <text x="471" y="478" font-size="8" fill="#15191C" class="num">G4. Modularity, CSS discipline</text>
+  <text x="471" y="493" font-size="8" fill="#15191C" class="num">G5. Rules, types, airport, tests</text>
+  <text x="471" y="508" font-size="7.6" fill="#5A635C">Verdicts: PASS, WARN, BLOCK</text>
+  <line x1="686" y1="406" x2="686" y2="520" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <!-- 2. Hard Static Gates (6) -->
-  <circle cx="231" cy="417.5" r="2.8" fill="#B83B28"/>
-  <text x="239" y="421" font-size="9.6" font-weight="600" fill="#B83B28" class="num">Hard Static Gates (6)</text>
-  <text x="227" y="439" font-size="8.1" fill="#15191C" class="num">1. Model DOM-free</text>
-  <text x="227" y="454" font-size="8.1" fill="#15191C" class="num">2. Seeded deterministic PRNG</text>
-  <text x="227" y="469" font-size="8.1" fill="#15191C" class="num">3. Canvas read-only</text>
-  <text x="227" y="484" font-size="8.1" fill="#15191C" class="num">4. Model entry ≤ 2,000 lines</text>
-  <text x="227" y="499" font-size="8.1" fill="#15191C" class="num">5. Dual bridges, remote bays kept</text>
-  <text x="227" y="514" font-size="8.1" fill="#15191C" class="num">6. 13-domain isolation, pure orch.</text>
+  <text x="703" y="414" font-size="9.5" font-weight="600" fill="#15191C" class="num">Debt Warnings (4)</text>
+  <text x="703" y="433" font-size="8" fill="#464E48">Canvas-to-UI coupling</text>
+  <text x="703" y="448" font-size="8" fill="#464E48" class="num">CSS !important (0 live)</text>
+  <text x="703" y="463" font-size="8" fill="#464E48" class="num">Go-around 12 NM rejoin</text>
+  <text x="703" y="478" font-size="8" fill="#464E48" class="num">Hardcoded 28L glide</text>
+  <text x="703" y="498" font-size="7.6" fill="#5A635C">Tracked non-blocking debt</text>
+  <line x1="868" y1="406" x2="868" y2="520" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <line x1="454" y1="412" x2="454" y2="530" stroke="#D5DAD0" stroke-width="1"/>
+  <text x="885" y="414" font-size="9.5" font-weight="600" fill="#15191C" class="num">Reliability Audits (6)</text>
+  <text x="885" y="433" font-size="8" fill="#15191C">Storage in try/catch</text>
+  <text x="885" y="448" font-size="8" fill="#15191C">Effect unmount cleanup</text>
+  <text x="885" y="463" font-size="8" fill="#15191C">No client secret env leak</text>
+  <text x="885" y="478" font-size="8" fill="#15191C">Network-first nav</text>
+  <text x="885" y="493" font-size="8" fill="#15191C">No hot console logs</text>
+  <text x="885" y="508" font-size="8" fill="#15191C">Atomic Redis checks</text>
+  <line x1="1062" y1="406" x2="1062" y2="520" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <!-- 3. Reviewer Gates (5) -->
-  <text x="471" y="421" font-size="9.6" font-weight="600" fill="#15191C" class="num">Reviewer Gates (5)</text>
-  <text x="471" y="439" font-size="8.1" fill="#15191C" class="num">G1. Aviation, chart realism</text>
-  <text x="471" y="454" font-size="8.1" fill="#15191C" class="num">G2. Airframe, resource conservation</text>
-  <text x="471" y="469" font-size="8.1" fill="#15191C" class="num">G3. 60 Hz, −30 s rewind purity</text>
-  <text x="471" y="484" font-size="8.1" fill="#15191C" class="num">G4. Modularity, CSS discipline</text>
-  <text x="471" y="499" font-size="8.1" fill="#15191C" class="num">G5. Rules, types, airport, tests</text>
-  <text x="471" y="514" font-size="7.7" fill="#5A635C">Verdicts: PASS, WARN, BLOCK</text>
+  <text x="1079" y="414" font-size="9.5" font-weight="600" fill="#15191C" class="num">Workspace Rules (6)</text>
+  <text x="1079" y="433" font-size="8" fill="#15191C">DOM-free model</text>
+  <text x="1079" y="448" font-size="8" fill="#15191C">Read-only canvas</text>
+  <text x="1079" y="463" font-size="8" fill="#15191C">Thin model entry</text>
+  <text x="1079" y="478" font-size="8" fill="#15191C">Validated airport JSON</text>
+  <text x="1079" y="493" font-size="8" fill="#15191C">No CSS cascade accretion</text>
+  <text x="1079" y="508" font-size="8" fill="#15191C">Isolated info pages</text>
 
-  <line x1="686" y1="412" x2="686" y2="530" stroke="#D5DAD0" stroke-width="1"/>
+  <!-- ROW 2: ALL 46 SKILLS -->
+  <line x1="36" y1="532" x2="1244" y2="532" stroke="#C8CEC4" stroke-width="1"/>
+  <text x="36" y="554" font-size="9.5" font-weight="600" fill="#15191C" class="num">Core Skills (6)</text>
+  <text x="36" y="572" font-size="7.9" fill="#464E48">airport-chart-provenance</text>
+  <text x="36" y="585.4" font-size="7.9" fill="#464E48">brand-identity</text>
+  <text x="36" y="598.8" font-size="7.9" fill="#464E48">improve-ui</text>
+  <text x="36" y="612.2" font-size="7.9" fill="#464E48">plan-build-modes</text>
+  <text x="36" y="625.6" font-size="7.9" fill="#464E48">realism-guardrails</text>
+  <text x="36" y="639" font-size="7.9" fill="#464E48">ui-ux-pro-max</text>
+  <line x1="204" y1="544" x2="204" y2="714" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="218" y="554" font-size="9.5" font-weight="600" fill="#15191C" class="num">Taxiway Skills (6)</text>
+  <text x="218" y="572" font-size="7.9" fill="#464E48">taxiway-direction-contract</text>
+  <text x="218" y="585.4" font-size="7.9" fill="#464E48">taxiway-hold-geometry</text>
+  <text x="218" y="598.8" font-size="7.9" fill="#464E48">taxiway-node-signs</text>
+  <text x="218" y="612.2" font-size="7.9" fill="#464E48">taxiway-route-overlay</text>
+  <text x="218" y="625.6" font-size="7.9" fill="#464E48">taxiway-runway-access</text>
+  <text x="218" y="639" font-size="7.9" fill="#464E48">taxiway-stroke-layers</text>
+  <line x1="392" y1="544" x2="392" y2="714" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="406" y="554" font-size="9.5" font-weight="600" fill="#15191C" class="num">Stand Skills (6)</text>
+  <text x="406" y="572" font-size="7.9" fill="#464E48">stand-apron-detail</text>
+  <text x="406" y="585.4" font-size="7.9" fill="#464E48">stand-arrival-recycle</text>
+  <text x="406" y="598.8" font-size="7.9" fill="#464E48">stand-compatibility</text>
+  <text x="406" y="612.2" font-size="7.9" fill="#464E48">stand-local-frame</text>
+  <text x="406" y="625.6" font-size="7.9" fill="#464E48">stand-pushback-envelope</text>
+  <text x="406" y="639" font-size="7.9" fill="#464E48">stand-state-derive</text>
+  <line x1="572" y1="544" x2="572" y2="714" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="586" y="554" font-size="9.5" font-weight="600" fill="#15191C" class="num">Surface Skills (11)</text>
+  <text x="586" y="572" font-size="7.9" fill="#464E48">surface-canvas-hidpi</text>
+  <text x="586" y="585.4" font-size="7.9" fill="#464E48">surface-clearance-regression</text>
+  <text x="586" y="598.8" font-size="7.9" fill="#464E48">surface-graph-authoring</text>
+  <text x="586" y="612.2" font-size="7.9" fill="#464E48">surface-hosted-upgrade</text>
+  <text x="586" y="625.6" font-size="7.9" fill="#464E48">surface-lod-budget</text>
+  <text x="586" y="639" font-size="7.9" fill="#464E48">surface-mobile-hit-targets</text>
+  <text x="586" y="652.4" font-size="7.9" fill="#464E48">surface-night-contrast</text>
+  <text x="586" y="665.8" font-size="7.9" fill="#464E48">surface-offline-doubleclick</text>
+  <text x="586" y="679.2" font-size="7.9" fill="#464E48">surface-peak-evidence</text>
+  <text x="586" y="692.6" font-size="7.9" fill="#464E48">surface-release-audit</text>
+  <text x="586" y="706" font-size="7.9" fill="#464E48">surface-schematic-disclosure</text>
+  <line x1="776" y1="544" x2="776" y2="714" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="790" y="554" font-size="9.5" font-weight="600" fill="#15191C" class="num">Engine Skills (17, 46 total)</text>
+  <text x="790" y="572" font-size="7.9" fill="#464E48">engine-airport-brain</text>
+  <text x="790" y="585.4" font-size="7.9" fill="#464E48">engine-airport-ops</text>
+  <text x="790" y="598.8" font-size="7.9" fill="#464E48">engine-airside</text>
+  <text x="790" y="612.2" font-size="7.9" fill="#464E48">engine-arrivals</text>
+  <text x="790" y="625.6" font-size="7.9" fill="#464E48">engine-comms</text>
+  <text x="790" y="639" font-size="7.9" fill="#464E48">engine-departures</text>
+  <text x="790" y="652.4" font-size="7.9" fill="#464E48">engine-flight-trace</text>
+  <text x="790" y="665.8" font-size="7.9" fill="#464E48">engine-gate</text>
+  <text x="790" y="679.2" font-size="7.9" fill="#464E48">engine-gse</text>
+  <text x="980" y="572" font-size="7.9" fill="#464E48">engine-landside</text>
+  <text x="980" y="585.4" font-size="7.9" fill="#464E48">engine-mece-domains</text>
+  <text x="980" y="598.8" font-size="7.9" fill="#464E48">engine-physics</text>
+  <text x="980" y="612.2" font-size="7.9" fill="#464E48">engine-safety</text>
+  <text x="980" y="625.6" font-size="7.9" fill="#464E48">engine-session</text>
+  <text x="980" y="639" font-size="7.9" fill="#464E48">engine-surface</text>
+  <text x="980" y="652.4" font-size="7.9" fill="#464E48">engine-tcas</text>
+  <text x="980" y="665.8" font-size="7.9" fill="#464E48">engine-weather</text>
 
-  <!-- 4. Debt Warnings (4) -->
-  <text x="703" y="421" font-size="9.6" font-weight="600" fill="#15191C" class="num">Debt Warnings (4)</text>
-  <text x="703" y="439" font-size="8.1" fill="#464E48">Canvas-to-UI coupling</text>
-  <text x="703" y="454" font-size="8.1" fill="#464E48" class="num">CSS !important (0 live)</text>
-  <text x="703" y="469" font-size="8.1" fill="#464E48" class="num">Go-around 12 NM rejoin</text>
-  <text x="703" y="484" font-size="8.1" fill="#464E48" class="num">Hardcoded 28L glide</text>
-  <text x="703" y="502" font-size="7.7" fill="#5A635C">Tracked non-blocking debt</text>
+  <!-- ROW 3: ALL 27 SCRIPT FILES -->
+  <line x1="36" y1="730" x2="1244" y2="730" stroke="#C8CEC4" stroke-width="1"/>
+  <text x="36" y="752" font-size="9.5" font-weight="600" fill="#15191C" class="num">Quality Scripts (18 + 2 libs)</text>
+  <text x="36" y="771" font-size="7.9" fill="#15191C">airport-inspect</text>
+  <text x="36" y="784.6" font-size="7.9" fill="#15191C">audit-scan</text>
+  <text x="36" y="798.2" font-size="7.9" fill="#15191C">build-repo-map</text>
+  <text x="36" y="811.8" font-size="7.9" fill="#15191C">bundle-check</text>
+  <text x="36" y="825.4" font-size="7.9" fill="#15191C">context-pack</text>
+  <text x="36" y="839" font-size="7.9" fill="#15191C">css-find</text>
+  <text x="196" y="771" font-size="7.9" fill="#15191C">diff-brief</text>
+  <text x="196" y="784.6" font-size="7.9" fill="#15191C">find-symbol</text>
+  <text x="196" y="798.2" font-size="7.9" fill="#15191C">gate</text>
+  <text x="196" y="811.8" font-size="7.9" fill="#B83B28">guardrails</text>
+  <text x="196" y="825.4" font-size="7.9" fill="#15191C">health</text>
+  <text x="196" y="839" font-size="7.9" fill="#15191C">impact</text>
+  <text x="348" y="771" font-size="7.9" fill="#15191C">monte-carlo</text>
+  <text x="348" y="784.6" font-size="7.9" fill="#15191C">peek</text>
+  <text x="348" y="798.2" font-size="7.9" fill="#15191C">sim-trace</text>
+  <text x="348" y="811.8" font-size="7.9" fill="#15191C">stress</text>
+  <text x="348" y="825.4" font-size="7.9" fill="#15191C">test-slice</text>
+  <text x="348" y="839" font-size="7.9" fill="#15191C">unused-check</text>
+  <text x="36" y="866" font-size="7.6" fill="#5A635C">Shared libraries: code-index, rules</text>
 
-  <line x1="868" y1="412" x2="868" y2="530" stroke="#D5DAD0" stroke-width="1"/>
+  <line x1="520" y1="742" x2="520" y2="874" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="538" y="752" font-size="9.5" font-weight="600" fill="#15191C" class="num">Harness Scripts (2)</text>
+  <text x="538" y="771" font-size="7.9" fill="#15191C">dashboard</text>
+  <text x="538" y="785" font-size="7.9" fill="#15191C">overnight-harness</text>
 
-  <!-- 5. Reliability Audits (6) -->
-  <text x="885" y="421" font-size="9.6" font-weight="600" fill="#15191C" class="num">Reliability Audits (6)</text>
-  <text x="885" y="439" font-size="8.1" fill="#15191C">Storage in try/catch</text>
-  <text x="885" y="454" font-size="8.1" fill="#15191C">Effect unmount cleanup</text>
-  <text x="885" y="469" font-size="8.1" fill="#15191C">No client secret env leak</text>
-  <text x="885" y="484" font-size="8.1" fill="#15191C">Network-first nav</text>
-  <text x="885" y="499" font-size="8.1" fill="#15191C">No hot console logs</text>
-  <text x="885" y="514" font-size="8.1" fill="#15191C">Atomic Redis checks</text>
+  <line x1="708" y1="742" x2="708" y2="874" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="726" y="752" font-size="9.5" font-weight="600" fill="#15191C" class="num">Airport Scripts (1)</text>
+  <text x="726" y="771" font-size="7.9" fill="#B83B28">validate-airports</text>
+  <text x="726" y="788" font-size="7.6" fill="#5A635C">Checks 9-file Template v1</text>
 
-  <line x1="1062" y1="412" x2="1062" y2="530" stroke="#D5DAD0" stroke-width="1"/>
+  <line x1="900" y1="742" x2="900" y2="874" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="918" y="752" font-size="9.5" font-weight="600" fill="#15191C" class="num">QA Scripts (2)</text>
+  <text x="918" y="771" font-size="7.9" fill="#15191C">annotate-screenshots</text>
+  <text x="918" y="785" font-size="7.9" fill="#15191C">build-diagrams</text>
 
-  <!-- 6. Workspace Rules (6) -->
-  <text x="1079" y="421" font-size="9.6" font-weight="600" fill="#15191C" class="num">Workspace Rules (6)</text>
-  <text x="1079" y="439" font-size="8.1" fill="#15191C">DOM-free model</text>
-  <text x="1079" y="454" font-size="8.1" fill="#15191C">Read-only canvas</text>
-  <text x="1079" y="469" font-size="8.1" fill="#15191C">Thin model entry</text>
-  <text x="1079" y="484" font-size="8.1" fill="#15191C">Validated airport JSON</text>
-  <text x="1079" y="499" font-size="8.1" fill="#15191C">No CSS cascade accretion</text>
-  <text x="1079" y="514" font-size="8.1" fill="#15191C">Isolated info pages</text>
+  <line x1="1088" y1="742" x2="1088" y2="874" stroke="#D6DBD1" stroke-width="0.9"/>
+  <text x="1106" y="752" font-size="9.5" font-weight="600" fill="#15191C" class="num">Build Scripts (2)</text>
+  <text x="1106" y="771" font-size="7.9" fill="#B83B28">verify-build</text>
+  <text x="1106" y="785" font-size="7.9" fill="#15191C">service-worker</text>
 
-  <!-- ROW 2: ALL 46 SKILLS IN 5 DEDICATED SECTIONS -->
-  <line x1="36" y1="540" x2="1244" y2="540" stroke="#C8CEC4" stroke-width="1"/>
-
-  <!-- 7. Core Skills (6) -->
-  <text x="36" y="562" font-size="9.6" font-weight="600" fill="#15191C" class="num">Core Skills (6)</text>
-  <text x="36" y="580" font-size="8.0" fill="#464E48">airport-chart-provenance</text>
-  <text x="36" y="594" font-size="8.0" fill="#464E48">brand-identity</text>
-  <text x="36" y="608" font-size="8.0" fill="#464E48">improve-ui</text>
-  <text x="36" y="622" font-size="8.0" fill="#464E48">plan-build-modes</text>
-  <text x="36" y="636" font-size="8.0" fill="#464E48">realism-guardrails</text>
-  <text x="36" y="650" font-size="8.0" fill="#464E48">ui-ux-pro-max</text>
-
-  <line x1="204" y1="552" x2="204" y2="718" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 8. Taxiway Skills (6) -->
-  <text x="218" y="562" font-size="9.6" font-weight="600" fill="#15191C" class="num">Taxiway Skills (6)</text>
-  <text x="218" y="580" font-size="8.0" fill="#464E48">taxiway-direction-contract</text>
-  <text x="218" y="594" font-size="8.0" fill="#464E48">taxiway-hold-geometry</text>
-  <text x="218" y="608" font-size="8.0" fill="#464E48">taxiway-node-signs</text>
-  <text x="218" y="622" font-size="8.0" fill="#464E48">taxiway-route-overlay</text>
-  <text x="218" y="636" font-size="8.0" fill="#464E48">taxiway-runway-access</text>
-  <text x="218" y="650" font-size="8.0" fill="#464E48">taxiway-stroke-layers</text>
-
-  <line x1="392" y1="552" x2="392" y2="718" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 9. Stand Skills (6) -->
-  <text x="406" y="562" font-size="9.6" font-weight="600" fill="#15191C" class="num">Stand Skills (6)</text>
-  <text x="406" y="580" font-size="8.0" fill="#464E48">stand-apron-detail</text>
-  <text x="406" y="594" font-size="8.0" fill="#464E48">stand-arrival-recycle</text>
-  <text x="406" y="608" font-size="8.0" fill="#464E48">stand-compatibility</text>
-  <text x="406" y="622" font-size="8.0" fill="#464E48">stand-local-frame</text>
-  <text x="406" y="636" font-size="8.0" fill="#464E48">stand-pushback-envelope</text>
-  <text x="406" y="650" font-size="8.0" fill="#464E48">stand-state-derive</text>
-
-  <line x1="572" y1="552" x2="572" y2="718" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 10. Surface Skills (11) -->
-  <text x="586" y="562" font-size="9.6" font-weight="600" fill="#15191C" class="num">Surface Skills (11)</text>
-  <text x="586" y="580" font-size="8.0" fill="#464E48">surface-canvas-hidpi</text>
-  <text x="586" y="594" font-size="8.0" fill="#464E48">surface-clearance-regression</text>
-  <text x="586" y="608" font-size="8.0" fill="#464E48">surface-graph-authoring</text>
-  <text x="586" y="622" font-size="8.0" fill="#464E48">surface-hosted-upgrade</text>
-  <text x="586" y="636" font-size="8.0" fill="#464E48">surface-lod-budget</text>
-  <text x="586" y="650" font-size="8.0" fill="#464E48">surface-mobile-hit-targets</text>
-  <text x="586" y="664" font-size="8.0" fill="#464E48">surface-night-contrast</text>
-  <text x="586" y="678" font-size="8.0" fill="#464E48">surface-offline-doubleclick</text>
-  <text x="586" y="692" font-size="8.0" fill="#464E48">surface-peak-evidence</text>
-  <text x="586" y="706" font-size="8.0" fill="#464E48">surface-release-audit</text>
-  <text x="586" y="720" font-size="8.0" fill="#464E48">surface-schematic-disclosure</text>
-
-  <line x1="776" y1="552" x2="776" y2="718" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 11. Engine Skills (17) -->
-  <text x="790" y="562" font-size="9.6" font-weight="600" fill="#15191C" class="num">Engine Skills (17, 46 total)</text>
-  <text x="790" y="580" font-size="8.0" fill="#464E48">engine-airport-brain</text>
-  <text x="790" y="594" font-size="8.0" fill="#464E48">engine-airport-ops</text>
-  <text x="790" y="608" font-size="8.0" fill="#464E48">engine-airside</text>
-  <text x="790" y="622" font-size="8.0" fill="#464E48">engine-arrivals</text>
-  <text x="790" y="636" font-size="8.0" fill="#464E48">engine-comms</text>
-  <text x="790" y="650" font-size="8.0" fill="#464E48">engine-departures</text>
-  <text x="790" y="664" font-size="8.0" fill="#464E48">engine-flight-trace</text>
-  <text x="790" y="678" font-size="8.0" fill="#464E48">engine-gate</text>
-  <text x="790" y="692" font-size="8.0" fill="#464E48">engine-gse</text>
-
-  <text x="980" y="580" font-size="8.0" fill="#464E48">engine-landside</text>
-  <text x="980" y="594" font-size="8.0" fill="#464E48">engine-mece-domains</text>
-  <text x="980" y="608" font-size="8.0" fill="#464E48">engine-physics</text>
-  <text x="980" y="622" font-size="8.0" fill="#464E48">engine-safety</text>
-  <text x="980" y="636" font-size="8.0" fill="#464E48">engine-session</text>
-  <text x="980" y="650" font-size="8.0" fill="#464E48">engine-surface</text>
-  <text x="980" y="664" font-size="8.0" fill="#464E48">engine-tcas</text>
-  <text x="980" y="678" font-size="8.0" fill="#464E48">engine-weather</text>
-
-  <!-- ROW 3: ALL 27 SCRIPT FILES IN 5 DEDICATED SECTIONS -->
-  <line x1="36" y1="742" x2="1244" y2="742" stroke="#C8CEC4" stroke-width="1"/>
-
-  <!-- 12. Quality Scripts (18 + 2 libs) -->
-  <text x="36" y="766" font-size="9.6" font-weight="600" fill="#15191C" class="num">Quality Scripts (18 + 2 libs)</text>
-  <text x="36" y="786" font-size="8.0" fill="#15191C">airport-inspect</text>
-  <text x="36" y="800" font-size="8.0" fill="#15191C">audit-scan</text>
-  <text x="36" y="814" font-size="8.0" fill="#15191C">build-repo-map</text>
-  <text x="36" y="828" font-size="8.0" fill="#15191C">bundle-check</text>
-  <text x="36" y="842" font-size="8.0" fill="#15191C">context-pack</text>
-  <text x="36" y="856" font-size="8.0" fill="#15191C">css-find</text>
-
-  <text x="196" y="786" font-size="8.0" fill="#15191C">diff-brief</text>
-  <text x="196" y="800" font-size="8.0" fill="#15191C">find-symbol</text>
-  <text x="196" y="814" font-size="8.0" fill="#15191C">gate</text>
-  <text x="196" y="828" font-size="8.0" fill="#B83B28">guardrails</text>
-  <text x="196" y="842" font-size="8.0" fill="#15191C">health</text>
-  <text x="196" y="856" font-size="8.0" fill="#15191C">impact</text>
-
-  <text x="348" y="786" font-size="8.0" fill="#15191C">monte-carlo</text>
-  <text x="348" y="800" font-size="8.0" fill="#15191C">peek</text>
-  <text x="348" y="814" font-size="8.0" fill="#15191C">sim-trace</text>
-  <text x="348" y="828" font-size="8.0" fill="#15191C">stress</text>
-  <text x="348" y="842" font-size="8.0" fill="#15191C">test-slice</text>
-  <text x="348" y="856" font-size="8.0" fill="#15191C">unused-check</text>
-
-  <text x="36" y="878" font-size="7.7" fill="#5A635C">Shared libraries: code-index, rules</text>
-
-  <line x1="520" y1="756" x2="520" y2="886" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 13. Harness Scripts (2) -->
-  <text x="538" y="766" font-size="9.6" font-weight="600" fill="#15191C" class="num">Harness Scripts (2)</text>
-  <text x="538" y="786" font-size="8.0" fill="#15191C">dashboard</text>
-  <text x="538" y="800" font-size="8.0" fill="#15191C">overnight-harness</text>
-
-  <line x1="708" y1="756" x2="708" y2="886" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 14. Airport Scripts (1) -->
-  <text x="726" y="766" font-size="9.6" font-weight="600" fill="#15191C" class="num">Airport Scripts (1)</text>
-  <text x="726" y="786" font-size="8.0" fill="#B83B28">validate-airports</text>
-  <text x="726" y="804" font-size="7.7" fill="#5A635C">Checks 9-file Template v1</text>
-
-  <line x1="900" y1="756" x2="900" y2="886" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 15. QA Scripts (2) -->
-  <text x="918" y="766" font-size="9.6" font-weight="600" fill="#15191C" class="num">QA Scripts (2)</text>
-  <text x="918" y="786" font-size="8.0" fill="#15191C">annotate-screenshots</text>
-  <text x="918" y="800" font-size="8.0" fill="#15191C">build-diagrams</text>
-
-  <line x1="1088" y1="756" x2="1088" y2="886" stroke="#D5DAD0" stroke-width="1"/>
-
-  <!-- 16. Build Scripts (2) -->
-  <text x="1106" y="766" font-size="9.6" font-weight="600" fill="#15191C" class="num">Build Scripts (2)</text>
-  <text x="1106" y="786" font-size="8.0" fill="#B83B28">verify-build</text>
-  <text x="1106" y="800" font-size="8.0" fill="#15191C">service-worker</text>
-
-  <!-- FOOTER HAIRLINE + MAX 2 FOOTNOTES -->
-  <line x1="36" y1="908" x2="1244" y2="908" stroke="#C8CEC4" stroke-width="1"/>
-  <text x="36" y="932" font-size="9.0" fill="#464E48" class="num">Index layer: 1 master repo map + 10 layer shards, rebuilt on demand with zero extra dependencies. Total: 2 agents, 46 skills, 27 script files, 1 hook.</text>
-  <text x="36" y="952" font-size="9.0" fill="#464E48" class="num">Solid red: blocking gates, fail returns. Dashed gray: read-only, advisory, loop paths. Build budget: &lt; 2.5 MB gzip. Test suite: 106 files.</text>
+  <g class="num">
+    <text x="32" y="917.5" font-size="8.9" fill="#464E48">Index layer: 1 master repo map + 10 layer shards, rebuilt on demand with zero extra dependencies. Total: 2 agents, 46 skills, 27 script files, 1 hook.</text>
+    <text x="32" y="933" font-size="8.6" fill="#5A635C">Solid vermilion: blocking gates, fail returns. Dashed gray: read-only, advisory, loop paths. Build budget: < 2.5 MB gzip. Test suite: 106 files (563 tests).</text>
+  </g>
 </svg>
 </body>
 </html>

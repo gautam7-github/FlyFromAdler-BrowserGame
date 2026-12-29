@@ -228,7 +228,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
 
   const tlStart = Math.floor((absNow - 900) / 900) * 900
   const tlSpan = 5400
-  const tlTicks = [0, 0.25, 0.5, 0.75, 1]
+  const tlTicks = [0, 0.5, 1]
   const pctAt = (t: number) => Math.max(0, Math.min(100, ((t - tlStart) / tlSpan) * 100))
   const nowPct = pctAt(absNow)
 
@@ -242,7 +242,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const AirlineCell = (cp: GridCellProps) => {
     const item = cp.dataItem as TimetableRow
     return (
-      <td style={{ width: 36, minWidth: 36, textAlign: 'center' }}>
+      <td style={{ width: 30, minWidth: 30, textAlign: 'center', padding: '0 4px' }}>
         <AirlineLogo callsign={item.flight} size={18} />
       </td>
     )
@@ -423,23 +423,23 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
             footer={showMoreFooter}
             style={{ height: '100%' }}
           >
-            <GridColumn field="airline" title="" width="36px" sortable={false} cells={{ data: AirlineCell }} />
-            <GridColumn field="flight" title="Flight" width="78px" />
-            <GridColumn field="type" title="Type" width="48px" />
-            <GridColumn field="route" title="Route" width="92px" />
-            <GridColumn field="stand" title="Stand" width="48px" />
-            <GridColumn field="runway" title="RWY" width="46px" />
-            <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="64px" />
-            <GridColumn field="estimated" title="Est" width="52px" />
-            <GridColumn field="actual" title="Actual" width="52px" />
-            <GridColumn field="delta" title="Δ" width="42px" />
-            <GridColumn field="status" title="Status" width="88px" cells={{ data: StatusCell }} />
+            <GridColumn field="airline" title="" width="30px" sortable={false} cells={{ data: AirlineCell }} />
+            <GridColumn field="flight" title="Flight" width="68px" />
+            <GridColumn field="type" title="Type" width="40px" />
+            <GridColumn field="route" title="Route" width="96px" />
+            <GridColumn field="stand" title="Stand" width="40px" />
+            <GridColumn field="runway" title="RWY" width="38px" />
+            <GridColumn field="scheduled" title={`Sched (${tzLabel})`} width="52px" />
+            <GridColumn field="estimated" title="Est" width="46px" />
+            <GridColumn field="actual" title="Actual" width="46px" />
+            <GridColumn field="delta" title="Δ" width="36px" />
+            <GridColumn field="status" title="Status" width="72px" cells={{ data: StatusCell }} />
             {showTimeline && (
               <GridColumn
                 field="scheduledRaw"
                 title="Timeline"
                 sortable={false}
-                minResizableWidth={160}
+                minResizableWidth={140}
                 cells={{ headerCell: () => <th className="k-header v3-tt-tl-th"><TimelineHeader /></th>, data: TimelineCell }}
               />
             )}

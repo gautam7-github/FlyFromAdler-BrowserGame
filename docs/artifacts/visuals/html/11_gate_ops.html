@@ -5,235 +5,160 @@
 <title>Fly from ADLER Gate Ops Architecture</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 960px; height: 590px; background: #ECEEE9; color: #15191C; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
-  svg { display: block; width: 960px; height: 590px; background: #ECEEE9; }
+  html, body { width: 960px; height: 560px; background: #ECEEE9; color: #15191C; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; width: 960px; height: 560px; background: #ECEEE9; }
   .num { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 960 590" width="960" height="590" xmlns="http://www.w3.org/2000/svg">
+<svg id="scene" viewBox="0 0 960 560" width="960" height="560" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <marker id="ai" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#15191C" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ai" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#15191C" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#5A635C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ag" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#5A635C" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
+  <rect x="0" y="0" width="960" height="560" fill="#ECEEE9"/>
+  <rect x="12" y="12" width="936" height="536" fill="none" stroke="#C8CEC4" stroke-width="0.85"/>
+  <rect x="12" y="504" width="936" height="44" fill="#E5E8E1"/>
+  <line x1="12" y1="504" x2="948" y2="504" stroke="#C8CEC4" stroke-width="0.9"/>
+  <g stroke="#8B948C" stroke-width="0.85" fill="none">
+    <line x1="480" y1="12" x2="480" y2="18"/>
+    <line x1="12" y1="280" x2="18" y2="280"/>
+    <line x1="942" y1="280" x2="948" y2="280"/>
+  </g>
+  <g stroke="#252C2F" stroke-width="1.25" fill="none">
+    <path d="M 12 26 L 12 12 L 26 12"/>
+    <path d="M 934 12 L 948 12 L 948 26"/>
+    <path d="M 12 534 L 12 548 L 26 548"/>
+    <path d="M 934 548 L 948 548 L 948 534"/>
+  </g>
 
-  <rect x="0" y="0" width="960" height="590" fill="#ECEEE9"/>
-
-  <line x1="26" y1="42" x2="26" y2="394" stroke="#C8CEC4" stroke-width="1.2"/>
-  <circle cx="26" cy="42" r="4" fill="#15191C"/>
-  <circle cx="26" cy="164" r="4" fill="#B83B28"/>
-  <circle cx="26" cy="394" r="4" fill="#15191C"/>
+  <line x1="26" y1="44" x2="26" y2="354" stroke="#C8CEC4" stroke-width="1.2"/>
+  <circle cx="26" cy="44" r="3.5" fill="#15191C"/><circle cx="26" cy="152" r="4" fill="#B83B28"/><circle cx="26" cy="354" r="3.5" fill="#15191C"/>
 
   <!-- ACT 1: ASSIGN & GUIDE IN -->
-  <text x="42" y="42" font-size="11.5" font-weight="600" fill="#15191C">1. Assign &amp; Guide In</text>
+  <text x="42" y="44" font-size="10.8" font-weight="600" fill="#15191C">1. Assign &amp; Guide In</text>
+  <rect x="42" y="54" width="246" height="54" fill="#F7F8F5" stroke="#C8CEC4" stroke-width="0.9"/>
+  <text x="54" y="72" font-size="9.8" font-weight="600" fill="#15191C">Stand Allocation</text>
+  <text x="54" y="86" font-size="8.4" fill="#464E48">Fit, wingtip lock, 300 s buffer</text>
+  <text x="54" y="99" font-size="8" fill="#5A635C">Publishes Stand Released &amp; Parked</text>
+  <line x1="288" y1="81" x2="322" y2="81" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
 
-  <line x1="42" y1="54" x2="294" y2="54" stroke="#15191C" stroke-width="1.4"/>
-  <text x="42" y="72" font-size="10.4" font-weight="600" fill="#15191C">Stand Allocation</text>
-  <text x="42" y="86" font-size="8.7" fill="#464E48">Fit, wingtip lock, 300 s buffer</text>
-  <text x="42" y="99" font-size="8.4" fill="#5A635C">Publishes Stand Released &amp; Parked</text>
+  <text x="332" y="52" font-size="9.6" font-weight="600" fill="#15191C">Safedock VDGS Guidance</text>
+  <line x1="342" y1="78" x2="796" y2="78" stroke="#15191C" stroke-width="1.25"/>
+  <circle cx="342" cy="78" r="3.6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/><circle cx="412" cy="78" r="3.5" fill="#15191C"/><circle cx="504" cy="78" r="3.5" fill="#15191C"/><circle cx="598" cy="78" r="3.5" fill="#15191C"/><circle cx="698" cy="78" r="3.5" fill="#15191C"/><circle cx="796" cy="78" r="4.3" fill="#B83B28"/><circle cx="886" cy="78" r="4.1" fill="#B83B28"/>
+  <text x="342" y="95" font-size="8" font-weight="600" fill="#464E48" text-anchor="middle">Off</text>
+  <text x="412" y="95" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Ready</text><text x="412" y="106" font-size="7.4" fill="#5A635C" text-anchor="middle" class="num">&gt;80 m</text>
+  <text x="504" y="95" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Capture</text><text x="504" y="106" font-size="7.4" fill="#5A635C" text-anchor="middle" class="num">&gt;45 m</text>
+  <text x="598" y="95" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Azimuth</text><text x="598" y="106" font-size="7.4" fill="#5A635C" text-anchor="middle" class="num">&gt;18 m</text>
+  <text x="698" y="95" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Closing</text><text x="698" y="106" font-size="7.4" fill="#5A635C" text-anchor="middle" class="num">&gt;1.5 m</text>
+  <text x="796" y="95" font-size="8.1" font-weight="600" fill="#B83B28" text-anchor="middle">Stop OK</text><text x="796" y="106" font-size="7.4" fill="#464E48" text-anchor="middle">≤1.5 m</text>
+  <line x1="842" y1="78" x2="880" y2="78" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
+  <text x="886" y="95" font-size="8" font-weight="600" fill="#B83B28" text-anchor="middle">Fault</text><text x="886" y="106" font-size="7.4" fill="#464E48" text-anchor="middle">Marshaller</text>
 
-  <line x1="298" y1="78" x2="334" y2="78" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
+  <path d="M 598 110 L 598 120 L 842 120 L 842 84" fill="none" stroke="#B83B28" stroke-width="1" stroke-dasharray="3 2.5"/>
+  <rect x="656" y="113" width="126" height="12" fill="#ECEEE9"/>
+  <text x="719" y="122" font-size="7.4" fill="#B83B28" text-anchor="middle">Obstacle &lt;22 m → fallback</text>
+  <path d="M 796 110 L 796 132 L 474 132 L 474 150" fill="none" stroke="#B83B28" stroke-width="1.25" marker-end="url(#ar)"/>
+  <rect x="580" y="125" width="116" height="12" fill="#ECEEE9"/>
+  <text x="638" y="134" font-size="7.8" font-weight="600" fill="#B83B28" text-anchor="middle">chocks in, beacon off</text>
+  <line x1="42" y1="142" x2="922" y2="142" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <text x="342" y="54" font-size="10.4" font-weight="600" fill="#15191C">Safedock VDGS Guidance</text>
-  <circle cx="352" cy="78" r="3.6" fill="#5A635C"/>
-  <text x="352" y="94" font-size="8.3" font-weight="600" fill="#464E48" text-anchor="middle">Off</text>
-  <line x1="356" y1="78" x2="414" y2="78" stroke="#5A635C" stroke-width="1.2" marker-end="url(#ag)"/>
+  <!-- ACT 2: PLAN-VIEW STAND CAD + CONTROLS -->
+  <text x="42" y="162" font-size="10.8" font-weight="600" fill="#B83B28">2. Dock &amp; Turn at Stand</text>
+  <rect x="42" y="172" width="262" height="148" fill="#F7F8F5" stroke="#C8CEC4" stroke-width="0.9"/>
+  <rect x="64" y="178" width="218" height="14" fill="#E5E8E1" stroke="#15191C" stroke-width="0.9"/>
+  <text x="173" y="188" font-size="7.6" font-weight="600" fill="#464E48" text-anchor="middle">TERMINAL PIER / GATE</text>
+  <circle cx="173" cy="248" r="50" fill="none" stroke="#B83B28" stroke-width="1" stroke-dasharray="3 3"/>
+  <rect x="222" y="214" width="58" height="12" fill="#F7F8F5"/>
+  <text x="251" y="223" font-size="7.3" fill="#B83B28" text-anchor="middle">ERA r = 22 m</text>
+  <line x1="173" y1="208" x2="173" y2="306" stroke="#5A635C" stroke-width="0.9" stroke-dasharray="3 2.5"/>
+  <line x1="162" y1="210" x2="184" y2="210" stroke="#15191C" stroke-width="2"/>
+  <rect x="166" y="192" width="14" height="6" fill="#15191C"/>
+  <path d="M173 215 L178 234 L220 255 L220 262 L178 248 L177 280 L191 291 L191 296 L173 289 L155 296 L155 291 L169 280 L168 248 L126 262 L126 255 L168 234 Z" fill="#E5E8E1" stroke="#15191C" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M135 192 L135 222 L166 232" fill="none" stroke="#B83B28" stroke-width="2.6" stroke-linecap="square"/>
+  <text x="124" y="224" font-size="7.6" font-weight="600" fill="#B83B28" text-anchor="end">L1</text>
+  <path d="M116 192 L116 232 L163 242" fill="none" stroke="#5A635C" stroke-width="1.8" stroke-dasharray="3 2"/>
+  <text x="108" y="234" font-size="7.4" fill="#464E48" text-anchor="end">L2</text>
+  <rect x="200" y="270" width="11" height="7" fill="#ECEEE9" stroke="#15191C" stroke-width="0.9"/>
+  <text x="215" y="276" font-size="7.4" fill="#464E48">Bag (+20, −15)</text>
+  <rect x="124" y="252" width="11" height="7" fill="#ECEEE9" stroke="#15191C" stroke-width="0.9"/>
+  <text x="119" y="258" font-size="7.4" fill="#464E48" text-anchor="end">Fuel (−20, −5)</text>
+  <rect x="169" y="202" width="8" height="5" fill="#ECEEE9" stroke="#B83B28" stroke-width="0.9"/>
+  <rect x="179" y="199" width="44" height="11" fill="#F7F8F5"/>
+  <text x="181" y="208" font-size="7.3" fill="#B83B28">Tug (+16)</text>
+  <text x="173" y="313" font-size="7.4" fill="#5A635C" text-anchor="middle">Adjacent wingtip lock (MARS)</text>
 
-  <circle cx="420" cy="78" r="3.8" fill="#15191C"/>
-  <text x="420" y="94" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">Ready</text>
-  <text x="420" y="105" font-size="7.6" fill="#5A635C" text-anchor="middle" class="num">&gt;80 m</text>
-  <line x1="424" y1="78" x2="506" y2="78" stroke="#15191C" stroke-width="1.2" marker-end="url(#ai)"/>
+  <!-- Right controls -->
+  <rect x="328" y="156" width="594" height="70" fill="#F7F8F5" stroke="#B83B28" stroke-width="1"/>
+  <text x="342" y="174" font-size="9.8" font-weight="600" fill="#B83B28">Jetbridge Control (60 Hz)</text>
+  <text x="908" y="174" font-size="8" fill="#5A635C" text-anchor="end">Publishes Bridge Retracted</text>
+  <text x="342" y="202" font-size="8.8" font-weight="600" fill="#464E48">Retracted</text>
+  <line x1="406" y1="199" x2="442" y2="199" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="448" y="202" font-size="8.8" font-weight="600" fill="#B83B28">Extending (L2 −15%)</text>
+  <line x1="578" y1="199" x2="612" y2="199" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="618" y="202" font-size="8.8" font-weight="600" fill="#15191C">Docked</text>
+  <line x1="668" y1="199" x2="704" y2="199" stroke="#15191C" stroke-width="1.3" marker-end="url(#ai)"/>
+  <text x="710" y="202" font-size="8.8" font-weight="600" fill="#15191C">Retracting</text>
+  <line x1="774" y1="199" x2="808" y2="199" stroke="#5A635C" stroke-width="1.2" marker-end="url(#ag)"/>
+  <text x="814" y="202" font-size="8.8" font-weight="600" fill="#464E48">Retracted</text>
 
-  <circle cx="512" cy="78" r="3.8" fill="#15191C"/>
-  <text x="512" y="94" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">Capture</text>
-  <text x="512" y="105" font-size="7.6" fill="#5A635C" text-anchor="middle" class="num">&gt;45 m</text>
-  <line x1="516" y1="78" x2="594" y2="78" stroke="#15191C" stroke-width="1.2" marker-end="url(#ai)"/>
+  <rect x="328" y="242" width="594" height="78" fill="#F7F8F5" stroke="#C8CEC4" stroke-width="0.9"/>
+  <text x="342" y="262" font-size="9.8" font-weight="600" fill="#15191C">Turnaround Control</text>
+  <text x="908" y="262" font-size="8" fill="#5A635C" text-anchor="end">Publishes Stage Changes</text>
+  <text x="342" y="284" font-size="8.6" fill="#464E48">Deboard → Service → Board, Fuel delay <tspan class="num">5%</tspan>, Fuel spill <tspan class="num">0.5%</tspan></text>
+  <text x="342" y="305" font-size="8.4" fill="#15191C">Stand status:  Available → Reserved → Occupied → Turning → Ready → Pushback</text>
 
-  <circle cx="600" cy="78" r="3.8" fill="#15191C"/>
-  <text x="600" y="94" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">Azimuth</text>
-  <text x="600" y="105" font-size="7.6" fill="#5A635C" text-anchor="middle" class="num">&gt;18 m</text>
-  <line x1="604" y1="78" x2="692" y2="78" stroke="#15191C" stroke-width="1.2" marker-end="url(#ai)"/>
+  <line x1="42" y1="334" x2="922" y2="334" stroke="#D6DBD1" stroke-width="0.9"/>
 
-  <circle cx="698" cy="78" r="3.8" fill="#15191C"/>
-  <text x="698" y="94" font-size="8.2" font-weight="600" fill="#15191C" text-anchor="middle">Closing</text>
-  <text x="698" y="105" font-size="7.6" fill="#5A635C" text-anchor="middle" class="num">&gt;1.5 m</text>
-  <line x1="702" y1="78" x2="786" y2="78" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
+  <!-- ACT 3: IGOM 9-STAGE TIMELINE -->
+  <text x="42" y="356" font-size="10.8" font-weight="600" fill="#15191C">3. Pass Interlock &amp; Release</text>
+  <line x1="68" y1="390" x2="892" y2="390" stroke="#15191C" stroke-width="1.4"/>
+  <circle cx="68" cy="390" r="3.6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <text x="68" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Taxi In</text>
+  <text x="68" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Pre-assigned</text>
+  <circle cx="171" cy="390" r="3.6" fill="#15191C"/>
+  <text x="171" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">On Block</text>
+  <text x="171" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Shutdown</text>
+  <circle cx="274" cy="390" r="3.6" fill="#15191C"/>
+  <text x="274" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Deplaning</text>
+  <text x="274" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Bridge / bus</text>
+  <circle cx="377" cy="390" r="3.6" fill="#15191C"/>
+  <text x="377" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Servicing</text>
+  <text x="377" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Fuel / spill</text>
+  <circle cx="480" cy="390" r="3.6" fill="#15191C"/>
+  <text x="480" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Boarding</text>
+  <text x="480" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Loadsheet</text>
+  <circle cx="583" cy="390" r="3.6" fill="#15191C"/>
+  <text x="583" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Door Close</text>
+  <text x="583" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Retract GSE</text>
+  <circle cx="686" cy="390" r="4.3" fill="#B83B28"/>
+  <text x="686" y="376" font-size="8" font-weight="600" fill="#B83B28" text-anchor="middle">Pushback</text>
+  <text x="686" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Tug arc</text>
+  <circle cx="789" cy="390" r="3.6" fill="#15191C"/>
+  <text x="789" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Taxi Out</text>
+  <text x="789" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">Stand freed</text>
+  <circle cx="892" cy="390" r="3.6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <text x="892" y="376" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Climb Out</text>
+  <text x="892" y="408" font-size="7.4" fill="#5A635C" text-anchor="middle">To airspace</text>
+  <line x1="634" y1="366" x2="634" y2="434" stroke="#B83B28" stroke-width="2.2"/><circle cx="634" cy="363.5" r="2.5" fill="#B83B28"/>
 
-  <circle cx="792" cy="78" r="4.2" fill="#B83B28"/>
-  <text x="792" y="94" font-size="8.3" font-weight="600" fill="#B83B28" text-anchor="middle">Stop OK</text>
-  <text x="792" y="105" font-size="7.6" fill="#464E48" text-anchor="middle">≤1.5 m / chocked</text>
+  <!-- Pushback Safety Interlock -->
+  <rect x="42" y="438" width="880" height="46" fill="#F3E7E4" stroke="#B83B28" stroke-width="1.2"/>
+  <rect x="54" y="431" width="174" height="13" fill="#ECEEE9"/>
+  <text x="60" y="441" font-size="8.6" font-weight="600" fill="#B83B28">Pushback Safety Interlock</text>
+  <text x="58" y="458" font-size="8.5" fill="#15191C">Requires: Departure slot, Positive bag match, Signed loadsheet, Slides armed, Doors closed, Ramp area clear</text>
+  <text x="58" y="473" font-size="8" fill="#464E48">Also blocks while jetbridge, fuel hose, airstairs, or spill response remains attached.</text>
 
-  <path d="M 600 110 L 600 120 L 832 120 L 832 86" fill="none" stroke="#B83B28" stroke-width="1.05" stroke-dasharray="3 2.5"/>
-  <circle cx="882" cy="78" r="4.1" fill="#B83B28"/>
-  <line x1="832" y1="86" x2="878" y2="80" stroke="#B83B28" stroke-width="1.15" marker-end="url(#ar)"/>
-  <text x="882" y="94" font-size="8.1" font-weight="600" fill="#B83B28" text-anchor="middle">Fault</text>
-  <text x="882" y="105" font-size="7.4" fill="#464E48" text-anchor="middle">Marshaller</text>
-  <rect x="656" y="113" width="122" height="12" fill="#ECEEE9"/>
-  <text x="717" y="122" font-size="7.5" fill="#B83B28" text-anchor="middle">Obstacle &lt;22 m → fallback</text>
-
-  <path d="M 792 110 L 792 134 L 468 134 L 468 160" fill="none" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
-  <rect x="576" y="127" width="114" height="13" fill="#ECEEE9"/>
-  <text x="633" y="136" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="middle">chocks in, beacon off</text>
-
-  <line x1="42" y1="146" x2="920" y2="146" stroke="#E5E8E1" stroke-width="1"/>
-
-  <!-- ACT 2: DOCK & TURN AT STAND -->
-  <text x="42" y="168" font-size="11.5" font-weight="600" fill="#B83B28">2. Dock &amp; Turn at Stand</text>
-
-  <!-- Contact stand envelope -->
-  <rect x="64" y="182" width="212" height="14" fill="#E5E8E1" stroke="#15191C" stroke-width="1"/>
-  <text x="170" y="192" font-size="7.9" font-weight="600" fill="#464E48" text-anchor="middle">TERMINAL PIER / GATE</text>
-
-  <circle cx="170" cy="260" r="56" fill="none" stroke="#B83B28" stroke-width="1" stroke-dasharray="3 3"/>
-  <rect x="218" y="223" width="58" height="12" fill="#ECEEE9"/>
-  <text x="247" y="232" font-size="7.5" fill="#B83B28" text-anchor="middle">ERA r = 22 m</text>
-
-  <line x1="170" y1="218" x2="170" y2="324" stroke="#5A635C" stroke-width="1" stroke-dasharray="3 2.5"/>
-  <line x1="158" y1="221" x2="182" y2="221" stroke="#15191C" stroke-width="2"/>
-
-  <rect x="163" y="197" width="14" height="7" fill="#15191C"/>
-  <line x1="163" y1="200" x2="128" y2="207" stroke="#5A635C" stroke-width="0.9"/>
-  <rect x="98" y="201" width="28" height="11" fill="#ECEEE9"/>
-  <text x="124" y="210" font-size="7.8" font-weight="600" fill="#15191C" text-anchor="end">VDGS</text>
-
-  <path d="M170 225 L176 246 L222 269 L222 276 L175 261 L174 296 L189 308 L189 313 L170 305 L151 313 L151 308 L166 296 L165 261 L118 276 L118 269 L164 246 Z" fill="#F7F8F5" stroke="#15191C" stroke-width="1.15" stroke-linejoin="round"/>
-
-  <path d="M132 196 L132 230 L163 242" fill="none" stroke="#B83B28" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
-  <rect x="114" y="221" width="13" height="11" fill="#ECEEE9"/>
-  <text x="125" y="230" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="end">L1</text>
-
-  <path d="M112 196 L112 241 L160 253" fill="none" stroke="#5A635C" stroke-width="2" stroke-dasharray="3 2"/>
-  <rect x="93" y="237" width="14" height="11" fill="#ECEEE9"/>
-  <text x="106" y="246" font-size="7.7" fill="#464E48" text-anchor="end">L2</text>
-
-  <rect x="200" y="284" width="12" height="7" fill="#ECEEE9" stroke="#15191C" stroke-width="1"/>
-  <rect x="214" y="282" width="60" height="11" fill="#ECEEE9"/>
-  <text x="216" y="290" font-size="7.6" fill="#464E48">Bag (+20, −15)</text>
-
-  <rect x="120" y="265" width="12" height="7" fill="#ECEEE9" stroke="#15191C" stroke-width="1"/>
-  <rect x="52" y="263" width="64" height="11" fill="#ECEEE9"/>
-  <text x="114" y="271" font-size="7.6" fill="#464E48" text-anchor="end">Fuel (−20, −5)</text>
-
-  <rect x="166" y="210" width="8" height="6" fill="#ECEEE9" stroke="#B83B28" stroke-width="1"/>
-  <rect x="178" y="207" width="44" height="11" fill="#ECEEE9"/>
-  <text x="180" y="215" font-size="7.5" fill="#B83B28">Tug (+16)</text>
-
-  <path d="M62 310 L62 326 L278 326 L278 310" fill="none" stroke="#5A635C" stroke-width="0.9" stroke-dasharray="2.5 2"/>
-  <rect x="102" y="320" width="136" height="12" fill="#ECEEE9"/>
-  <text x="170" y="329" font-size="7.7" fill="#464E48" text-anchor="middle">Adjacent wingtip lock (MARS)</text>
-
-  <line x1="286" y1="260" x2="324" y2="260" stroke="#C8CEC4" stroke-width="1" stroke-dasharray="2.5 2.5"/>
-
-  <line x1="334" y1="168" x2="920" y2="168" stroke="#B83B28" stroke-width="1.4"/>
-  <text x="334" y="186" font-size="10.4" font-weight="600" fill="#B83B28">Jetbridge Control (60 Hz)</text>
-  <text x="920" y="186" font-size="8.2" fill="#5A635C" text-anchor="end">Publishes Bridge Retracted</text>
-
-  <text x="334" y="212" font-size="9" font-weight="600" fill="#464E48">Retracted</text>
-  <text x="334" y="223" font-size="7.6" fill="#5A635C">Parked</text>
-  <line x1="400" y1="209" x2="438" y2="209" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
-  <text x="444" y="212" font-size="9" font-weight="600" fill="#B83B28">Extending</text>
-  <text x="444" y="223" font-size="7.6" fill="#464E48">L2 lags 15%</text>
-  <line x1="526" y1="209" x2="564" y2="209" stroke="#B83B28" stroke-width="1.3" marker-end="url(#ar)"/>
-  <text x="570" y="212" font-size="9" font-weight="600" fill="#15191C">Docked</text>
-  <text x="570" y="223" font-size="7.6" fill="#464E48">At door</text>
-  <line x1="624" y1="209" x2="664" y2="209" stroke="#15191C" stroke-width="1.3" marker-end="url(#ai)"/>
-  <text x="670" y="212" font-size="9" font-weight="600" fill="#15191C">Retracting</text>
-  <text x="670" y="223" font-size="7.6" fill="#464E48">L2 leads</text>
-  <line x1="758" y1="209" x2="796" y2="209" stroke="#5A635C" stroke-width="1.25" marker-end="url(#ag)"/>
-  <text x="802" y="212" font-size="9" font-weight="600" fill="#464E48">Retracted</text>
-  <text x="802" y="223" font-size="7.6" fill="#5A635C">Clear</text>
-
-  <line x1="334" y1="252" x2="920" y2="252" stroke="#15191C" stroke-width="1.4"/>
-  <text x="334" y="270" font-size="10.4" font-weight="600" fill="#15191C">Turnaround Control</text>
-  <text x="920" y="270" font-size="8.2" fill="#5A635C" text-anchor="end">Publishes Stage Changes</text>
-  <text x="334" y="290" font-size="8.8" fill="#464E48">Deboard → Service → Board, Fuel delay <tspan class="num">5%</tspan>, Fuel spill <tspan class="num">0.5%</tspan></text>
-  <text x="334" y="314" font-size="8.5" fill="#15191C">Stand status:  Available → Reserved → Occupied → Turning → Ready → Pushback</text>
-
-  <path d="M 480 326 L 480 344 L 377 344 L 377 396" fill="none" stroke="#5A635C" stroke-width="1.05" stroke-dasharray="3 2.5" marker-end="url(#ag)"/>
-  <path d="M 596 326 L 596 344 L 583 344 L 583 396" fill="none" stroke="#5A635C" stroke-width="1.05" stroke-dasharray="3 2.5" marker-end="url(#ag)"/>
-
-  <line x1="42" y1="356" x2="920" y2="356" stroke="#E5E8E1" stroke-width="1"/>
-
-  <!-- ACT 3: IGOM 9-STAGE TIMELINE & RELEASE INTERLOCK -->
-  <text x="42" y="382" font-size="11.5" font-weight="600" fill="#15191C">3. Pass Interlock &amp; Release</text>
-
-  <line x1="68" y1="420" x2="892" y2="420" stroke="#15191C" stroke-width="1.35"/>
-
-  <circle cx="68" cy="420" r="3.6" fill="#5A635C"/>
-  <text x="68" y="406" font-size="8" font-weight="600" fill="#464E48" text-anchor="middle">Taxi In</text>
-  <text x="68" y="440" font-size="7.4" fill="#5A635C" text-anchor="middle">Stand pre-</text>
-  <text x="68" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">assigned</text>
-
-  <circle cx="171" cy="420" r="3.8" fill="#15191C"/>
-  <text x="171" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">On Block</text>
-  <text x="171" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Shutdown</text>
-  <text x="171" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">Bridge / stairs</text>
-  <text x="171" y="460" font-size="7.4" fill="#5A635C" text-anchor="middle">docking</text>
-
-  <circle cx="274" cy="420" r="3.8" fill="#15191C"/>
-  <text x="274" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Deplaning</text>
-  <text x="274" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Deboarding or</text>
-  <text x="274" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">bus arrival</text>
-
-  <circle cx="377" cy="420" r="3.8" fill="#15191C"/>
-  <text x="377" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Servicing</text>
-  <text x="377" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Ramp crew</text>
-  <text x="377" y="450" font-size="7.3" fill="#B83B28" text-anchor="middle">Fuel delay /</text>
-  <text x="377" y="460" font-size="7.3" fill="#B83B28" text-anchor="middle">spill cover</text>
-
-  <circle cx="480" cy="420" r="3.8" fill="#15191C"/>
-  <text x="480" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Boarding</text>
-  <text x="480" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Loadsheet &amp;</text>
-  <text x="480" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">bus departure</text>
-
-  <circle cx="583" cy="420" r="4.1" fill="#15191C"/>
-  <text x="583" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Door Close</text>
-  <text x="583" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Retract bridge</text>
-  <text x="583" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">Clear GSE &amp;</text>
-  <text x="583" y="460" font-size="7.4" fill="#5A635C" text-anchor="middle">dispatch check</text>
-
-  <line x1="634" y1="392" x2="634" y2="466" stroke="#B83B28" stroke-width="2"/>
-  <polygon points="630,392 638,392 634,399" fill="#B83B28"/>
-
-  <circle cx="686" cy="420" r="4" fill="#B83B28"/>
-  <text x="686" y="406" font-size="8" font-weight="600" fill="#B83B28" text-anchor="middle">Pushback</text>
-  <text x="686" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Tug approach</text>
-  <text x="686" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">connect &amp;</text>
-  <text x="686" y="460" font-size="7.4" fill="#5A635C" text-anchor="middle">disconnect</text>
-
-  <circle cx="789" cy="420" r="3.8" fill="#15191C"/>
-  <text x="789" y="406" font-size="8" font-weight="600" fill="#15191C" text-anchor="middle">Taxi Out</text>
-  <text x="789" y="440" font-size="7.4" fill="#464E48" text-anchor="middle">Engine start</text>
-  <text x="789" y="450" font-size="7.4" fill="#5A635C" text-anchor="middle">stand freed</text>
-
-  <circle cx="892" cy="420" r="3.6" fill="#5A635C"/>
-  <text x="892" y="406" font-size="8" font-weight="600" fill="#464E48" text-anchor="middle">Takeoff Climb</text>
-  <text x="892" y="440" font-size="7.4" fill="#5A635C" text-anchor="middle">To airspace</text>
-
-  <!-- Pushback Interlock Box -->
-  <rect x="40" y="482" width="880" height="44" fill="none" stroke="#B83B28" stroke-width="1.15"/>
-  <rect x="52" y="475" width="180" height="13" fill="#ECEEE9"/>
-  <text x="58" y="485" font-size="8.7" font-weight="600" fill="#B83B28">Pushback Safety Interlock</text>
-  <text x="58" y="502" font-size="8.6" fill="#15191C">Requires:  Departure slot, Positive bag match, Signed loadsheet, Slides armed, Doors closed, Ramp area clear</text>
-  <text x="58" y="516" font-size="8.1" fill="#464E48">Also blocks while jetbridge, fuel hose, airstairs, or spill response remains attached.</text>
-  <line x1="634" y1="466" x2="634" y2="482" stroke="#B83B28" stroke-width="1.2" marker-end="url(#ar)"/>
-
-  <!-- Footnotes (max 2) -->
-  <line x1="40" y1="540" x2="920" y2="540" stroke="#E5E8E1" stroke-width="1"/>
-  <text x="40" y="559" font-size="9" fill="#464E48">Installed jetbridges always remain present. Pre-landing stand change recalls GSE; cargo and helipad stands skip slides and bridges.</text>
-  <text x="40" y="576" font-size="9" fill="#5A635C">Dual bridge cuts boarding/deboarding by 30%. Remote ops add 600–900 s and 2–5 buses; power-out skips pushback (15–25 s start).</text>
-  <g id="survey-corner-ticks" stroke="#252C2F" stroke-width="1" fill="none">
-    <path d="M 8 24 L 8 8 L 24 8"/>
-    <path d="M 936 8 L 952 8 L 952 24"/>
-    <path d="M 8 566 L 8 582 L 24 582"/>
-    <path d="M 936 582 L 952 582 L 952 566"/>
+  <g class="num">
+    <text x="32" y="521.5" font-size="8.9" fill="#464E48">Installed jetbridges always remain present. Pre-landing stand change recalls GSE; cargo &amp; helipads skip slides/bridges.</text>
+    <text x="32" y="537" font-size="8.6" fill="#5A635C">Dual bridge cuts boarding/deboarding by 30%. Remote ops add 600–900 s and 2–5 buses; power-out skips pushback.</text>
   </g>
 </svg>
 </body>

@@ -383,6 +383,18 @@ export function Settings({
             label="Theme"
           />
           <div className="field">
+            <span>Roof view</span>
+            <Segment<'exterior' | 'cutaway'>
+              value={prefs.roofView ?? 'exterior'}
+              choices={[
+                ['exterior', 'Exterior'],
+                ['cutaway', 'Cutaway'],
+              ]}
+              onChange={roofView => update({ roofView })}
+              label="Roof view"
+            />
+          </div>
+          <div className="field">
             <span>Projected track</span>
             <Segment<number>
               value={prefs.vector}

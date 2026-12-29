@@ -12,6 +12,17 @@ import type {
 import { ADLER_ROOF_ACCENTS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import { dot, line, project, ring, TAU, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
+import { hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
+import { paintBuildingDepth, roofSvgAlpha } from './building-style'
+import {
+  paintAirportCoach,
+  paintLondonBlackCab,
+  paintRailCar,
+  paintSedanCar,
+  paintSuvCar,
+  paintTflBus,
+  paintPodCar,
+} from './vehicle-models'
 
 let landsideWarmed = false
 function ensureLandsideWarmed() {
@@ -23,18 +34,12 @@ function ensureLandsideWarmed() {
     'landside/carpark-car-blue',
     'buildings/solar-panel-array',
     'buildings/t5-roof-hvac',
+    'buildings/mscp-spiral-ramp',
+    'buildings/hotel-atrium-roof',
+    'buildings/taxi-rank-canopy',
+    'buildings/ev-charging-bay',
   ])
 }
-import { hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
-import {
-  paintAirportCoach,
-  paintLondonBlackCab,
-  paintRailCar,
-  paintSedanCar,
-  paintSuvCar,
-  paintTflBus,
-  paintPodCar,
-} from './vehicle-models'
 
 /**
  * SimAirport-quality landside scenery, terminal headhouses,
@@ -467,9 +472,11 @@ function paintCarpark(g: Context, zone: LandsideZone, z: number, pal: LandsidePa
         const bx = startX + i * bayW
         g.beginPath(); g.moveTo(bx, y0); g.lineTo(bx, y0 + bayD); g.stroke()
         if (rIdx === 0 && (i === 1 || i === 2) && i < cols) {
-          g.fillStyle = solar.isNight ? 'rgba(37,99,235,0.28)' : 'rgba(56,128,220,0.34)'
-          g.fillRect(bx + 0.3, y0 + 0.35, bayW - 0.6, bayD - 0.7)
-          if (z >= 0.45) dot(g, bx + bayW * 0.5, y0 + bayD * 0.52, 0.72, 'rgba(235,245,255,0.72)')
+          if (!drawSvgAsset(g, 'buildings/ev-charging-bay', bx + bayW * 0.5, y0 + bayD * 0.5, bayW * 0.92, bayD * 0.85, { zoom: z, alpha: roofSvgAlpha(solar) })) {
+            g.fillStyle = solar.isNight ? 'rgba(37,99,235,0.28)' : 'rgba(56,128,220,0.34)'
+            g.fillRect(bx + 0.3, y0 + 0.35, bayW - 0.6, bayD - 0.7)
+            if (z >= 0.45) dot(g, bx + bayW * 0.5, y0 + bayD * 0.52, 0.72, 'rgba(235,245,255,0.72)')
+          }
         } else if (i < cols && hash2(zone.x + bx, zone.y + y0, rIdx * 31 + i) > 0.34) {
           // Deterministic static parked car SVG silhouette (zero SimState entities, cached on bg).
           const carSeed = hash2(zone.x + bx, zone.y + y0, 97 + rIdx * 17 + i)
@@ -786,12 +793,13 @@ function paintTerminalHeadhouse(g: Context, b: LandsideBuilding, z: number, sola
       g.fillStyle = bandCol
       g.fillRect(-lx * 0.5 + 18, -ly * 0.5 + 14, lx - 36, 16)
       g.fillRect(-lx * 0.5 + 18, ly * 0.5 - 30, lx - 36, 16)
+      const headSvgAlpha = roofSvgAlpha(solar)
       for (let x = -lx * 0.42; x < lx * 0.42; x += 66) {
-        if (!drawSvgAsset(g, 'buildings/solar-panel-array', x + 21, -ly * 0.32 + 11, 42, 22, { zoom: z })) {
+        if (!(z >= 0.16 && drawSvgAsset(g, 'buildings/solar-panel-array', x + 21, -ly * 0.32 + 11, 42, 22, { zoom: z, alpha: headSvgAlpha }))) {
           g.fillStyle = solarCol
           g.fillRect(x, -ly * 0.32, 42, 22)
         }
-        if (!drawSvgAsset(g, 'buildings/t5-roof-hvac', x + 21, ly * 0.2 + 9, 28, 18, { zoom: z })) {
+        if (!(z >= 0.16 && drawSvgAsset(g, 'buildings/t5-roof-hvac', x + 21, ly * 0.2 + 9, 28, 18, { zoom: z, alpha: headSvgAlpha }))) {
           g.fillStyle = hvacCol
           g.fillRect(x + 8, ly * 0.2, 26, 18)
         }
@@ -847,19 +855,13 @@ function paintMscp(g: Context, b: LandsideBuilding, z: number, solar: SolarState
   g.save()
   g.translate(b.x, -b.y)
 
-  if (solar.shadowAlpha > 0.005) {
-    safeRoundRect(g, -w * 0.5 + sh.dx, -d * 0.5 + sh.dy, w, d, 5)
-    g.fillStyle = hexRgba('#09121a', solar.shadowAlpha)
-    g.fill()
-  }
-
-  // Multi-deck concrete facade & parapet rim
-  safeRoundRect(g, -w * 0.5, -d * 0.5, w, d, 5)
-  g.fillStyle = wallCol
-  g.strokeStyle = b.accent ? hexRgba(b.accent, 0.72) : pal.concreteCurb
-  g.lineWidth = 1.4
-  g.fill()
-  g.stroke()
+  // Multi-deck concrete facade & parapet rim with contact AO + sunlit bevel
+  paintBuildingDepth(g, -w * 0.5, -d * 0.5, w, d, 5, solar, {
+    fill: wallCol,
+    stroke: b.accent ? hexRgba(b.accent, 0.72) : pal.concreteCurb,
+    lineWidth: 1.4,
+    shadowOffsetOverride: { dx: sh.dx, dy: sh.dy, alpha: solar.shadowAlpha },
+  })
 
   // Exposed rooftop parking deck
   safeRoundRect(g, -w * 0.5 + 3, -d * 0.5 + 3, w - 6, d - 6, 3)
@@ -888,14 +890,16 @@ function paintMscp(g: Context, b: LandsideBuilding, z: number, solar: SolarState
       }
     }
 
-    // Twin helical concrete spiral ramp circles on corners
+    // Twin helical concrete spiral ramp circles on corners (SVG with procedural fallback)
     const rampR = Math.min(9.5, d * 0.22)
     for (const side of [-1, 1]) {
       const rx = side * (w * 0.5 - rampR - 3)
       const ry = 0
-      dot(g, rx, ry, rampR, wallCol)
-      ring(g, rx, ry, rampR * 0.72, deckCol, Math.max(1.2, rampR * 0.24))
-      ring(g, rx, ry, rampR * 0.34, pal.concreteCurb, 0.7)
+      if (!drawSvgAsset(g, 'buildings/mscp-spiral-ramp', rx, ry, rampR * 2, rampR * 2, { zoom: z, alpha: roofSvgAlpha(solar) })) {
+        dot(g, rx, ry, rampR, wallCol)
+        ring(g, rx, ry, rampR * 0.72, deckCol, Math.max(1.2, rampR * 0.24))
+        ring(g, rx, ry, rampR * 0.34, pal.concreteCurb, 0.7)
+      }
     }
 
     // Stairwell core tower glowing softly warm at dusk/night
@@ -928,19 +932,23 @@ function paintBusStation(g: Context, b: LandsideBuilding, z: number, solar: Sola
   g.save()
   g.translate(b.x, -b.y)
 
-  if (solar.shadowAlpha > 0.005) {
-    safeRoundRect(g, -w * 0.5 + sh.dx, -d * 0.5 + sh.dy, w, d, 4)
-    g.fillStyle = hexRgba('#09121a', solar.shadowAlpha)
-    g.fill()
+  // Cantilevered glass-and-steel station canopy with contact AO + signature TfL red fascia
+  paintBuildingDepth(g, -w * 0.5, -d * 0.5, w, d, 4, solar, {
+    fill: roofCol,
+    stroke: '#c8102e',
+    lineWidth: Math.max(1.2, Math.min(2.4, d * 0.08)),
+    shadowOffsetOverride: { dx: sh.dx, dy: sh.dy, alpha: solar.shadowAlpha },
+  })
+  if (z >= 0.22) {
+    const cx = -w * 0.32
+    const cy = d * 0.5 - Math.min(3.5, d * 0.2)
+    const cw = Math.min(28, w * 0.24)
+    const ch = Math.min(7, d * 0.34)
+    if (!drawSvgAsset(g, 'buildings/taxi-rank-canopy', cx, cy, cw, ch, { zoom: z, alpha: roofSvgAlpha(solar) })) {
+      g.fillStyle = solar.tacticalDark ? '#334155' : '#cbd5e1'
+      g.fillRect(cx - cw * 0.5, cy - ch * 0.5, cw, ch)
+    }
   }
-
-  // Cantilevered glass-and-steel station canopy with signature TfL red fascia
-  safeRoundRect(g, -w * 0.5, -d * 0.5, w, d, 4)
-  g.fillStyle = roofCol
-  g.strokeStyle = '#c8102e'
-  g.lineWidth = Math.max(1.2, Math.min(2.4, d * 0.08))
-  g.fill()
-  g.stroke()
 
   if (z >= 0.16) {
     // Glazed skylight spine & transverse canopy ribs
@@ -1054,32 +1062,33 @@ function paintHotel(g: Context, b: LandsideBuilding, z: number, solar: SolarStat
   g.save()
   g.translate(b.x, -b.y)
 
-  if (solar.shadowAlpha > 0.005) {
-    safeRoundRect(g, -w * 0.5 + sh.dx, -d * 0.5 + sh.dy, w, d, 5)
-    g.fillStyle = hexRgba('#09121a', solar.shadowAlpha)
-    g.fill()
-  }
-
-  safeRoundRect(g, -w * 0.5, -d * 0.5, w, d, 5)
-  g.fillStyle = hullCol
-  g.strokeStyle = b.accent ? hexRgba(b.accent, 0.72) : '#94a3b8'
-  g.lineWidth = 1.3
-  g.fill()
-  g.stroke()
+  paintBuildingDepth(g, -w * 0.5, -d * 0.5, w, d, 5, solar, {
+    fill: hullCol,
+    stroke: b.accent ? hexRgba(b.accent, 0.72) : '#94a3b8',
+    lineWidth: 1.3,
+    shadowOffsetOverride: { dx: sh.dx, dy: sh.dy, alpha: solar.shadowAlpha },
+  })
 
   safeRoundRect(g, -w * 0.5 + 3, -d * 0.5 + 3, w - 6, d - 6, 3)
   g.fillStyle = roofCol
   g.fill()
 
-  // Central glazed courtyard / atrium skylight
+  // Central glazed courtyard / atrium skylight (SVG with procedural fallback)
   const cw = w * 0.42
   const cd = d * 0.42
-  safeRoundRect(g, -cw * 0.5, -cd * 0.5, cw, cd, 2.5)
-  g.fillStyle = nf > 0.25 ? mixHex('#2c4f63', '#f5d08a', nf * 0.62) : '#6ba8c4'
-  g.fill()
-  g.strokeStyle = 'rgba(255,255,255,0.28)'
-  g.lineWidth = 0.7
-  g.stroke()
+  if (!(z >= 0.16 && drawSvgAsset(g, 'buildings/hotel-atrium-roof', 0, 0, cw, cd, { zoom: z, alpha: roofSvgAlpha(solar) * (nf > 0.3 ? 0.85 : 1) }))) {
+    safeRoundRect(g, -cw * 0.5, -cd * 0.5, cw, cd, 2.5)
+    g.fillStyle = nf > 0.25 ? mixHex('#2c4f63', '#f5d08a', nf * 0.62) : '#6ba8c4'
+    g.fill()
+    g.strokeStyle = 'rgba(255,255,255,0.28)'
+    g.lineWidth = 0.7
+    g.stroke()
+  }
+  if (!solar.tacticalDark && nf > 0.25) {
+    safeRoundRect(g, -cw * 0.46, -cd * 0.46, cw * 0.92, cd * 0.92, 2)
+    g.fillStyle = hexRgba('#fde68a', Math.min(0.26, 0.22 * nf))
+    g.fill()
+  }
 
   // Warm illuminated guest-room window strip around facade at dusk/night
   if (z >= 0.18 && nf > 0.2) {

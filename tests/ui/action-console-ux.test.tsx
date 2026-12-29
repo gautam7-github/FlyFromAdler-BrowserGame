@@ -102,13 +102,14 @@ describe('Flight Control Panel UX helpers & contracts', () => {
 
     expect(htmlApproach).toContain('Deselect')
     expect(htmlApproach).toContain('Esc')
-    expect(htmlApproach).toContain('Console')
-    expect(htmlApproach).toContain('mac-tab-btn')
     expect(htmlApproach).toContain('7.5 NM to 26R')
     expect(htmlApproach).toContain('9 min MIN')
     expect(htmlApproach).toContain('Auto vacate')
     expect(htmlApproach).toContain('Show opposite')
-    // Exactly one Go around & one Clear to land button (no duplicates in Approach path tab).
+    // Phase-adaptive vertical Flight Progress Card renders inline GS chart when detailTab="approach".
+    expect(htmlApproach).toContain('v3-fpc-gs-bar')
+    expect(htmlApproach).toContain('3.0° GS profile')
+    // Exactly one Go around & one Clear to land button (no duplicates).
     expect((htmlApproach.match(/>Clear to land</g) ?? []).length).toBe(1)
     expect((htmlApproach.match(/>Go around</g) ?? []).length).toBe(1)
 
@@ -155,6 +156,46 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     )
     expect(htmlUnassigned).toContain('Assign runway')
     expect(htmlUnassigned).not.toContain('aria-label="Assign runway 26R" aria-pressed="true"')
+    expect(htmlUnassigned).toContain('v3-fpc-rwy-meta')
+    expect(htmlUnassigned).toContain('Assign RWY')
+    expect(htmlUnassigned).toContain('v3-fpc-abort')
+    // Stand summary appears once; AlderSelect opens when Edit toggles detailTab='console'.
+    const htmlWithStand = renderToStaticMarkup(
+      <AlderActionConsole
+        s={sim.state}
+        flight={{ ...unassigned, distance: 8 * NM, z: 3000 / 3.28084, stand: 'A04' }}
+        actions={['assign', 'goaround', 'speed', 'altitude']}
+        dock={['goaround', 'speed', 'altitude']}
+        choices={['26R', '26L']}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={140}
+        setDirection={noop}
+        speedReq={190}
+        setSpeedReq={noop}
+        altReq={3000}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        standChoices={['A04', 'A05']}
+        onAssignStand={noop}
+        onSetExitMode={noop}
+        detailTab="console"
+        onOpenComposer={noop}
+        onOpenCli={noop}
+      />,
+    )
+    expect(htmlWithStand).not.toContain('class="v3-prep-val"')
+    expect(htmlWithStand).toContain('aria-label="Reassign arrival stand"')
+    expect(htmlWithStand).toContain('v3-fpc-vec-list')
     const gsUnassigned = renderToStaticMarkup(
       <GlideSlopeIndicator flight={unassigned} traffic={[unassigned]} />,
     )

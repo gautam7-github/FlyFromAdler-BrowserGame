@@ -35,11 +35,13 @@ it.each(['ADLER'] as const)('starts %s with coexisting timetable, docked radio, 
  for(const a of parked)expect(html).not.toContain('data-flight="'+a.id+'"')
 })
 
-it('reserves the Flight Control bottom dock height on desktop without standby filler while Radar remains a separate view',()=>{
+it('collapses shared bottom dock to a slim 36px bar on desktop while Flight Control moves into right Strips rail',()=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport:'ADLER',seed:'OPSHUD1'})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
- expect(html).not.toContain('dock-hidden')
+ expect(html).toContain('is-bar-only')
+ expect(html).toContain('dock-hidden')
+ expect(html).not.toContain('>Flight control</button>')
  expect(html).not.toContain('aria-label="Flight control standby"')
  expect(html).not.toContain('Awaiting selection')
  expect(html).not.toContain('Select an aircraft on the field or a flight strip')

@@ -5,17 +5,19 @@ console and radio transcript. CSS: `alder-v3.css` L3013–L3175, L3178–L3470, 
 
 ## 1. Dock host
 
-`.v3-dock.v3-dock-host` / `.v3-dock`: grid-area dock, column flex, surface bg, hairline
-top, overflow hidden, z30. Hidden state `.dock-hidden` sets `display:none` and
-`--v3-dock-h: 0px`; field spans rows 2–4.
+`.v3-dock.v3-dock-host`: grid-area dock, column flex, surface bg, hairline top,
+overflow hidden, z30. Flight control moved into the expanded right strip (`AlderStripRail`);
+the bottom dock now holds shared views only (`Timetable`, `Radio`, `Score & flow`) and
+defaults to `.is-bar-only` (`dock-hidden`, `36 px` slim bar pinned bottom of the center
+column, reclaiming `+200 px` of airfield height). Clicking an active tab or `×` collapses
+it back to `.is-bar-only`.
 
 ### Dock tabs bar
 
 `.v3-dock-tabs`: `flex 0 0 36px`, `padding 0 8px`, gap 8px, canvas bg, hairline bottom.
-Uses **canonical `TabGroup`** with tabs `Flight control`, `Timetable`, `Radio`, `Score & flow`
-(`aria-label="Bottom dock views"`). Changing tab while dock is hidden restores `md`
-height. Trailing `.v3-toolbar-grow` then a 24×24 `.v3-toolbar-icon-btn` labelled
-"Hide bottom dock" (× icon).
+Uses **canonical `TabGroup`** with tabs `Timetable`, `Radio`, `Score & flow`
+(`aria-label="Shared workspace views"`). Clicking an inactive tab expands the dock to
+`md` height; clicking the active tab or trailing × collapses it back to `36 px`.
 
 `Score & flow` mounts `AdlerMatchPanel` (read-only over `SimState`, zero `data-flight`
 attributes): 10-tick precision congestion gauge, `role="status" aria-atomic="true"`

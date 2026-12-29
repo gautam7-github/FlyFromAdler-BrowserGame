@@ -6,6 +6,7 @@ import {
   type ServiceRoadSegment,
 } from '../../model/airports/layout-types'
 import { getSolarState, hexRgba, mixHex, worldShadowVector, type SolarState } from './day-night'
+import { computePerimeterSensorPoints, paintBuildingDepth, paintCorrugatedDeck, roofSvgAlpha } from './building-style'
 import { ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import { ADLER_GRID, adlerToWorld } from '../../model/airports/adler/visuals/layout'
 import { dot, line, project, text, type Camera, type Context } from './map'
@@ -20,11 +21,22 @@ function ensureAirsideWarmed() {
   airsideWarmed = true
   warmSvgAssets([
     'buildings/fuel-tank-large',
+    'buildings/fuel-tank-med',
+    'buildings/fuel-tank-small',
+    'buildings/fuel-bund-wall',
+    'buildings/cargo-shed-roof',
     'buildings/atc-cab-top',
+    'buildings/radar-tower-base',
     'buildings/fire-station-bay',
     'buildings/hangar-bay-door',
     'buildings/radar-dish-smr',
     'buildings/windsock-mast',
+    'buildings/anemometer-mast',
+    'buildings/noise-monitor-post',
+    'buildings/substation-box',
+    'buildings/security-gatehouse',
+    'buildings/cctv-mast',
+    'buildings/acoustic-wall',
     'buildings/deice-control-booth',
     'ground-equipment/deice-fluid-tote',
     'stands/apron-drain-grate',
@@ -149,6 +161,7 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
   const asphaltCol = tac ? '#1e2833' : mixHex(roadMat.nightHex, roadMat.dayHex, d)
   const apronCol = tac ? '#25313c' : mixHex(apronMat.nightHex, apronMat.dayHex, d)
   const sh = worldShadowVector(st, 1.0, 18)
+  const svgAlpha = roofSvgAlpha(st)
 
   // 1. Airside GSE Service Roads (cached corner fillets + taxilane zebra crossings).
   if (c.scale >= 0.1) {
@@ -294,60 +307,89 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
         }
       }
     }
-    if (sh.alpha > 0.005) {
-      g.fillStyle = hexRgba('#09121a', sh.alpha)
-      g.beginPath()
-      g.roundRect(p.x - w / 2 + sh.dx * 0.8, p.y - dep / 2 + sh.dy * 0.8, w, dep, 3)
-      g.fill()
-    }
+    const shHang = { dx: sh.dx * 0.8, dy: sh.dy * 0.8, alpha: sh.alpha }
     if (isCater) {
       // Corrugated pale-grey Central Ramp & Catering warehouse with 6 roll-up shutter bays
-      g.fillStyle = hangarParapet
-      g.strokeStyle = tac ? '#38bdf8' : mixHex('#2b4a63', '#64748b', d)
-      g.lineWidth = 1.2
-      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 2.5); g.fill(); g.stroke()
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 2.5, st, {
+        fill: hangarParapet,
+        stroke: tac ? '#38bdf8' : mixHex('#2b4a63', '#64748b', d),
+        lineWidth: 1.2,
+        shadowOffsetOverride: shHang,
+      })
       g.fillStyle = hangarRoof
       g.fillRect(p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5))
+      if (!(c.scale >= 0.16 && drawSvgAsset(g, 'buildings/cargo-shed-roof', p.x, p.y, Math.max(8, w - 6), Math.max(6, dep - 6), { zoom: c.scale, alpha: svgAlpha }))) {
+        paintCorrugatedDeck(g, p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5), c.scale, st, { step: Math.max(4, w / 8) })
+      }
       const doorY = faceNorth ? p.y - dep / 2 : p.y + dep / 2 - Math.max(2.2, dep * 0.2)
       const slotW = (w - 8) / 6
       for (let i = 0; i < 6; i++) {
         const bx = p.x - w / 2 + 4 + i * slotW
         g.fillStyle = i % 2 === 0 ? '#475569' : '#64748b'
         g.fillRect(bx + 1, doorY, Math.max(2, slotW - 2), Math.max(2.2, dep * 0.2))
-        line(g, bx + slotW * 0.5, p.y - dep / 2 + 3, bx + slotW * 0.5, p.y + dep / 2 - 3, hexRgba('#334155', 0.26), 0.7)
       }
     } else if (isFuelDepot) {
       // Fuel depot bay canopy framing nose-out tankers
-      g.fillStyle = tac ? '#202b36' : mixHex('#1d2732', '#64748b', d)
-      g.strokeStyle = '#f59e0b'
-      g.lineWidth = 1.3
-      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 3, st, {
+        fill: tac ? '#202b36' : mixHex('#1d2732', '#64748b', d),
+        stroke: '#f59e0b',
+        lineWidth: 1.3,
+        shadowOffsetOverride: shHang,
+      })
       g.fillStyle = tac ? '#1e293b' : mixHex('#273340', '#94a3b8', d)
       g.fillRect(p.x - w / 2 + 3, p.y - dep / 2 + 3, Math.max(2, w - 6), Math.max(2, dep - 6))
+      paintCorrugatedDeck(g, p.x - w / 2 + 3, p.y - dep / 2 + 3, Math.max(2, w - 6), Math.max(2, dep - 6), c.scale, st, { step: Math.max(4, w / 6) })
       line(g, p.x, p.y - dep / 2 + 2, p.x, p.y + dep / 2 - 2, '#f59e0b', 1.1)
     } else if (isRemote) {
       // Open-sided Remote Bus & Airstairs steel canopy
-      g.fillStyle = tac ? '#243547' : mixHex('#22303c', '#cbd5e1', d)
-      g.strokeStyle = '#38bdf8'
-      g.lineWidth = 1.1
-      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
-      for (let i = 1; i < 5; i++) {
-        const rx = p.x - w / 2 + (w * i) / 5
-        line(g, rx, p.y - dep / 2 + 2, rx, p.y + dep / 2 - 2, hexRgba('#475569', 0.45), 0.9)
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 3, st, {
+        fill: tac ? '#243547' : mixHex('#22303c', '#cbd5e1', d),
+        stroke: '#38bdf8',
+        lineWidth: 1.1,
+        shadowOffsetOverride: shHang,
+      })
+      paintCorrugatedDeck(g, p.x - w / 2 + 2, p.y - dep / 2 + 2, Math.max(2, w - 4), Math.max(2, dep - 4), c.scale, st, { step: Math.max(4, w / 5) })
+    } else {
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 3, st, {
+        fill: hangarParapet,
+        stroke: tac ? '#38bdf8' : mixHex('#2b4a63', '#495a6a', d),
+        lineWidth: 1.1,
+        shadowOffsetOverride: shHang,
+      })
+      if (!(c.scale >= 0.16 && drawSvgAsset(g, 'buildings/hangar-bay-door', p.x, p.y, w - 2, dep - 2, { zoom: c.scale, alpha: svgAlpha, rotation: faceNorth ? Math.PI : 0 }))) {
+        g.fillStyle = hangarRoof
+        g.fillRect(p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5))
+        paintCorrugatedDeck(g, p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5), c.scale, st, { step: Math.max(4, w / 4) })
       }
-    } else if (!drawSvgAsset(g, 'buildings/hangar-bay-door', p.x, p.y, w, dep, { zoom: c.scale, rotation: faceNorth ? Math.PI : 0 })) {
-      // Head-of-Stand Tug & Belt-Loader canopy
-      g.fillStyle = hangarParapet
-      g.strokeStyle = tac ? '#38bdf8' : mixHex('#2b4a63', '#495a6a', d)
-      g.lineWidth = 1.1
-      g.beginPath(); g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3); g.fill(); g.stroke()
-      g.fillStyle = hangarRoof
-      g.fillRect(p.x - w / 2 + 2.5, p.y - dep / 2 + 2.5, Math.max(2, w - 5), Math.max(2, dep - 5))
-      if (w > 24) {
-        for (let i = 1; i < 4; i++) {
-          const rx = p.x - w / 2 + (w * i) / 4
-          line(g, rx, p.y - dep / 2 + 2.5, rx, p.y + dep / 2 - 2.5, hexRgba('#101922', 0.35), 0.8)
+    }
+    // Perimeter utilities tucked strictly inside depot rear edge (all airports, zero apron obstruction).
+    if (c.scale >= 0.3) {
+      const rearY = faceNorth ? p.y + dep / 2 - Math.min(4, dep * 0.25) : p.y - dep / 2 + Math.min(4, dep * 0.25)
+      if (isCater || isRemote) {
+        const gx = p.x + w * 0.38
+        const gy = padY + (faceNorth ? apronPadH - 4 : 4)
+        const gw = Math.min(10, w * 0.2)
+        const gh = Math.min(6.5, apronPadH * 0.45)
+        if (!drawSvgAsset(g, 'buildings/security-gatehouse', gx, gy, gw, gh, { zoom: c.scale, alpha: svgAlpha })) {
+          g.fillStyle = tac ? '#334155' : mixHex('#2b3844', '#cbd5e1', d)
+          g.fillRect(gx - gw * 0.5, gy - gh * 0.5, gw, gh)
         }
+      }
+      if (!isFuelDepot && !isRemote) {
+        const sx = p.x - w * 0.42
+        const sw = Math.min(9, w * 0.18)
+        const shBox = Math.min(6.5, dep * 0.42)
+        if (!drawSvgAsset(g, 'buildings/substation-box', sx, rearY, sw, shBox, { zoom: c.scale, alpha: svgAlpha })) {
+          g.fillStyle = tac ? '#3b4a59' : mixHex('#303d49', '#94a3b8', d)
+          g.fillRect(sx - sw * 0.5, rearY - shBox * 0.5, sw, shBox)
+        }
+      }
+      const aw = w * 0.65
+      const ah = Math.max(2, dep * 0.14)
+      const ay = faceNorth ? p.y + dep / 2 - 1 : p.y - dep / 2 + 1
+      if (!drawSvgAsset(g, 'buildings/acoustic-wall', p.x, ay, aw, ah, { zoom: c.scale, alpha: svgAlpha })) {
+        g.fillStyle = tac ? '#475569' : mixHex('#334155', '#94a3b8', d)
+        g.fillRect(p.x - aw * 0.5, ay - ah * 0.5, aw, ah)
       }
     }
     g.restore()
@@ -363,20 +405,34 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
       const r = Math.max(9, f.width * 0.5 * c.scale)
       g.save()
       if (sh.alpha > 0.005) {
-        g.fillStyle = hexRgba('#09121a', sh.alpha)
+        // Two-tier ATC tower shadow (shaft + wider octagonal cab crown) so vertical height reads clearly.
+        g.fillStyle = hexRgba('#09121a', sh.alpha * 0.72)
         g.beginPath()
-        g.ellipse(p.x + sh.dx * 1.4, p.y + sh.dy * 1.4, r * 1.15, r * 0.9, 0.25, 0, Math.PI * 2)
+        g.ellipse(p.x + sh.dx * 1.1, p.y + sh.dy * 1.1, r * 0.65, r * 0.52, 0.25, 0, Math.PI * 2)
+        g.fill()
+        g.fillStyle = hexRgba('#09121a', sh.alpha * 0.92)
+        g.beginPath()
+        g.ellipse(p.x + sh.dx * 1.95, p.y + sh.dy * 1.95, r * 0.96, r * 0.82, 0.25, 0, Math.PI * 2)
         g.fill()
       }
-      g.fillStyle = tac ? '#152230' : mixHex('#182430', '#cbd5e1', d)
-      g.strokeStyle = tac ? '#4f6d86' : mixHex('#3c4a58', '#64748b', d)
-      g.lineWidth = 1.1
-      g.beginPath()
-      g.roundRect(p.x - r * 1.15, p.y - r * 0.9, r * 2.3, r * 1.8, 4)
-      g.fill()
-      g.stroke()
+      paintBuildingDepth(g, p.x - r * 1.15, p.y - r * 0.9, r * 2.3, r * 1.8, 4, st, {
+        fill: tac ? '#152230' : mixHex('#182430', '#cbd5e1', d),
+        stroke: tac ? '#4f6d86' : mixHex('#3c4a58', '#64748b', d),
+        lineWidth: 1.1,
+        shadowOffsetOverride: { dx: 0, dy: 0, alpha: 0 },
+      })
+      if (c.scale >= 0.3) {
+        if (!drawSvgAsset(g, 'buildings/radar-tower-base', p.x - r * 0.78, p.y - r * 0.58, r * 0.52, r * 0.52, { zoom: c.scale, alpha: svgAlpha })) {
+          g.strokeStyle = tac ? '#4f6d86' : '#64748b'
+          g.lineWidth = 0.8
+          g.strokeRect(p.x - r * 1.04, p.y - r * 0.84, r * 0.52, r * 0.52)
+        }
+        if (!drawSvgAsset(g, 'buildings/cctv-mast', p.x + r * 0.86, p.y + r * 0.62, Math.max(3, r * 0.32), Math.max(3, r * 0.32), { zoom: c.scale, alpha: svgAlpha })) {
+          dot(g, p.x + r * 0.86, p.y + r * 0.62, Math.max(1.2, r * 0.1), '#94a3b8')
+        }
+      }
       // Crisp circular ATC dome (reusable local SVG asset)
-      if (!drawSvgAsset(g, 'buildings/atc-cab-top', p.x, p.y, r * 1.72, r * 1.72, { zoom: c.scale })) {
+      if (!(c.scale >= 0.16 && drawSvgAsset(g, 'buildings/atc-cab-top', p.x, p.y, r * 1.72, r * 1.72, { zoom: c.scale, alpha: svgAlpha }))) {
         g.fillStyle = tac ? '#123146' : mixHex('#1a3040', '#e2e8f0', d)
         g.strokeStyle = tac ? '#38bdf8' : mixHex('#38bdf8', '#334155', d)
         g.lineWidth = 1.5
@@ -403,26 +459,26 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
           line(g, hx, apronY, Math.min(p.x + w / 2, hx + apronH * 0.6), apronY + apronH, hexRgba('#fef2f2', 0.45), 0.8)
         }
       }
-      if (sh.alpha > 0.005) {
-        g.fillStyle = hexRgba('#09121a', sh.alpha)
-        g.beginPath()
-        g.roundRect(p.x - w / 2 + sh.dx * 0.85, p.y - dep / 2 + sh.dy * 0.85, w, dep, 3)
-        g.fill()
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 3, st, {
+        fill: tac ? '#25151a' : mixHex('#25151a', '#8f2d2d', d),
+        stroke: tac ? '#ef4444' : mixHex('#b91c1c', '#f1f5f9', d),
+        lineWidth: 1.4,
+        shadowOffsetOverride: { dx: sh.dx * 0.85, dy: sh.dy * 0.85, alpha: sh.alpha },
+      })
+      if (!(c.scale >= 0.16 && drawSvgAsset(g, 'buildings/fire-station-bay', p.x, p.y, Math.max(10, w - 4), Math.max(8, dep - 3), { zoom: c.scale, alpha: svgAlpha }))) {
+        if (w > 22) {
+          const doorW = (w - 6) / bays
+          for (let i = 0; i < bays; i++) {
+            const dx = p.x - w / 2 + 3 + i * doorW
+            g.fillStyle = '#334155'
+            g.fillRect(dx + 1, p.y + dep / 2 - Math.max(2.5, dep * 0.24), Math.max(2, doorW - 2), Math.max(2.5, dep * 0.22))
+            if (i > 0) line(g, dx, p.y - dep / 2 + 2, dx, p.y + dep / 2 - 2, 'rgba(255,240,240,0.3)', 0.8)
+          }
+        }
       }
-      g.fillStyle = tac ? '#25151a' : mixHex('#25151a', '#8f2d2d', d)
-      g.strokeStyle = tac ? '#ef4444' : mixHex('#b91c1c', '#f1f5f9', d)
-      g.lineWidth = 1.4
-      g.beginPath()
-      g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 3)
-      g.fill()
-      g.stroke()
-      if (w > 22) {
-        const doorW = (w - 6) / bays
-        for (let i = 0; i < bays; i++) {
-          const dx = p.x - w / 2 + 3 + i * doorW
-          g.fillStyle = '#334155'
-          g.fillRect(dx + 1, p.y + dep / 2 - Math.max(2.5, dep * 0.24), Math.max(2, doorW - 2), Math.max(2.5, dep * 0.22))
-          if (i > 0) line(g, dx, p.y - dep / 2 + 2, dx, p.y + dep / 2 - 2, 'rgba(255,240,240,0.3)', 0.8)
+      if (c.scale >= 0.3) {
+        if (!drawSvgAsset(g, 'buildings/cctv-mast', p.x + w / 2 - 3, p.y - dep / 2 + 3, Math.max(3, dep * 0.22), Math.max(3, dep * 0.22), { zoom: c.scale, alpha: svgAlpha })) {
+          dot(g, p.x + w / 2 - 3, p.y - dep / 2 + 3, 1.2, '#94a3b8')
         }
       }
       const ca = Math.max(3, Math.min(5.5, dep * 0.24))
@@ -438,17 +494,18 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
       const cols = 2
       const rows = Math.max(1, Math.ceil(tanks / cols))
       g.save()
-      g.fillStyle = tac ? '#202b36' : mixHex('#1d2732', '#68737e', d)
-      g.strokeStyle = '#f59e0b'
-      g.lineWidth = 1.5
-      g.beginPath()
-      g.roundRect(p.x - w / 2, p.y - dep / 2, w, dep, 4)
-      g.fill()
-      g.stroke()
-      if (w > 34) {
-        g.strokeStyle = '#cbd5e1'
-        g.lineWidth = 0.9
-        g.strokeRect(p.x - w / 2 + 4, p.y - dep / 2 + 4, w - 8, dep - 8)
+      paintBuildingDepth(g, p.x - w / 2, p.y - dep / 2, w, dep, 4, st, {
+        fill: tac ? '#202b36' : mixHex('#1d2732', '#68737e', d),
+        stroke: '#f59e0b',
+        lineWidth: 1.5,
+        shadowOffsetOverride: { dx: sh.dx * 0.7, dy: sh.dy * 0.7, alpha: sh.alpha },
+      })
+      if (!(c.scale >= 0.16 && drawSvgAsset(g, 'buildings/fuel-bund-wall', p.x, p.y - dep * 0.08, Math.max(12, w - 6), Math.max(10, dep * 0.72), { zoom: c.scale, alpha: svgAlpha }))) {
+        if (w > 34) {
+          g.strokeStyle = '#cbd5e1'
+          g.lineWidth = 0.9
+          g.strokeRect(p.x - w / 2 + 4, p.y - dep / 2 + 4, w - 8, dep - 8)
+        }
       }
       line(g, p.x, p.y - dep * 0.25, p.x, p.y + dep * 0.48, '#dc2626', Math.max(1.2, c.scale * 2.2))
       const tankR = Math.max(3.4, Math.min(w / (cols * 2.7), dep / (rows * 3.15)))
@@ -458,20 +515,28 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
         const tx = p.x - w * 0.24 + col * w * 0.48
         const ty = p.y - dep * 0.25 + row * dep * 0.34
         line(g, tx, ty, p.x, ty, '#f97316', Math.max(1, c.scale * 1.4))
+        const scaleTier = i === 0 ? 1 : i === tanks - 1 && tanks >= 3 ? 0.74 : 0.88
+        const tr = tankR * scaleTier
+        const tankKey = scaleTier >= 0.95 ? 'buildings/fuel-tank-large' : scaleTier >= 0.82 ? 'buildings/fuel-tank-med' : 'buildings/fuel-tank-small'
         if (sh.alpha > 0.005) {
-          dot(g, tx + sh.dx * 0.55, ty + sh.dy * 0.55, tankR * 1.03, hexRgba('#09121a', sh.alpha))
+          dot(g, tx + sh.dx * 0.55, ty + sh.dy * 0.55, tr * 1.03, hexRgba('#09121a', sh.alpha))
         }
-        if (!drawSvgAsset(g, 'buildings/fuel-tank-large', tx, ty, tankR * 2.15, tankR * 2.15, { zoom: c.scale })) {
-          dot(g, tx, ty, tankR, tac ? '#cbd5e1' : mixHex('#8f9aa5', '#f4f6f8', d))
+        if (!(c.scale >= 0.16 && drawSvgAsset(g, tankKey, tx, ty, tr * 2.15, tr * 2.15, { zoom: c.scale, alpha: svgAlpha }))) {
+          dot(g, tx, ty, tr, tac ? '#cbd5e1' : mixHex('#8f9aa5', '#f4f6f8', d))
           g.strokeStyle = '#334155'
           g.lineWidth = 1.0
-          g.beginPath(); g.arc(tx, ty, tankR, 0, Math.PI * 2); g.stroke()
-          if (tankR > 5) {
+          g.beginPath(); g.arc(tx, ty, tr, 0, Math.PI * 2); g.stroke()
+          if (tr > 5) {
             g.strokeStyle = '#f59e0b'
             g.lineWidth = 1.1
-            g.beginPath(); g.arc(tx, ty, tankR * 0.72, 0, Math.PI * 2); g.stroke()
-            dot(g, tx, ty, Math.max(1.1, tankR * 0.16), '#475569')
+            g.beginPath(); g.arc(tx, ty, tr * 0.72, 0, Math.PI * 2); g.stroke()
+            dot(g, tx, ty, Math.max(1.1, tr * 0.16), '#475569')
           }
+        }
+      }
+      if (c.scale >= 0.3) {
+        if (!drawSvgAsset(g, 'buildings/cctv-mast', p.x - w / 2 + 3.5, p.y - dep / 2 + 3.5, Math.max(3, dep * 0.14), Math.max(3, dep * 0.14), { zoom: c.scale, alpha: svgAlpha })) {
+          dot(g, p.x - w / 2 + 3.5, p.y - dep / 2 + 3.5, 1.2, '#94a3b8')
         }
       }
       if (dep > 24) {
@@ -489,6 +554,32 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
       g.restore()
     }
   }
+
+  // 4. Unified perimeter environmental sensors outside ICAO/CAP 168 runway strips (all airports).
+  if (c.scale >= 0.35) {
+    const mod = getAirport(s.airport)
+    const buildings = [
+      ...gse.hangars.map(h => ({ x: h.x, y: h.y, width: h.width, depth: h.depth })),
+      ...(gse.facilities ?? []).map(f => ({ x: f.x, y: f.y, width: f.width, depth: f.depth })),
+      ...mod.airside.supportBuildings.map(b => ({ x: b.x, y: b.y, width: b.width, depth: b.depth })),
+    ]
+    const sensors = computePerimeterSensorPoints(
+      s.runways,
+      mod.data.graph,
+      mod.airside.exclusionZones,
+      buildings,
+    )
+    for (const sp of sensors) {
+      const pt = project(c, { x: sp.x, y: sp.y })
+      if (pt.x < -24 || pt.x > c.w + 24 || pt.y < -24 || pt.y > c.h + 24) continue
+      const isAnem = sp.kind === 'anemometer'
+      const sz = Math.max(3, Math.min(12, (isAnem ? 10 : 9) * c.scale))
+      const key = isAnem ? 'buildings/anemometer-mast' : 'buildings/noise-monitor-post'
+      if (!drawSvgAsset(g, key, pt.x, pt.y, sz, sz, { zoom: c.scale, alpha: svgAlpha })) {
+        dot(g, pt.x, pt.y, sz * 0.35, isAnem ? '#38bdf8' : '#f59e0b')
+      }
+    }
+  }
 }
 
 export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true, solar?: SolarState) {
@@ -501,7 +592,9 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
     g.save()
     g.translate(twrP.x, twrP.y)
     g.rotate((s.time * Math.PI) % (Math.PI * 2))
-    drawSvgAsset(g, 'buildings/radar-dish-smr', 0, 0, smrSize, smrSize, { zoom: c.scale })
+    if (!drawSvgAsset(g, 'buildings/radar-dish-smr', 0, 0, smrSize, smrSize, { zoom: c.scale, alpha: roofSvgAlpha(st) })) {
+      line(g, -smrSize * 0.35, 0, smrSize * 0.35, 0, '#bae6fd', 1.2)
+    }
     g.restore()
 
     const windRad = ((s.weather.windDir + 180) * Math.PI) / 180
@@ -517,7 +610,9 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
       g.save()
       g.translate(sp.x, sp.y)
       g.rotate(windRad)
-      drawSvgAsset(g, 'buildings/windsock-mast', 0, 0, sockSize, sockSize, { zoom: c.scale })
+      if (!drawSvgAsset(g, 'buildings/windsock-mast', 0, 0, sockSize, sockSize, { zoom: c.scale, alpha: roofSvgAlpha(st) })) {
+        line(g, -sockSize * 0.35, 0, sockSize * 0.35, 0, '#f97316', 1.4)
+      }
       g.restore()
     }
   }
@@ -625,10 +720,13 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
       const standbyArff = Math.max(0, bays - activeArff)
       g.save()
       if (w > 28) {
-        for (let i = 0; i < Math.min(bays, standbyArff); i++) {
+        for (let i = 0; i < bays; i++) {
           const bx = p.x - w / 2 + (w * (i + 0.5)) / bays
-          g.fillStyle = '#dc2626'
+          const occupied = i < standbyArff
+          g.fillStyle = occupied ? '#dc2626' : '#0f172a'
           g.fillRect(bx - Math.max(2, w / (bays * 3.4)), p.y - d * 0.18, Math.max(4, w / (bays * 1.7)), Math.max(3, d * 0.36))
+          // Dual-coded bay door indicator (solid bright dot = appliance standby, amber = bay deployed)
+          dot(g, bx, p.y + d * 0.44, Math.max(1.2, Math.min(2.2, c.scale * 1.4)), occupied ? '#22c55e' : '#f59e0b')
         }
       }
       const strobe = Math.floor(s.time * 3.5) % 2 === 0

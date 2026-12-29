@@ -151,7 +151,7 @@ export const formatTimetableStatus = (status: TimetableStatus): string => timeta
 import { STORAGE_PREFIX, clearAllLocalData } from './siteInfo'
 import { deleteEncryptedShift, loadEncryptedShift, safeJsonParse, saveEncryptedShift } from './secureSave'
 export { STORAGE_PREFIX, clearAllLocalData }
-export const prefDefaults = {theme:'Auto',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
+export const prefDefaults = {theme:'Auto',roofView:'exterior' as 'exterior'|'cutaway',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
 export const resolveShiftThemeOverride=(options?:{night?:boolean}):'Night'|null=>options?.night?'Night':null
 export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Preferences,shiftThemeOverride:'Night'|null):{prefs:Preferences;override:'Night'|null}{
@@ -239,7 +239,7 @@ export function restore<T>(key:string, fallback:T):T {
    typeof row.id==='string'&&typeof row.completed==='boolean'&&typeof row.grade==='string'&&
    [row.time,row.score,row.safety,row.movements].every(Number.isFinite)).slice(0,50):fallback) as T
   if(key==='last'&&!validOptions(data))return fallback
-  if(key==='prefs')return Object.fromEntries(Object.entries(prefDefaults).filter(([k,v])=>Object.hasOwn(data,k)&&typeof data[k]===typeof v).map(([k])=>[k,data[k]])) as T
+  if(key==='prefs')return Object.fromEntries(Object.entries(prefDefaults).filter(([k,v])=>Object.hasOwn(data,k)&&typeof data[k]===typeof v&&(k!=='roofView'||data[k]==='exterior'||data[k]==='cutaway')).map(([k])=>[k,data[k]])) as T
   return data
  }catch{return fallback}
 }

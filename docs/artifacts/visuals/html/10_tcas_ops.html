@@ -11,183 +11,156 @@
 </style>
 </head>
 <body>
-<svg viewBox="0 0 960 560" width="960" height="560" xmlns="http://www.w3.org/2000/svg">
+<svg id="scene" viewBox="0 0 960 560" width="960" height="560" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <marker id="ai" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#15191C" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ai" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#15191C" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#B83B28" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ar" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#B83B28" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#5A635C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="ag" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+      <path d="M1.2 1.6L8.4 5L1.2 8.4" fill="none" stroke="#5A635C" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-
   <rect x="0" y="0" width="960" height="560" fill="#ECEEE9"/>
+  <rect x="12" y="12" width="936" height="536" fill="none" stroke="#C8CEC4" stroke-width="0.85"/>
+  <rect x="12" y="504" width="936" height="44" fill="#E5E8E1"/>
+  <line x1="12" y1="504" x2="948" y2="504" stroke="#C8CEC4" stroke-width="0.9"/>
+  <g stroke="#8B948C" stroke-width="0.85" fill="none">
+    <line x1="480" y1="12" x2="480" y2="18"/>
+    <line x1="12" y1="280" x2="18" y2="280"/>
+    <line x1="942" y1="280" x2="948" y2="280"/>
+  </g>
+  <g stroke="#252C2F" stroke-width="1.25" fill="none">
+    <path d="M 12 26 L 12 12 L 26 12"/>
+    <path d="M 934 12 L 948 12 L 948 26"/>
+    <path d="M 12 534 L 12 548 L 26 548"/>
+    <path d="M 934 548 L 948 548 L 948 534"/>
+  </g>
 
   <!-- ACT 1: ALTITUDE ENVELOPE -->
-  <text x="40" y="36" font-size="11.5" font-weight="600" fill="#15191C">1. Altitude Envelope (SL &amp; Inhibits)</text>
+  <text x="36" y="40" font-size="10.8" font-weight="600" fill="#15191C">1. Altitude Envelope (SL &amp; Inhibits)</text>
+  <rect x="106" y="54" width="388" height="248" fill="#F7F8F5" stroke="#C8CEC4" stroke-width="0.9"/>
+  <line x1="106" y1="90" x2="494" y2="90" stroke="#D6DBD1" stroke-width="0.9"/>
+  <line x1="106" y1="126" x2="494" y2="126" stroke="#D6DBD1" stroke-width="0.9"/>
+  <line x1="106" y1="164" x2="494" y2="164" stroke="#D6DBD1" stroke-width="0.9"/>
+  <rect x="106" y="206" width="388" height="38" fill="#F3E7E4"/>
+  <rect x="106" y="244" width="388" height="36" fill="#F3E7E4" opacity="0.65"/>
+  <line x1="106" y1="206" x2="494" y2="206" stroke="#B83B28" stroke-width="1.15" stroke-dasharray="4 3"/>
+  <line x1="106" y1="244" x2="494" y2="244" stroke="#B83B28" stroke-width="1.35"/>
+  <line x1="106" y1="280" x2="494" y2="280" stroke="#C8CEC4" stroke-width="0.9"/>
 
-  <line x1="106" y1="54" x2="106" y2="306" stroke="#15191C" stroke-width="1.2"/>
-  <line x1="106" y1="306" x2="496" y2="306" stroke="#15191C" stroke-width="1.2"/>
+  <text x="98" y="58" font-size="8.2" fill="#464E48" text-anchor="end" class="num">20k+ MSL</text>
+  <text x="98" y="94" font-size="8.2" fill="#464E48" text-anchor="end" class="num">10k MSL</text>
+  <text x="98" y="130" font-size="8.2" fill="#464E48" text-anchor="end" class="num">5k MSL</text>
+  <text x="98" y="168" font-size="8.2" fill="#464E48" text-anchor="end" class="num">2,350 AGL</text>
+  <text x="98" y="210" font-size="8.2" font-weight="600" fill="#B83B28" text-anchor="end" class="num">1,450 AGL</text>
+  <text x="98" y="248" font-size="8.2" font-weight="600" fill="#B83B28" text-anchor="end" class="num">1,000 AGL</text>
+  <text x="98" y="284" font-size="8.2" fill="#464E48" text-anchor="end" class="num">2 AGL</text>
+  <text x="98" y="303" font-size="8" fill="#5A635C" text-anchor="end" class="num">0 ft</text>
 
-  <line x1="102" y1="54" x2="496" y2="54" stroke="#E5E8E1" stroke-width="1"/>
-  <line x1="102" y1="90" x2="496" y2="90" stroke="#C8CEC4" stroke-width="0.9"/>
-  <line x1="102" y1="126" x2="496" y2="126" stroke="#C8CEC4" stroke-width="0.9"/>
-  <line x1="102" y1="164" x2="496" y2="164" stroke="#C8CEC4" stroke-width="0.9"/>
-  <line x1="102" y1="208" x2="496" y2="208" stroke="#B83B28" stroke-width="1.1" stroke-dasharray="4 3"/>
-  <line x1="102" y1="248" x2="496" y2="248" stroke="#B83B28" stroke-width="1.35"/>
-  <line x1="102" y1="286" x2="496" y2="286" stroke="#C8CEC4" stroke-width="0.9"/>
+  <text x="116" y="70" font-size="9.2" font-weight="600" fill="#15191C">SL 6 / 7</text>
+  <text x="170" y="70" font-size="8.2" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.4">TA</tspan><tspan dy="-2"> 45/48, τ</tspan><tspan dy="2" font-size="6.4">RA</tspan><tspan dy="-2"> 30/35 s, DMOD 0.8/1.1 NM</tspan></text>
+  <text x="170" y="83" font-size="7.9" fill="#5A635C" class="num">ZTHR 600/700 ft, ALIM 400/600 ft</text>
 
-  <text x="98" y="58" font-size="8.6" fill="#464E48" text-anchor="end" class="num">20k+ MSL</text>
-  <text x="98" y="94" font-size="8.6" fill="#464E48" text-anchor="end" class="num">10k MSL</text>
-  <text x="98" y="130" font-size="8.6" fill="#464E48" text-anchor="end" class="num">5k MSL</text>
-  <text x="98" y="168" font-size="8.6" fill="#464E48" text-anchor="end" class="num">2,350 AGL</text>
-  <text x="98" y="212" font-size="8.6" font-weight="600" fill="#B83B28" text-anchor="end" class="num">1,450 AGL</text>
-  <text x="98" y="252" font-size="8.6" font-weight="600" fill="#B83B28" text-anchor="end" class="num">1,000 AGL</text>
-  <text x="98" y="290" font-size="8.6" fill="#464E48" text-anchor="end" class="num">2 AGL</text>
-  <text x="98" y="309" font-size="8.4" fill="#5A635C" text-anchor="end" class="num">0 ft</text>
+  <text x="116" y="106" font-size="9.2" font-weight="600" fill="#15191C">SL 5</text>
+  <text x="170" y="106" font-size="8.2" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.4">TA</tspan><tspan dy="-2"> 40, τ</tspan><tspan dy="2" font-size="6.4">RA</tspan><tspan dy="-2"> 25 s, DMOD 0.55 NM</tspan></text>
+  <text x="170" y="119" font-size="7.9" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 350 ft</text>
 
-  <text x="116" y="70" font-size="9.6" font-weight="600" fill="#15191C">SL 6 / 7</text>
-  <text x="172" y="70" font-size="8.6" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.8">TA</tspan><tspan dy="-2"> 45/48, τ</tspan><tspan dy="2" font-size="6.8">RA</tspan><tspan dy="-2"> 30/35 s, DMOD 0.8/1.1 NM</tspan></text>
-  <text x="172" y="83" font-size="8.1" fill="#5A635C" class="num">ZTHR 600/700 ft, ALIM 400/600 ft</text>
+  <text x="116" y="143" font-size="9.2" font-weight="600" fill="#15191C">SL 4</text>
+  <text x="170" y="143" font-size="8.2" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.4">TA</tspan><tspan dy="-2"> 30, τ</tspan><tspan dy="2" font-size="6.4">RA</tspan><tspan dy="-2"> 20 s, DMOD 0.35 NM</tspan></text>
+  <text x="170" y="156" font-size="7.9" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 300 ft</text>
 
-  <text x="116" y="106" font-size="9.6" font-weight="600" fill="#15191C">SL 5</text>
-  <text x="172" y="106" font-size="8.6" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.8">TA</tspan><tspan dy="-2"> 40, τ</tspan><tspan dy="2" font-size="6.8">RA</tspan><tspan dy="-2"> 25 s, DMOD 0.55 NM</tspan></text>
-  <text x="172" y="119" font-size="8.1" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 350 ft</text>
+  <text x="116" y="183" font-size="9.2" font-weight="600" fill="#15191C">SL 3</text>
+  <text x="170" y="183" font-size="8.2" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.4">TA</tspan><tspan dy="-2"> 25, τ</tspan><tspan dy="2" font-size="6.4">RA</tspan><tspan dy="-2"> 15 s, DMOD 0.20 NM</tspan></text>
+  <text x="170" y="196" font-size="7.9" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 300 ft</text>
 
-  <text x="116" y="143" font-size="9.6" font-weight="600" fill="#15191C">SL 4</text>
-  <text x="172" y="143" font-size="8.6" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.8">TA</tspan><tspan dy="-2"> 30, τ</tspan><tspan dy="2" font-size="6.8">RA</tspan><tspan dy="-2"> 20 s, DMOD 0.35 NM</tspan></text>
-  <text x="172" y="156" font-size="8.1" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 300 ft</text>
+  <!-- Climb/Descend Sense Vector -->
+  <line x1="398" y1="146" x2="430" y2="134" stroke="#B83B28" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="398" y1="154" x2="430" y2="167" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
+  <text x="434" y="137" font-size="7.8" font-weight="600" fill="#B83B28" class="num">+1,500 fpm</text>
+  <text x="434" y="146" font-size="7.1" fill="#5A635C" class="num">inc +2,500</text>
+  <text x="434" y="169" font-size="7.8" font-weight="600" fill="#15191C" class="num">−1,500 fpm</text>
+  <text x="434" y="178" font-size="7.1" fill="#5A635C" class="num">max −3,000</text>
 
-  <text x="116" y="185" font-size="9.6" font-weight="600" fill="#15191C">SL 3</text>
-  <text x="172" y="185" font-size="8.6" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.8">TA</tspan><tspan dy="-2"> 25, τ</tspan><tspan dy="2" font-size="6.8">RA</tspan><tspan dy="-2"> 15 s, DMOD 0.20 NM</tspan></text>
-  <text x="172" y="198" font-size="8.1" fill="#5A635C" class="num">ZTHR 600 ft, ALIM 300 ft</text>
+  <text x="116" y="222" font-size="9.2" font-weight="600" fill="#B83B28">SL 3</text>
+  <text x="170" y="222" font-size="8.4" font-weight="600" fill="#B83B28">Descend RA inhibited</text>
+  <text x="170" y="235" font-size="7.9" fill="#464E48">Lower aircraft levels off; upper climbs</text>
 
-  <line x1="398" y1="146" x2="432" y2="134" stroke="#B83B28" stroke-width="1.5" marker-end="url(#ar)"/>
-  <line x1="398" y1="154" x2="432" y2="167" stroke="#15191C" stroke-width="1.45" marker-end="url(#ai)"/>
-  <path d="M383 146 L398 146 L394 143 M389 146 L386 149" fill="none" stroke="#B83B28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M383 154 L398 154 L394 157 M389 154 L386 151" fill="none" stroke="#15191C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="434" y="128" width="58" height="19" fill="#ECEEE9"/>
-  <rect x="434" y="160" width="58" height="19" fill="#ECEEE9"/>
-  <text x="437" y="137" font-size="8.1" font-weight="600" fill="#B83B28" class="num">+1,500 fpm</text>
-  <text x="437" y="146" font-size="7.3" fill="#5A635C" class="num">inc +2,500</text>
-  <text x="437" y="169" font-size="8.1" font-weight="600" fill="#15191C" class="num">−1,500 fpm</text>
-  <text x="437" y="178" font-size="7.3" fill="#5A635C" class="num">max −3,000</text>
+  <text x="116" y="259" font-size="9.2" font-weight="600" fill="#B83B28">SL 2</text>
+  <text x="170" y="259" font-size="8.4" font-weight="600" fill="#B83B28">RA inhibited, TA-only</text>
+  <text x="170" y="272" font-size="7.9" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.4">TA</tspan><tspan dy="-2"> 20 s, DMOD 0.10 NM, ZTHR 850 ft</tspan></text>
 
-  <rect x="107" y="209" width="388" height="38" fill="#F7F8F5"/>
-  <text x="116" y="226" font-size="9.6" font-weight="600" fill="#B83B28">SL 3</text>
-  <text x="172" y="226" font-size="8.8" font-weight="600" fill="#B83B28">Descend RA inhibited</text>
-  <text x="172" y="239" font-size="8.1" fill="#464E48">Lower aircraft levels off; upper climbs</text>
+  <text x="116" y="294" font-size="8.6" font-weight="600" fill="#5A635C">SL 1</text>
+  <text x="170" y="294" font-size="8" fill="#5A635C">Ground or transponder standby</text>
 
-  <rect x="107" y="249" width="388" height="36" fill="#F7F8F5"/>
-  <text x="116" y="265" font-size="9.6" font-weight="600" fill="#B83B28">SL 2</text>
-  <text x="172" y="265" font-size="8.8" font-weight="600" fill="#B83B28">RA inhibited, TA-only</text>
-  <text x="172" y="278" font-size="8.1" fill="#464E48" class="num">τ<tspan dy="2" font-size="6.8">TA</tspan><tspan dy="-2"> 20 s, DMOD 0.10 NM, ZTHR 850 ft</tspan></text>
+  <path d="M 494 144 L 548 144 L 548 118 L 574 118" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
+  <rect x="499" y="136" width="52" height="13" fill="#ECEEE9"/>
+  <text x="525" y="146" font-size="7.5" font-weight="600" fill="#B83B28" text-anchor="middle">thresholds</text>
 
-  <text x="116" y="300" font-size="9" font-weight="600" fill="#5A635C">SL 1</text>
-  <text x="172" y="300" font-size="8.3" fill="#5A635C">Ground or transponder standby</text>
+  <!-- ACT 2: 4 HZ COORDINATION RAIL -->
+  <text x="574" y="40" font-size="10.8" font-weight="600" fill="#15191C">2. Decide at 4 Hz (Mode S)</text>
+  <line x1="590" y1="68" x2="590" y2="286" stroke="#C8CEC4" stroke-width="1.2"/>
+  <circle cx="590" cy="68" r="3.8" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <text x="606" y="66" font-size="9.6" font-weight="600" fill="#15191C">1. Filter Airborne</text>
+  <text x="606" y="80" font-size="8.2" fill="#464E48">Above 2 ft, TA/RA, deterministic order</text>
+  <circle cx="590" cy="112" r="3.8" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/>
+  <text x="606" y="110" font-size="9.6" font-weight="600" fill="#15191C">2. Pairwise Closure</text>
+  <text x="606" y="124" font-size="8.2" fill="#464E48">Slant &amp; vertical time-to-closest vs gates</text>
+  <circle cx="590" cy="156" r="4.1" fill="#B83B28"/>
+  <text x="606" y="154" font-size="9.6" font-weight="600" fill="#B83B28">3. Complementary Sense</text>
+  <text x="606" y="168" font-size="8.2" fill="#464E48">Higher climbs; lower descends or levels</text>
+  <circle cx="590" cy="200" r="4.1" fill="#B83B28"/>
+  <text x="606" y="198" font-size="9.6" font-weight="600" fill="#B83B28">4. Multi-Intruder Fix</text>
+  <text x="606" y="212" font-size="8.2" fill="#464E48">Breaks dual-climb or descend with Level Off</text>
+  <circle cx="590" cy="244" r="3.6" fill="#15191C"/>
+  <text x="606" y="242" font-size="9.6" font-weight="600" fill="#15191C">5. Reaction Lag &amp; Dwell</text>
+  <text x="606" y="256" font-size="8.2" fill="#464E48">Initial 5.0 s, reversal / inc 2.5 s delay</text>
+  <circle cx="590" cy="286" r="3.6" fill="#15191C"/>
+  <text x="606" y="284" font-size="9.6" font-weight="600" fill="#15191C">6. Cockpit &amp; VHF Alerts</text>
+  <text x="606" y="298" font-size="8.2" fill="#464E48">Broadcasts Traffic &amp; Resolution Advisories</text>
 
-  <path d="M 496 144 L 552 144 L 552 126 L 580 126" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
-  <rect x="502" y="136" width="52" height="14" fill="#ECEEE9"/>
-  <text x="528" y="146" font-size="7.7" font-weight="600" fill="#B83B28" text-anchor="middle">thresholds</text>
+  <path d="M 590 296 L 590 326 L 574 326 L 574 374" fill="none" stroke="#B83B28" stroke-width="1.35" marker-end="url(#ar)"/>
+  <rect x="496" y="318" width="146" height="13" fill="#ECEEE9"/>
+  <text x="569" y="328" font-size="7.9" font-weight="600" fill="#B83B28" text-anchor="middle">advisory, target rate, delay</text>
 
-  <!-- ACT 2: 4 HZ COORDINATION PIPELINE -->
-  <text x="580" y="36" font-size="11.5" font-weight="600" fill="#15191C">2. Decide at 4 Hz (Mode S)</text>
-
-  <line x1="596" y1="68" x2="596" y2="288" stroke="#C8CEC4" stroke-width="1.2"/>
-
-  <circle cx="596" cy="68" r="4.2" fill="#15191C"/>
-  <text x="612" y="66" font-size="10" font-weight="600" fill="#15191C">1. Filter Airborne Aircraft</text>
-  <text x="612" y="80" font-size="8.5" fill="#464E48">Above 2 ft, transponder TA/RA, deterministic order</text>
-
-  <circle cx="596" cy="112" r="4.2" fill="#15191C"/>
-  <text x="612" y="110" font-size="10" font-weight="600" fill="#15191C">2. Pairwise Closure &amp; Gates</text>
-  <text x="612" y="124" font-size="8.5" fill="#464E48">Slant &amp; vertical time-to-closest-approach vs gates</text>
-
-  <circle cx="596" cy="156" r="4.2" fill="#B83B28"/>
-  <text x="612" y="154" font-size="10" font-weight="600" fill="#B83B28">3. Complementary Vertical Sense</text>
-  <text x="612" y="168" font-size="8.5" fill="#464E48">Higher aircraft climbs; lower descends or levels off</text>
-
-  <circle cx="596" cy="200" r="4.2" fill="#B83B28"/>
-  <text x="612" y="198" font-size="10" font-weight="600" fill="#15191C">4. Multi-Intruder Resolution</text>
-  <text x="612" y="212" font-size="8.5" fill="#464E48">Breaks dual-climb or dual-descend with Level Off</text>
-
-  <circle cx="596" cy="244" r="4.2" fill="#15191C"/>
-  <text x="612" y="242" font-size="10" font-weight="600" fill="#15191C">5. Reaction Lag &amp; Dwell</text>
-  <text x="612" y="256" font-size="8.5" fill="#464E48">Initial: <tspan class="num">5.0 s</tspan>, Reversal / increase: <tspan class="num">2.5 s</tspan> delay</text>
-
-  <circle cx="596" cy="288" r="4.2" fill="#5A635C"/>
-  <text x="612" y="286" font-size="10" font-weight="600" fill="#15191C">6. Cockpit &amp; VHF Alerts</text>
-  <text x="612" y="300" font-size="8.5" fill="#464E48">Broadcasts Traffic &amp; Resolution Advisories</text>
-
-  <path d="M 596 302 L 596 332 L 575 332 L 575 384" fill="none" stroke="#B83B28" stroke-width="1.4" marker-end="url(#ar)"/>
-  <rect x="494" y="324" width="154" height="14" fill="#ECEEE9"/>
-  <text x="571" y="334" font-size="8.1" font-weight="600" fill="#B83B28" text-anchor="middle">advisory, target rate, delay</text>
-
-  <line x1="40" y1="350" x2="920" y2="350" stroke="#C8CEC4" stroke-width="1"/>
+  <line x1="36" y1="342" x2="924" y2="342" stroke="#C8CEC4" stroke-width="0.9"/>
 
   <!-- ACT 3: 60 HZ ADVISORY EXECUTION -->
-  <text x="40" y="376" font-size="11.5" font-weight="600" fill="#15191C">3. Fly Advisory at 60 Hz</text>
+  <text x="36" y="366" font-size="10.8" font-weight="600" fill="#15191C">3. Fly Advisory at 60 Hz</text>
 
-  <circle cx="62" cy="422" r="4" fill="#5A635C"/>
-  <text x="62" y="442" font-size="9.4" font-weight="600" fill="#464E48" text-anchor="middle">Inhibit</text>
-  <text x="62" y="454" font-size="8" fill="#5A635C" text-anchor="middle">Ground / STBY</text>
-  <line x1="66" y1="422" x2="148" y2="422" stroke="#5A635C" stroke-width="1.2" marker-end="url(#ag)"/>
+  <line x1="66" y1="412" x2="736" y2="412" stroke="#15191C" stroke-width="1.35"/>
+  <line x1="258" y1="412" x2="500" y2="412" stroke="#B83B28" stroke-width="1.9"/>
+  <circle cx="66" cy="412" r="3.6" fill="#F7F8F5" stroke="#15191C" stroke-width="1.35"/><circle cx="158" cy="412" r="3.5" fill="#15191C"/><circle cx="258" cy="412" r="3.5" fill="#15191C"/><circle cx="378" cy="412" r="4.4" fill="#B83B28"/><circle cx="736" cy="412" r="3.5" fill="#15191C"/>
 
-  <circle cx="155" cy="422" r="4" fill="#15191C"/>
-  <text x="155" y="442" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">Clear</text>
-  <text x="155" y="454" font-size="8" fill="#5A635C" text-anchor="middle">Monitoring</text>
-  <line x1="159" y1="422" x2="246" y2="422" stroke="#15191C" stroke-width="1.25" marker-end="url(#ai)"/>
+  <text x="66" y="432" font-size="9" font-weight="600" fill="#464E48" text-anchor="middle">Inhibit</text><text x="66" y="444" font-size="7.8" fill="#5A635C" text-anchor="middle">Ground / STBY</text>
+  <text x="158" y="432" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">Clear</text><text x="158" y="444" font-size="7.8" fill="#5A635C" text-anchor="middle">Monitoring</text>
+  <text x="258" y="432" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">TA</text><text x="258" y="444" font-size="7.8" fill="#5A635C" text-anchor="middle">Traffic, traffic</text>
+  <text x="378" y="432" font-size="9" font-weight="600" fill="#B83B28" text-anchor="middle">RA Pending</text><text x="378" y="444" font-size="7.8" fill="#464E48" text-anchor="middle" class="num">5.0 s lag</text>
+  <text x="736" y="432" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">Clear of</text><text x="736" y="444" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">Conflict</text>
 
-  <circle cx="253" cy="422" r="4.2" fill="#15191C"/>
-  <text x="253" y="442" font-size="9.4" font-weight="600" fill="#15191C" text-anchor="middle">TA</text>
-  <text x="253" y="454" font-size="8" fill="#5A635C" text-anchor="middle">Traffic, traffic</text>
-  <line x1="258" y1="422" x2="364" y2="422" stroke="#B83B28" stroke-width="1.4" marker-end="url(#ar)"/>
-  <text x="311" y="415" font-size="7.9" fill="#B83B28" text-anchor="middle">RA hit</text>
+  <rect x="500" y="382" width="148" height="60" fill="#F3E7E4" stroke="#B83B28" stroke-width="1.3"/>
+  <text x="574" y="400" font-size="9.8" font-weight="600" fill="#B83B28" text-anchor="middle">RA Active</text>
+  <text x="574" y="415" font-size="8.2" fill="#15191C" text-anchor="middle">Owns altitude &amp; pitch</text>
+  <text x="574" y="428" font-size="7.8" fill="#464E48" text-anchor="middle" class="num">0.25g std, 0.35g inc/rev</text>
+  <text x="574" y="439" font-size="7.4" fill="#5A635C" text-anchor="middle">C172 descent cap 1,000 fpm</text>
 
-  <circle cx="372" cy="422" r="4.4" fill="#B83B28"/>
-  <text x="372" y="442" font-size="9.4" font-weight="600" fill="#B83B28" text-anchor="middle">RA Pending</text>
-  <text x="372" y="454" font-size="8" fill="#464E48" text-anchor="middle" class="num">5.0 s lag</text>
-  <line x1="377" y1="422" x2="496" y2="422" stroke="#B83B28" stroke-width="1.5" marker-end="url(#ar)"/>
-  <text x="436" y="415" font-size="7.9" fill="#B83B28" text-anchor="middle">delay elapsed</text>
+  <line x1="782" y1="412" x2="818" y2="412" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
+  <text x="826" y="408" font-size="8.9" font-weight="600" fill="#B83B28">Go-Around</text>
+  <text x="826" y="421" font-size="7.8" fill="#464E48">&gt;450 ft off GS</text>
+  <text x="826" y="432" font-size="7.8" fill="#5A635C">&gt;200 ft &lt;4 NM</text>
 
-  <rect x="502" y="392" width="146" height="62" fill="none" stroke="#B83B28" stroke-width="1.3"/>
-  <text x="575" y="411" font-size="10.2" font-weight="600" fill="#B83B28" text-anchor="middle">RA Active</text>
-  <text x="575" y="426" font-size="8.4" fill="#15191C" text-anchor="middle">Owns altitude &amp; pitch</text>
-  <text x="575" y="439" font-size="8" fill="#464E48" text-anchor="middle" class="num">0.25g std, 0.35g inc/rev</text>
-  <text x="575" y="450" font-size="7.7" fill="#5A635C" text-anchor="middle">C172 descent cap 1,000 fpm</text>
+  <path d="M 736 452 L 736 476 L 158 476 L 158 452" fill="none" stroke="#5A635C" stroke-width="1.15" marker-end="url(#ag)"/>
+  <rect x="336" y="469" width="224" height="13" fill="#ECEEE9"/>
+  <text x="448" y="479" font-size="8.2" fill="#464E48" text-anchor="middle">Target altitude recaptured within ±60 ft</text>
 
-  <line x1="648" y1="423" x2="730" y2="423" stroke="#15191C" stroke-width="1.35" marker-end="url(#ai)"/>
-  <text x="687" y="415" font-size="7.8" fill="#464E48" text-anchor="middle">no threat /</text>
-  <text x="687" y="436" font-size="7.7" fill="#B83B28" text-anchor="middle">&lt;1,000 ft</text>
+  <path d="M 548 442 L 548 462 L 26 462 L 26 24 L 300 24 L 300 52" fill="none" stroke="#5A635C" stroke-width="1" stroke-dasharray="3.5 3" marker-end="url(#ag)"/>
+  <text x="19" y="274" font-size="7.4" fill="#5A635C" text-anchor="middle" transform="rotate(-90 19 274)">new altitude &amp; rate → next 4 Hz sample</text>
 
-  <circle cx="737" cy="423" r="4.2" fill="#15191C"/>
-  <text x="737" y="443" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">Clear of</text>
-  <text x="737" y="454" font-size="9" font-weight="600" fill="#15191C" text-anchor="middle">Conflict</text>
-
-  <line x1="786" y1="423" x2="824" y2="423" stroke="#B83B28" stroke-width="1.2" stroke-dasharray="3 2.5" marker-end="url(#ar)"/>
-  <text x="830" y="420" font-size="9.1" font-weight="600" fill="#B83B28">Go-Around</text>
-  <text x="830" y="433" font-size="7.9" fill="#464E48">&gt;450 ft off GS</text>
-  <text x="830" y="444" font-size="7.9" fill="#5A635C">&gt;200 ft &lt;4 NM</text>
-
-  <path d="M 737 460 L 737 484 L 155 484 L 155 460" fill="none" stroke="#5A635C" stroke-width="1.15" marker-end="url(#ag)"/>
-  <rect x="334" y="476" width="224" height="14" fill="#ECEEE9"/>
-  <text x="446" y="486" font-size="8.4" fill="#464E48" text-anchor="middle">Target altitude recaptured within ±60 ft</text>
-
-  <path d="M 548 454 L 548 470 L 24 470 L 24 184 L 102 184" fill="none" stroke="#5A635C" stroke-width="1" stroke-dasharray="3.5 3" marker-end="url(#ag)"/>
-  <text x="17" y="346" font-size="7.7" fill="#5A635C" text-anchor="middle" transform="rotate(-90 17 346)">new altitude &amp; rate → next 4 Hz sample</text>
-
-  <!-- Footnotes (max 2) -->
-  <line x1="40" y1="508" x2="920" y2="508" stroke="#E5E8E1" stroke-width="1"/>
-  <text x="40" y="528" font-size="9" fill="#464E48">Active on approach, final, climb, and go-around; suppresses unstable-approach warnings and defers ATC altitude until clear.</text>
-  <text x="40" y="545" font-size="9" fill="#5A635C">Pairs use the higher sensitivity level; rotorcraft (H135, AW139, S92) run TA-only, keeping jets climbing or level below 1,450 ft.</text>
-  <g id="survey-corner-ticks" stroke="#252C2F" stroke-width="1" fill="none">
-    <path d="M 8 24 L 8 8 L 24 8"/>
-    <path d="M 936 8 L 952 8 L 952 24"/>
-    <path d="M 8 536 L 8 552 L 24 552"/>
-    <path d="M 936 552 L 952 552 L 952 536"/>
+  <g class="num">
+    <text x="32" y="521.5" font-size="8.9" fill="#464E48">Active on approach, final, climb, and go-around; suppresses unstable-approach alerts and defers ATC altitude.</text>
+    <text x="32" y="537" font-size="8.6" fill="#5A635C">Pairs use the higher sensitivity level; rotorcraft (H135, AW139, S92) run TA-only, keeping jets climbing or level below 1,450 ft.</text>
   </g>
 </svg>
 </body>

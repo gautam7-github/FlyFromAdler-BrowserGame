@@ -6,30 +6,33 @@ approach/glideslope instruments, log, CLI and pinned footer. Rendered by
 (`v3-dock-fc-slot`) or as a floating console on mobile. CSS: `alder-v3.css` L1525–L2650,
 L3700–L5130.
 
-## 1. Structure
+## 1. Structure (Phase-Adaptive Flight Progress Card in Right Strips Rail)
+
+Selected flights no longer open a cramped bottom dock panel. Instead, clicking a flight
+expands `AlderActionConsole` (`.v3-fpc`) **in place directly beneath the selected row inside
+`AlderStripRail`** (`360 px` wide, full rail height, zero internal tabs).
 
 ```
-.v3-deck-slot (optional wrapper, .expanded min-height 240px)
-  .v3-action-console.docked (.v3-deck-active while selected)
-    .v3-deck-hero-head
-      .v3-deck-hero-top (identity, badges, phase, close)
-      .v3-deck-hero-sub (airline, route, meta)
-      .v3-deck-meta-grid / .v3-deck-hero-vecs / .v3-deck-hero-id etc.
-    .v3-deck-life (5-stage track)
-    .v3-deck-body (.v3-ws-split workspace)
-      .v3-ws-left   actions / clearances / runway / prep / footer
-      .v3-ws-right  telemetry / vectors / viz / log / CLI / POH
+.v3-strip-row.selected.expanded[data-flight]
+  button.v3-strip-trigger   (callsign, type/wake, badges, phase)
+  section.v3-fpc            (phase-adaptive vertical card)
+    .v3-fpc-meta            (route, phase pill, Dist & Fuel telemetry)
+    .v3-fpc-alerts          (only when TCAS / readback / EDCT / conditional / radio active)
+    .v3-fpc-primary         (full-width emerald primary CTA when ready)
+    .v3-fpc-rwy-grid        (2-up runway plates: HW/TW, XW, Q, veto limits, Show opposite)
+    .v3-fpc-gs-bar          (inline 3° GS progress bar + expandable GlideSlopeIndicator chart)
+    .v3-fpc-vec-list        (unlocked ALT/SPD/HDG rows; locked dials collapse to 1 quiet line)
+    .v3-fpc-prep-drawer     (inline Stand summary + Exit segmented bar + Edit picker)
+    .v3-fpc-ops-grid        (spacing, follow-me, reverse tow)
+    .v3-fpc-abort           (quarantined hatched Go around with 2-step confirm inside 1.5 NM)
+    .v3-fpc-foot            (latest radio line + Composer, Details, Log, Locate, Deselect Esc)
 ```
 
-- `.v3-action-console.docked`: `border-top 2px solid --v3-hairline-strong`; while a
-  flight is active `.v3-deck-active` changes the border to vermilion. Radius 0, panel bg,
-  column flex, overflow hidden.
-- `.v3-deck-head`: min-height 34px, `padding 0 8px 0 10px`, canvas bg, hairline bottom.
-  Empty state title `.v3-deck-empty-title` 11.5px/600 secondary; `.v3-deck-fc-empty`
-  "No flight selected." sits in the dock slot at `padding 14px 12px`.
-- `.v3-deck-body`: sunken bg, `padding 6px`, gap 6px, vertical scroll. In dock at
-  `@container ≥600px` becomes 2 columns; at `≥780px` 3 columns (actions / vectors / viz)
-  with internal scroll; `.v3-ws-split` grid layout used by the current console.
+- **Two-speed rush-hour chip:** `.v3-map-quick-chip` floats bottom-left inside `.v3-field`
+  showing only the callsign and the single next legal action (or `26R`/`26L` when unassigned).
+- **Shared bottom dock:** Holds `Timetable`, `Radio`, and `Score & flow` only, collapsed by
+  default to a slim `36 px` bar (`.v3-dock-host.is-bar-only`) reclaiming `+200 px` of airfield
+  viewport height. Clicking an active tab or `×` collapses it again.
 
 ## 2. Hero header
 
