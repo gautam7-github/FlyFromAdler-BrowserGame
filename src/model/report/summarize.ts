@@ -1,6 +1,6 @@
 // Match Event Report — pure read-only selectors, narrative summary, and grade-gate math.
 // Shared by telemetry export, shift history, Debrief UI, and live in-shift panel.
-import type { Stats } from '../types'
+import type { Incident, Stats } from '../types'
 import type {
   BottleneckKind,
   DecisionRecord,
@@ -280,4 +280,116 @@ export function gradeGateStatus(
   else if (stats.grade === 'B') hint = `Need safety 90%+ and ${Math.ceil(aimRate * 0.77)} mv/h for A.`
   else if (stats.grade === 'A') hint = `Need safety 98%+ and ${aimRate} mv/h for S.`
   return { grade: stats.grade, safety: stats.safety, avgRate, aimRate, gradeCap, hint }
+}
+
+export interface IncidentGroup {
+  key: string
+  text: string
+  pairLabel: string
+  count: number
+  firstTime: number
+  lastTime: number
+  totalPenalty: number
+  worstIndex: number
+  worstPenalty: number
+  hasReplay: boolean
+  items: { event: Incident; index: number }[]
+}
+
+function parseIncidentIdentity(callsign: string, text: string): { key: string; label: string; baseText: string } {
+  let baseText = text.trim()
+  const extraTokens: string[] = []
+  const dotIdx = baseText.indexOf(' · ')
+  if (dotIdx > 0) {
+    const suffix = baseText.slice(dotIdx + 3).trim()
+    if (/^[A-Z0-9-]+$/.test(suffix)) {
+      baseText = baseText.slice(0, dotIdx).trim()
+      extraTokens.push(suffix)
+    }
+  }
+  const tokens = [...callsign.split(/[\s/,]+/), ...extraTokens]
+    .map(t => t.trim())
+    .filter(Boolean)
+  const uniqueSorted = Array.from(new Set(tokens)).sort((a, b) => a.localeCompare(b))
+  const label = uniqueSorted.length === 0 ? callsign.trim() || 'Airfield' : uniqueSorted.join(' · ')
+  const key = `${baseText.toLowerCase()}::${uniqueSorted.join('|')}`
+  return { key, label, baseText }
+}
+
+/** Deterministic debrief grouping: folds recurring (incident text, sorted callsign pair) entries. */
+export function groupIncidents(incidents: readonly Incident[]): IncidentGroup[] {
+  const map = new Map<string, IncidentGroup>()
+  for (let i = 0; i < incidents.length; i++) {
+    const event = incidents[i]
+    const id = parseIncidentIdentity(event.callsign, event.text)
+    const absPen = Math.abs(event.penalty)
+    const hasReplay = event.replay.length > 0
+    const existing = map.get(id.key)
+    if (!existing) {
+      map.set(id.key, {
+        key: id.key,
+        text: id.baseText,
+        pairLabel: id.label,
+        count: 1,
+        firstTime: event.time,
+        lastTime: event.time,
+        totalPenalty: absPen,
+        worstIndex: hasReplay ? i : -1,
+        worstPenalty: absPen,
+        hasReplay,
+        items: [{ event, index: i }],
+      })
+    } else {
+      existing.count += 1
+      existing.firstTime = Math.min(existing.firstTime, event.time)
+      existing.lastTime = Math.max(existing.lastTime, event.time)
+      existing.totalPenalty += absPen
+      existing.items.push({ event, index: i })
+      if (hasReplay && (!existing.hasReplay || absPen > existing.worstPenalty)) {
+        existing.worstIndex = i
+        existing.worstPenalty = absPen
+        existing.hasReplay = true
+      }
+    }
+  }
+  return Array.from(map.values())
+}
+
+export interface DebriefLead {
+  displayGrade: string
+  isIncomplete: boolean
+  headline: string
+  takeaways: string[]
+  nextStep: string
+}
+
+/** Lesson-first debrief hero & coaching summary; never mutates raw stats or history grade. */
+export function buildDebriefLead(
+  stats: Stats,
+  report: MatchReport,
+  completed: boolean,
+  startClock: number,
+  gate: GradeGateInfo,
+  groups: readonly IncidentGroup[],
+): DebriefLead {
+  const accepted = report.decisions.filter(d => d.outcome === 'accepted').length
+  const isIncomplete = !completed && stats.movements === 0
+  const displayGrade = isIncomplete ? '—' : stats.grade
+  const safetyPct = Math.round(stats.safety)
+  const headline = isIncomplete
+    ? accepted > 0
+      ? `${accepted} command${accepted === 1 ? '' : 's'} accepted · 0 completed movements · ${safetyPct}% safety`
+      : `Ended before first completed movement · ${safetyPct}% safety`
+    : `${stats.movements} movement${stats.movements === 1 ? '' : 's'} · ${safetyPct}% safety`
+  const takeaways = buildNarrativeBullets(report, startClock)
+  const topGroup = groups.slice().sort((a, b) => b.totalPenalty - a.totalPenalty || b.count - a.count)[0]
+  let nextStep = gate.hint
+  if (topGroup && topGroup.count > 1) {
+    nextStep = `Focus on ${topGroup.pairLabel}: "${topGroup.text}" repeated ${topGroup.count}× (−${topGroup.totalPenalty}). Scrub the worst replay first.`
+  } else if (topGroup) {
+    nextStep = `Review ${topGroup.pairLabel} (${topGroup.text}) in the radar replay to spot the spacing gap early.`
+  } else if (isIncomplete) {
+    nextStep = 'Finish a 15 min Light shift so your first arrivals land, park, and depart for a graded scorecard.'
+  }
+  return { displayGrade, isIncomplete, headline, takeaways, nextStep }
 }

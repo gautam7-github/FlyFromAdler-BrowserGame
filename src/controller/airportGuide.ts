@@ -194,7 +194,7 @@ npm run validate:airports -- --pack /path/to/EXMP
 
 Load in the browser:
 1. Open Fly From ADLER.
-2. Click **Customise** in the top-right bar (before **Settings**).
+2. Click **Airport packs** in the top-right bar (before **Settings**).
 3. Click **Load folder** or drag the pack folder onto the dialog.
 4. Select **Use** to launch with your airport (or **Remove** to unload it).
 

@@ -24,6 +24,7 @@ import { parseCommand } from '../../src/controller/core'
 import { readUrlState } from '../../src/controller/urlState'
 import { GlideSlopeIndicator } from '../../src/view/ui/FlightControlWidgets'
 import { AlderActionConsole } from '../../src/view/ui/AlderActionConsole'
+import { ownerOf } from '../../src/view/ui/AlderStripRail'
 
 const noop = () => {}
 
@@ -232,5 +233,39 @@ describe('Flight Control Panel UX helpers & contracts', () => {
       />,
     )
     expect(htmlHold).toContain('Reverse with tug &amp; escort')
+
+    const crossDeskHtml = renderToStaticMarkup(
+      <AlderActionConsole
+        s={sim.state}
+        flight={{ ...arr, state: 'FINAL' as const, runway: '26R', frequency: 'TWR', z: 400, cleared: false }}
+        actions={['land', 'goaround']}
+        dock={['land', 'goaround']}
+        choices={['26R']}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={160}
+        setSpeedReq={noop}
+        altReq={1500}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+        desk="GND"
+      />,
+    )
+    expect(crossDeskHtml).toContain('Tower clearance — focus is Ground')
+    expect(ownerOf({ ...arr, state: 'HOLD_AFTER_VACATE', frequency: 'TWR', groundContactDue: true })).toBe('TWR')
+    expect(ownerOf({ ...arr, state: 'HOLD_AFTER_VACATE', frequency: 'GND', groundContactDue: false })).toBe('GND')
   })
 })

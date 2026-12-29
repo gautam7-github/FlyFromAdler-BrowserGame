@@ -4,7 +4,7 @@ import { modified } from '../../controller/airport/airport'
 import { useEffect, useState, useRef } from 'react'
 import type { Simulation, Incident, SimState } from '../../model/types'
 import { createMatchReport } from '../../model/report/score-ledger'
-import { gradeGateStatus } from '../../model/report/summarize'
+import { buildDebriefLead, gradeGateStatus, groupIncidents } from '../../model/report/summarize'
 import { csv, download, time, ft } from '../../controller/core'
 import { getAirport } from '../../model/airports'
 import { TabGroup } from '../ui/primitives'
@@ -167,15 +167,25 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
     -1,
   )
   const completed = s.ended && s.duration > 0 && s.time >= s.duration - 0.1
-  const shownIncidents = st.incidents.slice(0, visibleIncidents)
-  const hiddenCount = Math.max(0, st.incidents.length - shownIncidents.length)
+  const incidentGroups = groupIncidents(st.incidents)
+  const shownGroups = incidentGroups.slice(0, visibleIncidents)
+  const hiddenCount = Math.max(0, incidentGroups.length - shownGroups.length)
+  const lead = buildDebriefLead(st, report, completed, startClock, gate, incidentGroups)
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
+  const toggleGroup = (key: string) => setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }))
 
   return (
     <>
       <div className="report gx-report">
-        <b aria-label={'Grade ' + st.grade}>{st.grade}</b>
+        <b
+          className={lead.isIncomplete ? 'is-incomplete' : undefined}
+          aria-label={lead.isIncomplete ? 'Incomplete shift' : 'Grade ' + st.grade}
+        >
+          {lead.displayGrade}
+        </b>
         <div>
-          <h2>{st.score} points</h2>
+          <h2>{lead.isIncomplete ? 'Incomplete shift' : `${st.score} points`}</h2>
+          <p className="debrief-lead-line">{lead.headline}</p>
           <p className="debrief-meta">
             <span className="mr-gain mr-num">+{report.totals.gainTotal}</span>
             <span className="mr-loss mr-num">−{report.totals.lossTotal}</span>
@@ -195,11 +205,123 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
         </div>
       </div>
 
-      {biggest >= 0 && (
-        <button type="button" className="gx-review" onClick={() => review(biggest)}>
-          Review incident at {time(st.incidents[biggest].time)}: {st.incidents[biggest].callsign}{' '}
-          {st.incidents[biggest].text}
-        </button>
+      <section className="debrief-lesson" aria-label="What happened and what to learn">
+        <div className="debrief-lesson-head">
+          <h3>What happened</h3>
+          {biggest >= 0 && (
+            <button type="button" className="gx-review" onClick={() => review(biggest)}>
+              Review incident at {time(st.incidents[biggest].time)}: {st.incidents[biggest].callsign}{' '}
+              {st.incidents[biggest].text}
+            </button>
+          )}
+        </div>
+        <ul className="mr-narrative">
+          {lead.takeaways.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+        <p className="debrief-next-step">
+          <strong>Next time:</strong> {lead.nextStep}
+        </p>
+      </section>
+
+      <h3>
+        Incidents ({st.incidents.length}
+        {incidentGroups.length !== st.incidents.length ? ` · ${incidentGroups.length} grouped` : ''})
+      </h3>
+      {incidentGroups.length === 0 ? (
+        <p>No safety incidents.</p>
+      ) : (
+        <>
+          <div className="events">
+            {shownGroups.map(g => {
+              const single = g.count === 1
+              const replayIdx = g.worstIndex >= 0 ? g.worstIndex : g.items[0].index
+              const isOpen = !!expandedGroups[g.key]
+              const startZ = time((s.zulu - s.time + g.firstTime + 86400) % 86400, true)
+              const endZ = time((s.zulu - s.time + g.lastTime + 86400) % 86400, true)
+              const span = single ? `${startZ}Z` : `${startZ}Z–${endZ}Z`
+              if (single) {
+                const ev = g.items[0].event
+                return (
+                  <button
+                    type="button"
+                    className="event"
+                    key={g.key}
+                    aria-pressed={focus === replayIdx}
+                    onClick={() => review(replayIdx)}
+                  >
+                    <span>
+                      {startZ}Z {ev.callsign} {ev.text}
+                    </span>
+                    <b>−{Math.abs(ev.penalty)} Replay</b>
+                  </button>
+                )
+              }
+              return (
+                <div key={g.key} className="event-group">
+                  <div className="event-group-head">
+                    <button
+                      type="button"
+                      className="event-group-toggle"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleGroup(g.key)}
+                    >
+                      <span>
+                        <strong>{g.pairLabel}</strong> · {g.text} <span className="event-group-count">×{g.count}</span>{' '}
+                        <span className="mr-mono">{span}</span>
+                      </span>
+                      <b>−{g.totalPenalty}</b>
+                    </button>
+                    {g.hasReplay && (
+                      <button
+                        type="button"
+                        className="secondary event-replay-btn"
+                        aria-pressed={focus === replayIdx}
+                        onClick={() => review(replayIdx)}
+                      >
+                        Replay worst
+                      </button>
+                    )}
+                  </div>
+                  {isOpen && (
+                    <div className="event-group-items">
+                      {g.items.map(({ event, index }) => (
+                        <button
+                          type="button"
+                          className="event event-sub"
+                          key={index}
+                          aria-pressed={focus === index}
+                          onClick={() => review(index)}
+                        >
+                          <span>
+                            {time((s.zulu - s.time + event.time + 86400) % 86400, true)}Z {event.callsign} {event.text}
+                          </span>
+                          <b>−{Math.abs(event.penalty)} Replay</b>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setVisibleIncidents(n => n + INCIDENTS_CAP)}
+            >
+              Show more ({hiddenCount} remaining)
+            </button>
+          )}
+        </>
+      )}
+
+      {focus >= 0 && st.incidents[focus] && (
+        <div ref={replay}>
+          <Replay key={focus} state={s} event={st.incidents[focus]} />
+        </div>
       )}
 
       <div className="mr-tabs-row">
@@ -279,39 +401,6 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
       )}
 
       {tab === 'flow' && <FlowChart report={report} startClock={startClock} />}
-
-      <h3>Incidents ({st.incidents.length})</h3>
-      {st.incidents.length === 0 ? (
-        <p>No safety incidents.</p>
-      ) : (
-        <>
-          <div className="events">
-            {shownIncidents.map((e, i) => (
-              <button type="button" className="event" key={i} aria-pressed={focus === i} onClick={() => review(i)}>
-                <span>
-                  {time((s.zulu - s.time + e.time + 86400) % 86400, true)}Z {e.callsign} {e.text}
-                </span>
-                <b>−{Math.abs(e.penalty)} Replay</b>
-              </button>
-            ))}
-          </div>
-          {hiddenCount > 0 && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setVisibleIncidents(n => n + INCIDENTS_CAP)}
-            >
-              Show more ({hiddenCount} remaining)
-            </button>
-          )}
-        </>
-      )}
-
-      {focus >= 0 && st.incidents[focus] && (
-        <div ref={replay}>
-          <Replay key={focus} state={s} event={st.incidents[focus]} />
-        </div>
-      )}
 
       <div className="cta-row">
         <button

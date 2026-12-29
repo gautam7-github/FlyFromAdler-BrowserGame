@@ -125,9 +125,9 @@
 }
 
 .ws-mini-icon {
-  width: var(--ctrl-h-sm, 24px);
-  height: var(--ctrl-h-sm, 24px);
-  min-width: var(--ctrl-h-sm, 24px);
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
   padding: 0;
   border-radius: 4px;
   border: 1px solid var(--border-hairline, #d6d4cc);
@@ -402,6 +402,8 @@
 .ws-launch-card {
   pointer-events: auto;
   width: 100%;
+  max-height: 76dvh;
+  overflow-y: auto;
   background: var(--bg-surface, #faf9f6);
   border-top: 1px solid var(--border-hairline, #d6d4cc);
   display: flex;
@@ -644,11 +646,12 @@
   height: 28px;
 }
 
-/* Primary single horizontal setup bar */
+/* Primary horizontal setup bar — wraps cleanly before Start shift can clip */
 .ws-launch-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 18px;
+  gap: 10px 14px;
   padding: 12px 24px 16px;
   background: var(--bg-surface, #faf9f6);
 }
@@ -686,8 +689,7 @@
 }
 
 .ws-strip-spacer {
-  flex: 1 1 auto;
-  min-width: 0;
+  display: none;
 }
 
 .ws-strip-actions {
@@ -695,6 +697,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -949,16 +952,6 @@
   .ws-sandbox-row .sliders {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px 16px;
-  }
-  .ws-launch-strip {
-    flex-wrap: wrap;
-    gap: 12px 16px;
-  }
-  .ws-strip-spacer {
-    display: none;
-  }
-  .ws-strip-actions {
-    margin-left: auto;
   }
 }
 

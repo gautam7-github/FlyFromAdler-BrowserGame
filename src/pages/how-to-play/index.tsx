@@ -196,9 +196,9 @@ export function HowToPlayPage() {
               </div>
             </dl>
             <p className="pp-summary-note">
-              Practice shifts start paused so you can look around before starting the clock. Press{' '}
-              <code className="info-doc-code">Space</code> (or click <strong>Play</strong>) when
-              you are ready for traffic to move.
+              Shifts start live right away so the clock and inbound queue move immediately. Press{' '}
+              <code className="info-doc-code">Space</code> (or click <strong>Pause</strong>) anytime
+              in Practice or Ranked shifts to catch your breath.
             </p>
           </section>
 

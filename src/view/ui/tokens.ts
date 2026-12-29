@@ -47,7 +47,7 @@ export const DOCK_HEIGHTS: Record<DockSize, number> = {
   lg: 320,
 }
 
-export const LEFT_WIDTH_STD = 280
-export const LEFT_WIDTH_WIDE = 304
-export const STRIP_WIDTH_STD = 360
-export const STRIP_WIDTH_WIDE = 376
+export const LEFT_WIDTH_STD = 248
+export const LEFT_WIDTH_WIDE = 264
+export const STRIP_WIDTH_STD = 320
+export const STRIP_WIDTH_WIDE = 336

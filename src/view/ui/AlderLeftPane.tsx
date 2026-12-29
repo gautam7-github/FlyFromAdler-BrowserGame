@@ -1,5 +1,7 @@
 import React from 'react'
 import type { SimState } from '../../model/types'
+import { isHeliType } from '../../model/airports/adler/compat/fleet'
+import { nm } from '../../controller/core'
 import { Icon } from '../components/Chrome'
 import { ArrivalQueuePanel } from './ArrivalQueuePanel'
 
@@ -33,6 +35,9 @@ export function AlderLeftPane({
   onCollapse,
 }: AlderLeftPaneProps) {
   const hasQueue = Object.values(s.arrivalQueues ?? {}).some(list => list.length > 0)
+  const awaitingRunway = s.aircraft.filter(
+    a => !isHeliType(a.type) && a.kind === 'arrival' && (a.state === 'APPROACH' || a.state === 'FINAL') && !a.runway,
+  )
 
   return (
     <section id="v3-left-menu" className="v3-left-menu" aria-label="Arrival queue and panels">
@@ -65,9 +70,28 @@ export function AlderLeftPane({
       {addingStrip && picker}
 
       <div className="v3-left-menu-scroll">
+        {awaitingRunway.length > 0 && (
+          <div className="v3-queue-awaiting" role="region" aria-label="Arrivals awaiting runway assignment">
+            <div className="v3-queue-awaiting-title">
+              Awaiting runway assignment ({awaitingRunway.length})
+            </div>
+            {awaitingRunway.map(a => (
+              <button
+                key={a.id}
+                type="button"
+                className="v3-queue-awaiting-row"
+                aria-pressed={a.id === selected}
+                onClick={() => onSelect(a.id)}
+              >
+                <strong className="v3-num">{a.callsign}</strong>
+                <span>{a.distance > 0 ? `${nm(a.distance)} NM` : a.type}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ArrivalQueuePanel s={s} selected={selected} onSelect={onSelect} onLocate={onLocate} />
         {extraStrips}
-        {!hasQueue && !hasExtraStrips && !addingStrip && (
+        {!hasQueue && awaitingRunway.length === 0 && !hasExtraStrips && !addingStrip && (
           <p className="v3-left-menu-empty">No arrivals queued.</p>
         )}
       </div>

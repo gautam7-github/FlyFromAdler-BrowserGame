@@ -38,6 +38,7 @@ This repository is a Vite + React + TypeScript ATC and Airport CEO–class airpo
 Before concluding any code or airport data change:
 1. Run `npm run gate` (compact runner for `guardrails`, `typecheck`, `validate:airports`, `map:check`, and `test`) and ensure **0 hard failures**. Use `npm run gate -- --quick` during iteration, full `npm run gate` before finishing.
 2. For any non-trivial simulation, physics, airport chart, or Airport CEO change, invoke the **Guardrails Reviewer** (`.agents/skills/realism-guardrails/SKILL.md` / `.agents/agents/guardrails.md`).
+3. **Do not run browser QA without explicit user approval.** Never launch a browser subagent or start a preview server for visual QA until the user explicitly asks or approves.
 
 ## 4. Operating Modes: Plan & Build
 

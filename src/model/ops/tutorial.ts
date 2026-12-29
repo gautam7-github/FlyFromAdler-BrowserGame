@@ -98,6 +98,19 @@ function isInbound(state: SimState['aircraft'][number]['state'], kind: string): 
   return kind === 'arrival' && (state === 'APPROACH' || state === 'FINAL' || state === 'FLARE')
 }
 
+function derivePendingStep(a: SimState['aircraft'][number]): number {
+  if (isInbound(a.state, a.kind) || a.state === 'ROLLOUT' || a.state === 'VACATING') return 1
+  if (a.state === 'HOLD_AFTER_VACATE' && a.groundContactDue) return 2
+  if (a.state === 'HOLD_AFTER_VACATE' || a.state === 'TAXI_IN' || (a.state === 'HOLD_POSITION' && a.kind === 'arrival')) return 3
+  if (a.state === 'PARKED_AT_STAND') return a.rampStage === 'READY_FOR_PUSHBACK' ? 5 : 4
+  if (a.state === 'PUSHING_BACK') return 5
+  if (a.state === 'READY_TO_TAXI' || a.state === 'TAXI_OUT' || (a.state === 'HOLD_POSITION' && a.kind === 'departure')) return 6
+  if (a.state === 'HOLD_SHORT') return a.towerContactDue ? 7 : 8
+  if (a.state === 'LINE_UP' || a.state === 'TAKEOFF_ROLL' || a.state === 'RTO') return 8
+  if (a.state === 'CLIMB_OUT') return a.z / FT >= 1000 ? 9 : 8
+  return 1
+}
+
 export function deriveTutorialStep(
   s: Pick<SimState, 'aircraft' | 'stats'>,
   actions: readonly Action[] = [],
@@ -137,7 +150,7 @@ export function deriveTutorialStep(
     return {
       ...base,
       id: 'PENDING_TX',
-      step: 1,
+      step: derivePendingStep(a),
       title: 'Radio readback',
       instruction: `Waiting for ${a.callsign} to read back your clearance.`,
       autoSpeed: 8,
@@ -180,7 +193,7 @@ export function deriveTutorialStep(
         id: 'CLEAR_LAND',
         step: 1,
         title: 'Clear to land',
-        instruction: `${a.callsign} is on final for ${a.runway || TUTORIAL_RUNWAY_ARR}. Clear it to land (C).`,
+        instruction: `${a.callsign} is on final for ${a.runway || TUTORIAL_RUNWAY_ARR}. Use Clear to land (C) in the selected strip.`,
         action: can('land') ? 'land' : undefined,
         actionLabel: 'Clear to land',
         autoSpeed: 1,
@@ -387,6 +400,18 @@ export function deriveTutorialStep(
       title: 'Takeoff roll',
       instruction: `${a.callsign} is accelerating down ${a.runway || '26L'}.`,
       autoSpeed: 8,
+      waiting: false,
+    }
+  }
+
+  if (a.state === 'RTO') {
+    return {
+      ...base,
+      id: 'TAKEOFF_AUTO',
+      step: 8,
+      title: 'Rejected takeoff',
+      instruction: `${a.callsign} is decelerating after rejecting takeoff on ${a.runway || '26L'}.`,
+      autoSpeed: 4,
       waiting: false,
     }
   }

@@ -41,7 +41,7 @@ export function densityForTraffic(traffic: number): 'light' | 'medium' | 'heavy'
   return 'light'
 }
 
-export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:30,preset:'calm',seed:'',traffic:1,trafficDensity:'medium',turnaroundRate:1}
+export const defaults: Options = {airport:DEFAULT_AIRPORT_ID,mode:'shift',difficulty:'practice',duration:15,preset:'calm',seed:'',traffic:0.6,trafficDensity:'light',turnaroundRate:1}
 export const airports: Record<string, string> = new Proxy({} as Record<string, string>, {
   get: (_t, prop) => (typeof prop === 'string' ? airportNamesMap()[prop] : undefined),
   has: (_t, prop) => typeof prop === 'string' && Object.hasOwn(airportNamesMap(), prop),

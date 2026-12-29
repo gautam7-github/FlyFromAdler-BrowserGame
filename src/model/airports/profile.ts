@@ -147,6 +147,35 @@ export interface SchematicGeometry {
   scaleBarM: number
 }
 
+export interface AirportSummaryCounts {
+  runwayStrips: number
+  runwayEnds: number
+  activeStands: number
+  totalStandSlots: number
+  marsParents: number
+}
+
+/** Single canonical source of runway & stand counts shared by Airport Profile and Airport packs. */
+export function getAirportSummaryCounts(mod: AirportModule): AirportSummaryCounts {
+  const standNodes = mod.data.graph.nodes.filter(
+    n => n.kind === 'STAND' || n.kind === 'REMOTE_BAY',
+  )
+  let activeStands = 0
+  let marsParents = 0
+  for (const n of standNodes) {
+    if (n.marsGroup && n.maxCode === 'C') continue
+    if (n.marsGroup && n.maxCode === 'E') marsParents += 1
+    activeStands += 1
+  }
+  return {
+    runwayStrips: mod.data.strips.length,
+    runwayEnds: mod.data.strips.reduce((sum, pair) => sum + pair.length, 0),
+    activeStands,
+    totalStandSlots: standNodes.length,
+    marsParents,
+  }
+}
+
 export interface AirportProfile {
   id: string
   name: string
@@ -160,6 +189,8 @@ export interface AirportProfile {
     taxiways: number
     exits: number
     activeStands: number
+    totalStandSlots: number
+    marsParents: number
   }
   parking: ParkingBreakdown
   runways: RunwayStripProfile[]
@@ -636,6 +667,7 @@ export function buildAirportProfile(
 
   const runways = buildRunways(mod, state)
   const parking = buildParking(mod)
+  const summaryCounts = getAirportSummaryCounts(mod)
   const traffic = buildTraffic(mod, state)
   const weather = buildWeather(mod, state)
   const schematic = buildSchematic(mod, runways)
@@ -648,11 +680,13 @@ export function buildAirportProfile(
     variationDeg: mod.data.variation,
     arp: { lat: mod.data.arp.lat, lon: mod.data.arp.lon },
     counts: {
-      runwayStrips: mod.data.strips.length,
-      runwayEnds: mod.data.strips.reduce((sum, pair) => sum + pair.length, 0),
+      runwayStrips: summaryCounts.runwayStrips,
+      runwayEnds: summaryCounts.runwayEnds,
       taxiways: taxiwayNames.size,
       exits: exitNames.size,
-      activeStands: parking.activeTotal,
+      activeStands: summaryCounts.activeStands,
+      totalStandSlots: summaryCounts.totalStandSlots,
+      marsParents: summaryCounts.marsParents,
     },
     parking,
     runways,

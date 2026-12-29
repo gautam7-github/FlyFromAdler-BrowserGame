@@ -67,7 +67,7 @@ it.each(['practice','ranked','hardcore'] as const)('respects %s controls on a na
   modal={null} openModal={noop} open={noop} setPrefs={noop} notify={noop} end={noop}/>)
  const pause=html.match(/<button[^>]*aria-label="(Resume|Pause|Start)"[^>]*>/)?.[0]
  expect(pause).toBeDefined()
- expect(pause).toMatch(difficulty==="practice"?/aria-label="(Resume|Start)"/:/aria-label="Pause"/)
+ expect(pause).toMatch(/aria-label="Pause"/)
  expect(pause?.includes('disabled')).toBe(difficulty==='hardcore')
  for(const label of ['Menu','Zoom in','Zoom out','Toggle flight strips','Workspace tabs'])
   expect(html).toContain('aria-label="'+label+'"')

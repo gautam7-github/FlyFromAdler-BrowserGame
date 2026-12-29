@@ -468,5 +468,33 @@ describe('UI compliance regressions', () => {
       />,
     )
     expect(railHtml).toContain('ALB77')
+
+    const clearedArr: Aircraft = {
+      ...vacated,
+      id: 'CLR-ARR-1',
+      callsign: 'NLD42',
+      state: 'FINAL',
+      cleared: true,
+      z: 500,
+    }
+    sim.state.aircraft = [clearedArr]
+    const keptHtml = renderToStaticMarkup(
+      <AlderStripRail
+        s={sim.state}
+        selected="CLR-ARR-1"
+        desk="BOTH"
+        ready={new Set()}
+        parked={false}
+        toggleRamp={noop}
+        pin={false}
+        togglePin={noop}
+        choose={noop}
+        onLocate={noop}
+        onNext={noop}
+      />,
+    )
+    expect(keptHtml).toContain('NLD42')
+    expect(keptHtml).toContain('Cleared — watching')
+    expect(keptHtml).not.toContain('Clear filters')
   })
 })

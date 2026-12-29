@@ -174,4 +174,30 @@ describe('ArrivalQueuePanel UI', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('lists unassigned fixed-wing arrivals as awaiting runway assignment and excludes helicopters', () => {
+    vi.stubGlobal('innerWidth', 1440)
+    try {
+      const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UIAWAIT1', mode: 'sandbox' })
+      sim.state.arrivalQueues = {}
+      const jet = sim.state.aircraft.find(a => a.kind === 'arrival' && a.type !== 'H135' && a.type !== 'AW139' && a.type !== 'S92')!
+      jet.runway = ''
+      jet.state = 'APPROACH'
+      jet.distance = 12 * NM
+      const heli = { ...jet, id: 'heli-wait', callsign: 'HLI99', type: 'H135' as const, runway: '' }
+      sim.state.aircraft = [jet, heli]
+      const noop = () => {}
+      const html = renderToStaticMarkup(
+        <Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop} />,
+      )
+      expect(html).toContain('Awaiting runway assignment (1)')
+      expect(html).toContain(jet.callsign)
+      expect(html).not.toContain('No arrivals queued.')
+      const awaitingIdx = html.indexOf('aria-label="Arrivals awaiting runway assignment"')
+      const awaitingSlice = html.slice(awaitingIdx, html.indexOf('</div>', awaitingIdx + 40) + 6)
+      expect(awaitingSlice).not.toContain('HLI99')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

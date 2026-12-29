@@ -2,6 +2,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { buildAirportProfile, createSimulation, getAirport } from '../../src/model'
+import { getAirportSummaryCounts } from '../../src/model/airports/profile'
 import { defaults } from '../../src/controller/core'
 import { AirportProfileDialog } from '../../src/view/ui/AirportProfileDialog'
 import { AirportSchematicMap } from '../../src/view/ui/AirportSchematicMap'
@@ -21,6 +22,15 @@ describe('AirportProfile model builder & UI', () => {
     expect(profile.counts.taxiways).toBe(35)
     expect(profile.counts.exits).toBe(16)
     expect(profile.counts.activeStands).toBe(94)
+    expect(profile.counts.totalStandSlots).toBe(114)
+    expect(profile.counts.marsParents).toBe(10)
+    expect(getAirportSummaryCounts(alder)).toEqual({
+      runwayStrips: 2,
+      runwayEnds: 4,
+      activeStands: 94,
+      totalStandSlots: 114,
+      marsParents: 10,
+    })
     expect(profile.parking.contactGates).toBe(76)
     expect(profile.parking.cargoStands).toBe(4)
     expect(profile.parking.remoteStands).toBe(8)

@@ -22,6 +22,7 @@ describe('Debrief match event report UI', () => {
     const sim = createSimulation({ airport: 'ADLER', seed: 'DBRPT1', traffic: 1 })
     const r = sim.state.stats.report!
     sim.state.stats.score = 65
+    sim.state.stats.movements = 1
     recordScore(r, { at: 600, simTime: 10, callsign: 'NLD101', flightId: 'f1', reason: 'movement', label: 'Movement cleared', delta: 100 })
     recordScore(r, { at: 900, simTime: 15, callsign: 'ALB202', flightId: 'f2', reason: 'goAround', label: 'Go-around: traffic', delta: -35 })
     const html = renderToStaticMarkup(<Debrief sim={sim} done={noop} again={noop} />)
@@ -102,6 +103,36 @@ describe('Debrief match event report UI', () => {
     expect(multiHtml).toContain('Runway saturation')
     expect(multiHtml).toContain('Peak 72')
     expect(multiHtml).toContain('Low Visibility Procedures')
+    sim.dispose?.()
+  })
+
+  it('shows Incomplete shift for early exit with zero movements and groups recurring separation pairs', () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'DBINC1', traffic: 1 })
+    sim.state.ended = true
+    sim.state.time = 120
+    sim.state.duration = 900
+    sim.state.stats.movements = 0
+    sim.state.stats.safety = 100
+    sim.state.stats.score = 0
+    const r = sim.state.stats.report!
+    recordDecision(r, { at: 600, simTime: 10, callsign: 'NLD101', flightId: 'f1', action: 'assign', outcome: 'accepted' })
+    recordDecision(r, { at: 900, simTime: 15, callsign: 'NLD101', flightId: 'f1', action: 'land', outcome: 'accepted' })
+    const earlyHtml = renderToStaticMarkup(<Debrief sim={sim} done={noop} again={noop} />)
+    expect(earlyHtml).toContain('Incomplete shift')
+    expect(earlyHtml).toContain('2 commands accepted · 0 completed movements · 100% safety')
+    expect(earlyHtml).toContain('What happened')
+    expect(earlyHtml).not.toContain('aria-label="Grade C"')
+
+    sim.state.stats.movements = 4
+    sim.state.stats.incidents = [
+      { callsign: 'NLD1', text: 'Loss of separation · ALB2', time: 40, penalty: 50, replay: [{ time: 40, aircraft: [] }] },
+      { callsign: 'ALB2', text: 'Loss of separation · NLD1', time: 135, penalty: 80, replay: [{ time: 135, aircraft: [] }] },
+    ]
+    const groupedHtml = renderToStaticMarkup(<Debrief sim={sim} done={noop} again={noop} />)
+    expect(groupedHtml).toContain('1 grouped')
+    expect(groupedHtml).toContain('×2')
+    expect(groupedHtml).toContain('Replay worst')
+    expect(groupedHtml).toContain('−130')
     sim.dispose?.()
   })
 })

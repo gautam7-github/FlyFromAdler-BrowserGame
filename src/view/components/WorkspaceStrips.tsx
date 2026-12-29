@@ -17,7 +17,7 @@ export const STRIP_CATALOG: {
   desc: string
   icon: IconName
 }[] = [
-  { kind: 'runways', title: 'Runways and wind', desc: 'Active runway status, headwind, crosswind, and wake timers', icon: 'airport' },
+  { kind: 'runways', title: 'Live runway wind', desc: 'Read-only runway status, headwind, crosswind, and wake timers', icon: 'airport' },
   { kind: 'atis', title: 'ATIS and weather', desc: 'Current ATIS letter, QNH, visibility, and METAR', icon: 'weather' },
   { kind: 'approach', title: 'Approach watch', desc: 'Arrivals on final with distance, speed, and quick select', icon: 'radar' },
   { kind: 'note', title: 'Scratchpad', desc: 'Operational reminders such as hold restrictions or runway changes', icon: 'strips' },

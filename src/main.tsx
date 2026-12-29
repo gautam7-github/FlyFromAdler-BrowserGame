@@ -139,7 +139,7 @@ function App() {
     silence()
     if (!prefs.muted) unlock()
     if (modified(o.airport) && o.mode !== 'sandbox') {
-      notify('Use Sandbox for a custom layout, or reset it in Customise.')
+      notify('Use Sandbox for a custom layout, or reset it in Airport packs.')
       return
     }
     const scene = createSimulation(o)
@@ -257,7 +257,7 @@ function App() {
           <Launch {...{ start, resumeSaved, prefs, open, selectedAirport, airportVersion }} />
         )}
         {modalKind === 'customise' && (
-          <Dialog title="Customise" close={close}>
+          <Dialog title="Airport packs" close={close}>
             <CustomiseAirports
               activeAirport={selectedAirport}
               onSelect={id => {

@@ -789,10 +789,10 @@
 }
 
 .v3-select-trigger.v3-select-sm {
-  height: 24px;
-  padding: 0 4px 0 7px;
+  height: 28px;
+  padding: 0 6px 0 8px;
   gap: 6px;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .v3-select-value {
@@ -1166,6 +1166,23 @@
 .v3-rail-btn:hover {
   background: var(--v3-select);
   color: var(--v3-accent);
+}
+
+.v3-rail-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--accent-amber);
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
 }
 
 .v3-rail-btn[aria-pressed="true"],
@@ -4058,9 +4075,9 @@ dialog .dialog-box > header {
 }
 
 .play.alder-v3 button.v3-deck-head-btn {
-  height: 22px;
-  padding: 0 8px;
-  font-size: 10px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
   font-weight: 700;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
@@ -4560,11 +4577,15 @@ dialog .dialog-box > header {
 }
 
 .play.alder-v3 button.v3-rwy-opp-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   border: 0;
   background: transparent;
   color: var(--ink-secondary);
-  font-size: 10.5px;
-  padding: 0 2px;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 }
 
@@ -4763,13 +4784,13 @@ dialog .dialog-box > header {
 }
 
 .play.alder-v3 button.v3-log-filter-btn {
-  height: 22px;
-  padding: 0 8px;
+  height: 28px;
+  padding: 0 10px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--ink-secondary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -4816,14 +4837,14 @@ dialog .dialog-box > header {
 }
 
 .play.alder-v3 button.v3-fc-cli-chip {
-  height: 20px;
-  padding: 0 6px;
+  min-height: 28px;
+  padding: 2px 8px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
   background: var(--bg-surface);
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -6446,15 +6467,15 @@ dialog.v3-modal-dialog.wide {
 }
 
 .play.alder-v3 .v3-fpc-nudge button {
-  height: 22px;
-  min-width: 32px;
-  padding: 0 5px;
+  height: 28px;
+  min-width: 36px;
+  padding: 0 6px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
   background: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -6500,9 +6521,9 @@ dialog.v3-modal-dialog.wide {
 
 .play.alder-v3 button.v3-fpc-sec-btn {
   justify-content: flex-start;
-  height: 26px;
-  padding: 0 7px;
-  font-size: 10.5px;
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 11px;
 }
 
 .v3-fpc-abort {
@@ -6520,9 +6541,9 @@ dialog.v3-modal-dialog.wide {
 
 .play.alder-v3 button.v3-fpc-ga-btn {
   width: 100%;
-  height: 28px;
+  height: 30px;
   justify-content: center;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 
@@ -6549,24 +6570,35 @@ dialog.v3-modal-dialog.wide {
 
 .v3-fpc-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 6px;
 }
 
 .play.alder-v3 button.v3-fpc-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 36px;
   border: 0;
+  border-radius: var(--radius-xs);
   background: transparent;
-  padding: 0;
-  font-size: 10.5px;
+  padding: 4px 8px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--focus-ring);
   text-decoration: underline;
   cursor: pointer;
 }
 
+.play.alder-v3 button.v3-fpc-link:hover {
+  background: var(--bg-surface-hover);
+}
+
 .play.alder-v3 button.v3-fpc-icon {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   margin-left: auto;
 }
 
@@ -6574,13 +6606,13 @@ dialog.v3-modal-dialog.wide {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 6px;
+  height: 28px;
+  padding: 0 8px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
   background: var(--bg-surface);
   color: var(--ink-secondary);
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -6613,9 +6645,106 @@ dialog.v3-modal-dialog.wide {
 }
 
 .play.alder-v3 button.v3-map-quick-btn {
-  height: 24px;
-  padding: 0 9px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+.play.alder-v3 button.v3-inline-clear-btn {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  margin-left: 4px;
+}
+
+.v3-fpc-desk-warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
   font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-amber);
+  background: var(--accent-amber-tint);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.v3-fpc-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.v3-fpc-more-toggle:hover {
+  background: var(--bg-surface-hover);
+  color: var(--ink-primary);
+}
+
+.v3-fpc-more-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.v3-queue-awaiting {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--accent-amber-tint);
+}
+
+.v3-queue-awaiting-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  margin-bottom: 4px;
+}
+
+.play.alder-v3 button.v3-queue-awaiting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.play.alder-v3 button.v3-queue-awaiting-row:hover {
+  background: var(--bg-surface);
+  border-color: var(--border-hairline);
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .play.alder-v3 button.v3-fpc-link,
+  .play.alder-v3 button.v3-fpc-close,
+  .play.alder-v3 button.v3-fpc-sec-btn,
+  .play.alder-v3 button.v3-map-quick-btn,
+  .play.alder-v3 button.v3-rwy-opp-toggle,
+  .play.alder-v3 button.v3-inline-clear-btn,
+  .play.alder-v3 .v3-fpc-nudge button,
+  .play.alder-v3 .v3-select-trigger.v3-select-sm,
+  .play.alder-v3 button.v3-queue-awaiting-row {
+    min-height: 36px;
+  }
+  .play.alder-v3 button.v3-fpc-icon {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .play.alder-v3 button.v3-map-quick-btn.primary {

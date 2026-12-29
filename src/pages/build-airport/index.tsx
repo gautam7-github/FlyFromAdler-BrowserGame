@@ -336,7 +336,7 @@ const OPTIONAL_SHARD_KEYS: readonly (readonly [string, string, string])[] = [
 const VALIDATE_CLI = 'npm run validate:airports -- --pack /path/to/EXMP'
 
 const VALIDATE_STEPS: readonly (readonly [string, string])[] = [
-  ['Open Customise', 'Open Fly From ADLER and select Customise in the top-right bar (before Settings).'],
+  ['Open Airport packs', 'Open Fly From ADLER and select Airport packs in the top-right bar (before Settings).'],
   ['Load pack folder', 'Click Load folder (or drag the pack folder onto the dialog).'],
   ['Activate airport', 'Click Use to switch to your airport. Camera presets generate automatically from runway thresholds and terminal centroids.'],
 ]
@@ -939,7 +939,7 @@ export function BuildAirportPage() {
             </div>
             <p className="ba-lead-copy">
               Author a self-contained JSON pack folder, validate geometry locally, and load it
-              straight from <strong>Customise</strong> inside the game. Click any shard on the
+              straight from <strong>Airport packs</strong> inside the game. Click any shard on the
               blueprint below to see where its keys land on the airfield.
             </p>
           </div>
@@ -1106,7 +1106,7 @@ export function BuildAirportPage() {
             </h2>
             <div className="ba-tag-list">
               <span className="ba-tag">Local CLI check</span>
-              <span className="ba-tag">Customise tab</span>
+              <span className="ba-tag">Airport packs</span>
             </div>
           </div>
           <CliCopyBar />

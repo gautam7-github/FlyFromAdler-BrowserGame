@@ -37,6 +37,7 @@ describe('60-90 second guided first-run tutorial', () => {
     let savedOnce = false
     let rewoundOnce = false
     let lastCommandAt = -10
+    let maxStepSeen = 0
 
     for (let i = 0; i < 1600; i++) {
       const s = sim.state
@@ -63,6 +64,8 @@ describe('60-90 second guided first-run tutorial', () => {
 
       const actions = ac ? sim.actions(ac.id) : []
       const view = deriveTutorialStep(s, actions)
+      expect(view.step, `Step ${view.id} regressed from ${maxStepSeen} to ${view.step}`).toBeGreaterThanOrEqual(maxStepSeen)
+      maxStepSeen = Math.max(maxStepSeen, view.step)
       seen.add(view.id)
       if (view.complete) break
       expect(view.failed).not.toBe(true)
@@ -83,6 +86,7 @@ describe('60-90 second guided first-run tutorial', () => {
     expect(sim.state.aircraft).toHaveLength(0)
     expect(sim.state.stats.arrivals).toBe(1)
     expect(sim.state.stats.departures).toBe(1)
+    expect(sim.state.stats.incidents.filter(inc => inc.text === 'Departure delay')).toHaveLength(0)
     expect(sim.state.gse?.vehicles.length).toBe(75)
     expect(bridgeSeen).toBe(true)
     expect(flowSeen).toBe(false)
@@ -112,6 +116,9 @@ describe('60-90 second guided first-run tutorial', () => {
     const ga = deriveTutorialStep(sim.state, [])
     expect(ga.id).toBe('GO_AROUND')
     expect(ga.recovery).toBe('REJOIN')
+
+    ac.state = 'RTO'
+    expect(deriveTutorialStep(sim.state, []).step).toBe(8)
 
     ac.kind = 'departure'
     ac.state = 'CLIMB_OUT'

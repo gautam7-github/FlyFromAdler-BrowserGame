@@ -220,10 +220,10 @@ export function AlderToolbar(props: AlderToolbarProps) {
 
         <div className="v3-toolbar-group">
           <ToolbarItem>
-            <div className="v3-toolbar-field" title="Controller role">
-              <span className="v3-toolbar-field-lbl v3-hide-narrow">Role</span>
+            <div className="v3-toolbar-field" title="Strip focus filter (does not lock clearances)">
+              <span className="v3-toolbar-field-lbl v3-hide-narrow">Focus</span>
               <AlderSelect<DeskScope>
-                ariaLabel="Role"
+                ariaLabel="Focus"
                 size="md"
                 value={desk}
                 options={ROLE_OPTIONS}
@@ -384,7 +384,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
                       onClick={closeAnd(() => (onOpenRunways ? onOpenRunways() : onOpen('settings')))}
                     >
                       <Icon name="settings" size={14} />
-                      <span>Runways &amp; lighting</span>
+                      <span>Manage runways &amp; lighting</span>
                     </button>
                     <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('weather'))}>
                       <Icon name="weather" size={14} />
@@ -444,7 +444,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     </button>
                     <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
                       <Icon name="airport" size={14} />
-                      <span>Runway status</span>
+                      <span>Runway status (view)</span>
                     </button>
                     <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
                       <Icon name="tower" size={14} />

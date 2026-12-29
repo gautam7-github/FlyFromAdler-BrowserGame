@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { Action, Aircraft, Phase, RoutePreview, Runway, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
 import { isHeliType } from '../../model/airports/adler/compat/fleet'
+import { ownerOf } from './AlderStripRail'
+import type { DeskScope } from './tokens'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import {
   computeExtendNm,
@@ -61,6 +63,7 @@ export interface AlderActionConsoleProps {
   setDetailTab?: (tab: 'approach' | 'vectors' | 'console') => void
   onOpenComposer: () => void
   onOpenCli: () => void
+  desk?: DeskScope
 }
 
 type VectorField = 'spd' | 'alt' | 'hdg'
@@ -116,8 +119,8 @@ function clearanceStatusLine(a: Aircraft, activeRwy: string): string {
   }
   if (a.authority) return formatAuthority(a.authority)
   if (a.kind === 'arrival' && (a.state === 'APPROACH' || a.state === 'FINAL')) {
-    if (!activeRwy) return a.holdingAtFix ? `Holding ${a.arrivalFix || 'IAF'} — assign a runway` : 'Awaiting runway assignment'
-    return `Monitoring approach RWY ${activeRwy}`
+    if (!activeRwy && !isHeliType(a.type)) return a.holdingAtFix ? `Holding ${a.arrivalFix || 'IAF'} — assign a runway` : 'Awaiting runway assignment'
+    return activeRwy ? `Monitoring approach RWY ${activeRwy}` : 'Monitoring arrival'
   }
   if (a.parkingBrake) return 'Parking brake set'
   return 'Monitoring'
@@ -192,9 +195,11 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     setDetailTab: setControlledTab,
     onOpenComposer,
     onOpenCli,
+    desk = 'BOTH',
   } = props
 
   const [editing, setEditing] = useState<VectorField | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [localTab, setLocalTab] = useState<DetailTab>('vectors')
   const detailTab = controlledTab ?? localTab
   const setDetailTab = (tab: DetailTab) => {
@@ -228,6 +233,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     setShowOppositeRwy(false)
     setConfirmGa(false)
     setEditing(null)
+    setMoreOpen(false)
     if (gaTimerRef.current) clearTimeout(gaTimerRef.current)
   }, [flight?.id])
 
@@ -559,7 +565,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const tcasIsRa = flight.tcas?.phase === 'RA_ACTIVE' || flight.tcas?.phase === 'RA_PENDING'
   const tcasIsTa = flight.tcas?.phase === 'TA'
 
-  const awaitingRunway = flight.kind === 'arrival' && !flight.runway && runwayEnabled && visibleRunways.length > 0
+  const awaitingRunway = !isHeli && flight.kind === 'arrival' && !flight.runway && runwayEnabled && visibleRunways.length > 0
   const phaseToneClass = isCautionPhase ? ' caution' : flight.cleared ? ' ok' : awaitingRunway ? ' warn' : ''
 
   const runwayQueueCount = (rwyId: string) => {
@@ -586,6 +592,23 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const exitLabel = exitMode === 'early' ? 'Early exit' : exitMode === 'full' ? 'Full length' : 'Auto vacate'
   const showChart = detailTab === 'approach'
   const showStandEdit = detailTab === 'console'
+  const flightOwner = ownerOf(flight)
+  const crossDeskWarn = desk !== 'BOTH' && flightOwner !== desk
+  const crossDeskText =
+    flightOwner === 'TWR'
+      ? `Tower clearance — focus is ${desk === 'GND' ? 'Ground' : desk}`
+      : flightOwner === 'GND'
+        ? `Ground clearance — focus is ${desk === 'TWR' ? 'Tower' : desk}`
+        : `Departure handoff — focus is ${desk === 'GND' ? 'Ground' : 'Tower'}`
+  const showReverseInline = showReverseBtn && (flight.state === 'HOLD_POSITION' || reverseActive)
+  const showFollowMeExtra = flight.followMe || (followMeEligible && !w.lvp)
+  const hasMoreOps =
+    spacingActions.length > 0 ||
+    secondaryActions.length > 0 ||
+    showFollowMeExtra ||
+    (showReverseBtn && !showReverseInline) ||
+    showStandEdit ||
+    showArrivalPrep
 
   return (
     <section
@@ -593,6 +616,12 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
       className="v3-fpc"
       aria-label={flight.callsign + ' actions'}
     >
+      {crossDeskWarn && (
+        <div className="v3-fpc-desk-warn" role="status">
+          <span aria-hidden="true">!</span>
+          <span>{crossDeskText}</span>
+        </div>
+      )}
       {/* Slim metadata & live telemetry strip inside expanded card */}
       <div className="v3-fpc-meta">
         <div className="v3-fpc-meta-row">
@@ -898,7 +927,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
       )}
 
-      {/* 5. Compact inline Stand & Rollout exit (zero separate tab!) */}
+      {/* 5. Compact inline Stand & Rollout exit summary + progressive More actions */}
       {showArrivalPrep && (
         <div className="v3-fpc-section" aria-label="Pre-landing ground prep">
           <div className="v3-fpc-head-row">
@@ -916,21 +945,19 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               {showStandEdit ? 'Done' : 'Edit'}
             </button>
           </div>
-          {(showStandEdit || showExitMode) && (
+          {showStandEdit && onAssignStand && (
             <div className="v3-fpc-prep-drawer">
-              {showStandEdit && onAssignStand && (
-                <AlderSelect
-                  size="sm"
-                  align="left"
-                  ariaLabel="Reassign arrival stand"
-                  title={standOpts.length > 0 ? 'Reassign stand' : 'No alternate stands'}
-                  value={flight.stand || ''}
-                  options={standOpts.length > 0 ? standOpts : [{ value: flight.stand || '', label: 'No alternates', disabled: true }]}
-                  onChange={val => {
-                    if (val) onAssignStand(val)
-                  }}
-                />
-              )}
+              <AlderSelect
+                size="sm"
+                align="left"
+                ariaLabel="Reassign arrival stand"
+                title={standOpts.length > 0 ? 'Reassign stand' : 'No alternate stands'}
+                value={flight.stand || ''}
+                options={standOpts.length > 0 ? standOpts : [{ value: flight.stand || '', label: 'No alternates', disabled: true }]}
+                onChange={val => {
+                  if (val) onAssignStand(val)
+                }}
+              />
               {showExitMode && (
                 <div className="v3-exit-seg" role="group" aria-label="Preferred runway exit mode">
                   {(
@@ -957,62 +984,88 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
       )}
 
-      {/* 6. Spacing & secondary ops */}
-      {(spacingActions.length > 0 || secondaryActions.length > 0 || flight.followMe || (followMeEligible && !w.lvp) || showReverseBtn) && (
-        <div className="v3-fpc-section v3-fpc-ops-grid">
-          {spacingActions.map(action => (
-            <button
-              key={action}
-              type="button"
-              className="v3-btn v3-deck-btn v3-fpc-sec-btn"
-              onMouseEnter={() => intend(action)}
-              onMouseLeave={() => intend(undefined)}
-              onFocus={() => intend(action)}
-              onBlur={() => intend(undefined)}
-              onClick={() => onRun(action)}
-            >
-              {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-              <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
-            </button>
-          ))}
-          {secondaryActions.map(action => (
-            <button
-              key={action}
-              type="button"
-              className="v3-btn v3-deck-btn v3-fpc-sec-btn"
-              onMouseEnter={() => intend(action)}
-              onMouseLeave={() => intend(undefined)}
-              onClick={() => onRun(action)}
-            >
-              {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-              <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
-            </button>
-          ))}
-          {(flight.followMe || (followMeEligible && !w.lvp)) && (
-            <button
-              type="button"
-              className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (flight.followMe ? ' v3-deck-escort-on' : '')}
-              aria-pressed={!!flight.followMe}
-              onClick={() => onFollowMe(!flight.followMe)}
-            >
-              {flight.followMe ? 'Dismiss follow-me' : 'Assign follow-me'}
-            </button>
-          )}
-          {showReverseBtn && (
-            <button
-              type="button"
-              className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (reverseActive ? ' caution' : '')}
-              title={
-                reverseActive
-                  ? 'Stop reverse tow and disconnect tug'
-                  : 'Call a compatible tug and rear escort to reverse clear along taxiway'
-              }
-              onClick={() => onRun(reverseActive ? 'hold' : 'reverse')}
-            >
-              {reverseActive ? 'Stop reverse tow' : 'Reverse with tug & escort'}
-            </button>
-          )}
+      {/* 6. Inline HOLD_POSITION / active reverse tow + collapsible secondary ops */}
+      {showReverseInline && (
+        <div className="v3-fpc-section">
+          <button
+            type="button"
+            className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (reverseActive ? ' caution' : '')}
+            title={
+              reverseActive
+                ? 'Stop reverse tow and disconnect tug'
+                : 'Call a compatible tug and rear escort to reverse clear along taxiway'
+            }
+            onClick={() => onRun(reverseActive ? 'hold' : 'reverse')}
+          >
+            {reverseActive ? 'Stop reverse tow' : 'Reverse with tug & escort'}
+          </button>
         </div>
+      )}
+
+      {hasMoreOps && (spacingActions.length > 0 || secondaryActions.length > 0 || showFollowMeExtra || (showReverseBtn && !showReverseInline)) && (
+        <>
+          <button
+            type="button"
+            className="v3-fpc-more-toggle"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen(v => !v)}
+          >
+            <span>More actions</span>
+            <span aria-hidden="true">{moreOpen ? '▾' : '▸'}</span>
+          </button>
+          {moreOpen && (
+            <div className="v3-fpc-section v3-fpc-ops-grid v3-fpc-more-body">
+              {spacingActions.map(action => (
+                <button
+                  key={action}
+                  type="button"
+                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                  onMouseEnter={() => intend(action)}
+                  onMouseLeave={() => intend(undefined)}
+                  onFocus={() => intend(action)}
+                  onBlur={() => intend(undefined)}
+                  onClick={() => onRun(action)}
+                >
+                  {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
+                  <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
+                </button>
+              ))}
+              {secondaryActions.map(action => (
+                <button
+                  key={action}
+                  type="button"
+                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                  onMouseEnter={() => intend(action)}
+                  onMouseLeave={() => intend(undefined)}
+                  onClick={() => onRun(action)}
+                >
+                  {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
+                  <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
+                </button>
+              ))}
+              {showFollowMeExtra && (
+                <button
+                  type="button"
+                  className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (flight.followMe ? ' v3-deck-escort-on' : '')}
+                  aria-pressed={!!flight.followMe}
+                  onClick={() => onFollowMe(!flight.followMe)}
+                >
+                  {flight.followMe ? 'Dismiss follow-me' : 'Assign follow-me'}
+                </button>
+              )}
+              {showReverseBtn && !showReverseInline && (
+                <button
+                  type="button"
+                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                  title="Call a compatible tug and rear escort to reverse clear along taxiway"
+                  onClick={() => onRun('reverse')}
+                >
+                  Reverse with tug &amp; escort
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {/* 7. Quarantined Go around button */}

@@ -64,7 +64,7 @@ it.each(['ADLER'] as const)('explains the opening at %s before any aircraft are 
  const render=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  const initial=render()
  expect(initial).toContain('Airport clear')
- expect(initial).toContain('Start traffic')
+ expect(initial).not.toContain('Start traffic')
  expect(initial).toContain('Next inbound in 8 s')
  expect(initial).not.toContain('Show ramp traffic')
  for(let i=0;i<90;i++)sim.step(.1)

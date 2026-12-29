@@ -22,14 +22,6 @@ import type { DeskScope } from './tokens'
 
 type StripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
 
-const FILTER_OPTIONS: readonly AlderSelectOption<StripFilter>[] = [
-  { value: 'NEEDS', label: 'Needs action' },
-  { value: 'ALL', label: 'All flights' },
-  { value: 'ARR', label: 'Arrivals' },
-  { value: 'DEP', label: 'Departures' },
-  { value: 'GND', label: 'Ground' },
-]
-
 const GROUP_PAGE_SIZE = 8
 
 export interface AlderStripRailProps {
@@ -54,12 +46,13 @@ export interface AlderStripRailProps {
   renderSelectedCard?: (flight: Aircraft) => React.ReactNode
 }
 
-function ownerOf(a: Aircraft): 'TWR' | 'GND' | 'DEP' {
+export function ownerOf(a: Aircraft): 'TWR' | 'GND' | 'DEP' {
   if (a.state === 'CLIMB_OUT' && a.frequency === 'DEP') return 'DEP'
   if (
     (a.frequency === 'GND' ||
       ['PARKED_AT_STAND', 'PUSHING_BACK', 'READY_TO_TAXI', 'TAXI_IN', 'TAXI_OUT', 'HOLD_AFTER_VACATE'].includes(a.state)) &&
-    !a.towerContactDue
+    !a.towerContactDue &&
+    !a.groundContactDue
   ) {
     return 'GND'
   }
@@ -177,9 +170,31 @@ export function AlderStripRail(props: AlderStripRailProps) {
   })()
 
   const q = query.trim().toUpperCase()
+  const needsCount = sortedLive.filter(
+    a =>
+      ready.has(a.id) ||
+      !!a.pending ||
+      a.radioStage === 'READBACK_CHECK' ||
+      !!a.emergency ||
+      a.state === 'ROLLOUT' ||
+      a.state === 'VACATING' ||
+      a.state === 'HOLD_AFTER_VACATE',
+  ).length
+  const arrCount = sortedLive.filter(a => a.kind === 'arrival').length
+  const depCount = sortedLive.filter(a => a.kind === 'departure').length
+  const gndCount = sortedLive.filter(a => a.z < 5).length
+  const filterOptions: readonly AlderSelectOption<StripFilter>[] = [
+    { value: 'NEEDS', label: `Needs action (${needsCount})` },
+    { value: 'ALL', label: `All flights (${sortedLive.length})` },
+    { value: 'ARR', label: `Arrivals (${arrCount})` },
+    { value: 'DEP', label: `Departures (${depCount})` },
+    { value: 'GND', label: `Ground (${gndCount})` },
+  ]
   const filtered = sortedLive.filter(a => {
+    const keepSelectedInNeeds = filter === 'NEEDS' && a.id === selected
     if (
       filter === 'NEEDS' &&
+      !keepSelectedInNeeds &&
       !ready.has(a.id) &&
       !a.pending &&
       a.radioStage !== 'READBACK_CHECK' &&
@@ -198,7 +213,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
 
   const needsAction = filtered.filter(a => ready.has(a.id) || a.radioStage === 'READBACK_CHECK' || !!a.emergency)
   const monitoring = filtered.filter(a => !needsAction.includes(a))
-  const selectedHidden = !!selected && liveAll.some(a => a.id === selected) && !filtered.some(a => a.id === selected)
+  const selectedHidden =
+    !!selected &&
+    filtered.length > 0 &&
+    liveAll.some(a => a.id === selected) &&
+    !filtered.some(a => a.id === selected)
 
   const needsCap = capWithPinned(
     needsAction,
@@ -310,9 +329,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
                 ? 'Verify readback'
                 : a.radioStage
                   ? receiptText(a)
-                  : a.z > 0 && a.distance > 0
-                    ? getPhase(a).replace(/\s+\d+(?:\.\d+)?\s+NM\b/i, '')
-                    : getPhase(a)}
+                  : isSel && !isNeeds && (a.cleared || a.state === 'TAKEOFF_ROLL' || a.state === 'FLARE')
+                    ? 'Cleared — watching'
+                    : a.z > 0 && a.distance > 0
+                      ? getPhase(a).replace(/\s+\d+(?:\.\d+)?\s+NM\b/i, '')
+                      : getPhase(a)}
             </span>
           </div>
         </button>
@@ -328,8 +349,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
       <header className="v3-strips-head">
         <h2>Strips</h2>
         {desk !== 'BOTH' && (
-          <span className="v3-owner-tag" title="Desk focus filter">
-            {desk}
+          <span className="v3-owner-tag" title="Focus highlights matching strips without locking clearances">
+            Focus: {desk}
           </span>
         )}
         <div className="v3-toolbar-grow" />
@@ -339,7 +360,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
           align="right"
           ariaLabel="Filter flight strips"
           value={filter}
-          options={FILTER_OPTIONS}
+          options={filterOptions}
           onChange={setFilter}
         />
         <div className="v3-menu-wrap" ref={menuRef}>
@@ -433,7 +454,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
           Selected flight is hidden by filters.{' '}
           <button
             type="button"
-            className="v3-radio-speaker"
+            className="v3-btn v3-inline-clear-btn"
             onClick={() => {
               setFilter('ALL')
               setQuery('')
@@ -472,18 +493,14 @@ export function AlderStripRail(props: AlderStripRailProps) {
                   : 'Restart the tutorial to fly the sequence again.'
                 : s.options.traffic === 0
                   ? `${getAirport(s.airport).meta.shortName} ready in sandbox.`
-                  : feed?.pending
-                    ? 'Approach holding first inbound.'
-                    : feed?.nextAt != null
-                      ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
-                      : 'Awaiting first inbound from Approach.'}
+                  : paused && !hard
+                    ? 'Paused — press Space or Play to resume.'
+                    : feed?.pending
+                      ? 'Approach holding first inbound.'
+                      : feed?.nextAt != null
+                        ? `Next inbound in ${Math.max(0, Math.ceil(feed.nextAt - s.time))} s`
+                        : 'Awaiting first inbound from Approach.'}
             </span>
-            {!hard && paused && s.options.traffic > 0 && onTogglePause && (
-              <button type="button" className="v3-btn" onClick={onTogglePause}>
-                <Icon name="play" size={12} />
-                Start traffic
-              </button>
-            )}
           </div>
         ) : filtered.length === 0 ? (
           <div className="v3-strip-empty">

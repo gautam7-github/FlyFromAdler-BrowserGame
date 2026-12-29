@@ -1126,7 +1126,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         return
       }
     }
-    if (a.kind === 'departure' && (a.state === 'HOLD_SHORT' || a.state === 'TAXI_OUT') && s.time >= a.nextDelay) {
+    if (!s.options.tutorial && a.kind === 'departure' && (a.state === 'HOLD_SHORT' || a.state === 'TAXI_OUT') && s.time >= a.nextDelay) {
       ctx.engines.safety.penalty(a, 'Departure delay', 10, 0)
       a.nextDelay += 60
     }

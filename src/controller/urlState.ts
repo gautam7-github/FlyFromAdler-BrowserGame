@@ -95,14 +95,14 @@ export const URL_QUERY_DEBOUNCE_MS = 200
 
 export const URL_STATE_DEFAULTS: Readonly<Required<Omit<UrlState, 'seed' | 'sq' | 'tq'>> & { seed: string; sq: string; tq: string }> = {
   mode: 'shift',
-  dur: 30,
+  dur: 15,
   diff: 'practice',
   wx: 'calm',
   seed: '',
   night: false,
   emg: false,
   maint: false,
-  traffic: 1,
+  traffic: 0.6,
   view: 'airport',
   desk: 'BOTH',
   dock: 'control',

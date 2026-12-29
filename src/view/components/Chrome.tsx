@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'rea
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
 import { unregisterAirport } from '../../model/airports/registry'
+import { getAirportSummaryCounts } from '../../model/airports/profile'
 import { collectTemplateFilesFromEntries, installAirportTemplate, validateAirportTemplateSource } from '../../controller/airport/template'
 import { downloadAirportGuide } from '../../controller/airportGuide'
 import { evaluateSwapGuard } from '../../controller/runwayGuards'
@@ -962,14 +963,19 @@ export function CustomiseAirports({
         <div className="customise-list">
           {installed.map(a => {
             const isActive = a.meta.id === activeAirport
-            const rwyCount = a.data.strips.flat().length
-            const standCount = a.data.graph.nodes.filter(n => n.kind === 'STAND' || n.kind === 'REMOTE_BAY').length
+            const counts = getAirportSummaryCounts(a)
+            const standLabel =
+              counts.totalStandSlots > counts.activeStands
+                ? `${counts.activeStands} active stands (${counts.totalStandSlots} slots incl. MARS)`
+                : `${counts.activeStands} stands`
             return (
               <div key={a.meta.id} className="customise-row">
                 <div className="customise-meta">
                   <strong>{a.meta.id}</strong>
                   <span className="customise-name">{a.meta.name}</span>
-                  <span className="customise-stats">{rwyCount} rwy, {standCount} stands</span>
+                  <span className="customise-stats">
+                    {counts.runwayStrips} runways ({counts.runwayEnds} ends) · {standLabel}
+                  </span>
                 </div>
                 <div className="customise-actions">
                   {isActive ? (
@@ -1209,7 +1215,7 @@ export function Launch({
   ]
 
   const resetToDefaults = () => {
-    const nextOpts = { ...defaults, duration: 15 as const, seed: seed() }
+    const nextOpts = { ...defaults, seed: seed() }
     set(nextOpts)
     syncUrl(nextOpts)
     expand(false)
@@ -1244,7 +1250,7 @@ export function Launch({
             History
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('customise')}>
-            Customise
+            Airport packs
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('settings')}>
             Settings
@@ -1336,7 +1342,7 @@ export function Launch({
                 >
                   <span>Replay previous shift</span>
                   <span className="ws-replay-meta">
-                    {last.options.airport} {last.score} pts
+                    {last.options.airport} {!last.completed && last.movements === 0 ? '· Incomplete' : `${last.score} pts`}
                   </span>
                 </button>
               )}
@@ -1432,8 +1438,6 @@ export function Launch({
                     turnaroundRate: 1,
                     difficulty: mode === 'sandbox' ? 'practice' : o.difficulty,
                     weather: undefined,
-                    traffic: 1,
-                    trafficDensity: 'medium',
                   })
                 }
               />
@@ -1585,7 +1589,7 @@ export function Launch({
                           open('customise')
                         }}
                       >
-                        Customise
+                        Airport packs
                       </button>
                       <a className="ws-pop-link" href="./build-airport.html">
                         Guide

@@ -18,6 +18,7 @@ export interface AlderLeftRailProps {
   radarOpen: boolean
   toggleRadar: () => void
   onOpenLegend: () => void
+  panelsBadge?: number
 }
 
 export function PanelsGlyph({ size = 16 }: { size?: number }) {
@@ -64,19 +65,21 @@ interface RailButtonProps {
   title: string
   description: string
   pressed?: boolean
+  badge?: number
   onClick: () => void
 }
 
-function RailButton({ icon, customGlyph, label, title, description, pressed, onClick }: RailButtonProps) {
+function RailButton({ icon, customGlyph, label, title, description, pressed, badge, onClick }: RailButtonProps) {
   return (
     <button
       type="button"
       className="v3-rail-btn"
-      aria-label={label}
+      aria-label={badge ? `${label} (${badge})` : label}
       aria-pressed={pressed}
       onClick={onClick}
     >
       {customGlyph ?? (icon ? <Icon name={icon} size={16} /> : null)}
+      {badge && badge > 0 ? <span className="v3-rail-badge" aria-hidden="true">{badge}</span> : null}
       <Tooltip title={title} description={description} />
     </button>
   )
@@ -154,6 +157,7 @@ export function AlderLeftRail(props: AlderLeftRailProps) {
           title="Queue and panels"
           description="Show or hide arrival queue and extra workspace panels."
           pressed={leftMenuOpen}
+          badge={!leftMenuOpen ? props.panelsBadge : undefined}
           onClick={toggleLeftMenu}
         />
         <RailButton

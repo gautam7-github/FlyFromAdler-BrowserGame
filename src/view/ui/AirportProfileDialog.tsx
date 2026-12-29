@@ -58,7 +58,12 @@ export function AirportProfileDialog({
   const heliText = profile.parking.charterHeliBays > 0
     ? `, ${profile.parking.charterHeliBays} ${profile.parking.charterHeliBays === 1 ? 'heli bay' : 'heli bays'}`
     : ''
-  const parkingSub = `${profile.parking.contactGates} gates, ${profile.parking.cargoStands} cargo${remoteText}${marsText}${heliText}`
+  const marsChildCount = Math.max(0, profile.counts.totalStandSlots - profile.counts.activeStands)
+  const slotNote =
+    marsChildCount > 0
+      ? ` (${profile.counts.totalStandSlots} total slots incl. ${marsChildCount} MARS child bays / ${profile.counts.marsParents} pairs)`
+      : ''
+  const parkingSub = `${profile.parking.contactGates} gates, ${profile.parking.cargoStands} cargo${remoteText}${marsText}${heliText}${slotNote}`
 
   return (
     <Dialog

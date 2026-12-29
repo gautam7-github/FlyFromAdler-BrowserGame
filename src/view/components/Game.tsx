@@ -1,6 +1,7 @@
 import { AddStripPicker, WorkspaceStripStack, type WorkspaceStripItem, type WorkspaceStripKind } from './WorkspaceStrips'
 import React, { useEffect, useRef, useState } from 'react'
 import type { Simulation, Aircraft, Action, Point, SimState } from '../../model/types'
+import { isHeliType } from '../../model/airports/adler/compat/fleet'
 import { Scope } from '../canvas/Scope'
 import type { View } from '../canvas/map'
 import { Dialog, Icon, WindRose, atisWord, type ActiveModal, type Panel } from './Chrome'
@@ -198,14 +199,17 @@ export function Game(props: Props) {
   const [camera, setCamera] = useState<CameraState>({ preset: 0, change: 0 })
   const [desk, setDeskState] = useState<DeskScope>(() => initialUrl.desk ?? 'BOTH')
   const [speed, setSpeed] = useState(1)
-  const [paused, pause] = useState(s.options.difficulty === 'practice')
+  const [paused, pause] = useState(false)
   const [guide, setGuide] = useState(() => (prefs.tutorial && s.options.traffic > 0 ? 0 : prompts.length))
 
-  const savedLayout = restore<{ leftW?: number; rightW?: number; bottomH?: number; railOpen?: boolean; leftMenuOpen?: boolean }>('layout.v4', {})
+  const hasLeftContentInit =
+    Object.values(s.arrivalQueues ?? {}).some(list => list.length > 0) ||
+    s.aircraft.some(a => !isHeliType(a.type) && a.kind === 'arrival' && (a.state === 'APPROACH' || a.state === 'FINAL') && !a.runway)
+  const savedLayout = restore<{ leftW?: number; rightW?: number; bottomH?: number; railOpen?: boolean; leftMenuOpen?: boolean }>('layout.v5', {})
   const defaultLeftW = typeof innerWidth === 'number' && innerWidth >= 1440 ? LEFT_WIDTH_WIDE : LEFT_WIDTH_STD
   const defaultRightW = typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD
   const [railOpen, setRailOpen] = useState(() => savedLayout.railOpen ?? true)
-  const [leftMenuOpen, setLeftMenuOpen] = useState(() => savedLayout.leftMenuOpen ?? true)
+  const [leftMenuOpen, setLeftMenuOpen] = useState(() => savedLayout.leftMenuOpen ?? hasLeftContentInit)
   const [leftW, setLeftW] = useState(() => Math.min(480, Math.max(220, savedLayout.leftW ?? defaultLeftW)))
   const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? defaultRightW)))
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
@@ -250,7 +254,7 @@ export function Game(props: Props) {
   const traces = traceEngine.current.all().filter(tr => activeTraceIds.has(tr.id))
 
   useEffect(() => {
-    save('layout.v4', { leftW, rightW, bottomH, railOpen, leftMenuOpen })
+    save('layout.v5', { leftW, rightW, bottomH, railOpen, leftMenuOpen })
   }, [leftW, rightW, bottomH, railOpen, leftMenuOpen])
 
   const clampLeftW = (v: number) => {
@@ -825,9 +829,13 @@ export function Game(props: Props) {
       : dock.find(a => a !== 'speed' && a !== 'altitude' && a !== 'heading' && a !== 'goaround' && a !== 'minimum' && a !== 'extend')
     : undefined
   const quickUnassignedRwys =
-    flight && flight.kind === 'arrival' && !flight.runway && !flight.pending
+    flight && !isHeliType(flight.type) && flight.kind === 'arrival' && !flight.runway && !flight.pending
       ? choices.filter(r => s.runways.some(rw => rw.id === r && rw.active !== 'CLOSED')).slice(0, 2)
       : []
+
+  const leftQueueBadge =
+    Object.values(s.arrivalQueues ?? {}).reduce((sum, list) => sum + list.length, 0) +
+    s.aircraft.filter(a => !isHeliType(a.type) && a.kind === 'arrival' && (a.state === 'APPROACH' || a.state === 'FINAL') && !a.runway).length
 
   return (
     <div
@@ -905,6 +913,7 @@ export function Game(props: Props) {
         radarOpen={radarOpen}
         toggleRadar={toggleRadarPanel}
         onOpenLegend={() => openModal({ kind: 'legend' })}
+        panelsBadge={leftQueueBadge}
       />
 
       {leftMenuOpen && (
@@ -1064,23 +1073,6 @@ export function Game(props: Props) {
                       Select {tutorialView.callsign}
                     </button>
                   )}
-                  {tutorialView.action && tutorialView.targetId && (
-                    <button
-                      type="button"
-                      className="v3-tutorial-primary"
-                      onClick={() => {
-                        choose(tutorialView.targetId!)
-                        const ok = issue(tutorialView.targetId!, tutorialView.action!, tutorialView.actionArg)
-                        if (ok) {
-                          setRejoinPace(false)
-                          setAutoPace(true)
-                          if (paused && !hard) pause(false)
-                        }
-                      }}
-                    >
-                      {tutorialView.actionLabel ?? 'Continue'}
-                    </button>
-                  )}
                   {tutorialView.recovery === 'REJOIN' && (
                     <button
                       type="button"
@@ -1173,7 +1165,6 @@ export function Game(props: Props) {
               <button
                 type="button"
                 className="v3-toolbar-icon-btn"
-                style={{ width: 24, height: 24 }}
                 aria-label="Close command composer"
                 onClick={() => showComposer(false)}
               >
@@ -1232,7 +1223,7 @@ export function Game(props: Props) {
           </section>
         )}
 
-        {flight && !composer && (quickUnassignedRwys.length > 0 || quickNextAction) && (
+        {flight && !composer && !(tutorialView && !tutorialView.complete && !tutorialView.failed) && (quickUnassignedRwys.length > 0 || quickNextAction) && (
           <div className="v3-map-quick-chip" role="region" aria-label={`Quick action for ${flight.callsign}`}>
             <strong className="v3-num">{flight.callsign}</strong>
             {quickUnassignedRwys.length > 0 ? (
@@ -1350,6 +1341,7 @@ export function Game(props: Props) {
                   setDockTab('radio')
                   setDockSize('md')
                 }}
+                desk={desk}
               />
             ) : null
           }
@@ -1383,7 +1375,6 @@ export function Game(props: Props) {
             <button
               type="button"
               className="v3-toolbar-icon-btn"
-              style={{ width: 24, height: 24 }}
               aria-label="Hide bottom dock"
               title="Collapse shared drawer"
               onClick={() => setDockSize('hidden')}
