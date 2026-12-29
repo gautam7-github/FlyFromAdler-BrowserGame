@@ -210,7 +210,10 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     const env = feasibleSpeedRange(a.type)
     const phaseBlend = clamp((a.z / FT - 300) / 700, 0, 1)
     const smoothPhase = phaseBlend * phaseBlend * (3 - 2 * phaseBlend)
-    const climbTargetIas = ga ? 185 * KT : a.v2 + 10 * KT + (250 * KT - (a.v2 + 10 * KT)) * smoothPhase
+    const climbTargetIas = Math.min(
+      env.maxKt * KT,
+      ga ? 185 * KT : a.v2 + 10 * KT + (250 * KT - (a.v2 + 10 * KT)) * smoothPhase,
+    )
     const desiredIas =
       a.speedOverride === 1 && a.speedTarget > 0
         ? clamp(a.speedTarget, env.minKt, env.maxKt) * KT

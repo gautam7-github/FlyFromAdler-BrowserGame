@@ -41,7 +41,7 @@ export function AdlerMatchPanel({ s }: { s: SimState }) {
           ))}
         </div>
         <p className="v3-match-status" role="status" aria-atomic="true">
-          {BOTTLENECK_LABELS[bottleneck]} · Score {fmtSigned(s.stats.score)}
+          {BOTTLENECK_LABELS[bottleneck]}, Score {fmtSigned(s.stats.score)}
         </p>
 
         <dl className="v3-match-kpis">

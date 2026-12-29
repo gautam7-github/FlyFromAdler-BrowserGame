@@ -651,18 +651,16 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       }
     }
     const qEntry = getArrivalQueueEntry(s, a.id)
-    if (qEntry?.leadId && !a.speedOverride) {
-      const lead = s.aircraft.find(x => x.id === qEntry.leadId)
-      a.metered =
-        lead && !lead.fms
-          ? recommendedMeterSpeedMps(lead, a, qEntry.spacingNm, perf[a.type].vapp)
-          : undefined
-    } else if (!qEntry?.leadId) {
-      a.metered = undefined
-    }
+    const qLead = qEntry?.leadId && !a.speedOverride ? s.aircraft.find(x => x.id === qEntry.leadId) : undefined
+    const qMeter =
+      qLead && !qLead.fms && qEntry
+        ? recommendedMeterSpeedMps(qLead, a, qEntry.spacingNm, perf[a.type].vapp)
+        : undefined
+    const effectiveMeter =
+      a.metered && qMeter ? Math.min(a.metered, qMeter) : (qMeter ?? a.metered)
     const turbulent = ctx.uk && r.id === '27L' && a.distance < 4 * NM && w.windSpeed > 20 && w.windDir >= 200 && w.windDir <= 265
     const nominal = approachSpeed(a) + (turbulent ? 5 * KT * Math.sin(s.time * 0.43) : 0)
-    const targetIas = a.speedOverride || !a.metered ? nominal : Math.min(nominal, a.metered)
+    const targetIas = a.speedOverride || !effectiveMeter ? nominal : Math.min(nominal, effectiveMeter)
     a.ias = toward(a.ias, targetIas, DT * (a.ias < targetIas ? 0.85 : 1.25))
     a.tas = trueSpeed(a.ias, a.z + ctx.elev, w.temperature)
     const shear = clamp((a.z / FT - 300) / 1700, 0, 1)
@@ -938,8 +936,9 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       v = (exit.rapid ? 43 : 13) * KT
     const rem = a.exitAlong - a.travel
     const req = (a.gs * a.gs - v * v) / Math.max(0.01, 2 * rem)
-    const taper = a.gs > v && req < b ? clamp((a.gs - v) / (15 * KT), 0.35, 1) : 1
-    const dec = Math.min(b + (a.gs > 60 * KT && t > 2.8 ? 0.28 : 0), Math.max(0.35, req) * taper)
+    const excessRatio = a.gs > v ? clamp((b - req) / 0.8, 0, 1) * clamp((rem - 15) / 25, 0, 1) : 0
+    const taper = 1 - excessRatio * (1 - clamp((a.gs - v) / (15 * KT), 0.35, 1))
+    const dec = Math.min(b + (a.gs > 60 * KT && t > 2.8 ? 0.28 : 0), Math.max(0.25, req) * taper)
     a.gs = tow
       ? Math.min(7.5 * KT, a.gs + DT)
       : rto

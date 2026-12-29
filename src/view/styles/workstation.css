@@ -302,6 +302,7 @@
 /* Single CSS source of truth for Launch; legacy overrides removed from
    aerolight-menus.css, gx-launch.css, and alder-v3.css. */
 .ws-launch {
+  color-scheme: light;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -838,6 +839,53 @@
   margin: -6px 0 0;
   font: 500 12px var(--font-sans, system-ui, -apple-system, sans-serif);
   color: var(--accent-vermilion, #f04e45);
+}
+
+.ws-pop-customise {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline, #d6d4cc);
+}
+
+.ws-pop-customise-label {
+  font: 500 12.5px var(--font-sans, system-ui, -apple-system, sans-serif);
+  color: var(--ink-secondary, #5c5b57);
+}
+
+.ws-pop-customise-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws-pop-action,
+.ws-pop-link {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-hairline, #d6d4cc);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--bg-canvas, #f4f3ef);
+  color: var(--ink-primary, #141413);
+  font: 500 12px var(--font-sans, system-ui, -apple-system, sans-serif);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ws-pop-action:hover,
+.ws-pop-link:hover {
+  background: var(--bg-surface-sunken, #eceae4);
+  color: var(--ink-primary, #141413);
+  border-color: var(--ink-primary, #141413);
+}
+
+.ws-pop-link {
+  background: transparent;
+  color: var(--ink-secondary, #5c5b57);
 }
 
 .ws-pop-foot {

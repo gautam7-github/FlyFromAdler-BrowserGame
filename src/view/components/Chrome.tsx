@@ -37,7 +37,7 @@ import { Scope } from '../canvas/Scope'
 import { averageWind } from '../../model/flight/weather-instrument'
 import { Dialog as SharedDialog, Slider as SharedSlider, TabGroup, Toggle as SharedToggle } from '../ui/primitives'
 import { AlderSelect } from '../ui/AlderSelect'
-import { AirportMods } from './AirportMods'
+import { enableBudget, showBudget } from './BudgetPanel'
 
 const icons = {
   tower: 'M12 2v4M5 6h14l2 3-3 5H6L3 9zM4 9h16M9 9l1 5M15 9l-1 5M9 14 8 22h8l-1-8M5 22h14',
@@ -1540,7 +1540,37 @@ export function Launch({
                     </p>
                   )}
 
-                  <AirportMods key={o.airport} airport={o.airport} onChange={() => update({})} />
+                  {typeof location !== 'undefined' && new URLSearchParams(location.search).has('performance') && (
+                    <div className="ws-pop-toggles">
+                      <Toggle
+                        label="Performance monitor"
+                        checked={showBudget}
+                        set={next => {
+                          enableBudget(next)
+                          update({})
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  <div className="ws-pop-customise">
+                    <span className="ws-pop-customise-label">Airports</span>
+                    <div className="ws-pop-customise-actions">
+                      <button
+                        type="button"
+                        className="ws-pop-action"
+                        onClick={() => {
+                          expand(false)
+                          open('customise')
+                        }}
+                      >
+                        Customise
+                      </button>
+                      <a className="ws-pop-link" href="./build-airport.html">
+                        Guide
+                      </a>
+                    </div>
+                  </div>
 
                   <div className="ws-pop-foot">
                     <button

@@ -306,17 +306,17 @@ export function releaseQueueHold(s: SimState, aircraftId: string): void {
  * so trailing traffic decelerates ahead of 4 NM instead of braking hard or going around late.
  */
 export function recommendedMeterSpeedMps(
-  lead: Pick<Aircraft, 'gs' | 'distance'>,
-  trail: Pick<Aircraft, 'gs' | 'distance'>,
+  lead: Pick<Aircraft, 'ias' | 'distance'>,
+  trail: Pick<Aircraft, 'distance'>,
   spacingNm: number,
   minSpeedMps: number,
 ): number | undefined {
   const gapM = trail.distance - lead.distance
-  if (gapM <= 0 || !(lead.gs > 0)) return undefined
+  if (gapM <= 0 || !(lead.ias > 0)) return undefined
   const reqM = Math.max(3.0, spacingNm) * NM
   const marginM = gapM - reqM
   if (marginM >= 3.0 * NM) return undefined
-  const leadFloor = Math.max(minSpeedMps, lead.gs)
+  const leadFloor = Math.max(minSpeedMps, lead.ias)
   const t = clamp(marginM / (3.0 * NM), 0, 1)
   return leadFloor + t * (45 * KT)
 }

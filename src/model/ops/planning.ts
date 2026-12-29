@@ -126,7 +126,7 @@ export function advanceCourse(a:Aircraft,c:Course,r:Runway|undefined,w:Weather,v
  const alignBlend=clamp(1-remAfter/(0.4*NM),0,1)
  const smoothAlign=alignBlend*alignBlend*(3-2*alignBlend)
  const desiredTrack=next.h+delta(r.heading-next.h)*smoothAlign
- const desiredBank=Math.atan(next.k*a.gs*a.gs/G)*(1-smoothAlign)
+ const desiredBank=clamp(Math.atan(next.k*a.gs*a.gs/G),-30*DEG,30*DEG)*(1-smoothAlign)
  const outWind=windTriangle(a.tas,desiredTrack,(w.windDir+variation)*DEG,w.windSpeed*KT)
  a.heading=outWind.heading;a.track=desiredTrack;a.x=next.x;a.y=next.y
  a.bank=toward(a.bank,desiredBank,10*DEG*dt)

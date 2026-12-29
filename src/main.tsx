@@ -139,7 +139,7 @@ function App() {
     silence()
     if (!prefs.muted) unlock()
     if (modified(o.airport) && o.mode !== 'sandbox') {
-      notify('Use Sandbox for a custom layout, or reset it in Settings.')
+      notify('Use Sandbox for a custom layout, or reset it in Customise.')
       return
     }
     const scene = createSimulation(o)

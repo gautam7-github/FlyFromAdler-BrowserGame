@@ -53,6 +53,7 @@
 
 /* --- 3. Modal Dialogs (Unified Native <dialog>) -------------------------- */
 dialog {
+  color-scheme: light;
   background: var(--al-surface-lowest);
   border: 1px solid var(--al-outline-variant);
   border-radius: var(--al-radius);

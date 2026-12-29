@@ -521,7 +521,7 @@ export function HowToPlayPage() {
               <li>
                 <strong>Modes:</strong> <strong>Shift</strong> (15, 30, or 60 minutes),{' '}
                 <strong>Endless</strong> (keep running as long as you want), or{' '}
-                <strong>Sandbox</strong> (allows rewind and custom layouts).
+                <strong>Sandbox</strong> (allows rewind and custom airport packs).
               </li>
               <li>
                 <strong>Difficulty:</strong> <strong>Practice</strong> starts paused and lets you

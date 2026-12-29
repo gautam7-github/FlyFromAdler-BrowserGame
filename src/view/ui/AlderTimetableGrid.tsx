@@ -159,7 +159,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         airline: r.callsign || r.flightNumber,
         movement: isArr ? 'ARR' : 'DEP',
         type: r.type,
-        route: isArr ? `${r.origin} → ALD` : `ALD → ${r.destination}`,
+        route: isArr ? `${r.origin} → ${s.airport}` : `${s.airport} → ${r.destination}`,
         stand: r.stand || '—',
         runway: r.runway || '—',
         scheduled: fmtClock(sched, tzOffset),

@@ -996,7 +996,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     const arcRem = Math.max(0, f.arcLen - baseArcS)
     const nextExitH = surface.sample(next, next.length).heading
     const myToEnd = offsetAhead + arcRem + (next.length - f.exitOffset)
-    const sampleCount = clamp(Math.ceil(arcRem / 6), 4, 16)
+    const sampleCount = clamp(Math.ceil(arcRem / 3), 6, 24)
     let free = Infinity
     for (const b of neighbours(a)) {
       if (b === a || b.z > 0 || b.state === 'HANDED_OFF' || b.state === 'GO_AROUND') continue
@@ -1049,6 +1049,41 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       }
     }
     return free
+  }
+
+  function smoothBrakeRate(gs: number, stop: number, brake: number): number {
+    if (stop <= 0) return Math.max(brake, 3.2)
+    const reqBrake = (gs * gs) / (2 * Math.max(0.5, stop))
+    const excess = clamp((reqBrake - brake) / 1.5, 0, 1)
+    const maxEmerg = Math.max(brake, 3.2)
+    return brake + (maxEmerg - brake) * excess
+  }
+
+  function alignedLeadSpeedCap(
+    a: Flight,
+    e: GraphEdge,
+    next: GraphEdge | undefined,
+    remaining: number,
+    nextExitOffset = 0,
+  ): number {
+    let cap = Infinity
+    for (const b of neighbours(a)) {
+      if (b === a || b.z > 0 || b.state === 'HANDED_OFF' || b.state === 'GO_AROUND') continue
+      if (Math.cos(a.track - b.heading) <= 0.57) continue
+      let gap = Infinity
+      if (b.edgeId === e.id && b.edgeProgress >= a.edgeProgress) {
+        gap = b.edgeProgress - a.edgeProgress - followGap(a, b)
+      } else if (next && b.edgeId === next.id) {
+        gap = remaining + (b.edgeProgress - nextExitOffset) - followGap(a, b)
+      } else if (b.nodeId === e.target) {
+        gap = remaining - followGap(a, b)
+      }
+      if (gap < 35) {
+        const margin = Math.max(0, gap)
+        cap = Math.min(cap, Math.max(0, b.gs + margin * 0.22))
+      }
+    }
+    return cap
   }
 
   function railStep(a: Flight) {
@@ -1128,7 +1163,11 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
           } else {
             a.followMe.waiting = true
           }
-          if (!blocked && a.authority === 'TAXI_ROUTE' && distance < Math.min(wanted - 3, arcRem + nextStopDist - 5)) target = 0
+          if (!blocked && a.authority === 'TAXI_ROUTE' && distance < Math.min(wanted - 3, arcRem + nextStopDist - 5)) {
+            const escortSpd = (s.weather.lvp ? 10 : 12) * KT
+            const ratio = clamp((distance - wanted * 0.55) / Math.max(1, wanted * 0.45), 0, 1)
+            target = Math.min(target, escortSpd * ratio)
+          }
           if (blocked) stop = Math.min(stop, Math.max(0, previous - wanted * 0.62))
         }
         if (stop <= 0 && arcRem > 1e-6) {
@@ -1136,8 +1175,12 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
           a.parkingBrake = true
           return
         }
+        target = Math.min(target, alignedLeadSpeedCap(a, fromE, toE, arcRem, f.exitOffset))
         if (stop < arcRem) target = Math.min(target, Math.sqrt(2 * brake * Math.max(0, stop)))
-        const stepRate = target < a.gs ? (stop < (a.gs * a.gs) / (2 * Math.max(0.1, brake)) ? Math.max(brake, 3.2) : brake) : accel
+        const stepRate =
+          target < a.gs
+            ? smoothBrakeRate(a.gs, stop, brake)
+            : accel * clamp((target - a.gs) / 1.5, 0.25, 1)
         a.gs = Math.max(0, toward(a.gs, target, DT * stepRate))
         a.parkingBrake = a.gs === 0
         const ds = Math.max(0, Math.min(arcRem, stop, a.gs * DT))
@@ -1166,8 +1209,9 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       const nextEdge = surface.edges.get(a.route[0])
       if (nextEdge) {
         const targetH = surface.sample(nextEdge, 0).heading
-        const yawRate = heavy(a.wake) ? 26 * DEG : 34 * DEG
+        const maxYaw = heavy(a.wake) ? 26 * DEG : 34 * DEG
         const diff = delta(targetH - a.heading)
+        const yawRate = clamp(Math.abs(diff) * 2.5, 4 * DEG, maxYaw)
         a.heading += clamp(diff, -yawRate * DT, yawRate * DT)
         a.track = a.heading
       }
@@ -1192,7 +1236,9 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     if (a.authority === 'PUSHBACK') {
       const seconds = heavy(a.wake) ? 40 : 25
       const plateau = (2 * e.length) / (seconds + Math.sqrt(Math.max(0, seconds ** 2 - 2 * e.length * (1 / 1.5 + 1 / 1.4))))
-      target = Math.min(target, plateau)
+      const startRamp = clamp(0.35 + (a.edgeProgress / 4) * 0.65, 0.35, 1)
+      const endRamp = clamp(0.25 + (remaining / 6) * 0.75, 0.25, 1)
+      target = Math.min(target, plateau * Math.min(startRamp, endRamp))
     }
     const bar = s.weather.lvp && last && a.authority === 'TAXI_ROUTE' ? surface.nodes.get(e.target) : undefined
     const protectedBar = bar?.kind === 'HOLD_SHORT' ? catHoldSetback(e) : 0
@@ -1240,6 +1286,21 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       const curveTarget = taxiLimit(next) * KT
       target = Math.min(target, Math.sqrt(curveTarget * curveTarget + 2.8 * remaining))
     }
+    // 2-edge look-ahead across short connectors (< 120 m) so aircraft decelerate early for downstream turns or hold bars.
+    if (next && next.length < 120 && a.route[2]) {
+      const after = surface.edges.get(a.route[2])
+      if (after) {
+        const distToAfter = remaining + next.length
+        const afterLimit = Math.min(taxiLimit(after), after.speedKt || taxiLimit(after)) * KT
+        target = Math.min(target, Math.sqrt(afterLimit * afterLimit + 2 * brake * distToAfter))
+        const afterNode = surface.nodes.get(after.target)
+        if (afterNode?.kind === 'HOLD_SHORT' && a.authority === 'TAXI_ROUTE' && a.route.length === 3) {
+          const afterLvp = s.weather.lvp ? catHoldSetback(after) : 0
+          const stopDist = Math.max(0, distToAfter + after.length - afterLvp)
+          target = Math.min(target, Math.sqrt(2 * brake * stopDist))
+        }
+      }
+    }
     const turn = !fillet && next && surface.nodes.get(e.target)?.stopTurn ? Math.abs(delta(surface.sample(e, e.length).heading - surface.sample(next, 0).heading)) : 0
     const sharp = turn > 30 * DEG
     const rolling = a.state === 'LINE_UP' && a.cleared && a.rolling && !a.returning
@@ -1279,11 +1340,16 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
       } else {
         a.followMe.waiting = true
       }
-      if (!blocked && a.authority === 'TAXI_ROUTE' && distance < Math.min(wanted - 3, remaining - 5)) target = 0
+      if (!blocked && a.authority === 'TAXI_ROUTE' && distance < Math.min(wanted - 3, remaining - 5)) {
+        const escortSpd = (s.weather.lvp ? 10 : 12) * KT
+        const ratio = clamp((distance - wanted * 0.55) / Math.max(1, wanted * 0.45), 0, 1)
+        target = Math.min(target, escortSpd * ratio)
+      }
       if (blocked) stop = Math.min(stop, Math.max(0, previous - wanted * 0.62))
     }
     if (a.state !== 'LINE_UP' && a.state !== 'CROSSING_RWY') {
       stop = Math.min(stop, trafficAhead(a, e, remaining))
+      target = Math.min(target, alignedLeadSpeedCap(a, e, next, remaining))
       if (fillet && next) {
         const entryRem = Math.max(0, remaining - fillet.entrySetback)
         stop = Math.min(stop, filletTrafficAhead(a, fillet, e, next, 0, entryRem))
@@ -1407,7 +1473,10 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
         target = Math.min(target, lagCap)
       }
     }
-    const stepRate = target < a.gs ? (stop < (a.gs * a.gs) / (2 * Math.max(0.1, brake)) ? Math.max(brake, 3.2) : brake) : accel
+    const stepRate =
+      target < a.gs
+        ? smoothBrakeRate(a.gs, stop, brake)
+        : accel * clamp((target - a.gs) / 1.5, 0.25, 1)
     a.gs = Math.max(0, toward(a.gs, target, DT * stepRate))
     a.parkingBrake = a.gs === 0
     const ds = Math.max(0, Math.min(remaining, stop, a.gs * DT))

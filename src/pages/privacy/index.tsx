@@ -273,10 +273,10 @@ export function PrivacyPage() {
                 voice is selected.
               </li>
               <li>
-                <strong>Downloads and imports:</strong> Debrief JSON/CSV exports and custom layout
-                JSON exports are generated locally with{' '}
-                <code className="info-doc-code">Blob</code> URLs. Imported custom layout files
-                (max 1 MiB) stay strictly in browser memory.
+                <strong>Downloads and imports:</strong> Debrief JSON/CSV exports and the airport
+                authoring guide (<code className="info-doc-code">.md</code>) are generated locally
+                with <code className="info-doc-code">Blob</code> URLs. Imported custom airport
+                pack JSON files (max 1 MiB per file, 2 MiB total) stay strictly in browser memory.
               </li>
               <li>
                 <strong>Zero third-party trackers or fonts:</strong> The app loads no analytics

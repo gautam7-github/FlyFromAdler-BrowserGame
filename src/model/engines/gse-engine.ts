@@ -230,7 +230,7 @@ function curvatureSpeedLimit(
   brakeEff: number,
 ): number {
   let vLimit = maxSpeed
-  const lookAheadEnd = sNow + 36
+  const lookAheadEnd = sNow + Math.max(36, (maxSpeed * maxSpeed) / (2 * Math.max(0.2, brakeEff)) + 8)
   const sArr = route.sArr
   const kappa = route.kappa
   const n = sArr.length
@@ -729,7 +729,8 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     let targetSpeed = curvatureSpeedLimit(route, route.s, profile.maxSpeed, latAccelEff, brakeEff)
     if (remTotal < 24) {
       const vStop = Math.sqrt(2 * brakeEff * remTotal)
-      targetSpeed = Math.min(targetSpeed, vStop > 1.2 ? vStop : 1.2)
+      const minCrawl = remTotal < 2 ? 0.25 : 0.55
+      targetSpeed = Math.min(targetSpeed, Math.max(minCrawl, vStop))
     }
 
     // Bumper-to-bumper convoy spacing + deadlock-free hangar forecourt merge priority
@@ -782,14 +783,20 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
       if (headingDiff >= 1.05 && forward < 22) {
         // Yield to higher-priority cross traffic OR oncoming single-lane opposing traffic via deterministic comparator.
         if (otherPrio < egoPriority) {
-          targetSpeed = 0
+          const yieldCap = forward <= 6 ? 0 : Math.sqrt(2 * brakeEff * Math.max(0, forward - 6))
+          targetSpeed = Math.min(targetSpeed, yieldCap)
           continue
         }
         if (headingDiff >= 2.2 && lateral < 3.8) {
           // Keep-left offset for opposing single-lane traffic; ramped smoothly by speed (never snaps stationary).
           wantPassOffset = Math.max(wantPassOffset, 2.0)
+          const curPassOff = passOffsets.get(v.id) ?? 0
           if (shouldYieldPriority(egoPriority, otherPrio, forward, forward, v.id, other.id)) {
-            targetSpeed = 0
+            const yieldCap = forward <= 7 ? 0 : Math.sqrt(2 * brakeEff * Math.max(0, forward - 7))
+            targetSpeed = Math.min(targetSpeed, yieldCap)
+          } else if (forward <= 7 && curPassOff < 1.1) {
+            // Never clamp the winning vehicle to 0: keep crawl floor so lateral passOffset keeps advancing.
+            targetSpeed = Math.min(targetSpeed, 0.9)
           } else {
             targetSpeed = Math.min(targetSpeed, 3.0)
           }
@@ -827,8 +834,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         const dx = em.x - v.x
         const dy = em.y - v.y
         if (dx * dx + dy * dy <= 2500) {
-          targetSpeed = 0
-          break
+          const distEm = Math.hypot(dx, dy)
+          const arffCap = distEm <= 18 ? 0 : Math.sqrt(2 * brakeEff * Math.max(0, distEm - 18))
+          targetSpeed = Math.min(targetSpeed, arffCap)
+          if (arffCap === 0) break
         }
       }
     }
@@ -857,8 +866,9 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         if (fwd > 0 && fwd <= 80) {
           const lat = Math.abs(ax * curTy - ay * curTx)
           if (lat <= Math.max(a.span, a.length) * 0.5 + 8) {
-            targetSpeed = 0
-            break
+            const acCap = fwd <= 16 ? 0 : Math.sqrt(2 * brakeEff * Math.max(0, fwd - 16))
+            targetSpeed = Math.min(targetSpeed, acCap)
+            if (acCap === 0) break
           }
         }
       }
@@ -871,14 +881,18 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
         if (aft > a.length * 0.4 && aft <= a.length * 0.5 + blastLen) {
           const blastLat = Math.abs(vxRel * bfy - vyRel * bfx)
           if (blastLat <= a.span * 0.42 + 6) {
-            targetSpeed = 0
-            break
+            const blastCap = aft <= a.length * 0.5 + 10 ? 0 : Math.sqrt(2 * brakeEff * Math.max(0, aft - a.length * 0.5 - 10))
+            targetSpeed = Math.min(targetSpeed, blastCap)
+            if (blastCap === 0) break
           }
         }
       }
     }
 
-    const accel = targetSpeed >= v.speed ? profile.maxAccel : brakeEff
+    const accel =
+      targetSpeed >= v.speed
+        ? profile.maxAccel * Math.max(0.25, Math.min(1, (targetSpeed - v.speed) / 1.5))
+        : brakeEff
     v.speed = toward(v.speed, targetSpeed, accel * DT)
     const step = Math.min(remTotal, v.speed * DT)
     route.s += step
@@ -911,8 +925,10 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     const ra = rearAxleFromBodyCenter(nextPose.x, nextPose.y, v.heading, profile)
     let nextHeading = nextPose.heading
     if (v.speed < 0.25 && route.s < 2) {
-      nextHeading = nextPose.heading
-      v.steerAngle = 0
+      // Never pivot heading while stationary; scale departure yaw strictly by forward speed.
+      const startYaw = v.speed <= 0.02 ? 0 : Math.min(0.8, v.speed * 3.0) * DT
+      nextHeading = v.heading + Math.max(-startYaw, Math.min(startYaw, delta(nextPose.heading - v.heading)))
+      v.steerAngle = toward(v.steerAngle ?? 0, 0, profile.maxSteerRateRadps * DT)
     } else {
       const kappaAhead = signedCurvatureAt(route, Math.min(route.totalLength, route.s + 2.5))
       const steerFF = Math.atan(profile.wheelbase * kappaAhead)
