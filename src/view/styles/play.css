@@ -3,8 +3,7 @@
 .play{--gap:14px}
 .world{flex:1;min-height:0}
 .surface{margin-top:8px}
-.mobile-tip{display:none}
-@media(max-width:1023px),(max-height:639px){.mobile-tip{display:block;font-size:12px;color:var(--muted)}}
+
 .notice,.toast{position:absolute;left:50%;transform:translateX(-50%);font:600 13px var(--font-sans,system-ui,sans-serif);padding:8px 14px;background:#faf9f6;color:#141413;border:1px solid #d6d4cc;border-radius:4px;text-align:center;z-index:5;max-width:90%}
 .notice{top:20px}
 .notice button{margin-left:10px;color:#b45309}
@@ -34,7 +33,7 @@
 .bars div{display:grid;justify-items:center;gap:4px;font-size:12px;font-variant-numeric:tabular-nums}
 .bars i{display:block;width:22px;background:var(--accent-emerald,#16794b);border-radius:0}
 .bars small{font-size:11px;color:var(--ink-secondary,#5c5b57)}
-.bars .skel-bar{background:var(--bg-surface-sunken,#eceae4)}
+
 .events{max-height:180px;overflow:auto;flex-shrink:0;scrollbar-width:thin;scrollbar-color:#d6d4cc transparent}
 .event{display:flex;padding:8px;width:100%;justify-content:space-between;white-space:normal;text-align:left;color:#5c5b57;border-radius:0}
 .event[aria-pressed=true]{background:#eceae4;color:#141413}

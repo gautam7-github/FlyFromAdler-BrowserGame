@@ -180,7 +180,8 @@ export function PrivacyPage() {
               <div className="pp-clear-head">
                 <strong>Remove local data from this browser</strong>
                 <p>
-                  Deletes <code className="info-doc-code">tower.1.</code> keys and wipes the{' '}
+                  Deletes <code className="info-doc-code">tower.1.</code> keys (including any
+                  <code className="info-doc-code">localStorage</code> fallback save) and wipes the{' '}
                   <code className="info-doc-code">fly-from-adler-secure-saves</code> IndexedDB
                   database (including its non-extractable key). Other sites on the same origin stay
                   untouched.

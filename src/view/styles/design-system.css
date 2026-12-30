@@ -105,16 +105,6 @@
 }
 
 /* Large variant for the Launch setup card. */
-.mac-tab-track.mac-tab-track-lg {
-  height: 36px;
-}
-
-.mac-tab-track.mac-tab-track-lg .mac-tab-btn {
-  height: 32px;
-  padding: 0 11px;
-  font-size: 13px;
-  gap: 5px;
-}
 
 /* Layout-preserving tab panels: all panels share one grid cell so the
    parent keeps the tallest panel's height when switching sections. */

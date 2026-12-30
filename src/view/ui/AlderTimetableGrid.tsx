@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   AirlineLogo,
   Grid,
@@ -81,13 +81,15 @@ function sortTimeOf(row: TimetableMovement, milestone: MilestoneMode): number {
 export interface AlderTimetableGridProps {
   s: SimState
   selectedFlightId: string
+  focusMovementId?: string
+  focusNonce?: number
   onSelectFlight: (aircraftId: string) => void
   onLocateFlight: (aircraftId: string) => void
   onCancelMovement?: (movementId: string) => void
 }
 
 export function AlderTimetableGrid(props: AlderTimetableGridProps) {
-  const { s, selectedFlightId, onSelectFlight, onLocateFlight, onCancelMovement } = props
+  const { s, selectedFlightId, focusMovementId, focusNonce = 0, onSelectFlight, onLocateFlight, onCancelMovement } = props
   const [kind, setKind] = useState<KindFilter>('ALL')
   const [windowMode, setWindowMode] = useState<WindowFilter>('60')
   const [milestone, setMilestone] = useState<MilestoneMode>('STAND')
@@ -97,6 +99,16 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
   const [selectedMovementId, setSelectedMovementId] = useState('')
   const [visibleCount, setVisibleCount] = useState(TIMETABLE_PAGE_SIZE)
   const [sort, setSort] = useState<SortDescriptor[]>([{ field: 'scheduledRaw', dir: 'asc' }])
+
+  // Finder jump: widen filters and pagination automatically so target movement is always visible.
+  useEffect(() => {
+    if (!focusMovementId) return
+    setSelectedMovementId(focusMovementId)
+    setKind('ALL')
+    setWindowMode('ALL')
+    setQuery('')
+    setVisibleCount(prev => Math.max(prev, (s.timetable ?? []).length))
+  }, [focusMovementId, focusNonce])
 
   const tzOffset = localTz ? 1 : 0
   const tzLabel = localTz ? 'UTC+1' : 'UTC'
@@ -160,7 +172,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         movement: isArr ? 'ARR' : 'DEP',
         type: r.type,
         route: isArr ? `${r.origin} → ${s.airport}` : `${s.airport} → ${r.destination}`,
-        stand: r.stand || '—',
+        stand: r.stand ? (live ? r.stand : `${r.stand} (planned)`) : '—',
         runway: r.runway || '—',
         scheduled: fmtClock(sched, tzOffset),
         estimated: fmtClock(est, tzOffset),

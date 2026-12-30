@@ -151,7 +151,7 @@ export const formatTimetableStatus = (status: TimetableStatus): string => timeta
 import { STORAGE_PREFIX, clearAllLocalData } from './siteInfo'
 import { deleteEncryptedShift, loadEncryptedShift, safeJsonParse, saveEncryptedShift } from './secureSave'
 export { STORAGE_PREFIX, clearAllLocalData }
-export const prefDefaults = {theme:'Auto',roofView:'exterior' as 'exterior'|'cutaway',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
+export const prefDefaults = {theme:'Auto',roofView:'exterior' as 'exterior'|'cutaway',layoutMode:'guided' as 'guided'|'expert',contrast:false,taxi:true,landside:true,vector:0,muted:true,voice:false,tutorial:true,approachLights:3,runwayLights:3,papiLights:3,taxiLights:3}
 export type Preferences=Omit<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>&Partial<Pick<typeof prefDefaults,import('../view/canvas/lighting').LightCircuit>>
 export const resolveShiftThemeOverride=(options?:{night?:boolean}):'Night'|null=>options?.night?'Night':null
 export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Preferences,shiftThemeOverride:'Night'|null):{prefs:Preferences;override:'Night'|null}{
@@ -161,7 +161,7 @@ export function applyShiftThemePref(nextPrefs:Preferences,persistedPrefs:Prefere
  return {prefs:nextPrefs,override:null}
 }
 export type HistoryEntry={id:string;options:Options;score:number;safety:number;time:number;movements:number;grade:string;completed:boolean;reportSummary?:{gainTotal:number;lossTotal:number;peakCongestion:number;dominantBottleneck:string;decisionCount:number}}
-export function save(key:string, val:unknown) {try {localStorage.setItem(STORAGE_PREFIX+key,JSON.stringify(val))}catch{/* private browsing may disable storage */}}
+export function save(key:string, val:unknown): boolean {try {localStorage.setItem(STORAGE_PREFIX+key,JSON.stringify(val));return true}catch{/* private browsing or quota may disable storage */return false}}
 export function buildShiftRecord(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
  const payload = sim.exportSave?.()
  if (!payload) return null
@@ -188,16 +188,17 @@ export function buildShiftRecord(sim: Simulation, reason: 'manual' | 'auto' = 'm
 export function saveShift(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): SavedShiftRecord | null {
  const record = buildShiftRecord(sim, reason)
  if (!record) return null
- save('savedShift', record)
- return record
+ return save('savedShift', record) ? record : null
 }
-export async function saveShiftSecure(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): Promise<{ record: SavedShiftRecord | null; encrypted: boolean }> {
+export async function saveShiftSecure(sim: Simulation, reason: 'manual' | 'auto' = 'manual'): Promise<{ record: SavedShiftRecord | null; encrypted: boolean; error?: string }> {
  const record = buildShiftRecord(sim, reason)
- if (!record) return { record: null, encrypted: false }
+ if (!record) return { record: null, encrypted: false, error: 'Shift export unavailable.' }
  const res = await saveEncryptedShift(record)
  if (res.ok) return { record, encrypted: true }
  // Fallback only when IndexedDB/Web Crypto is unavailable (e.g., restricted context)
- save('savedShift', record)
+ if (!save('savedShift', record)) {
+  return { record: null, encrypted: false, error: 'Storage write failed: IndexedDB and localStorage are unavailable or full.' }
+ }
  return { record, encrypted: false }
 }
 export async function loadSavedShiftSecure(): Promise<{ record: SavedShiftRecord | null; tampered: boolean; migrated: boolean }> {
@@ -239,7 +240,7 @@ export function restore<T>(key:string, fallback:T):T {
    typeof row.id==='string'&&typeof row.completed==='boolean'&&typeof row.grade==='string'&&
    [row.time,row.score,row.safety,row.movements].every(Number.isFinite)).slice(0,50):fallback) as T
   if(key==='last'&&!validOptions(data))return fallback
-  if(key==='prefs')return Object.fromEntries(Object.entries(prefDefaults).filter(([k,v])=>Object.hasOwn(data,k)&&typeof data[k]===typeof v&&(k!=='roofView'||data[k]==='exterior'||data[k]==='cutaway')).map(([k])=>[k,data[k]])) as T
+  if(key==='prefs')return Object.fromEntries(Object.entries(prefDefaults).filter(([k,v])=>Object.hasOwn(data,k)&&typeof data[k]===typeof v&&(k!=='roofView'||data[k]==='exterior'||data[k]==='cutaway')&&(k!=='layoutMode'||data[k]==='guided'||data[k]==='expert')).map(([k])=>[k,data[k]])) as T
   return data
  }catch{return fallback}
 }

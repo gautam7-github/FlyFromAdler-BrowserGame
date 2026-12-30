@@ -1,0 +1,40 @@
+{
+  "templateVersion": 1,
+  "meta": {
+    "id": "CEDAR",
+    "name": "Cedar Quay Regional Airport",
+    "shortName": "Cedar",
+    "country": "Fictional Coastal Strip",
+    "phraseology": "FAA",
+    "towerCallsign": "Cedar Tower",
+    "workspaceSubtitle": "CEDAR TOWER · SINGLE RUNWAY · FICTIONAL GAME",
+    "elevationFt": 17,
+    "description": "KSAN-inspired fictional single-runway coastal airport (27/09, 2,865 × 61 m) with displaced thresholds (552 m / 305 m), 3.5° Runway 27 approach, south-side Taxiway B (B1–B10), Terminal 2 West, and Terminal 1 East (10S · 5M · 1L gates).",
+    "highlights": [
+      "27 / 09 · 2,865 m",
+      "Displaced Thr · 3.5°",
+      "T2 West · T1 East",
+      "10S · 5M · 1L Gates"
+    ],
+    "defaultSeed": "CEDAR27A",
+    "primaryFlowHeadingDeg": 270
+  },
+  "dataset": {
+    "schemaVersion": "cedar-v2.0.0",
+    "layoutHash": "83eda12a",
+    "variation": 0,
+    "arp": {
+      "lat": 32.73,
+      "lon": -117.19
+    }
+  },
+  "files": {
+    "runways": "airfield/runways.json",
+    "graph": "airfield/graph.json",
+    "airside": "airfield/airside.json",
+    "procedures": "operations/procedures.json",
+    "traffic": "operations/traffic.json",
+    "routes": "operations/routes.json",
+    "visuals": "visuals/visuals.json"
+  }
+}

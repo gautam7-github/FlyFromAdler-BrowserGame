@@ -20,9 +20,9 @@ const airportRunway=(r:Runway[])=>r.find(r=>r.active==='MIX'||r.active==='ARR')?
 export function newAirside(runways:Runway[],enabled:boolean,facilities?:{kind:string;x:number;y:number}[]):AirsideState{
  const r=airportRunway(runways)
  const fireStations=facilities?.filter(f=>f.kind==='FIRE_GARAGE').map(f=>({x:f.x,y:f.y}))??[]
- const st=fireStations.length>=2?fireStations:[at(r,r.length*.25,305),at(r,r.length*.72,-305)]
+ const st=fireStations.length>=1?fireStations:[at(r,r.length*.25,305),at(r,r.length*.72,-305)]
  // Keep each station's perimeter patrol road strictly on its own side of its runway (zero runway/pier cuts).
- const roads=fireStations.length>=2
+ const roads=fireStations.length>=1
   ? st.map(p=>[{x:p.x-260,y:p.y},p,{x:p.x+260,y:p.y}])
   : st.map((p,i)=>[p,at(r,r.length*(i?.68:.29),i?-220:220),at(r,r.length*(i?.60:.38),i?-166:166)])
  return {vehicles:[],roads,stations:st,nextInspection:enabled?260:Infinity,serial:0,responded:[]}

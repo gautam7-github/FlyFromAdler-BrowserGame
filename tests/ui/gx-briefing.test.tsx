@@ -16,7 +16,7 @@ it('offers the first landing hint, practice preset and single-step launch before
  expect(html).toContain('More options')
  expect(html).not.toContain('Select an arrival')
  expect(html).toContain('Start shift')
- expect(html).toContain('Airport packs')
+ expect(html).toContain('BYOA')
  expect(html).not.toContain('>Customise</button>')
  expect(defaults.trafficDensity).toBe('light')
  expect(defaults.duration).toBe(15)

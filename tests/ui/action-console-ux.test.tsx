@@ -22,7 +22,9 @@ import {
 import { NM } from '../../src/model/flight/physics'
 import { parseCommand } from '../../src/controller/core'
 import { readUrlState } from '../../src/controller/urlState'
-import { GlideSlopeIndicator } from '../../src/view/ui/FlightControlWidgets'
+import { ApproachSlotDeck, GlideSlopeIndicator, computeLocaliser } from '../../src/view/ui/FlightControlWidgets'
+import { PilotBadge, generatePilotProfile } from '../../src/view/ui/pilot'
+import { buildAircraftContextMenu, buildFieldContextMenu } from '../../src/view/ui/flightContextMenu'
 import { AlderActionConsole } from '../../src/view/ui/AlderActionConsole'
 import { ownerOf } from '../../src/view/ui/AlderStripRail'
 
@@ -101,25 +103,134 @@ describe('Flight Control Panel UX helpers & contracts', () => {
       />,
     )
 
+    // Strict Level 1 default: ApproachSlotDeck, vectors, stand edit, dimensions, and full PilotBadge stay hidden until tab click.
     expect(htmlApproach).toContain('Deselect')
     expect(htmlApproach).toContain('Esc')
     expect(htmlApproach).toContain('7.5 NM to 26R')
     expect(htmlApproach).toContain('9 min MIN')
-    expect(htmlApproach).toContain('Auto vacate')
-    expect(htmlApproach).toContain('Show opposite')
-    // Phase-adaptive vertical Flight Progress Card renders inline GS chart when detailTab="approach".
-    expect(htmlApproach).toContain('v3-fpc-gs-bar')
-    expect(htmlApproach).toContain('3.0° GS profile')
+    expect(htmlApproach).toContain('v3-pilot-avatar')
+    expect(htmlApproach).toContain('v3-fpc-tabs')
+    expect(htmlApproach).toContain('>Approach</button>')
+    expect(htmlApproach).toContain('>Vectors</button>')
+    expect(htmlApproach).toContain('>Ops</button>')
+    expect(htmlApproach).toContain('>Status</button>')
+    expect(htmlApproach).toContain('aria-label="Change approach runway"')
+    expect(htmlApproach).not.toContain('v3-asd-tabs')
+    expect(htmlApproach).not.toContain('v3-fpc-dims')
+    expect(htmlApproach).not.toContain('v3-pilot-badge')
+    expect(htmlApproach).not.toContain('v3-fpc-gs-bar')
     // Exactly one Go around & one Clear to land button (no duplicates).
     expect((htmlApproach.match(/>Clear to land</g) ?? []).length).toBe(1)
     expect((htmlApproach.match(/>Go around</g) ?? []).length).toBe(1)
 
-    const gsHtml = renderToStaticMarkup(
-      <GlideSlopeIndicator flight={subject} runway={sim.state.runways[0]} traffic={[lead, subject]} />,
+    // Aircraft context menu exposes nested submenus with safety confirm inside 1.5 NM.
+    const menuItems = buildAircraftContextMenu(
+      sim.state,
+      { ...subject, distance: 1.0 * NM },
+      ['land', 'speed', 'altitude', 'heading', 'minimum', 'extend', 'goaround', 'assign'],
+      ['26R', '26L'],
+      ['A04', 'A05'],
+      {
+        onIssue: noop,
+        onCancel: noop,
+        onAssignStand: noop,
+        onSetExitMode: noop,
+        onFollowMe: noop,
+        onLocate: noop,
+        onInspect: noop,
+        onOpenApproachTab: noop,
+        onOpenStatusTab: noop,
+        onOpenComposer: noop,
+        onOpenLog: noop,
+        onConfirmGoAround: noop,
+      },
     )
-    expect(gsHtml).toContain('3.0° GS profile')
-    expect(gsHtml).toContain('NLD99')
-    expect(gsHtml).not.toContain('<circle')
+    expect(menuItems.some(i => i.label === 'Clearance' && !!i.submenu?.length)).toBe(true)
+    expect(menuItems.some(i => i.label.startsWith('Runway') && !!i.submenu?.length)).toBe(true)
+    expect(menuItems.some(i => i.label === 'Speed / Alt / Hdg' && !!i.submenu?.length)).toBe(true)
+    expect(menuItems.some(i => i.label === 'Ground & Stand' && !!i.submenu?.length)).toBe(true)
+    expect(menuItems.some(i => i.label === 'Inspect' && !!i.submenu?.length)).toBe(true)
+    expect(menuItems.some(i => i.label === 'Go around (confirm)…' && i.danger)).toBe(true)
+
+    const fieldMenu = buildFieldContextMenu(sim.state, {
+      paused: false,
+      hard: false,
+      isGuided: true,
+      onView: noop,
+      onResetView: noop,
+      onOpenRequests: noop,
+      onOpenTimetable: noop,
+      onOpenRadio: noop,
+      onOpenMatch: noop,
+      onOpenRunwaySettings: noop,
+      onTogglePause: noop,
+      onToggleLayout: noop,
+    })
+    expect(fieldMenu.some(i => i.label === 'View' && !!i.submenu?.length)).toBe(true)
+    expect(fieldMenu.some(i => i.label === 'Runways' && !!i.submenu?.length)).toBe(true)
+    expect(fieldMenu.some(i => i.label === 'Traffic' && !!i.submenu?.length)).toBe(true)
+
+    const slotHtml = renderToStaticMarkup(
+      <ApproachSlotDeck flight={subject} runway={sim.state.runways[0]} traffic={[lead, subject]} defaultTab="slot" />,
+    )
+    expect(slotHtml).toContain('TDZ 0s')
+    expect(slotHtml).toContain('NLD99')
+    expect(slotHtml).not.toContain('<circle')
+
+    const sightlineHtml = renderToStaticMarkup(
+      <ApproachSlotDeck flight={subject} runway={sim.state.runways[0]} traffic={[lead, subject]} defaultTab="sightline" />,
+    )
+    expect(sightlineHtml).toContain('PAPI')
+    expect(sightlineHtml).toContain('LOC')
+    expect(sightlineHtml).toContain('RWY')
+    expect(sightlineHtml).toContain('SEP')
+    expect(sightlineHtml).toContain('LIM')
+
+    const locHtml = renderToStaticMarkup(
+      <ApproachSlotDeck flight={subject} runway={sim.state.runways[0]} traffic={[lead, subject]} defaultTab="loc" />,
+    )
+    expect(locHtml).toContain('Full scale ±2.5°')
+
+    // Localiser geometry: right of centerline prompts Fly left, centered reads Established.
+    const rw = { threshold: { x: 0, y: 0 }, heading: 0, id: '36' } // north heading, inbound from south (-y)
+    expect(computeLocaliser({ x: 0, y: -5 * NM, runway: '36' }, rw).established).toBe(true)
+    const rightOfCl = computeLocaliser({ x: 250, y: -5 * NM, runway: '36' }, rw)
+    expect(rightOfCl.xtrackM).toBeCloseTo(250, 3)
+    expect(rightOfCl.label).toContain('Fly left')
+    const leftOfCl = computeLocaliser({ x: -250, y: -5 * NM, runway: '36' }, rw)
+    expect(leftOfCl.label).toContain('Fly right')
+    expect(computeLocaliser({ x: 0, y: -20 * NM, runway: '36' }, rw).offScale).toBe(true)
+
+    // Deterministic pilot identity & portrait module.
+    const pA = generatePilotProfile('ac-1:NLD101', { livery: 'NLD' })
+    const pB = generatePilotProfile('ac-1:NLD101', { livery: 'NLD' })
+    expect(pA).toEqual(pB)
+    expect(pA.name).toMatch(/^Capt\. /)
+    const pHeli = generatePilotProfile('ac-2:HLI01', { isHeli: true })
+    expect(pHeli.dress).toBe('heli-hivis')
+    const badgeHtml = renderToStaticMarkup(<PilotBadge flight={subject} size={36} />)
+    expect(badgeHtml).toContain('v3-pilot-avatar')
+    expect(badgeHtml).toContain(generatePilotProfile(`${subject.id}:${subject.callsign}`, { livery: subject.livery }).name)
+
+    const ladderHtml = renderToStaticMarkup(
+      <ApproachSlotDeck flight={subject} runway={sim.state.runways[0]} traffic={[lead, subject]} defaultTab="ladder" />,
+    )
+    expect(ladderHtml).toContain('NLD99')
+    expect(ladderHtml).toContain('NM min')
+    expect(ladderHtml).toContain('TDZ · RWY')
+
+    // Pre-intercept (> 12.5 NM) never shows fake negative glideslope deviation.
+    const farHtml = renderToStaticMarkup(
+      <ApproachSlotDeck
+        flight={{ ...subject, distance: 20.4 * NM, z: 3800 * 0.3048 }}
+        runway={sim.state.runways[0]}
+        traffic={[subject]}
+        defaultTab="sightline"
+      />,
+    )
+    expect(farHtml).toContain('Pre-intercept')
+    expect(farHtml).toContain('Unlit')
+    expect(farHtml).not.toContain('ft low')
   })
 
   it('shows Assign runway cue with zero active runway toggles when arrival is unassigned, plus Reverse button on taxi hold', () => {
@@ -158,7 +269,7 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(htmlUnassigned).toContain('Assign runway')
     expect(htmlUnassigned).not.toContain('aria-label="Assign runway 26R" aria-pressed="true"')
     expect(htmlUnassigned).toContain('v3-fpc-rwy-meta')
-    expect(htmlUnassigned).toContain('Assign RWY')
+    expect(htmlUnassigned).toContain('>Vectors</button>')
     expect(htmlUnassigned).toContain('v3-fpc-abort')
     // Stand summary appears once; AlderSelect opens when Edit toggles detailTab='console'.
     const htmlWithStand = renderToStaticMarkup(
@@ -195,8 +306,9 @@ describe('Flight Control Panel UX helpers & contracts', () => {
       />,
     )
     expect(htmlWithStand).not.toContain('class="v3-prep-val"')
-    expect(htmlWithStand).toContain('aria-label="Reassign arrival stand"')
-    expect(htmlWithStand).toContain('v3-fpc-vec-list')
+    expect(htmlWithStand).toContain('>Ops</button>')
+    expect(htmlWithStand).toContain('>Vectors</button>')
+    expect(htmlWithStand).not.toContain('v3-fpc-vec-list')
     const gsUnassigned = renderToStaticMarkup(
       <GlideSlopeIndicator flight={unassigned} traffic={[unassigned]} />,
     )
@@ -232,7 +344,22 @@ describe('Flight Control Panel UX helpers & contracts', () => {
         onOpenCli={noop}
       />,
     )
-    expect(htmlHold).toContain('Reverse with tug &amp; escort')
+    // Level 1 shows Taxi primary CTA + Runway dropdown; Reverse tow lives in Ops tab & right-click submenu.
+    expect(htmlHold).toContain('>Ops</button>')
+    expect(htmlHold).toContain('>Taxi</span>')
+    const holdMenu = buildAircraftContextMenu(sim.state, holdAc, ['taxi', 'reverse'], ['26R', '26L'], [], {
+      onIssue: noop,
+      onCancel: noop,
+      onFollowMe: noop,
+      onLocate: noop,
+      onInspect: noop,
+      onOpenApproachTab: noop,
+      onOpenStatusTab: noop,
+      onOpenComposer: noop,
+      onOpenLog: noop,
+    })
+    const gndMenu = holdMenu.find(m => m.id === 'sub:ground')
+    expect(gndMenu?.submenu?.some(i => i.label === 'Reverse with tug & escort')).toBe(true)
 
     const crossDeskHtml = renderToStaticMarkup(
       <AlderActionConsole

@@ -18,6 +18,8 @@ function Replay({ event, state }: { event: Incident; state: SimState }) {
   const [index, move] = useState(event.replay.length - 1)
   const frame = event.replay[index]
   if (!frame) return <p>No earlier radar samples.</p>
+  const zuluBase = state.zulu - state.time
+  const zuluStr = time((zuluBase + frame.time + 86400) % 86400, true) + 'Z'
   const subject = frame.aircraft.find(a => event.callsign.includes(a.callsign)) ?? frame.aircraft[0]
   const x = subject?.x ?? 0
   const y = subject?.y ?? 0
@@ -26,7 +28,7 @@ function Replay({ event, state }: { event: Incident; state: SimState }) {
   const Y = (v: number) => 115 - ((v - y) * 660) / R
   return (
     <div className="replay">
-      <svg viewBox="0 0 660 230" width="100%" aria-label={'Radar replay at ' + time(frame.time)}>
+      <svg viewBox="0 0 660 230" width="100%" aria-label={'Radar replay at ' + time(frame.time) + ' (' + zuluStr + ')'}>
         {[1, 2, 3].map(i => (
           <circle key={i} cx="330" cy="115" r={i * 101.86} fill="none" stroke="#354d60" />
         ))}
@@ -43,7 +45,7 @@ function Replay({ event, state }: { event: Incident; state: SimState }) {
         ))}
       </svg>
       <label>
-        Replay time {time(frame.time)}
+        Replay time {time(frame.time)} ({zuluStr})
         <input
           aria-label="Incident timeline"
           type="range"
@@ -107,7 +109,7 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
   const s = sim.state
   const st = s.stats
   const report = st.report ?? createMatchReport()
-  const [tab, setTab] = useState<'scorecard' | 'flights' | 'flow'>('scorecard')
+  const [tab, setTab] = useState<'scorecard' | 'flights' | 'decisions' | 'flow'>('scorecard')
   const [focus, setFocus] = useState(-1)
   const [visibleIncidents, setVisibleIncidents] = useState(INCIDENTS_CAP)
   const [metrics, publish] = useState<ReturnType<typeof summarize> | null>(null)
@@ -332,6 +334,7 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
           tabs={[
             { id: 'scorecard', label: 'Scorecard' },
             { id: 'flights', label: `Flights (${report.flights.length})` },
+            { id: 'decisions', label: `Decisions (${report.decisions.length})` },
             { id: 'flow', label: 'Flow & congestion' },
           ]}
         />
@@ -398,6 +401,49 @@ export function Debrief({ sim, done, again }: { sim: Simulation; done: () => voi
           incidents={st.incidents}
           onReviewIncident={review}
         />
+      )}
+
+      {tab === 'decisions' && (
+        <section className="mr-decisions" aria-label="Decisions log">
+          {report.decisions.length === 0 ? (
+            <p className="mr-empty">No recorded decisions in this shift.</p>
+          ) : (
+            <table className="mr-decisions-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Zulu</th>
+                  <th>Flight</th>
+                  <th>Category</th>
+                  <th>Detail</th>
+                  <th>Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.decisions.map(d => (
+                  <tr key={d.id}>
+                    <td className="v3-num">{Number.isFinite(d.simTime) ? time(d.simTime) : '—'}</td>
+                    <td className="v3-num">
+                      {Number.isFinite(d.simTime) ? time((startClock + d.simTime + 86400) % 86400, true) + 'Z' : '—'}
+                    </td>
+                    <td>{d.callsign || '—'}</td>
+                    <td>{d.outcome}</td>
+                    <td>{d.resultMessage || `${d.action}${d.argument !== undefined ? ` ${d.argument}` : ''}`}</td>
+                    <td className="v3-num">
+                      {d.scoreDelta === undefined
+                        ? '—'
+                        : d.scoreDelta > 0
+                          ? `+${d.scoreDelta}`
+                          : d.scoreDelta < 0
+                            ? `−${Math.abs(d.scoreDelta)}`
+                            : '0'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
       )}
 
       {tab === 'flow' && <FlowChart report={report} startClock={startClock} />}

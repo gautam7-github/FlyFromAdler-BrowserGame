@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createPreStagedTestSimulation, createSimulation } from '../../src/model'
-import { AUTOSAVE_INTERVAL_MS } from '../../src/controller/core'
+import { AUTOSAVE_INTERVAL_MS, saveShift, saveShiftSecure } from '../../src/controller/core'
 
 describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
   it('configures real-world autosave interval to exactly 5 minutes (300,000 ms)', () => {
@@ -112,5 +112,24 @@ describe('On-Demand Save & 5-Minute Real-World Autosave', () => {
     simA.dispose?.()
     simB.dispose?.()
     simLegacy.dispose?.()
+  })
+
+  it('E12: reports write failure when both IndexedDB and localStorage reject writes', async () => {
+    const sim = createSimulation({ airport: 'ADLER', seed: 'SAVEFAIL', mode: 'shift', duration: 15 })
+    sim.step(2)
+    vi.stubGlobal('localStorage', {
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+      getItem: () => null,
+      removeItem: () => {},
+    })
+    expect(saveShift(sim, 'manual')).toBeNull()
+    const res = await saveShiftSecure(sim, 'manual')
+    expect(res.record).toBeNull()
+    expect(res.encrypted).toBe(false)
+    expect(res.error).toMatch(/Storage write failed/i)
+    vi.unstubAllGlobals()
+    sim.dispose?.()
   })
 })

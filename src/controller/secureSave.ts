@@ -311,6 +311,8 @@ export async function saveEncryptedShift(record: SavedShiftRecord): Promise<{ ok
 export async function loadEncryptedShift(
   legacyFallback?: () => SavedShiftRecord | null,
 ): Promise<{ record: SavedShiftRecord | null; tampered: boolean; migrated: boolean }> {
+  const legacyRaw = legacyFallback?.() ?? null
+  const validLegacy = legacyRaw && isValidSavedShiftRecord(legacyRaw) ? legacyRaw : null
   const db = await openSaveDb()
   if (db) {
     try {
@@ -330,6 +332,11 @@ export async function loadEncryptedShift(
           const plaintext = await decryptPayloadWithKey(env.iv, env.ciphertext, key, DEVICE_AAD)
           const parsed = safeJsonParse<unknown>(plaintext)
           if (!isValidSavedShiftRecord(parsed)) return { record: null, tampered: true, migrated: false }
+          // Arbitrate by savedAt so a newer localStorage fallback save (written while IDB was down) is never shadowed.
+          if (validLegacy && validLegacy.savedAt > parsed.savedAt) {
+            const saved = await saveEncryptedShift(validLegacy)
+            return { record: validLegacy, tampered: false, migrated: saved.encrypted }
+          }
           return { record: parsed, tampered: false, migrated: false }
         } catch {
           return { record: null, tampered: true, migrated: false }
@@ -341,10 +348,9 @@ export async function loadEncryptedShift(
   }
 
   // Seamless one-time migration from legacy plaintext localStorage save
-  const legacy = legacyFallback?.() ?? null
-  if (legacy && isValidSavedShiftRecord(legacy)) {
-    const saved = await saveEncryptedShift(legacy)
-    return { record: legacy, tampered: false, migrated: saved.encrypted }
+  if (validLegacy) {
+    const saved = await saveEncryptedShift(validLegacy)
+    return { record: validLegacy, tampered: false, migrated: saved.encrypted }
   }
   return { record: null, tampered: false, migrated: false }
 }

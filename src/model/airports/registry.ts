@@ -2,6 +2,14 @@ import type { AirportDataset, AirportModule } from './types'
 
 export const DEFAULT_AIRPORT_ID = 'ADLER'
 
+/** Built-in airport packs that ship with the app and cannot be removed or overwritten via BYOA. */
+export const BUILTIN_AIRPORT_IDS: ReadonlySet<string> = new Set(['ADLER', 'CEDAR'])
+
+/** Returns true when an airport ID belongs to a built-in pack. */
+export function isBuiltinAirport(id: string): boolean {
+  return BUILTIN_AIRPORT_IDS.has(id.toUpperCase())
+}
+
 const REGISTRY = new Map<string, AirportModule>()
 
 /** Registers an AirportModule so it becomes immediately playable in the simulator & UI. */

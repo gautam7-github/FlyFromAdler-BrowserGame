@@ -290,8 +290,9 @@ describe('UI compliance regressions', () => {
     const htmlLive = renderToStaticMarkup(
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={unassigned} />,
     )
+    // Level 1 shows live altitude on the compact spatial line; Target inputs live inside the Vectors tab.
     expect(htmlLive).toContain('3,508 ft')
-    expect(htmlLive).toContain('v3-ws-tab-metrics')
+    expect(htmlLive).toContain('v3-fpc-l1-spatial')
     expect(htmlLive).not.toContain('v3-deck-telem-4')
 
     const assigned: Aircraft = { ...unassigned, assignedAltitude: 3500 }
@@ -299,19 +300,26 @@ describe('UI compliance regressions', () => {
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={assigned} />,
     )
     expect(htmlAssigned).toContain('3,508 ft')
-    expect(htmlAssigned).toContain('value="3500"')
-    expect(htmlAssigned).toContain('Target')
+    expect(htmlAssigned).toContain('>Vectors</button>')
+    expect(htmlAssigned).not.toContain('v3-fpc-vec-list')
   })
 
   it('constrains native modal dialog-box so WeatherPanel and Lighting controls scroll cleanly', () => {
     const css = fs.readFileSync(path.join(STYLES_DIR, 'alder-v3.css'), 'utf8')
     expect(css).toMatch(/\.v3-modal-dialog\s+\.dialog-box\s*\{[^}]*display:\s*flex[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
     expect(css).toMatch(/\.v3-modal-body\s*\{[^}]*flex:\s*1\s+1\s+auto[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/s)
+
+    const saveHtml = renderToStaticMarkup(
+      <Settings prefs={prefDefaults} set={noop} initialTab="save" />,
+    )
+    expect(saveHtml).toContain('Clear saved shift')
+    expect(saveHtml).toContain('Clear shift history')
+    expect(saveHtml).toContain('Delete all stored data')
   })
 
   it('renders guided tutorial CTA on Launch (single primary CTA), non-modal banner, Contact Tower label, and completion strip text', () => {
     const launchHtml = renderToStaticMarkup(<Launch start={noop} prefs={prefDefaults} open={noop} />)
-    expect(launchHtml).toContain('Try tutorial')
+    expect(launchHtml).toContain('Learn with one arrival')
     expect((launchHtml.match(/class="primary\b/g) ?? []).length).toBe(1)
 
     const tutSim = createSimulation({

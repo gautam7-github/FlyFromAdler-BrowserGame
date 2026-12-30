@@ -1,0 +1,160 @@
+{
+  "strips": [
+    [
+      {
+        "id": "27",
+        "reciprocal": "09",
+        "trueDeg": 270,
+        "length": 2865,
+        "width": 61,
+        "displaced": 552,
+        "tora": 2865,
+        "lda": 2313,
+        "start": {
+          "x": 1432.5,
+          "y": 300
+        },
+        "end": {
+          "x": -1432.5,
+          "y": 300
+        },
+        "threshold": {
+          "x": 880.5,
+          "y": 300
+        },
+        "gate": {
+          "x": 24030.5,
+          "y": 300
+        },
+        "holds": [
+          {
+            "id": "B1",
+            "point": {
+              "x": 1432.5,
+              "y": 185
+            },
+            "offset": 0
+          },
+          {
+            "id": "B2",
+            "point": {
+              "x": 1252.5,
+              "y": 185
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "B3",
+            "point": {
+              "x": -300,
+              "y": 300
+            },
+            "offset": 1732.5,
+            "rapid": false
+          },
+          {
+            "id": "B4",
+            "point": {
+              "x": -650,
+              "y": 300
+            },
+            "offset": 2082.5,
+            "rapid": false
+          },
+          {
+            "id": "B5",
+            "point": {
+              "x": -850,
+              "y": 300
+            },
+            "offset": 2282.5,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3.5,
+          "category": "I"
+        }
+      },
+      {
+        "id": "09",
+        "reciprocal": "27",
+        "trueDeg": 90,
+        "length": 2865,
+        "width": 61,
+        "displaced": 305,
+        "tora": 2524,
+        "lda": 2219,
+        "start": {
+          "x": -1432.5,
+          "y": 300
+        },
+        "end": {
+          "x": 1432.5,
+          "y": 300
+        },
+        "threshold": {
+          "x": -1127.5,
+          "y": 300
+        },
+        "gate": {
+          "x": -24277.5,
+          "y": 300
+        },
+        "holds": [
+          {
+            "id": "B9",
+            "point": {
+              "x": -1432.5,
+              "y": 185
+            },
+            "offset": 0
+          },
+          {
+            "id": "B8",
+            "point": {
+              "x": -1252.5,
+              "y": 185
+            },
+            "offset": 180
+          }
+        ],
+        "exits": [
+          {
+            "id": "B6",
+            "point": {
+              "x": 300,
+              "y": 300
+            },
+            "offset": 1732.5,
+            "rapid": false
+          },
+          {
+            "id": "B7",
+            "point": {
+              "x": 650,
+              "y": 300
+            },
+            "offset": 2082.5,
+            "rapid": false
+          },
+          {
+            "id": "B10",
+            "point": {
+              "x": 980,
+              "y": 300
+            },
+            "offset": 2412.5,
+            "rapid": false
+          }
+        ],
+        "ils": {
+          "glide": 3,
+          "category": "I"
+        }
+      }
+    ]
+  ]
+}

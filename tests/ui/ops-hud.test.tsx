@@ -15,7 +15,7 @@ it('prioritizes readback and safety actions and defers advanced commands',()=>{
 it.each(['ADLER'] as const)('starts %s with coexisting timetable, docked radio, radar scope and Needs action strip rail, not a second command dock',airport=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport,seed:'OPSHUD1'})
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,layoutMode:'expert'}} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  expect(html).toContain('aria-label="Radio transcript"')
  expect(html).toContain('aria-label="Radio"')
  expect(html).toContain('v3-radio-docked')
@@ -32,13 +32,18 @@ it.each(['ADLER'] as const)('starts %s with coexisting timetable, docked radio, 
  expect(html.toLowerCase()).not.toContain('no valid license')
  const parked=sim.state.aircraft.filter(a=>a.state==='PARKED_AT_STAND')
  expect(parked.length).toBeGreaterThan(0)
- for(const a of parked)expect(html).not.toContain('data-flight="'+a.id+'"')
+ // P0/E02/B01: READY_FOR_PUSHBACK flights remain visible; servicing/idle parked flights stay hidden when parked=false.
+ for(const a of parked){
+  const isReady=a.rampStage==='READY_FOR_PUSHBACK'||sim.actions(a.id).includes('pushback')
+  if(isReady)expect(html).toContain('data-flight="'+a.id+'"')
+  else expect(html).not.toContain('data-flight="'+a.id+'"')
+ }
 })
 
 it('collapses shared bottom dock to a slim 36px bar on desktop while Flight Control moves into right Strips rail',()=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport:'ADLER',seed:'OPSHUD1'})
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,layoutMode:'expert'}} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  expect(html).toContain('is-bar-only')
  expect(html).toContain('dock-hidden')
  expect(html).not.toContain('>Flight control</button>')
@@ -82,7 +87,7 @@ it('surfaces a time-sensitive readback even with no flight selected',()=>{
  flight.radioUntil=16
  flight.pending='land'
  flight.readbackError='wrong runway'
- const html=renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
+ const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,layoutMode:'expert'}} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
  expect(html).toContain(flight.callsign)
  expect(html).toContain('Verify readback')
  expect(html).toContain('>16s</strong>')

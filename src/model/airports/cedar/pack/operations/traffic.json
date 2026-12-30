@@ -1,0 +1,154 @@
+{
+  "carriers": [
+    {
+      "icao": "CLV",
+      "name": "Clover Air",
+      "terminal": "T2",
+      "alliance": "Independent",
+      "shortHaul": [
+        "AT76",
+        "DH8D",
+        "A320"
+      ],
+      "longHaul": [],
+      "weight": 7
+    },
+    {
+      "icao": "NRD",
+      "name": "NordicLink",
+      "terminal": "T2",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "CRJ9",
+        "E75L",
+        "A20N"
+      ],
+      "longHaul": [],
+      "weight": 6
+    },
+    {
+      "icao": "NLD",
+      "name": "NorthSea Air",
+      "terminal": "T1",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "E190",
+        "B738"
+      ],
+      "longHaul": [
+        "B789"
+      ],
+      "weight": 6
+    },
+    {
+      "icao": "ALB",
+      "name": "Albion Airways",
+      "terminal": "T1",
+      "alliance": "oneworld",
+      "shortHaul": [
+        "A319",
+        "A320",
+        "A321"
+      ],
+      "longHaul": [
+        "A333"
+      ],
+      "weight": 5
+    },
+    {
+      "icao": "TRN",
+      "name": "TransMeridian",
+      "terminal": "T2",
+      "alliance": "SkyTeam",
+      "shortHaul": [
+        "B752"
+      ],
+      "longHaul": [
+        "B763",
+        "B772"
+      ],
+      "weight": 3
+    },
+    {
+      "icao": "CHX",
+      "name": "Cedar Executive",
+      "terminal": "T2",
+      "alliance": "Independent",
+      "shortHaul": [
+        "C510",
+        "C56X"
+      ],
+      "longHaul": [],
+      "weight": 2
+    }
+  ],
+  "defaultNarrowbodyCarrier": "CLV",
+  "standAffinity": {
+    "rules": [
+      {
+        "heavy": true,
+        "prefixRanks": [
+          {
+            "prefix": "L",
+            "rank": 0
+          },
+          {
+            "prefix": "M",
+            "rank": 1
+          }
+        ],
+        "fallback": 2
+      },
+      {
+        "carriers": [
+          "TRN"
+        ],
+        "prefixRanks": [
+          {
+            "prefix": "L",
+            "rank": 0
+          },
+          {
+            "prefix": "M",
+            "rank": 0
+          }
+        ],
+        "fallback": 1
+      },
+      {
+        "carriers": [
+          "CHX",
+          "CLV",
+          "NRD"
+        ],
+        "prefixRanks": [
+          {
+            "prefix": "S",
+            "rank": 0
+          },
+          {
+            "prefix": "M",
+            "rank": 1
+          }
+        ],
+        "fallback": 2
+      }
+    ],
+    "carrierTerminalRank": 0,
+    "defaultPrefixRanks": [
+      {
+        "prefix": "S",
+        "rank": 0
+      },
+      {
+        "prefix": "M",
+        "rank": 1
+      },
+      {
+        "prefix": "L",
+        "rank": 2
+      }
+    ],
+    "defaultFallback": 3
+  }
+}

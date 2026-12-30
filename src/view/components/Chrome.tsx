@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
-import { unregisterAirport } from '../../model/airports/registry'
+import { isBuiltinAirport, unregisterAirport } from '../../model/airports/registry'
 import { getAirportSummaryCounts } from '../../model/airports/profile'
 import { collectTemplateFilesFromEntries, installAirportTemplate, validateAirportTemplateSource } from '../../controller/airport/template'
 import { downloadAirportGuide } from '../../controller/airportGuide'
@@ -19,6 +19,8 @@ import {
   saveShiftSecure,
   clearSavedShift,
   clearSavedShiftSecure,
+  STORAGE_PREFIX,
+  prefDefaults,
   modes,
   pad,
   restore,
@@ -34,6 +36,7 @@ import {
   exportPassphraseSave,
   importPassphraseSave,
 } from '../../controller/secureSave'
+import { clearAllBrowserData } from '../../controller/siteInfo'
 import { createUrlStateDebouncer, readUrlState, writeUrlState } from '../../controller/urlState'
 import { Scope } from '../canvas/Scope'
 import { averageWind } from '../../model/flight/weather-instrument'
@@ -100,7 +103,7 @@ export type ActiveModal =
   | { kind: 'find' }
   | { kind: 'legend' }
   | { kind: 'runways' }
-  | { kind: 'airport' }
+  | { kind: 'airport'; tab?: 'airport' | 'byoa' | 'shift' }
   | { kind: 'entity' }
 
 export type ModalKind = NonNullable<ActiveModal>['kind']
@@ -271,6 +274,7 @@ export function Settings({
   const [saveMsg, setSaveMsg] = useState('')
   const [saveErr, setSaveErr] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [confirmWipe, setConfirmWipe] = useState(false)
   const [tab, setTab] = useState<SettingsTab>(() =>
     initialTab ?? (sim?.state ? 'runways' : 'display'),
   )
@@ -286,7 +290,14 @@ export function Settings({
     setSaveMsg('')
     setSaveErr(false)
     try {
-      const { encrypted } = await saveShiftSecure(sim, 'manual')
+      const { record, encrypted, error } = await saveShiftSecure(sim, 'manual')
+      if (!record) {
+        const errMsg = error ?? 'Could not save shift.'
+        setSaveErr(true)
+        setSaveMsg(errMsg)
+        notify?.(errMsg)
+        return
+      }
       const msg = encrypted
         ? 'Shift saved locally (AES-GCM encrypted).'
         : 'Shift saved locally.'
@@ -334,6 +345,65 @@ export function Settings({
     } catch (e) {
       setSaveErr(true)
       setSaveMsg(e instanceof Error ? e.message : 'Could not unlock encrypted save.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleClearSavedShift() {
+    setBusy(true)
+    setSaveMsg('')
+    setSaveErr(false)
+    try {
+      clearSavedShift()
+      await clearSavedShiftSecure()
+      const msg = 'Saved shift deleted.'
+      setSaveMsg(msg)
+      notify?.(msg)
+    } catch (e) {
+      setSaveErr(true)
+      setSaveMsg(e instanceof Error ? e.message : 'Could not delete saved shift.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleClearHistory() {
+    setSaveMsg('')
+    setSaveErr(false)
+    try {
+      localStorage.removeItem(STORAGE_PREFIX + 'history')
+      const msg = 'Shift history cleared.'
+      setSaveMsg(msg)
+      notify?.(msg)
+      if (typeof window !== 'undefined') window.location.reload()
+    } catch {
+      setSaveErr(true)
+      setSaveMsg('Could not clear shift history.')
+    }
+  }
+
+  async function handleDeleteAllData() {
+    setBusy(true)
+    setSaveMsg('')
+    setSaveErr(false)
+    try {
+      const res = await clearAllBrowserData()
+      setConfirmWipe(false)
+      if (!res.ok || !res.idbCleared) {
+        const msg = `Partial delete: removed ${res.removed} key(s); ${res.idbCleared ? 'IndexedDB cleared' : 'IndexedDB blocked or unavailable'}.`
+        setSaveErr(true)
+        setSaveMsg(msg)
+        notify?.(msg)
+        return
+      }
+      set(prefDefaults)
+      const msg = `Deleted all stored data (${res.removed} key(s) and encrypted saves).`
+      setSaveMsg(msg)
+      notify?.(msg)
+    } catch (e) {
+      setSaveErr(true)
+      setSaveMsg(e instanceof Error ? e.message : 'Could not delete all stored data.')
     } finally {
       setBusy(false)
     }
@@ -519,6 +589,59 @@ export function Settings({
               {saveMsg}
             </small>
           )}
+          <div className="v3-save-danger-zone" role="region" aria-label="Stored browser data">
+            <span className="v3-save-danger-title">Stored data</span>
+            <p className="v3-save-danger-note">
+              Delete your saved shift, shift history, or every local key and encrypted IndexedDB save in this browser.
+            </p>
+            <div className="v3-save-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void handleClearSavedShift()}
+              >
+                Clear saved shift
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={handleClearHistory}
+              >
+                Clear shift history
+              </button>
+              {!confirmWipe ? (
+                <button
+                  type="button"
+                  className="secondary v3-btn-danger-outline"
+                  disabled={busy}
+                  onClick={() => setConfirmWipe(true)}
+                >
+                  Delete all stored data
+                </button>
+              ) : (
+                <span className="v3-wipe-confirm" role="group" aria-label="Confirm delete all stored data">
+                  <button
+                    type="button"
+                    className="secondary v3-btn-danger-solid"
+                    disabled={busy}
+                    onClick={() => void handleDeleteAllData()}
+                  >
+                    Confirm delete all
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setConfirmWipe(false)}
+                  >
+                    Cancel
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       )}
       </div>
@@ -529,16 +652,47 @@ export function Settings({
 const HISTORY_PAGE = 10
 
 export function History({ start }: { start: (o: Options) => void }) {
-  const h = restore<HistoryEntry[]>('history', [])
+  const [cleared, setCleared] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const h = cleared ? [] : restore<HistoryEntry[]>('history', [])
   const [limit, setLimit] = useState(HISTORY_PAGE)
-  if (!h.length) return <p>No completed shifts yet.</p>
+  if (!h.length) return <p>{cleared ? 'Shift history cleared.' : 'No completed shifts yet.'}</p>
   const visible = h.slice(0, limit)
   const remaining = Math.max(0, h.length - visible.length)
   return (
     <>
-      <p>
-        Personal best: <b>{Math.max(0, ...h.filter(r => r.completed).map(r => r.score))}</b>
-      </p>
+      <div className="v3-history-head">
+        <p>
+          Personal best: <b>{Math.max(0, ...h.filter(r => r.completed).map(r => r.score))}</b>
+        </p>
+        {!confirmClear ? (
+          <button type="button" className="secondary" onClick={() => setConfirmClear(true)}>
+            Clear history
+          </button>
+        ) : (
+          <span className="v3-wipe-confirm" role="group" aria-label="Confirm clear shift history">
+            <button
+              type="button"
+              className="secondary v3-btn-danger-solid"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(STORAGE_PREFIX + 'history')
+                  if (typeof window !== 'undefined') window.location.reload()
+                } catch {
+                  /* ignore */
+                }
+                setCleared(true)
+                setConfirmClear(false)
+              }}
+            >
+              Confirm clear
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirmClear(false)}>
+              Cancel
+            </button>
+          </span>
+        )}
+      </div>
       {visible.map(r => (
         <button type="button" className="record" key={r.id} onClick={() => start(r.options)}>
           <span>
@@ -887,8 +1041,11 @@ export function CustomiseAirports({
       setStatus({ ok: false, text: check.errors[0] })
       return
     }
-    if (check.module?.meta.id === 'ADLER') {
-      setStatus({ ok: false, text: 'Cannot overwrite built-in ADLER airport. Use a distinct 3–8 character code.' })
+    if (check.module?.meta.id && isBuiltinAirport(check.module.meta.id)) {
+      setStatus({
+        ok: false,
+        text: `Cannot overwrite built-in ${check.module.meta.id} airport. Use a distinct 3–8 character code.`,
+      })
       return
     }
     const mod = installAirportTemplate(files, { replace: true })
@@ -958,6 +1115,11 @@ export function CustomiseAirports({
         void importDrop(e.dataTransfer)
       }}
     >
+      <section className="customise-intro" aria-label="About BYOA">
+        <strong>Bring your own airport</strong>
+        <p>Load, validate, and switch between custom airport pack folders in Sandbox, or fly ADLER and CEDAR.</p>
+      </section>
+
       <section className="customise-section">
         <h3>Airports</h3>
         <div className="customise-list">
@@ -985,7 +1147,7 @@ export function CustomiseAirports({
                       Use
                     </button>
                   )}
-                  {a.meta.id !== 'ADLER' && (
+                  {!isBuiltinAirport(a.meta.id) && (
                     <button type="button" className="secondary" onClick={() => removeAirport(a.meta.id)}>
                       Remove
                     </button>
@@ -1056,6 +1218,7 @@ export function Launch({
   prefs,
   open,
   selectedAirport,
+  onSelectAirport,
   airportVersion = 0,
 }: {
   start: (o: Options) => void
@@ -1063,6 +1226,7 @@ export function Launch({
   prefs: Preferences
   open: (p: Panel) => void
   selectedAirport?: string
+  onSelectAirport?: (id: string) => void
   airportVersion?: number
 }) {
   const availableAirports = useMemo(() => listAirports(), [airportVersion])
@@ -1108,6 +1272,7 @@ export function Launch({
     () => createSimulation({ ...o, airport: airportMod.meta.id, seed: o.seed.padEnd(8, '0') }),
     [o, airportMod.meta.id],
   )
+  useEffect(() => () => sim.dispose?.(), [sim])
   const s = sim.state
   const sandbox = o.mode === 'sandbox'
   const [extra, expand] = useState(false)
@@ -1165,8 +1330,27 @@ export function Launch({
   const history = useMemo(() => restore<HistoryEntry[]>('history', []), [])
   const last = history[0]
   const [zoom, resetZoom] = useState(0)
+  const [discardConfirm, setDiscardConfirm] = useState(false)
   const seedOK = /^[A-Z0-9]{8}$/.test(o.seed)
   const hasResume = !!(savedShift && resumeSaved)
+  const isDefaultSetup =
+    o.mode === 'shift' &&
+    o.duration === 15 &&
+    o.difficulty === 'practice' &&
+    densityForTraffic(o.traffic) === 'light' &&
+    o.preset === 'calm' &&
+    !o.night &&
+    !o.emergencies &&
+    !o.maintenance
+  const modeCtaLabel =
+    o.mode === 'endless' ? 'Begin endless' : o.mode === 'sandbox' ? 'Start sandbox' : 'Start shift'
+  const summaryLabel = isDefaultSetup
+    ? 'First shift: 15 min Practice / Light / Clear'
+    : `${o.mode === 'shift' ? `${o.duration}m ` : ''}${modes[o.mode]} / ${
+        sandbox ? `${o.turnaroundRate ?? 1}x turn` : o.difficulty.charAt(0).toUpperCase() + o.difficulty.slice(1)
+      } / ${TRAFFIC_DENSITY_LEVELS.find(l => l.id === densityForTraffic(o.traffic))?.label ?? 'Custom'} / ${
+        o.preset === 'calm' ? 'Clear' : o.preset.charAt(0).toUpperCase() + o.preset.slice(1)
+      }`
 
   useEffect(() => {
     if (!extra) return
@@ -1243,14 +1427,16 @@ export function Launch({
           <img className="ws-brand-logo" src="./alder-logo.svg" alt="Fly From ADLER" />
         </div>
         <nav className="ws-launch-corner ws-launch-nav" aria-label="Utilities">
-          <button type="button" className="ws-launch-nav-btn" onClick={() => open('airport')}>
+          <button
+            type="button"
+            className="ws-launch-nav-btn"
+            data-tip="Airport profile & BYOA"
+            onClick={() => open('airport')}
+          >
             Airport
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('history')}>
             History
-          </button>
-          <button type="button" className="ws-launch-nav-btn" onClick={() => open('customise')}>
-            Airport packs
           </button>
           <button type="button" className="ws-launch-nav-btn" onClick={() => open('settings')}>
             Settings
@@ -1261,6 +1447,9 @@ export function Launch({
       <main className="ws-launch-main">
         <div className="ws-launch-hero" aria-label="Airport">
           <span>{airportMod.meta.name}</span>
+          <small className="ws-launch-brief-meta">
+            {airportMod.meta.id} · {activeRunways} · {windLabel} · {clockLabel}
+          </small>
         </div>
 
         <section className="ws-launch-card" aria-label="Shift setup">
@@ -1271,7 +1460,7 @@ export function Launch({
                 className="secondary ws-tutorial-btn"
                 onClick={() => start(TUTORIAL_OPTIONS)}
               >
-                Try tutorial
+                Learn with one arrival
               </button>
               {staleSaveNotice && !savedShift && (
                 <div className="ws-resume-card" role="status">
@@ -1308,8 +1497,13 @@ export function Launch({
 
               {hasResume && savedShift && resumeSaved && (
                 <div className="ws-resume-card">
-                  <span className="ws-resume-label">Saved shift</span>
+                  <span className="ws-resume-label">Saved shift · {savedShift.meta.airport}</span>
                   <span className="ws-resume-seed">{savedShift.meta.seed}</span>
+                  <span className="ws-resume-progress v3-num">
+                    {pad(Math.floor(savedShift.meta.zulu / 3600) % 24)}:
+                    {pad(Math.floor((savedShift.meta.zulu / 60) % 60))}Z · {savedShift.meta.movements} mv ·{' '}
+                    {Math.round(savedShift.meta.safety)}%
+                  </span>
                   <button
                     type="button"
                     className="primary block ws-resume-btn"
@@ -1317,19 +1511,40 @@ export function Launch({
                   >
                     Continue saved shift
                   </button>
-                  <button
-                    type="button"
-                    className="ws-resume-discard"
-                    title="Discard saved shift"
-                    aria-label="Discard saved shift"
-                    onClick={() => {
-                      clearSavedShift()
-                      void clearSavedShiftSecure()
-                      setSavedShift(null)
-                    }}
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
+                  {discardConfirm ? (
+                    <span className="ws-resume-confirm" role="group" aria-label="Confirm discard saved shift">
+                      <span>Discard?</span>
+                      <button
+                        type="button"
+                        className="ws-resume-confirm-keep"
+                        onClick={() => setDiscardConfirm(false)}
+                      >
+                        Keep
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-resume-confirm-drop"
+                        onClick={() => {
+                          setDiscardConfirm(false)
+                          clearSavedShift()
+                          void clearSavedShiftSecure()
+                          setSavedShift(null)
+                        }}
+                      >
+                        Discard
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ws-resume-discard"
+                      title="Discard saved shift"
+                      aria-label="Discard saved shift"
+                      onClick={() => setDiscardConfirm(true)}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1407,7 +1622,13 @@ export function Launch({
                   label="Airport"
                   choices={availableAirports.map(a => [a.meta.id, a.meta.id])}
                   value={airportMod.meta.id}
-                  onChange={airport => update({ airport })}
+                  onChange={airport => {
+                    onSelectAirport?.(airport)
+                    update({
+                      airport,
+                      ...(getAirport(airport).data.strips.length <= 1 ? { maintenance: false } : {}),
+                    })
+                  }}
                 />
               </div>
             )}
@@ -1537,11 +1758,13 @@ export function Launch({
                       checked={!!o.emergencies}
                       set={emergencies => update({ emergencies })}
                     />
-                    <Toggle
-                      label="Single runway"
-                      checked={!!o.maintenance}
-                      set={maintenance => update({ maintenance })}
-                    />
+                    {airportMod.data.strips.length > 1 && (
+                      <Toggle
+                        label="Single runway"
+                        checked={!!o.maintenance}
+                        set={maintenance => update({ maintenance })}
+                      />
+                    )}
                   </div>
 
                   <div className="ws-pop-seed">
@@ -1584,12 +1807,14 @@ export function Launch({
                       <button
                         type="button"
                         className="ws-pop-action"
+                        data-tip="Bring your own airport"
+                        aria-label="BYOA — Bring your own airport"
                         onClick={() => {
                           expand(false)
                           open('customise')
                         }}
                       >
-                        Airport packs
+                        BYOA
                       </button>
                       <a className="ws-pop-link" href="./build-airport.html">
                         Guide
@@ -1617,9 +1842,15 @@ export function Launch({
                 title={hint}
                 onClick={() => start(o)}
               >
-                Start {modes[o.mode].toLowerCase()}
+                {modeCtaLabel}
               </button>
             </div>
+          </div>
+          <div className="ws-launch-summary-bar" role="status">
+            <span className="ws-launch-summary-text">{summaryLabel}</span>
+            {!seedOK && (
+              <span className="ws-launch-summary-error">Enter an 8-character seed in More options.</span>
+            )}
           </div>
           <footer className="ws-launch-footer" aria-label="Documentation and legal">
             <a href="./features.html">Features</a>

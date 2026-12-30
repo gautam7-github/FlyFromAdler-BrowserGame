@@ -16,12 +16,13 @@ import { AlderToolbar } from '../../src/view/ui/AlderToolbar'
 const noop = () => {}
 
 describe('playback controls and sticky simulation speed', () => {
-  it('toggles play/pause on Space anywhere except text-entry fields and modals', () => {
+  it('toggles play/pause on Space anywhere except interactive controls, text-entry fields, and modals', () => {
     expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'BODY' } }, false)).toBe(true)
-    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'BUTTON' } }, false)).toBe(true)
     expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'TR' } }, false)).toBe(true)
-    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'checkbox' } }, false)).toBe(true)
-    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'range' } }, false)).toBe(true)
+    // P0/E17: Space yields to native and ARIA interactive controls.
+    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'BUTTON' } }, false)).toBe(false)
+    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'checkbox' } }, false)).toBe(false)
+    expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'range' } }, false)).toBe(false)
 
     expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'text' } }, false)).toBe(false)
     expect(shouldTogglePauseOnSpace({ key: ' ', code: 'Space', target: { tagName: 'INPUT', type: 'search' } }, false)).toBe(false)

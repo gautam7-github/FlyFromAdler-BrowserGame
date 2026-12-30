@@ -3,67 +3,64 @@
 - **Mode:** `PLAN` (read-only — no source edits)
 - **Risk Rating:** `LOW` | `MED` | `HIGH` | `CRITICAL`
 - **Realism Guardrails Audit Required in Build?** `YES (<reason>)` | `NO`
-- **Goal & Success Metric:** <One sentence outcome + measurable proof>
 
 ---
 
-## 1. Scope Boundary
+## 1. Summary
 
-- **In Scope:**
-  - <Exact behavior/capability>
-- **Out of Scope / Explicit Non-Goals:**
-  - <Deliberate exclusions so Build Mode does not drift>
-- **Verified Current Behavior:**
-  - `<path>:<line>` — <What exists right now>
+- **Goal:** <One-sentence outcome + measurable proof.>
+- **Why now:** <Concrete defect or user pain verified on disk.>
+- **Out of Scope:** <Explicit non-goals so Build Mode does not drift.>
 
 ---
 
-## 2. MECE Decomposition (Axes A–F)
-
-> Exclusivity rule: each concern appears in exactly one axis.
-> Exhaustiveness rule: mark unused axes `N/A — <reason>`, never omit.
-
-| Axis | Concern Scope | Planned Change / Invariant | Verified Anchor (`file:line`) |
-| :--- | :--- | :--- | :--- |
-| **A. Domain, Physics & ATC Rules** | Kinematics, wake/separation, wind, LVP, stands, heli vs jet, phraseology, conservation | | |
-| **B. Data, Types & Determinism** | Declarative airport data, `SimState`, derived state, PRNG/hashes, rewind/clone, save format | | |
-| **C. Simulation Engines & State Machines** | `src/model/` modules, legal/illegal transitions, cold-start `06:00Z`, recovery/abort | | |
-| **D. Controller, Commands & Routing** | `src/controller/`, command parsing/validation, readback, VHF contention, hotkeys | | |
-| **E. Canvas, UI, A11y & Responsiveness** | Read-only canvas, HiDPI, zoom/LOD, contrast, React layout, empty/error states, dual-coding, `390×844` mobile | | |
-| **F. Verification, Performance & Budget** | Unit/engine/UI/realism tests, guardrails, screenshot checks, frame cost, `< 2.5 MB` gzip | | |
-
----
-
-## 3. State Machine & Data-Flow Impact
-
-- **Transitions added / changed / blocked:**
-  - `<FROM> --(<trigger / guard>)--> <TO>` (or `REJECT: <reason>`)
-- **Invariants that must never break:**
-  - <e.g., cold start has 0 aircraft and 0 active apron jobs at tick 0>
-
----
-
-## 4. Edge-Case Matrix (All 7 Buckets)
-
-| ID | Bucket | Sev | Trigger | Expected Behavior | Guard / Test |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| EC-1 | 1. Boundary & Scale | `HIGH` | Cold start (`0` flights) / peak wave / `390×844` | | |
-| EC-2 | 2. Concurrency & Ordering | `HIGH` | Rapid double-submit / PTT busy / paused queue / resource race | | |
-| EC-3 | 3. Transitions & Recovery | `HIGH` | Go-around / runway swap / LVP shift / abort / invalid ID | | |
-| EC-4 | 4. Entity & Environment Variants | `MED` | Heli vs heavy / charter vs comm / dusk-night / wet-gusts / `—` time | | |
-| EC-5 | 5. Determinism & Persistence | `HIGH` | Seed replay / `-30s` rewind mid-state / `structuredClone` / old save | | |
-| EC-6 | 6. UI, UX & Accessibility | `MED` | Single-fact rule / overflow / keyboard / dual-coding / muted audio | | |
-| EC-7 | 7. Architecture & Perf | `BLOCK` | `src/model/` purity / read-only canvas / `index.ts` cap / CSS `!important` / gzip | | |
-
-*(Add multiple rows per bucket whenever distinct edge cases exist.)*
-
----
-
-## 5. Verified File-Level Change Map
+## 2. Files in Scope
 
 | File | Action | Area / Lines | Single Responsibility | Risk |
 | :--- | :--- | :--- | :--- | :--- |
 | `src/...` | `NEW` / `EDIT` / `DELETE` / `VERIFY` | | | `LOW`/`MED`/`HIGH` |
+
+---
+
+## 3. Engines in Scope
+
+| Engine / Subsystem | Touch? | Impact / Invariant | Verified Anchor (`file:line`) |
+| :--- | :--- | :--- | :--- |
+| `src/model/` kernel & `index.ts` | `NO` / `YES` | `src/model/index.ts` stays capped at `21L`; pure & deterministic | |
+| Airside / Arrivals / Departures / Surface / GSE / Weather / Safety / TCAS | `NO` / `YES` | List only affected engines; mark rest `No change` | |
+| Controller / View / Canvas | `NO` / `YES` | `src/view/canvas/` strictly read-only on `SimState` | |
+
+---
+
+## 4. Before vs After
+
+| Dimension | Before (verified on disk) | After (planned) |
+| :--- | :--- | :--- |
+| Layout / UX flow | | |
+| Default visible controls | | |
+| Edge cases / invariants | | |
+| Performance / budget | | |
+
+---
+
+## 5. Surgical Architecture
+
+- **Seam / Ownership:** <Exact module boundaries and why each stays minimal.>
+- **Data Flow & State Transitions:**
+  - `<FROM> --(<trigger / guard>)--> <TO>` (or `REJECT: <reason>`)
+- **Invariants That Must Never Break:**
+  - <e.g., cold start has 0 aircraft and 0 active apron jobs at tick 0>
+- **Edge-Case Matrix (Buckets 1–7):**
+
+| ID | Bucket | Sev | Trigger | Expected Behavior | Guard / Test |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EC-1 | 1. Boundary & Scale | `HIGH` | Cold start / peak wave / `390×844` | | |
+| EC-2 | 2. Concurrency & Ordering | `HIGH` | Rapid click / PTT busy / paused / race | | |
+| EC-3 | 3. Transitions & Recovery | `HIGH` | Go-around / runway swap / abort / rewind | | |
+| EC-4 | 4. Entity & Environment Variants | `MED` | Heli vs heavy / dusk-night / wet-gusts | | |
+| EC-5 | 5. Determinism & Persistence | `HIGH` | Seed replay / rewind / save migration | | |
+| EC-6 | 6. UI, UX & Accessibility | `MED` | Contrast / keyboard / touch / non-color cues | | |
+| EC-7 | 7. Architecture & Perf | `BLOCK` | Purity / read-only canvas / CSS debt / gzip | | |
 
 ---
 
@@ -80,14 +77,15 @@
 
 ## 7. Verification & Acceptance Gate
 
-- [ ] `npm run guardrails` (0 errors, 0 tracked debt warnings)
+- [ ] `npm run guardrails` (0 errors)
 - [ ] `npm run typecheck`
 - [ ] `npm run validate:airports`
-- [ ] `npm test` (including new edge-case tests: `...`)
+- [ ] `npm run map && npm run map:check`
+- [ ] `npm test` (new tests: `...`)
 - [ ] `npm run guardrails:realism` *(if airside/physics/canvas/geometry touched)*
-- [ ] `npm run build && npm run verify:build` *(if bundle/assets/build config touched)*
+- [ ] `npm run build && npm run verify:build` + `npm run bundle` *(if bundle/assets/build config touched)*
 - [ ] `realism-guardrails` subagent verdict: `PASS` / `PASS WITH WARNINGS` *(if applicable)*
-- [ ] Screenshot QA: `node scripts/qa/annotate-screenshots.mjs --only <filter>` *(if UI/canvas touched)*
+- [ ] Browser QA / preview server: **only after explicit user approval (`AGENTS.md:42`)**
 
 ---
 
@@ -96,14 +94,6 @@
 1. **Decision needed:** <Question>
    - Option A (Recommended): <Trade-off>
    - Option B: <Trade-off>
-2. **`[verify]`:** <External rule/value or assumption needing confirmation>
-
----
-
-## 9. MECE Self-Audit
-
-- **Exclusivity:** <Pass/fix note — zero overlapping ownership across axes/files>
-- **Exhaustiveness:** <Pass/fix note — all 6 axes & 7 edge-case buckets addressed>
-- **Evidence:** <All cited `file:line` verified read-only; zero edits made>
+2. **`[verify]`:** <Assumption needing confirmation>
 
 **Status: PLAN COMPLETE — awaiting approval to switch to BUILD mode.**

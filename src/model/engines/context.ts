@@ -127,6 +127,7 @@ export type Flight = OpsFlight & {
   offsetTime: number
   moveAt: number
   trackTarget: number
+  gaLeg?: 'initial' | 'crosswind' | 'downwind' | 'return' | 'manual'
   exitAlong: number
   towWaitAt?: number
   plannedExit: boolean

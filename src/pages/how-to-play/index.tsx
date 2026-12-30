@@ -31,7 +31,7 @@ const WORKSPACE_AREAS: readonly [string, string][] = [
   ['Queue & panels (top left)', 'Lists queued arrivals per runway (#1, #2, spacing, CLR, HOLD, TA, RA). Click + Add to pin extra helper panels or a scratchpad note.'],
   ['Radar (bottom left)', 'Displays the 15 NM airspace view with recorded flight paths from first contact. Shares the exact same height as the bottom dock and resizes with it.'],
   ['Field (center)', 'Interactive airport map. Drag to pan, scroll or click - / + to zoom, and click any aircraft to select it. Hovering a runway option previews its approach or taxi path.'],
-  ['Flight control, Timetable & Radio (bottom)', 'Grouped together in one dock. Clicking any flight opens Flight control right beside Timetable (upcoming movements) and Radio (ATIS and transcript).'],
+  ['Flight Progress Card, Timetable & Radio', 'In Guided mode the field fills the screen with a bottom toolbelt (Requests, Airfield, Radio, Schedule, Review, Help) and a pinned aircraft inspector when a flight is selected. In Expert mode, Flight control opens inline inside Strips while the bottom dock holds Timetable, Radio, and Score & flow.'],
   ['Strips (right)', 'Lists active flights sorted by urgency and filtered to Needs action by default so the next decision stays at the top.'],
 ]
 
@@ -356,9 +356,8 @@ export function HowToPlayPage() {
                   <p>
                     Issue <strong>Hold position</strong> (<code className="info-doc-code">H</code>{' '}
                     or <code className="info-doc-code">Q</code>) to freeze traffic cleanly before
-                    they meet. If you need a plane to back out of a tight spot, open the{' '}
-                    <strong>Console</strong> tab in Flight control (or press{' '}
-                    <code className="info-doc-code">/</code>) and run{' '}
+                    they meet. If you need a plane to back out of a tight spot, press{' '}
+                    <code className="info-doc-code">/</code> to open the command line and run{' '}
                     <code className="info-doc-code">REV 60</code> to call in a tug and escort
                     vehicle.
                   </p>
@@ -391,8 +390,9 @@ export function HowToPlayPage() {
                   <p>
                     Click the weather button in the top bar (or switch to <strong>Wx</strong> view)
                     to check wind direction, gusts, visibility, and ceiling. During Low Visibility
-                    Procedures (<strong>LVP</strong>), required spacing grows automatically. Use the
-                    Weather panel to adjust Approach, Runway, PAPI, and Taxiway light intensity.
+                    Procedures (<strong>LVP</strong>), required spacing grows automatically. Use{' '}
+                    <strong>Settings → Runways</strong> to adjust Approach, Runway, PAPI, and
+                    Taxiway light intensity.
                   </p>
                 </div>
               </details>
@@ -524,7 +524,7 @@ export function HowToPlayPage() {
                 <strong>Sandbox</strong> (allows rewind and custom airport packs).
               </li>
               <li>
-                <strong>Difficulty:</strong> <strong>Practice</strong> starts paused and lets you
+                <strong>Difficulty:</strong> <strong>Practice</strong> starts live and lets you
                 pause or rewind; <strong>Ranked</strong> starts live and allows pause;{' '}
                 <strong>Hardcore</strong> locks pause and keeps time running even while panels are
                 open.
@@ -532,7 +532,14 @@ export function HowToPlayPage() {
               <li>
                 <strong>Traffic &amp; Turnaround:</strong> Pick <strong>Light</strong>,{' '}
                 <strong>Medium</strong>, <strong>Heavy</strong>, or <strong>Ultra</strong> traffic
-                density, plus <strong>1x</strong> or <strong>2x</strong> turnaround speed.
+                density. <strong>1x</strong> / <strong>2x</strong> turnaround speed is available
+                in <strong>Sandbox</strong> only.
+              </li>
+              <li>
+                <strong>Layout &amp; saves:</strong> Switch anytime between <strong>Guided</strong>{' '}
+                and <strong>Expert</strong> layouts without resetting traffic. Shifts save to
+                encrypted IndexedDB with a <code className="info-doc-code">localStorage</code>{' '}
+                fallback; if both fail, an error banner is shown instead of reporting success.
               </li>
               <li>
                 <strong>Saves:</strong> Active shifts autosave encrypted inside your browser every 5

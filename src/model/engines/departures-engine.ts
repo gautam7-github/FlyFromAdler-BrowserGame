@@ -1,14 +1,18 @@
 import type { Runway } from '../types'
-import { DEG, FT, G, KT, NM, along, clamp, delta, perf, toward, trueSpeed, windTriangle } from '../flight/physics'
+import { DEG, FT, G, KT, NM, along, clamp, delta, perf, toward, trueSpeed, wakeDistance, windTriangle } from '../flight/physics'
+import { isHeliType } from '../airports/shared/aircraft-rules'
 import { opsRunwayBlocked } from '../surface/airside'
 import { declaredDistances, headingDiverges, takeoffLength } from '../surface/surface-control'
 import { feasibleSpeedRange } from '../flight/envelope'
+import { enqueueArrival } from '../ops/arrival-queue'
+import { planCourse, planHoldOrbit } from '../ops/planning'
 import { syncTimetableTakeoff } from '../ops/timetable'
 import { deiceTakeoffBlockReason } from './08-airfield-integrity/winter-deicing-sub'
-import { completeTcasRecovery, stepTcasVertical } from '../brain/tcas'
+import { completeTcasRecovery, hasActiveTcasRa, stepTcasVertical } from '../brain/tcas'
 import {
   DT,
   asWake,
+  inbound,
   lastWake,
   pretty,
   type DeparturesEngine,
@@ -203,9 +207,29 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
         }
       }
     }
-    if (ga && a.trackTarget === r.heading && t > (ctx.uk ? 65 : 17)) a.trackTarget = (a.assignedHeading + s.variation) * DEG
-    if (ga && t > 110) a.trackTarget = delta(r.heading + Math.PI)
-    if (ga && t > 220) a.trackTarget = delta(r.heading + Math.PI / 2)
+    const climbTurnT = ctx.uk ? 65 : 17
+    const downwindT = 110
+    const crosswindHdg = (a.assignedHeading + s.variation) * DEG
+    const downwindHdg = delta(r.heading + Math.PI)
+    const sameTrack = (x: number, y: number) => Math.abs(delta(x - y)) < 1e-4
+    if (ga) {
+      const leg = a.gaLeg ?? 'initial'
+      if (leg === 'initial' && t > climbTurnT) {
+        if (sameTrack(a.trackTarget, r.heading)) {
+          a.trackTarget = crosswindHdg
+          a.gaLeg = 'crosswind'
+        } else {
+          a.gaLeg = 'manual'
+        }
+      } else if (leg === 'crosswind' && t > downwindT) {
+        if (sameTrack(a.trackTarget, crosswindHdg)) {
+          a.trackTarget = downwindHdg
+          a.gaLeg = 'downwind'
+        } else {
+          a.gaLeg = 'manual'
+        }
+      }
+    }
     const target = ga ? a.trackTarget : a.z > 500 * FT ? a.trackTarget : r.heading
     const env = feasibleSpeedRange(a.type)
     const phaseBlend = clamp((a.z / FT - 300) / 700, 0, 1)
@@ -236,12 +260,96 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     a.y += Math.cos(a.track) * a.gs * DT
     a.travel = along(r, a)
     if (ga) {
-      if (s.time >= a.rejoin && s.ticks % 60 === 0 && ctx.engines.arrivals.openForArrival(12 * NM, a)) {
-        ctx.engines.arrivals.setupFinal(a, ctx.engines.session.selectRunway(a), 12 * NM)
-        a.history = []
-        ctx.engines.comms.log(a.callsign, 'Back with you, established runway ' + a.runway + '.')
-      } else if (Math.hypot(a.x, a.y) > 15 * NM) {
-        a.trackTarget = Math.atan2(-a.x, -a.y)
+      const dist = Math.hypot(a.x, a.y)
+      const toField = Math.atan2(-a.x, -a.y)
+      const leg = a.gaLeg ?? 'initial'
+      const autoLeg = leg === 'initial' || leg === 'crosswind' || leg === 'downwind'
+      const readyToRejoin =
+        s.time >= a.rejoin &&
+        s.ticks % 60 === 0 &&
+        !a.pending &&
+        a.mechanical !== 'GA_SPOOL' &&
+        !hasActiveTcasRa(a)
+      if (readyToRejoin) {
+        const targetRunway = ctx.engines.session.selectRunway(a)
+        const wasManual = leg === 'manual'
+        if (isHeliType(a.type)) {
+          a.gaLeg = undefined
+          ctx.engines.arrivals.setupFinal(a, targetRunway, 12 * NM)
+          a.missedLevel = undefined
+          ctx.engines.comms.log(a.callsign, 'Back with you, rejoining helipad pattern.')
+          return
+        }
+        const canSlot = ctx.engines.arrivals.openForArrival(12 * NM, a)
+        const forceRejoin = s.time >= a.rejoin + 60
+        if (canSlot || forceRejoin) {
+          let requestedFafM = 0
+          for (const b of s.aircraft) {
+            if (
+              b === a ||
+              b.kind !== 'arrival' ||
+              !inbound(b) ||
+              isHeliType(b.type) ||
+              b.runway !== targetRunway.id ||
+              b.fms?.kind === 'HOLD'
+            ) {
+              continue
+            }
+            if (b.distance > 13 * NM) continue
+            const sepNm = Math.max(6, wakeDistance(asWake(b), asWake(a), false, s.weather.lvp))
+            requestedFafM = Math.max(requestedFafM, b.distance + sepNm * NM)
+          }
+          a.runway = targetRunway.id
+          a.gaLeg = undefined
+          a.missedLevel = undefined
+          a.cleared = false
+          a.speedOverride = 0
+          a.speedTarget = 0
+          a.assignedAltitude = undefined
+          a.entered = 0
+          ctx.engines.session.setPhase(a, 'APPROACH')
+          if (requestedFafM > 12.5 * NM) {
+            const radius = Math.max(1850, (a.gs * a.gs) / (G * Math.tan(25 * DEG)))
+            const turnDir: 1 | -1 = delta(toField - a.track) >= 0 ? 1 : -1
+            const holdFloorFt = ctx.uk ? 3000 : 3500
+            a.fms = planHoldOrbit(a, a.track, radius, Math.max(holdFloorFt * FT, a.z), turnDir)
+            a.distance = a.fms.length + a.fms.final
+            enqueueArrival(s, a, targetRunway.id, s.time, true)
+            ctx.engines.comms.log(a.callsign, 'Back with you, holding for runway ' + a.runway + ' sequence.')
+          } else {
+            a.fms = planCourse(
+              a,
+              undefined,
+              targetRunway,
+              s.weather,
+              requestedFafM > 0 ? { requestedFafM: Math.max(6 * NM, requestedFafM) } : undefined,
+            )
+            a.distance = a.fms.length + a.fms.final
+            enqueueArrival(s, a, targetRunway.id, s.time, false)
+            ctx.engines.comms.log(
+              a.callsign,
+              (wasManual ? 'Leaving assigned heading, ' : 'Back with you, ') +
+                'vectoring for runway ' +
+                a.runway +
+                '.',
+            )
+          }
+          return
+        }
+      }
+      if (dist > 14 * NM) {
+        if (leg === 'manual') {
+          ctx.engines.comms.log(a.callsign, 'Reaching radar boundary, turning inbound.', 'warning')
+        }
+        a.assignedHeading = Math.round(((toField / DEG - s.variation) % 360 + 360) % 360) || 360
+        a.trackTarget = toField
+        a.gaLeg = 'return'
+      } else if (autoLeg && dist > 10.5 * NM) {
+        a.trackTarget = toField
+        a.gaLeg = 'return'
+      } else if (leg === 'return' && dist <= 5.5 * NM && s.time < a.rejoin) {
+        a.trackTarget = downwindHdg
+        a.gaLeg = 'downwind'
       }
     } else if (a.z >= 1000 * FT) {
       if (!a.moveAt) {

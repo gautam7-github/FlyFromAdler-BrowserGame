@@ -174,8 +174,7 @@ dialog .report > b {
 }
 
 /* --- 4. Inverse-Surface Tooltips ----------------------------------------- */
-.ws-launch [data-tip]:is(:hover, :focus-visible)::after,
-.ws-workstation [data-tip]:is(:hover, :focus-visible)::after {
+.ws-launch [data-tip]:is(:hover, :focus-visible)::after {
   background: var(--al-inverse-surface);
   color: var(--al-inverse-on-surface);
   border-radius: var(--al-radius);
@@ -189,6 +188,29 @@ dialog .report > b {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.customise-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--al-surface-low);
+  border: 1px solid var(--al-outline-variant);
+  border-radius: var(--al-radius);
+}
+
+.customise-intro strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--al-on-surface);
+}
+
+.customise-intro p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--al-on-surface-variant);
 }
 
 .customise-section {
@@ -296,10 +318,6 @@ dialog .report > b {
   dialog {
     width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-
-  dialog .dialog-body {
-    padding: 14px 14px max(18px, env(safe-area-inset-bottom));
   }
 
   .customise-row,

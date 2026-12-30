@@ -70,10 +70,11 @@ function clearPending(sim: Simulation, a: Aircraft) {
 }
 
 describe('Alder Estuary International (ADLER) — M01–M24 greybox validation', () => {
-  it('M01/M02/M03/M06: registers ONLY ADLER, isolates saves & transforms', () => {
+  it('M01/M02/M03/M06: registers ADLER (plus CEDAR), isolates saves & transforms', () => {
     expect(DEFAULT_AIRPORT_ID).toBe('ADLER')
-    expect(Object.keys(airports)).toEqual(['ADLER'])
+    expect(Object.keys(airports)).toEqual(['ADLER', 'CEDAR'])
     expect(hasAirport('ADLER')).toBe(true)
+    expect(hasAirport('CEDAR')).toBe(true)
     expect(hasAirport('ZZZZ')).toBe(false)
     expect(getAirport().meta.id).toBe('ADLER')
 

@@ -98,7 +98,8 @@ export function createAirportBrain(
   const startClock = 6 * 3600
   const weather = weatherDefaults(o)
   const initialReverse = Math.cos((weather.windDir - airportMod.meta.primaryFlowHeadingDeg) * DEG) < 0
-  const maintenance = !!o.maintenance
+  const maintenance = !!o.maintenance && data.strips.length > 1
+  o.maintenance = maintenance
   o.conditionalDrill =
     fixture && !!o.conditionalDrill && uk && o.mode === 'sandbox' && !initialReverse && !maintenance && !o.night && weather.vmc
 

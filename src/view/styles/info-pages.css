@@ -1,35 +1,5 @@
-/* Shared Aerodrome Survey Sheet styles for all standalone documentation pages
-   (features, how-to-play, architecture, build-airport, privacy) plus the slim
-   footer link bar inside the Launch shift-setup card. */
-
-.ws-launch-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 16px;
-  padding: 8px 16px;
-  border-top: 1px solid #c8cec4;
-  background: #eceee9;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: 12px;
-}
-
-.ws-launch-footer a {
-  color: #464e48;
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.ws-launch-footer a:hover {
-  color: #15191c;
-  text-decoration: underline;
-}
-
-.ws-launch-footer a:focus-visible {
-  outline: 2px solid #0654ae;
-  outline-offset: 2px;
-}
+/* Shared Aerodrome Survey Sheet styles for standalone documentation pages
+   (features, how-to-play, architecture, build-airport, privacy). */
 
 .info-doc-page {
   min-height: 100vh;
@@ -126,15 +96,6 @@
 .info-masthead-btn:focus-visible {
   outline: 2px solid #0654ae;
   outline-offset: 2px;
-}
-
-.pp-container {
-  box-sizing: border-box;
-  max-width: 1280px;
-  width: 100%;
-  margin: 0 auto;
-  padding-left: 24px;
-  padding-right: 24px;
 }
 
 .info-doc-wrap {
@@ -1047,18 +1008,6 @@
   color: #166534;
 }
 
-.info-doc-pre {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid #15191c;
-  background: #161b1f;
-  color: #e6ebe7;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-x: auto;
-}
-
 /* Numbered step lists (how-to-play & build-airport) */
 .htp-steps {
   list-style: none;
@@ -1487,11 +1436,6 @@
 
   .info-doc-swatch-grid {
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-  }
-
-  .info-doc-pre {
-    font-size: 11px;
-    padding: 10px 12px;
   }
 
   .htp-step {

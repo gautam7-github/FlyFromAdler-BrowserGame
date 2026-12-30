@@ -957,6 +957,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'heading':
         a.assignedHeading = norm(Number(arg) || a.assignedHeading || Math.round(a.track / DEG - s.variation + 30))
         a.trackTarget = (a.assignedHeading + s.variation) * DEG
+        if (a.state === 'GO_AROUND') a.gaLeg = 'manual'
         break
       case 'extend': {
         const course = a.fms ?? { kind: 'INTERCEPT' as const, final: a.distance, length: 0, s: 0, z0: a.z, segments: [] }

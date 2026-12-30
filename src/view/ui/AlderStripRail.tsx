@@ -38,6 +38,7 @@ export interface AlderStripRailProps {
   onNext: () => void
   onInspect?: (id: string) => void
   onCollapse?: () => void
+  onFlightContextMenu?: (id: string, x: number, y: number) => void
   feed?: { nextAt: number | null; pending: number; admitted: number }
   paused?: boolean
   hard?: boolean
@@ -100,6 +101,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
     onLocate,
     onNext,
     onCollapse,
+    onFlightContextMenu,
     feed,
     paused = false,
     hard = false,
@@ -138,10 +140,27 @@ export function AlderStripRail(props: AlderStripRailProps) {
     }
   }, [menuOpen])
 
+  const isUrgentFlight = (a: Aircraft) =>
+    !!a.emergency ||
+    a.radioStage === 'READBACK_CHECK' ||
+    a.tcas?.phase === 'TA' ||
+    a.tcas?.phase === 'RA_PENDING' ||
+    a.tcas?.phase === 'RA_ACTIVE'
+  const isActiveRolloutPhase = (a: Aircraft) =>
+    a.state === 'ROLLOUT' || a.state === 'VACATING' || a.state === 'HOLD_AFTER_VACATE'
+  const isReadyPushback = (a: Aircraft) =>
+    a.state === 'PARKED_AT_STAND' && a.rampStage === 'READY_FOR_PUSHBACK'
+
   const liveAll = s.aircraft.filter(
     a =>
       a.state !== 'HANDED_OFF' &&
-      (parked || a.state !== 'PARKED_AT_STAND' || !!a.pending || a.id === selected),
+      (parked ||
+        a.state !== 'PARKED_AT_STAND' ||
+        isReadyPushback(a) ||
+        !!a.pending ||
+        ready.has(a.id) ||
+        isUrgentFlight(a) ||
+        a.id === selected),
   )
   const rampCount = s.aircraft.filter(a => a.state === 'PARKED_AT_STAND').length
   const completedRows = s.aircraft.filter(a => a.state === 'HANDED_OFF')
@@ -149,6 +168,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
   // Queue stability: when pinned, preserve existing strip order while new flights append at bottom.
   const sortedLive = (() => {
     const base = liveAll.slice().sort((a, b) => {
+      const em = Number(isUrgentFlight(b)) - Number(isUrgentFlight(a))
+      if (em !== 0) return em
       const ur = Number(ready.has(b.id)) - Number(ready.has(a.id))
       if (ur !== 0) return ur
       if (a.radioStage === 'READBACK_CHECK' && b.radioStage !== 'READBACK_CHECK') return -1
@@ -171,14 +192,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
 
   const q = query.trim().toUpperCase()
   const needsCount = sortedLive.filter(
-    a =>
-      ready.has(a.id) ||
-      !!a.pending ||
-      a.radioStage === 'READBACK_CHECK' ||
-      !!a.emergency ||
-      a.state === 'ROLLOUT' ||
-      a.state === 'VACATING' ||
-      a.state === 'HOLD_AFTER_VACATE',
+    a => ready.has(a.id) || isReadyPushback(a) || !!a.pending || isUrgentFlight(a) || isActiveRolloutPhase(a),
   ).length
   const arrCount = sortedLive.filter(a => a.kind === 'arrival').length
   const depCount = sortedLive.filter(a => a.kind === 'departure').length
@@ -191,17 +205,16 @@ export function AlderStripRail(props: AlderStripRailProps) {
     { value: 'GND', label: `Ground (${gndCount})` },
   ]
   const filtered = sortedLive.filter(a => {
+    // Emergencies, READBACK_CHECK, and active TCAS TA/RA are never suppressed by view filters or search.
+    if (isUrgentFlight(a)) return true
     const keepSelectedInNeeds = filter === 'NEEDS' && a.id === selected
     if (
       filter === 'NEEDS' &&
       !keepSelectedInNeeds &&
       !ready.has(a.id) &&
+      !isReadyPushback(a) &&
       !a.pending &&
-      a.radioStage !== 'READBACK_CHECK' &&
-      !a.emergency &&
-      a.state !== 'ROLLOUT' &&
-      a.state !== 'VACATING' &&
-      a.state !== 'HOLD_AFTER_VACATE'
+      !isActiveRolloutPhase(a)
     )
       return false
     if (filter === 'ARR' && a.kind !== 'arrival') return false
@@ -211,7 +224,9 @@ export function AlderStripRail(props: AlderStripRailProps) {
     return true
   })
 
-  const needsAction = filtered.filter(a => ready.has(a.id) || a.radioStage === 'READBACK_CHECK' || !!a.emergency)
+  const needsAction = filtered.filter(
+    a => ready.has(a.id) || isReadyPushback(a) || !!a.pending || isUrgentFlight(a) || isActiveRolloutPhase(a),
+  )
   const monitoring = filtered.filter(a => !needsAction.includes(a))
   const selectedHidden =
     !!selected &&
@@ -222,12 +237,18 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const needsCap = capWithPinned(
     needsAction,
     limits.needs,
-    a => a.id === selected || !!a.emergency || a.radioStage === 'READBACK_CHECK' || !!a.priority,
+    a =>
+      a.id === selected ||
+      isUrgentFlight(a) ||
+      isReadyPushback(a) ||
+      !!a.priority ||
+      !!a.pending ||
+      isActiveRolloutPhase(a),
   )
   const monitoringCap = capWithPinned(
     monitoring,
     limits.monitoring,
-    a => a.id === selected || !!a.emergency || !!a.priority,
+    a => a.id === selected || isUrgentFlight(a) || !!a.priority || !!a.pending,
   )
   const shownCompleted = completedRows.slice(0, limits.completed)
   const remainingCompleted = Math.max(0, completedRows.length - shownCompleted.length)
@@ -284,6 +305,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
           onDoubleClick={() => {
             choose(a.id)
             onLocate(a.id)
+          }}
+          onContextMenu={e => {
+            if (!onFlightContextMenu) return
+            e.preventDefault()
+            onFlightContextMenu(a.id, e.clientX, e.clientY)
           }}
         >
           <div className="v3-strip-line1">

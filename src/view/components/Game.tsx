@@ -29,7 +29,7 @@ import { sound, clickTone } from '../../controller/audio/audio'
 import { DOCK_HEIGHTS, LEFT_WIDTH_STD, LEFT_WIDTH_WIDE, STRIP_WIDTH_STD, STRIP_WIDTH_WIDE, type DeskScope, type DockSize, type MobileWorkspaceTab } from '../ui/tokens'
 import { AlderToolbar } from '../ui/AlderToolbar'
 import { TabGroup } from '../ui/primitives'
-import { AlderLeftRail, PanelsGlyph } from '../ui/AlderLeftRail'
+import { AlderLeftRail } from '../ui/AlderLeftRail'
 import { AlderLeftPane } from '../ui/AlderLeftPane'
 import { AlderStripRail } from '../ui/AlderStripRail'
 import { AlderTimetableGrid } from '../ui/AlderTimetableGrid'
@@ -39,6 +39,20 @@ import { AlderActionConsole } from '../ui/AlderActionConsole'
 import { AdlerMatchPanel } from '../ui/AdlerMatchPanel'
 import { AlderFindPalette } from '../ui/AlderFindPalette'
 import { EntityInspectorDialog, LegendDialog, RunwayInspectorDialog } from '../ui/AlderInspectors'
+import { UrgentAlertLane } from '../ui/UrgentAlertLane'
+import { DemandRack } from '../ui/DemandRack'
+import { MobileContextSheet, type MobileSheetMode, type MobileSheetTab } from '../ui/MobileContextSheet'
+import { QuickGuideDialog } from '../ui/QuickGuideDialog'
+import { AlderContextMenu, type ContextMenuItem } from '../ui/AlderContextMenu'
+import { buildAircraftContextMenu, buildFieldContextMenu } from '../ui/flightContextMenu'
+import {
+  acknowledgeUrgent,
+  buildUrgentProjection,
+  pruneUrgentAckMap,
+  type UrgentAckMap,
+} from '../../controller/urgentProjection'
+import { buildDemandRack } from '../../controller/demandRack'
+import type { EphemeralReceipt } from '../../controller/receiptState'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
 import { getAirport } from '../../model/airports/registry'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
@@ -104,6 +118,9 @@ export function shouldInterceptSaveKey(e: {
   return false
 }
 
+const INTERACTIVE_ROLE_SELECTOR =
+  'button, a[href], summary, input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [role="option"]'
+
 export function shouldTogglePauseOnSpace(
   e: {
     code?: string
@@ -118,15 +135,20 @@ export function shouldTogglePauseOnSpace(
 ): boolean {
   if (hasModal || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false
   if (e.code !== 'Space' && e.key !== ' ') return false
-  const t = e.target as { tagName?: string; type?: string; isContentEditable?: boolean } | null
+  const t = e.target as {
+    tagName?: string
+    role?: string
+    getAttribute?: (name: string) => string | null
+    closest?: (selector: string) => unknown
+    isContentEditable?: boolean
+  } | null
   if (t?.isContentEditable) return false
+  if (typeof t?.closest === 'function' && t.closest(INTERACTIVE_ROLE_SELECTOR)) return false
   const tag = t?.tagName?.toUpperCase()
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return false
-  if (tag === 'INPUT') {
-    const inputType = (t?.type ?? 'text').toLowerCase()
-    if (!['checkbox', 'radio', 'range', 'button', 'submit', 'reset'].includes(inputType)) {
-      return false
-    }
+  if (tag && ['BUTTON', 'A', 'SUMMARY', 'INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return false
+  const role = (t?.getAttribute?.('role') ?? t?.role ?? '').toLowerCase()
+  if (['button', 'tab', 'menuitem', 'switch', 'slider', 'checkbox', 'radio', 'option'].includes(role)) {
+    return false
   }
   return true
 }
@@ -223,6 +245,19 @@ export function Game(props: Props) {
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
   const [mobileTab, setMobileTabState] = useState<MobileWorkspaceTab>(() => initialUrl.mtab ?? 'field')
+  const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>('peek')
+  const [mobileSheetTab, setMobileSheetTab] = useState<MobileSheetTab>('field')
+  const [requestsOpen, setRequestsOpen] = useState(false)
+  const [quickGuideOpen, setQuickGuideOpen] = useState(false)
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; label: string; items: ContextMenuItem[] } | null>(null)
+  const [toolbeltMoreOpen, setToolbeltMoreOpen] = useState(false)
+  const [gaConfirmTargetId, setGaConfirmTargetId] = useState<string | null>(null)
+  const [focusMovementId, setFocusMovementId] = useState('')
+  const [focusNonce, setFocusNonce] = useState(0)
+  const [urgentAckMap, setUrgentAckMap] = useState<UrgentAckMap>({})
+  const [ephemeralReceipts, setEphemeralReceipts] = useState<Record<string, EphemeralReceipt>>({})
+  const [inspectorRect, setInspectorRect] = useState<{ width: number; height: number } | null>(null)
+  const isGuided = (prefs.layoutMode ?? 'guided') === 'guided'
 
   const syncGameUrl = (patch: Parameters<typeof writeUrlState>[0]) => {
     if (typeof window !== 'undefined') writeUrlState(patch)
@@ -335,6 +370,7 @@ export function Game(props: Props) {
   const [hoverRwy, hover] = useState('')
   const [intent, intend] = useState<Action>()
   const [cli, type] = useState('')
+  const [cliTargetId, setCliTargetId] = useState('')
   const [direction, dir] = useState(220)
   const [speedReq, setSpeedReq] = useState(160)
   const [altReq, setAltReq] = useState(3000)
@@ -380,28 +416,34 @@ export function Game(props: Props) {
     updateStrips(workspaceStrips.map(x => (x.id === id ? { ...x, note } : x)))
   }
 
-  const handleSave = async (reason: 'manual' | 'auto' = 'manual'): Promise<{ ok: boolean; encrypted: boolean }> => {
-    const snap: SavedSnapshot = {
-      time: sim.state.time,
-      movements: sim.state.stats.movements,
-      radioLen: sim.state.radio.length,
+  const saveChainRef = useRef<Promise<{ ok: boolean; encrypted: boolean }>>(Promise.resolve({ ok: true, encrypted: false }))
+  const handleSave = (reason: 'manual' | 'auto' = 'manual'): Promise<{ ok: boolean; encrypted: boolean }> => {
+    const runSave = async (): Promise<{ ok: boolean; encrypted: boolean }> => {
+      const snap: SavedSnapshot = {
+        time: sim.state.time,
+        movements: sim.state.stats.movements,
+        radioLen: sim.state.radio.length,
+      }
+      const savedZulu = sim.state.zulu
+      const { record, encrypted, error } = await saveShiftSecure(sim, reason)
+      if (!record) {
+        if (reason === 'manual') notify(error ?? 'Could not save shift.')
+        return { ok: false, encrypted: false }
+      }
+      lastSavedSnapRef.current = snap
+      setLastSavedAt(record.savedAt)
+      setLastSavedZulu(savedZulu)
+      const tag = encrypted ? ' (encrypted)' : ''
+      notify(
+        reason === 'auto'
+          ? 'Autosaved shift ' + time(savedZulu % 86400, true) + 'Z' + tag
+          : 'Shift saved ' + time(savedZulu % 86400, true) + 'Z' + tag,
+      )
+      return { ok: true, encrypted }
     }
-    const savedZulu = sim.state.zulu
-    const { record, encrypted } = await saveShiftSecure(sim, reason)
-    if (!record) {
-      if (reason === 'manual') notify('Could not save shift.')
-      return { ok: false, encrypted: false }
-    }
-    lastSavedSnapRef.current = snap
-    setLastSavedAt(record.savedAt)
-    setLastSavedZulu(savedZulu)
-    const tag = encrypted ? ' (encrypted)' : ''
-    notify(
-      reason === 'auto'
-        ? 'Autosaved shift ' + time(savedZulu % 86400, true) + 'Z' + tag
-        : 'Shift saved ' + time(savedZulu % 86400, true) + 'Z' + tag,
-    )
-    return { ok: true, encrypted }
+    const next = saveChainRef.current.then(runSave, runSave)
+    saveChainRef.current = next
+    return next
   }
 
   const saveAndReload = async () => {
@@ -586,6 +628,17 @@ export function Game(props: Props) {
       clickTone(prefs)
       intend(undefined)
       hover('')
+      setEphemeralReceipts(prev => {
+        if (!prev[id]) return prev
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+    } else {
+      setEphemeralReceipts(prev => ({
+        ...prev,
+        [id]: { state: 'Rejected', detail: result.message, at: s.time },
+      }))
     }
     if (!result.ok) notify(result.message)
     else if (paused) notify('Queued. Unpause to hear readback.')
@@ -679,8 +732,35 @@ export function Game(props: Props) {
     choose(list[(list.findIndex(a => a.id === selected) + 1) % list.length].id)
   }
 
+  const cliFirstWord = cli.trim().toUpperCase().split(/\s+/)[0] ?? ''
+  const cliHasCallsign = !!cliFirstWord && s.aircraft.some(a => a.callsign === cliFirstWord)
+  const boundCliFlight =
+    !cliHasCallsign && cli.trim() && cliTargetId
+      ? s.aircraft.find(a => a.id === cliTargetId)
+      : undefined
+
+  function updateCliDraft(next: string) {
+    type(next)
+    const trimmed = next.trim().toUpperCase()
+    if (!trimmed) {
+      setCliTargetId('')
+      return
+    }
+    const first = trimmed.split(/\s+/)[0] ?? ''
+    if (s.aircraft.some(a => a.callsign === first)) {
+      setCliTargetId('')
+    } else if (!cliTargetId && flight) {
+      setCliTargetId(flight.id)
+    }
+  }
+
   function submit() {
-    const parsed = parseCommand(cli, s.aircraft, flight)
+    if (!cliHasCallsign && cli.trim() && cliTargetId && !s.aircraft.some(a => a.id === cliTargetId)) {
+      notify('Bound command target is no longer active. Clear or retarget your draft.')
+      return
+    }
+    const fallbackTarget = boundCliFlight ?? flight
+    const parsed = parseCommand(cli, s.aircraft, fallbackTarget)
     if ('error' in parsed) {
       notify(parsed.error)
       return
@@ -688,6 +768,7 @@ export function Game(props: Props) {
     choose(parsed.id)
     if (issue(parsed.id, parsed.action, parsed.arg)) {
       type('')
+      setCliTargetId('')
       input.current?.blur()
     }
   }
@@ -712,6 +793,7 @@ export function Game(props: Props) {
   function doRewind() {
     if (sim.rewind()) {
       if (help) setGuide(0)
+      setEphemeralReceipts({})
       notify('Rewound to ' + time(sim.state.time) + '.')
       choose('')
       refresh()
@@ -811,16 +893,150 @@ export function Game(props: Props) {
   const alert = s.time < s.alertUntil ? s.alert : ''
   const activeCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF').length
   const airsideCount = (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST').length
-  const hasLeftPane = leftMenuOpen || radarOpen
-  const hasRightPane = stripsOpen
+  const hasLeftPane = isGuided ? false : leftMenuOpen || radarOpen
+  const hasRightPane = isGuided ? false : stripsOpen
   const dockShown = dockSize !== 'hidden'
-  const showRow3 = dockShown || (leftMenuOpen && radarOpen)
-  const railOffset = railOpen ? 48 : 0
+  const showRow3 = dockShown || (!isGuided && leftMenuOpen && radarOpen)
+  const railOffset = isGuided || !railOpen ? 0 : 48
+  const urgentProjection = buildUrgentProjection(s, urgentAckMap)
+  const demandRack = buildDemandRack(s, id => sim.actions(id), urgentAckMap)
+  const isMobileVp = typeof innerWidth === 'number' && innerWidth < 900
+  const mobileSheetHeightPx =
+    !isMobileVp
+      ? 0
+      : mobileSheetMode === 'peek'
+        ? 48
+        : mobileSheetMode === 'half'
+          ? 290
+          : 440
+  const sidePanelOpen = isGuided && !isMobileVp && (requestsOpen || !!flight)
+  const scopeSafeInsets = {
+    top: urgentProjection.activeCount > 0 ? 72 : 12,
+    right: 12,
+    bottom: (isMobileVp ? mobileSheetHeightPx : isGuided ? 56 : 12) + 8,
+    left: sidePanelOpen ? Math.max(336, inspectorRect?.width ?? 348) + 16 : 12,
+  }
+
+  const openAircraftContextMenu = (id: string, x: number, y: number) => {
+    const targetAc = s.aircraft.find(a => a.id === id)
+    if (!targetAc) return
+    choose(id)
+    const items = buildAircraftContextMenu(
+      s,
+      targetAc,
+      sim.actions(id),
+      sim.runwayChoices(id),
+      sim.standChoices?.(id) ?? [],
+      {
+        onIssue: (action, arg) => {
+          issue(id, action, arg)
+        },
+        onCancel: () => {
+          const r = sim.cancel(id)
+          if (!r.ok) {
+            setEphemeralReceipts(prev => ({
+              ...prev,
+              [id]: { state: 'Rejected', detail: r.message, at: s.time },
+            }))
+            notify(r.message)
+          } else {
+            setEphemeralReceipts(prev => ({
+              ...prev,
+              [id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
+            }))
+          }
+          refresh()
+        },
+        onAssignStand: sim.assignStand
+          ? standId => {
+              const r = sim.assignStand!(id, standId)
+              notify(r.message)
+              refresh()
+            }
+          : undefined,
+        onSetExitMode: sim.setExitPreference
+          ? mode => {
+              const r = sim.setExitPreference!(id, mode)
+              notify(r.message)
+              refresh()
+            }
+          : undefined,
+        onFollowMe: enabled => {
+          const r = sim.setFollowMe?.(id, enabled)
+          if (r) notify(r.message)
+          refresh()
+        },
+        onLocate: () => show(0, 'airport', id),
+        onInspect: () => {
+          choose(id)
+          openModal({ kind: 'entity' })
+        },
+        onOpenApproachTab: () => setDetailTab('approach'),
+        onOpenStatusTab: () => openModal({ kind: 'entity' }),
+        onOpenComposer: openComposer,
+        onOpenLog: () => {
+          setDockTab('radio')
+          setDockSize('md')
+        },
+        onConfirmGoAround: () => setGaConfirmTargetId(id),
+      },
+    )
+    setCtxMenu({ x, y, label: `${targetAc.callsign} actions`, items })
+  }
+
+  const openFieldContextMenu = (x: number, y: number) => {
+    const items = buildFieldContextMenu(s, {
+      paused,
+      hard,
+      isGuided,
+      onView: v => show(v === 'airport' ? 0 : 1, v),
+      onResetView: () => show(0, 'airport'),
+      onOpenRequests: () => {
+        choose('')
+        setRequestsOpen(true)
+      },
+      onOpenTimetable: () => {
+        setDockTab('timetable')
+        setDockSize('md')
+      },
+      onOpenRadio: () => {
+        setDockTab('radio')
+        setDockSize('md')
+      },
+      onOpenMatch: () => {
+        setDockTab('match')
+        setDockSize('md')
+      },
+      onOpenRunwaySettings: () => openModal({ kind: 'settings', tab: 'runways' }),
+      onTogglePause: togglePause,
+      onToggleLayout: () => setPrefs({ ...prefs, layoutMode: isGuided ? 'expert' : 'guided' }),
+    })
+    setCtxMenu({ x, y, label: 'Airfield actions', items })
+  }
+  const tutorialRotationNote = (() => {
+    if (!tutorialTargetAc?.movementId || !s.timetable?.length) return ''
+    const arrRow = s.timetable.find(m => m.movementId === tutorialTargetAc.movementId)
+    if (!arrRow?.rotationId) return ''
+    const depRow = s.timetable.find(
+      m => m.rotationId === arrRow.rotationId && m.movementId !== arrRow.movementId,
+    )
+    if (!depRow) return ''
+    const nextCs = depRow.callsign || depRow.flightNumber
+    return nextCs && nextCs !== tutorialTargetAc.callsign
+      ? ` Turnaround rotates to ${nextCs}.`
+      : ''
+  })()
+
+  useEffect(() => {
+    setUrgentAckMap(prev => pruneUrgentAckMap(prev, urgentProjection.items))
+  }, [s.time, urgentProjection.items.length])
+
   const shellStyle = {
     '--v3-rail-w': `${railOffset}px`,
     '--v3-left-w': hasLeftPane ? `${leftW}px` : '0px',
     '--v3-dock-h': showRow3 ? `${bottomH}px` : '0px',
     '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
+    '--v3-mobile-sheet-h': `${mobileSheetHeightPx}px`,
   } as React.CSSProperties
 
   const quickNextAction = flight
@@ -841,16 +1057,19 @@ export function Game(props: Props) {
     <div
       className={
         'play alder-v3' +
-        (!railOpen ? ' rail-hidden' : '') +
-        (!leftMenuOpen ? ' left-menu-hidden' : '') +
+        (isGuided ? ' layout-guided' : ' layout-expert') +
+        (!railOpen || isGuided ? ' rail-hidden' : '') +
+        (!leftMenuOpen || isGuided ? ' left-menu-hidden' : '') +
         (!hasLeftPane ? ' left-hidden' : '') +
-        (!stripsOpen ? ' strips-folded' : '') +
+        (!stripsOpen || isGuided ? ' strips-folded' : '') +
         (!flight ? ' control-hidden' : '') +
         (!hasRightPane ? ' right-hidden' : '') +
         (!dockShown ? ' dock-hidden' : '') +
-        (!radarOpen ? ' radar-hidden' : '')
+        (!radarOpen || isGuided ? ' radar-hidden' : '')
       }
       data-tab={mobileTab}
+      data-layout={isGuided ? 'guided' : 'expert'}
+      data-has-selection={flight ? 'true' : 'false'}
       style={shellStyle}
     >
       <div className="v3-skip-links">
@@ -969,8 +1188,264 @@ export function Game(props: Props) {
           onTaxi={(arg?: string) => (arg ? issue(selected, 'taxi', arg) : run('taxi'))}
           onAssign={(r: string) => issue(selected, 'assign', r)}
           previewAction={intent}
+          onFlightContextMenu={openAircraftContextMenu}
+          onFieldContextMenu={openFieldContextMenu}
+          safeInsets={scopeSafeInsets}
           traces={traces}
         />
+
+        <UrgentAlertLane
+          projection={urgentProjection}
+          onLocate={id => show(0, 'airport', id)}
+          onSelect={choose}
+          onAcknowledge={item => setUrgentAckMap(prev => acknowledgeUrgent(prev, item))}
+        />
+
+        {isGuided && !isMobileVp && (requestsOpen || !!flight) && (
+          <aside
+            className="v3-guided-side"
+            aria-label={flight ? `Controls for ${flight.callsign}` : 'Requests'}
+          >
+            {flight ? (
+              <AlderActionConsole
+                pinned
+                s={s}
+                flight={flight}
+                actions={actions}
+                dock={dock}
+                choices={choices}
+                route={route}
+                proposal={proposal}
+                hoverRwy={hoverRwy}
+                setHoverRwy={hover}
+                intend={intend}
+                direction={direction}
+                setDirection={dir}
+                speedReq={speedReq}
+                setSpeedReq={setSpeedReq}
+                altReq={altReq}
+                setAltReq={setAltReq}
+                paused={paused}
+                expected={expected}
+                ephemeralReceipt={ephemeralReceipts[flight.id]}
+                onRectChange={setInspectorRect}
+                onBackToRequests={() => {
+                  choose('')
+                  setRequestsOpen(true)
+                }}
+                onOpenFlightMenu={el => {
+                  const rect = el?.getBoundingClientRect()
+                  openAircraftContextMenu(flight.id, rect ? rect.left : 320, rect ? rect.bottom + 4 : 80)
+                }}
+                onLocate={() => show(0, 'airport', flight.id)}
+                onClose={() => {
+                  choose('')
+                  setRequestsOpen(false)
+                }}
+                onInspect={() => openModal({ kind: 'entity' })}
+                onRun={run}
+                onIssue={(action, arg) => issue(flight.id, action, arg)}
+                onCancel={() => {
+                  const cancelled = flight.pending
+                  const r = sim.cancel(flight.id)
+                  if (!r.ok) {
+                    setEphemeralReceipts(prev => ({
+                      ...prev,
+                      [flight.id]: { state: 'Rejected', detail: r.message, at: s.time },
+                    }))
+                    notify(r.message)
+                  } else {
+                    setEphemeralReceipts(prev => ({
+                      ...prev,
+                      [flight.id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
+                    }))
+                    if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+                  }
+                  refresh()
+                }}
+                onFollowMe={enabled => {
+                  const r = sim.setFollowMe?.(flight.id, enabled)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                standChoices={sim.standChoices?.(flight.id) ?? []}
+                onAssignStand={standId => {
+                  const r = sim.assignStand?.(flight.id, standId)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                onSetExitMode={mode => {
+                  const r = sim.setExitPreference?.(flight.id, mode)
+                  if (r) notify(r.message)
+                  refresh()
+                }}
+                detailTab={detailTab}
+                setDetailTab={setDetailTab}
+                onOpenComposer={openComposer}
+                onOpenCli={() => {
+                  setDockTab('radio')
+                  setDockSize('md')
+                }}
+                desk={desk}
+              />
+            ) : (
+              <DemandRack
+                rack={demandRack}
+                selectedId={selected}
+                onSelect={id => {
+                  choose(id)
+                  setRequestsOpen(false)
+                }}
+                onFlightContextMenu={openAircraftContextMenu}
+                onClose={() => setRequestsOpen(false)}
+              />
+            )}
+          </aside>
+        )}
+
+        {gaConfirmTargetId && (() => {
+          const gaFlight = s.aircraft.find(a => a.id === gaConfirmTargetId)
+          if (!gaFlight) return null
+          return (
+            <div className="v3-ga-confirm-toast" role="alertdialog" aria-label="Confirm go-around">
+              <span>Confirm go-around for <strong>{gaFlight.callsign}</strong> inside 1.5 NM?</span>
+              <button
+                type="button"
+                className="v3-btn caution"
+                onClick={() => {
+                  issue(gaConfirmTargetId, 'goaround')
+                  setGaConfirmTargetId(null)
+                }}
+              >
+                Confirm
+              </button>
+              <button type="button" className="v3-btn" onClick={() => setGaConfirmTargetId(null)}>
+                Cancel
+              </button>
+            </div>
+          )
+        })()}
+
+        {ctxMenu && (
+          <AlderContextMenu
+            x={ctxMenu.x}
+            y={ctxMenu.y}
+            label={ctxMenu.label}
+            items={ctxMenu.items}
+            onClose={() => setCtxMenu(null)}
+          />
+        )}
+
+        {isGuided ? (
+          <nav className="v3-guided-toolbelt" aria-label="Guided workspace controls">
+            <button
+              type="button"
+              className="v3-toolbelt-btn"
+              aria-pressed={requestsOpen}
+              onClick={() => {
+                if (flight) choose('')
+                setRequestsOpen(v => !v)
+              }}
+            >
+              <span>Requests</span>
+              <strong className="v3-num">{demandRack.actionableIds.length}</strong>
+            </button>
+            <button
+              type="button"
+              className="v3-toolbelt-btn"
+              aria-pressed={dockShown && dockTab === 'timetable'}
+              onClick={() => {
+                if (dockShown && dockTab === 'timetable') setDockSize('hidden')
+                else {
+                  setDockTab('timetable')
+                  setDockSize('md')
+                }
+              }}
+            >
+              Schedule
+            </button>
+            <button
+              type="button"
+              className="v3-toolbelt-btn"
+              aria-pressed={dockShown && dockTab === 'radio'}
+              onClick={() => {
+                if (dockShown && dockTab === 'radio') setDockSize('hidden')
+                else {
+                  setDockTab('radio')
+                  setDockSize('md')
+                }
+              }}
+            >
+              Radio
+            </button>
+            <div className="v3-toolbelt-more-wrap">
+              <button
+                type="button"
+                className="v3-toolbelt-btn"
+                aria-expanded={toolbeltMoreOpen}
+                aria-haspopup="menu"
+                onClick={() => setToolbeltMoreOpen(v => !v)}
+              >
+                <span>More ▾</span>
+              </button>
+              {toolbeltMoreOpen && (
+                <div className="v3-toolbelt-dropdown" role="menu" aria-label="More workspace options">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolbeltMoreOpen(false)
+                      openModal({ kind: 'airport' })
+                    }}
+                  >
+                    Airfield
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolbeltMoreOpen(false)
+                      setDockTab('match')
+                      setDockSize('md')
+                    }}
+                  >
+                    Review
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setToolbeltMoreOpen(false)
+                      setQuickGuideOpen(true)
+                    }}
+                  >
+                    Help
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label="Switch to Expert layout"
+                    onClick={() => {
+                      setToolbeltMoreOpen(false)
+                      setPrefs({ ...prefs, layoutMode: 'expert' })
+                    }}
+                  >
+                    Expert
+                  </button>
+                </div>
+              )}
+            </div>
+          </nav>
+        ) : (
+          <button
+            type="button"
+            className="v3-mode-switch-chip"
+            aria-label="Switch to Guided layout"
+            onClick={() => setPrefs({ ...prefs, layoutMode: 'guided' })}
+          >
+            Guided
+          </button>
+        )}
 
         {wx && (
           <section className="v3-field-card v3-wx-card">
@@ -1025,7 +1500,11 @@ export function Game(props: Props) {
             className="v3-top-notice v3-tutorial-banner"
             role="region"
             aria-label="Guided tutorial"
-            style={{ top: checking.length > 0 ? 96 : 10 }}
+            style={{
+              top:
+                (urgentProjection.activeCount > 0 ? 104 : 0) +
+                (checking.length > 0 ? 96 : 10),
+            }}
           >
             <div className="v3-tutorial-copy">
               <div className="v3-tutorial-head">
@@ -1041,6 +1520,7 @@ export function Game(props: Props) {
               </div>
               <span className="v3-tutorial-msg">
                 {tutorialView.instruction}
+                {tutorialRotationNote}
                 {paused && !tutorialView.waiting && !tutorialView.complete && !tutorialView.failed
                   ? ' Paused — press Space or Play.'
                   : ''}
@@ -1190,12 +1670,26 @@ export function Game(props: Props) {
                     onKeyDown={e => {
                       if (e.key === 'Tab' && suggestion) {
                         e.preventDefault()
-                        type(suggestion + ' ')
+                        updateCliDraft(suggestion + ' ')
                       }
                     }}
-                    onChange={e => type(e.target.value.toUpperCase())}
+                    onChange={e => updateCliDraft(e.target.value.toUpperCase())}
                   />
                 </div>
+                {boundCliFlight && (
+                  <span className="v3-cli-bound-chip" role="status">
+                    <span>Sending to {boundCliFlight.callsign}</span>
+                    {flight && flight.id !== boundCliFlight.id && (
+                      <button
+                        type="button"
+                        className="v3-btn"
+                        onClick={() => setCliTargetId(flight.id)}
+                      >
+                        Retarget
+                      </button>
+                    )}
+                  </span>
+                )}
                 <button type="submit" className="v3-btn">
                   Send
                 </button>
@@ -1281,6 +1775,7 @@ export function Game(props: Props) {
             openModal({ kind: 'entity' })
           }}
           onCollapse={() => setStripsOpen(false)}
+          onFlightContextMenu={openAircraftContextMenu}
           feed={feed}
           paused={paused}
           hard={hard}
@@ -1306,6 +1801,7 @@ export function Game(props: Props) {
                 setAltReq={setAltReq}
                 paused={paused}
                 expected={expected}
+                ephemeralReceipt={ephemeralReceipts[flight.id]}
                 onLocate={() => show(0, 'airport', flight.id)}
                 onClose={() => choose('')}
                 onInspect={() => openModal({ kind: 'entity' })}
@@ -1314,8 +1810,19 @@ export function Game(props: Props) {
                 onCancel={() => {
                   const cancelled = flight.pending
                   const r = sim.cancel(flight.id)
-                  if (!r.ok) notify(r.message)
-                  else if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+                  if (!r.ok) {
+                    setEphemeralReceipts(prev => ({
+                      ...prev,
+                      [flight.id]: { state: 'Rejected', detail: r.message, at: s.time },
+                    }))
+                    notify(r.message)
+                  } else {
+                    setEphemeralReceipts(prev => ({
+                      ...prev,
+                      [flight.id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
+                    }))
+                    if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+                  }
                   refresh()
                 }}
                 onFollowMe={enabled => {
@@ -1406,6 +1913,8 @@ export function Game(props: Props) {
           <AlderTimetableGrid
             s={s}
             selectedFlightId={selected}
+            focusMovementId={focusMovementId}
+            focusNonce={focusNonce}
             onSelectFlight={choose}
             onLocateFlight={id => show(0, 'airport', id)}
             onCancelMovement={
@@ -1502,79 +2011,51 @@ export function Game(props: Props) {
         />
       )}
 
-      <nav className="v3-mobile-tabs" role="tablist" aria-label="Workspace tabs">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'field'}
-          onClick={() => setMobileTab('field')}
-        >
-          <Icon name="airport" size={16} />
-          <span>Field</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'panels'}
-          onClick={() => {
-            setLeftMenuOpen(true)
-            setMobileTab('panels')
-          }}
-        >
-          <PanelsGlyph size={16} />
-          <span>Panels</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'strips'}
-          onClick={() => {
-            setStripsOpen(true)
-            setMobileTab('strips')
-          }}
-        >
-          <Icon name="strips" size={16} />
-          <span>Strips{activeCount > 0 ? ` (${activeCount})` : ''}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'timetable'}
-          onClick={() => {
+      <MobileContextSheet
+        mode={mobileSheetMode}
+        activeTab={mobileSheetTab}
+        requestsCount={demandRack.actionableIds.length}
+        activeCount={activeCount}
+        onModeChange={setMobileSheetMode}
+        onTabChange={tab => {
+          setMobileSheetTab(tab)
+          if (tab === 'requests') {
+            setMobileTab('field')
+            return
+          }
+          setMobileTab(tab)
+          setMobileSheetMode('peek')
+          if (tab === 'panels') setLeftMenuOpen(true)
+          if (tab === 'timetable') {
             setDockTab('timetable')
             setDockSize('md')
-            setMobileTab('timetable')
-          }}
-        >
-          <Icon name="clock" size={16} />
-          <span>Timetable</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'radio'}
-          onClick={() => {
+          }
+          if (tab === 'radio') {
             setDockTab('radio')
             setDockSize('md')
-            setMobileTab('radio')
-          }}
-        >
-          <Icon name="radio" size={16} />
-          <span>Radio</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobileTab === 'radar'}
-          onClick={() => {
-            setRadarOpen(true)
-            setMobileTab('radar')
-          }}
-        >
-          <Icon name="radar" size={16} />
-          <span>Radar</span>
-        </button>
-      </nav>
+          }
+          if (tab === 'radar') setRadarOpen(true)
+        }}
+      >
+        {mobileSheetTab === 'requests' && (
+          <DemandRack
+            rack={demandRack}
+            selectedId={selected}
+            onSelect={id => {
+              choose(id)
+              setMobileSheetMode('half')
+            }}
+            onFlightContextMenu={openAircraftContextMenu}
+          />
+        )}
+      </MobileContextSheet>
+
+      {quickGuideOpen && (
+        <QuickGuideDialog
+          onClose={() => setQuickGuideOpen(false)}
+          onStartTutorial={onRestartTutorial}
+        />
+      )}
 
       {modalKind === 'find' && (
         <AlderFindPalette
@@ -1584,9 +2065,18 @@ export function Game(props: Props) {
           onLocateFlight={id => show(0, 'airport', id)}
           onFocusArea={focusArea}
           onInspectRunway={() => openModal({ kind: 'runways' })}
-          onOpenTimetable={() => {
+          onOpenTimetable={mvId => {
+            if (mvId) {
+              setFocusMovementId(mvId)
+              setFocusNonce(n => n + 1)
+            }
             setDockTab('timetable')
-            if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('timetable')
+            setDockSize('md')
+            if (typeof innerWidth === 'number' && innerWidth < 900) {
+              setMobileSheetTab('timetable')
+              setMobileSheetMode('peek')
+              setMobileTab('timetable')
+            }
           }}
         />
       )}

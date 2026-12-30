@@ -6,6 +6,7 @@ import { validateAirport, type AirportData } from '../../src/controller/airport/
 import { validateAirportTemplateSource } from '../../src/controller/airport/template'
 import { listAirports, type AirportModule } from '../../src/model/airports'
 import { adlerTemplatePack } from '../../src/model/airports/adler/pack'
+import { cedarTemplatePack } from '../../src/model/airports/cedar/pack'
 import { validateAirportTemplate, type AirportTemplateFiles } from '../../src/model/airports/template'
 import { EMPTY_ROUTE_CATALOGUE_DATA, validateRouteCatalogue } from '../../src/model/ops/turnaround-policy'
 
@@ -70,9 +71,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   } else {
     const errors: string[] = []
-    const builtInPackLabel = adlerTemplatePack.manifest.meta.id
-    const templateErrors = validateAirportTemplate(adlerTemplatePack).map(problem => `${builtInPackLabel}: ${problem}`)
-    if (templateErrors.length) errors.push(...templateErrors)
+    for (const pack of [adlerTemplatePack, cedarTemplatePack]) {
+      const builtInPackLabel = pack.manifest.meta.id
+      const templateErrors = validateAirportTemplate(pack).map(problem => `${builtInPackLabel}: ${problem}`)
+      if (templateErrors.length) errors.push(...templateErrors)
+    }
     for (const mod of listAirports()) {
       const data = mod.data as unknown as AirportData
       const problems = validateAirport(data, { facilities: mod.airside.facilities })

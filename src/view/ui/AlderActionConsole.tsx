@@ -4,6 +4,7 @@ import { getAirport } from '../../model/airports'
 import { isHeliType } from '../../model/airports/adler/compat/fleet'
 import { ownerOf } from './AlderStripRail'
 import type { DeskScope } from './tokens'
+import { deriveReceiptState, type EphemeralReceipt } from '../../controller/receiptState'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import {
   computeExtendNm,
@@ -11,12 +12,13 @@ import {
   getFuelTier,
   getVectorLockState,
 } from '../../model/flight/envelope'
-import { NM, glide } from '../../model/flight/physics'
+import { NM } from '../../model/flight/physics'
 import { formatStandSummary } from '../../model/ops/arrival-prep'
 import { runwayVeto } from '../../model/ops/planning'
 import { graphIndex } from '../../model/surface/rails'
 import { AlderSelect } from './AlderSelect'
-import { GlideSlopeIndicator } from './FlightControlWidgets'
+import { ApproachSlotDeck } from './FlightControlWidgets'
+import { PilotAvatar, PilotBadge, generatePilotProfile } from './pilot'
 import { Icon } from '../components/Chrome'
 import {
   commands,
@@ -64,10 +66,16 @@ export interface AlderActionConsoleProps {
   onOpenComposer: () => void
   onOpenCli: () => void
   desk?: DeskScope
+  pinned?: boolean
+  ephemeralReceipt?: EphemeralReceipt
+  onRectChange?: (rect: { width: number; height: number } | null) => void
+  onBackToRequests?: () => void
+  onOpenFlightMenu?: (anchorEl: HTMLElement | null) => void
 }
 
 type VectorField = 'spd' | 'alt' | 'hdg'
 type DetailTab = 'approach' | 'vectors' | 'console'
+type CardTab = 'none' | 'approach' | 'vectors' | 'ops' | 'status'
 
 const CAUTION_ACTIONS = new Set<Action>(['abort', 'goaround', 'correct'])
 const FOLLOW_ME_PHASES = new Set<Phase>([
@@ -196,12 +204,38 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     onOpenComposer,
     onOpenCli,
     desk = 'BOTH',
+    pinned = false,
+    ephemeralReceipt,
+    onRectChange,
+    onBackToRequests,
+    onOpenFlightMenu,
   } = props
 
+  const cardRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!onRectChange) return
+    const el = cardRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const report = () => {
+      const r = el.getBoundingClientRect()
+      onRectChange({ width: Math.round(r.width), height: Math.round(r.height) })
+    }
+    report()
+    const obs = new ResizeObserver(report)
+    obs.observe(el)
+    return () => {
+      obs.disconnect()
+      onRectChange(null)
+    }
+  }, [flight?.id, onRectChange])
+
   const [editing, setEditing] = useState<VectorField | null>(null)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [cardTab, setCardTab] = useState<CardTab>('none')
   const [localTab, setLocalTab] = useState<DetailTab>('vectors')
   const detailTab = controlledTab ?? localTab
+  useEffect(() => {
+    setCardTab('none')
+  }, [flight?.id])
   const setDetailTab = (tab: DetailTab) => {
     setLocalTab(tab)
     setControlledTab?.(tab)
@@ -233,7 +267,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     setShowOppositeRwy(false)
     setConfirmGa(false)
     setEditing(null)
-    setMoreOpen(false)
     if (gaTimerRef.current) clearTimeout(gaTimerRef.current)
   }, [flight?.id])
 
@@ -577,20 +610,11 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   const hasPrimaryAlert =
     tcasIsRa || tcasIsTa || !!heard || !!flight.flow?.required || !!flight.conditional || (!!flight.radioStage && !!flight.pending && !heard)
   const latestRadio = allFlightRadio[0]
-  const gsRad = rwyObj ? glide(rwyObj) : Math.tan((3 * Math.PI) / 180)
-  const gsTargetAltFt =
-    flight.z > 0 && flight.distance > 0
-      ? Math.round((flight.distance * gsRad + 50 * 0.3048) * 3.28084)
-      : 0
-  const gsDevFt = gsTargetAltFt > 0 ? liveAltFt - gsTargetAltFt : 0
-  const gsOnSlope = Math.abs(gsDevFt) <= 250
-  const gsProgressPct = Math.max(4, Math.min(100, Math.round((1 - Math.min(20, flight.distance / NM) / 20) * 100)))
   const showGsStrip = flight.kind === 'arrival' && !isHeli && flight.z > 0 && flight.distance > 0 && !!flight.runway
   const isAirborne = flight.z > 0
   const unlockedVectors = vectors.filter(v => v.enabled)
   const lockedVectors = vectors.filter(v => !v.enabled)
   const exitLabel = exitMode === 'early' ? 'Early exit' : exitMode === 'full' ? 'Full length' : 'Auto vacate'
-  const showChart = detailTab === 'approach'
   const showStandEdit = detailTab === 'console'
   const flightOwner = ownerOf(flight)
   const crossDeskWarn = desk !== 'BOTH' && flightOwner !== desk
@@ -610,45 +634,137 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     showStandEdit ||
     showArrivalPrep
 
+  const receipt = deriveReceiptState(flight, actions, s, ephemeralReceipt)
+  const pilotProfile = generatePilotProfile(`${flight.id}:${flight.callsign}`, {
+    isHeli,
+    isGa: flight.type.toUpperCase() === 'C172',
+    livery: flight.livery,
+  })
+  const primaryCta = orderedClearances[0]
+  const extraClearances = orderedClearances.slice(1)
+  const showOpsTab =
+    showArrivalPrep ||
+    showReverseInline ||
+    showReverseBtn ||
+    showFollowMeExtra ||
+    spacingActions.length > 0 ||
+    secondaryActions.length > 0 ||
+    extraClearances.length > 0 ||
+    (runwayEnabled && !awaitingRunway && visibleRunways.length > 0)
+  const hasCriticalAlert =
+    tcasIsRa || tcasIsTa || !!heard || crossDeskWarn || fuelTier === 'min' || fuelTier === 'mayday'
+  const showFuelL1 = fuelTier === 'low' || fuelTier === 'min' || fuelTier === 'mayday'
+  const tabs: { id: Exclude<CardTab, 'none'>; label: string }[] = [
+    ...(showGsStrip ? [{ id: 'approach' as const, label: 'Approach' }] : []),
+    ...(isAirborne ? [{ id: 'vectors' as const, label: 'Vectors' }] : []),
+    ...(showOpsTab ? [{ id: 'ops' as const, label: 'Ops' }] : []),
+    { id: 'status', label: 'Status' },
+  ]
+  const activeCardTab: CardTab =
+    cardTab !== 'none' && tabs.some(t => t.id === cardTab) ? cardTab : 'none'
+  const toggleCardTab = (id: Exclude<CardTab, 'none'>) => {
+    setCardTab(prev => (prev === id ? 'none' : id))
+    if (id === 'approach') setDetailTab('approach')
+    if (id === 'vectors') setDetailTab('vectors')
+    if (id === 'ops') setDetailTab('console')
+  }
+  const runwayDropdownOptions = visibleRunways.map(r => {
+    const rw = s.runways.find(rwItem => rwItem.id === r)
+    const curRwy = flight.runway ? s.runways.find(rwItem => rwItem.id === flight.runway) : undefined
+    const veto = rw ? runwayVeto(flight, rw, curRwy, w) : ''
+    const hw = rw ? Math.round(rw.headwind) : 0
+    const xw = rw ? Math.round(Math.abs(rw.crosswind)) : 0
+    const qCount = runwayQueueCount(r)
+    return {
+      value: r,
+      label: veto
+        ? `${r} · Limit`
+        : `${r} · ${hw >= 0 ? `HW ${hw}` : `TW ${Math.abs(hw)}`} · XW ${xw} · Q${qCount}`,
+      disabled: !!veto,
+    }
+  })
+
   return (
     <section
+      ref={cardRef}
       key={flight.id}
-      className="v3-fpc"
+      className={'v3-fpc' + (pinned ? ' is-pinned' : '')}
       aria-label={flight.callsign + ' actions'}
+      onContextMenu={
+        onOpenFlightMenu
+          ? e => {
+              e.preventDefault()
+              onOpenFlightMenu(e.currentTarget)
+            }
+          : undefined
+      }
     >
-      {crossDeskWarn && (
-        <div className="v3-fpc-desk-warn" role="status">
-          <span aria-hidden="true">!</span>
-          <span>{crossDeskText}</span>
-        </div>
-      )}
-      {/* Slim metadata & live telemetry strip inside expanded card */}
-      <div className="v3-fpc-meta">
-        <div className="v3-fpc-meta-row">
-          <span className="v3-fpc-route">
-            {linkedMovement ? `${linkedMovement.origin} → ${linkedMovement.destination}` : flight.kind === 'arrival' ? 'Inbound' : 'Outbound'}
-          </span>
-          <span className={'v3-deck-phase' + phaseToneClass}>{phaseLabel}</span>
-        </div>
-        <div className="v3-ws-tab-metrics" role="region" aria-label="Aircraft telemetry">
-          <span className="v3-ws-tab-metric">
-            <strong className="v3-num">
-              {flight.z > 0 && flight.distance > 0
-                ? `${nm(flight.distance)} NM to ${distTarget}`
-                : flight.stand || 'GND'}
-            </strong>
-          </span>
-          <span className="v3-ws-tab-metric">
-            <strong className={'v3-fuel-val v3-num ' + fuelTier}>
-              {fuelMin} min{fuelBadge ? ` ${fuelBadge}` : ''}
-            </strong>
-          </span>
-        </div>
-      </div>
+      {/* LEVEL 1 — Glance & Act (always visible, 0 clicks) */}
+      <header className="v3-fpc-l1-head">
+        {onBackToRequests && (
+          <button
+            type="button"
+            className="v3-fpc-back"
+            aria-label="Back to Requests"
+            onClick={onBackToRequests}
+          >
+            ← Requests
+          </button>
+        )}
+        <PilotAvatar profile={pilotProfile} size={24} />
+        <strong className="v3-fpc-l1-cs">{flight.callsign}</strong>
+        <span className="v3-fpc-l1-type">{flight.type}/{flight.wake}</span>
+        <span
+          className={'v3-receipt-pill state-' + receipt.state.toLowerCase().replaceAll(' ', '-')}
+          role="status"
+          aria-label={`Receipt state: ${receipt.state}`}
+        >
+          {receipt.state}
+        </span>
+        <div className="v3-toolbar-grow" />
+        {onOpenFlightMenu && (
+          <button
+            type="button"
+            className="v3-toolbar-icon-btn v3-fpc-icon"
+            aria-label="More flight actions"
+            aria-haspopup="menu"
+            title="Context menu (right-click)"
+            onClick={e => onOpenFlightMenu(e.currentTarget)}
+          >
+            ⋯
+          </button>
+        )}
+        <button
+          type="button"
+          className="v3-toolbar-icon-btn v3-fpc-icon"
+          aria-label="Center camera on aircraft"
+          title="Locate aircraft"
+          onMouseDown={e => e.preventDefault()}
+          onClick={onLocate}
+        >
+          <Icon name="focus" size={12} />
+        </button>
+        <button
+          type="button"
+          className="v3-fpc-close"
+          aria-label="Deselect flight"
+          title="Deselect flight (Esc)"
+          onClick={onClose}
+        >
+          <span>Deselect</span>
+          <kbd>Esc</kbd>
+        </button>
+      </header>
 
-      {/* Priority alerts (only when active) */}
-      {hasPrimaryAlert && (
+      {/* Conditional critical alerts stay L1 regardless of active tab */}
+      {hasCriticalAlert && (
         <div className="v3-fpc-alerts">
+          {crossDeskWarn && (
+            <div className="v3-fpc-desk-warn" role="status">
+              <span aria-hidden="true">!</span>
+              <span>{crossDeskText}</span>
+            </div>
+          )}
           {(tcasIsRa || tcasIsTa) && (
             <div className={'v3-receipt-line ' + (tcasIsRa ? 'error' : 'warn')} role={tcasIsRa ? 'alert' : 'status'}>
               <strong>TCAS {tcasBadge}</strong>
@@ -658,7 +774,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               </span>
             </div>
           )}
-
           {heard && (
             <div className="v3-receipt-line error" role="alert">
               <div>
@@ -672,57 +787,54 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               </div>
             </div>
           )}
-
-          {flight.flow?.required && (
-            <div className="v3-receipt-line warn">
-              <strong>Flow EDCT {time((s.zulu - s.time + flight.flow.slot + 86400) % 86400, true)}Z</strong>
-              <span>
-                {flight.flow.releaseUntil && flight.flow.releaseUntil > s.time
-                  ? ' Released ' + time(Math.ceil(flight.flow.releaseUntil - s.time))
-                  : ' Release required'}
-              </span>
-            </div>
-          )}
-
-          {flight.conditional && (
-            <div className="v3-receipt-line warn">
-              <strong>After {flight.conditional.callsign}</strong> conditional clearance active
-            </div>
-          )}
-
-          {flight.radioStage && flight.pending && !heard && (
-            <div className="v3-receipt-line" role="status">
-              <strong>{formatRadioStage(flight.radioStage)}</strong>
-              <span> {commands[flight.pending][1]}{paused ? ' (queued while paused)' : ''}</span>
+          {(fuelTier === 'min' || fuelTier === 'mayday') && (
+            <div className={'v3-receipt-line ' + (fuelTier === 'mayday' ? 'error' : 'warn')} role="alert">
+              <strong>{fuelTier === 'mayday' ? 'Fuel mayday' : 'Minimum fuel'}</strong>
+              <span className="v3-num">{fuelMin} min remaining</span>
             </div>
           )}
         </div>
       )}
 
-      {/* 1. Primary Clearance CTA (first when ready!) */}
-      {(orderedClearances.length > 0 || canCancel || (w.lvp && !flight.followMe && followMeEligible)) && (
-        <div className="v3-fpc-section v3-fpc-primary">
-          {orderedClearances.map((action, idx) => {
-            const isCaution = CAUTION_ACTIONS.has(action)
-            const isPrimary = idx === 0 && !isCaution
-            return (
-              <button
-                key={action}
-                type="button"
-                className={'v3-btn v3-deck-cmd-btn v3-fpc-cta' + (isCaution ? ' caution' : isPrimary ? ' primary' : '')}
-                title={paused ? 'Queue while paused' : undefined}
-                onMouseEnter={() => intend(action)}
-                onMouseLeave={() => intend(undefined)}
-                onFocus={() => intend(action)}
-                onBlur={() => intend(undefined)}
-                onClick={() => onRun(action)}
-              >
-                {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-                <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
-              </button>
-            )
-          })}
+      {/* 1-line core spatial number */}
+      <div className="v3-fpc-l1-spatial">
+        <strong className="v3-num">
+          {flight.z > 0 && flight.distance > 0
+            ? `${nm(flight.distance)} NM to ${distTarget} · ${liveAltFt.toLocaleString()} ft`
+            : flight.z > 0
+              ? `${liveAltFt.toLocaleString()} ft`
+              : flight.stand || 'GND'}
+        </strong>
+        <span className={'v3-deck-phase' + phaseToneClass}>{phaseLabel}</span>
+        {showFuelL1 && (
+          <span className={'v3-fuel-val v3-num ' + fuelTier}>
+            {fuelMin} min{fuelBadge ? ` ${fuelBadge}` : ''}
+          </span>
+        )}
+      </div>
 
+      {/* Single next decision: primary CTA, unassigned runway picker, or Runway dropdown */}
+      {(primaryCta || canCancel || (w.lvp && !flight.followMe && followMeEligible)) && (
+        <div className="v3-fpc-section v3-fpc-primary">
+          {primaryCta && (
+            <button
+              key={primaryCta}
+              type="button"
+              className={
+                'v3-btn v3-deck-cmd-btn v3-fpc-cta' +
+                (CAUTION_ACTIONS.has(primaryCta) ? ' caution' : ' primary')
+              }
+              title={paused ? 'Queue while paused' : undefined}
+              onMouseEnter={() => intend(primaryCta)}
+              onMouseLeave={() => intend(undefined)}
+              onFocus={() => intend(primaryCta)}
+              onBlur={() => intend(undefined)}
+              onClick={() => onRun(primaryCta)}
+            >
+              {commands[primaryCta][0] && <kbd>{commands[primaryCta][0]}</kbd>}
+              <span>{actionLabel(primaryCta, flight, route?.destination, minSpdKt, extendNm)}</span>
+            </button>
+          )}
           {canCancel && (
             <button
               type="button"
@@ -733,7 +845,6 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               Cancel call
             </button>
           )}
-
           {w.lvp && !flight.followMe && followMeEligible && (
             <button
               type="button"
@@ -747,13 +858,10 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
       )}
 
-      {/* 2. Runway assignment plates (shown whenever runway choices apply) */}
-      {runwayEnabled && visibleRunways.length > 0 && (
+      {runwayEnabled && visibleRunways.length > 0 && awaitingRunway && (
         <div className="v3-fpc-section">
           <div className="v3-fpc-head-row">
-            <span className={'v3-fpc-lbl' + (awaitingRunway ? ' urgent' : '')}>
-              {flight.kind === 'arrival' ? (!flight.runway ? 'Assign runway' : 'Approach runway') : 'Runway'}
-            </span>
+            <span className="v3-fpc-lbl urgent">Assign runway</span>
             {hasOppositeChoices && (
               <button
                 type="button"
@@ -765,29 +873,23 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               </button>
             )}
           </div>
-          <div
-            className="v3-fpc-rwy-grid"
-            role="group"
-            aria-label={flight.kind === 'arrival' ? 'Change approach runway' : 'Assign runway'}
-          >
+          <div className="v3-fpc-rwy-grid" role="group" aria-label="Assign runway">
             {visibleRunways.map(r => {
               const isOpp = !primaryEnds.includes(r)
               const rw = s.runways.find(rwItem => rwItem.id === r)
               const curRwy = flight.runway ? s.runways.find(rwItem => rwItem.id === flight.runway) : undefined
               const veto = rw ? runwayVeto(flight, rw, curRwy, w) : ''
-              const isSelected = !!flight.runway && flight.runway === r
               const hw = rw ? Math.round(rw.headwind) : 0
               const xw = rw ? Math.round(Math.abs(rw.crosswind)) : 0
               const qCount = runwayQueueCount(r)
-              const roleText = rw ? rw.active : ''
               return (
                 <button
                   key={r}
                   type="button"
-                  className={'v3-fpc-rwy-btn' + (isOpp ? ' opposite' : '') + (isSelected ? ' selected' : '')}
+                  className={'v3-fpc-rwy-btn' + (isOpp ? ' opposite' : '')}
                   disabled={!!veto}
                   aria-label={'Assign runway ' + r}
-                  aria-pressed={isSelected}
+                  aria-pressed={false}
                   title={veto || (isOpp ? `Opposite direction ${r} (check tailwind)` : `Assign runway ${r}`)}
                   onMouseEnter={() => setHoverRwy(r)}
                   onMouseLeave={() => setHoverRwy('')}
@@ -797,11 +899,13 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                 >
                   <span className="v3-fpc-rwy-top">
                     <strong className="v3-num">{r}</strong>
-                    <span className="v3-fpc-rwy-role">{veto ? 'Limit' : roleText}</span>
+                    <span className="v3-fpc-rwy-role">{veto ? 'Limit' : rw?.active ?? ''}</span>
                   </span>
                   <span className="v3-fpc-rwy-meta v3-num">
                     {veto
-                      ? (hw < 0 ? `TW ${Math.abs(hw)} kt` : `XW ${xw} kt`)
+                      ? hw < 0
+                        ? `TW ${Math.abs(hw)} kt`
+                        : `XW ${xw} kt`
                       : `${hw >= 0 ? `HW ${hw}` : `TW ${Math.abs(hw)}`} · XW ${xw} · Q${qCount}`}
                   </span>
                 </button>
@@ -820,36 +924,72 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
       )}
 
-      {/* 3. Slim inline 3° Glidepath bar + expandable chart */}
-      {showGsStrip && (
-        <div className="v3-fpc-section">
-          <div className="v3-fpc-head-row">
-            <span className={'v3-fpc-gs-stat v3-num ' + (gsOnSlope ? 'ok' : 'warn')}>
-              3° GS · {gsOnSlope ? 'On slope' : `${gsDevFt > 0 ? '+' : '−'}${Math.abs(gsDevFt).toLocaleString()} ft`}
-            </span>
-            <button
-              type="button"
-              className="v3-fpc-link"
-              aria-expanded={showChart}
-              onClick={() => setDetailTab(showChart ? 'vectors' : 'approach')}
-            >
-              {showChart ? 'Hide chart' : 'Profile'}
-            </button>
-          </div>
-          <div className="v3-fpc-gs-bar" aria-hidden="true">
-            <div className={'v3-fpc-gs-fill ' + (gsOnSlope ? 'ok' : 'warn')} style={{ width: `${gsProgressPct}%` }} />
-          </div>
-          {showChart && (
-            <div className="v3-fpc-gs-chart">
-              <GlideSlopeIndicator flight={flight} runway={rwyObj} traffic={s.aircraft} isHeli={isHeli} queueRanks={queueRanks} />
-            </div>
-          )}
+      {runwayEnabled && visibleRunways.length > 0 && !awaitingRunway && (
+        <div className="v3-fpc-rwy-dd-row">
+          <span className="v3-fpc-lbl">Runway</span>
+          <AlderSelect
+            size="sm"
+            align="right"
+            ariaLabel={flight.kind === 'arrival' ? 'Change approach runway' : 'Assign runway'}
+            value={flight.runway}
+            options={runwayDropdownOptions}
+            onChange={val => {
+              if (val && val !== flight.runway) onIssue('assign', val)
+            }}
+          />
         </div>
       )}
 
-      {/* 4. Phase-adaptive Vectors: only unlocked dials are interactive; locked ones collapse cleanly */}
-      {isAirborne && (
-        <div className="v3-fpc-section" role="group" aria-label="Airspeed, altitude and heading requests">
+      {hasGoAround && (
+        <div className="v3-fpc-abort">
+          <button
+            type="button"
+            className={'v3-btn v3-deck-btn v3-ga-btn v3-fpc-ga-btn' + (confirmGa ? ' confirming' : '')}
+            title={gaNeedsConfirm ? 'Click twice inside 1.5 NM to confirm go-around' : 'Go around [G]'}
+            onMouseEnter={() => intend('goaround')}
+            onMouseLeave={() => intend(undefined)}
+            onClick={handleGoAroundClick}
+          >
+            <kbd>G</kbd>
+            <span>{confirmGa ? 'Confirm go-around?' : 'Go around'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Progressive Levels 2–3 tab strip (collapsed by default -> strict L1!) */}
+      <div className="v3-fpc-tabs" role="tablist" aria-label="Aircraft details">
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeCardTab === t.id}
+            className={'v3-fpc-tab' + (activeCardTab === t.id ? ' active' : '')}
+            onClick={() => toggleCardTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* LEVEL 2: Approach deck (on click) */}
+      {activeCardTab === 'approach' && showGsStrip && (
+        <div className="v3-fpc-section" role="tabpanel" aria-label="Approach">
+          <ApproachSlotDeck
+            flight={flight}
+            runway={rwyObj}
+            traffic={s.aircraft}
+            state={s}
+            isHeli={isHeli}
+            queueRanks={queueRanks}
+            defaultTab={detailTab === 'approach' ? 'sightline' : 'slot'}
+          />
+        </div>
+      )}
+
+      {/* LEVEL 2: Vectors (on click) */}
+      {activeCardTab === 'vectors' && isAirborne && (
+        <div className="v3-fpc-section" role="tabpanel" aria-label="Airspeed, altitude and heading requests">
           {unlockedVectors.length > 0 && (
             <div className="v3-fpc-vec-list">
               {unlockedVectors.map(v => (
@@ -927,37 +1067,31 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         </div>
       )}
 
-      {/* 5. Compact inline Stand & Rollout exit summary + progressive More actions */}
-      {showArrivalPrep && (
-        <div className="v3-fpc-section" aria-label="Pre-landing ground prep">
-          <div className="v3-fpc-head-row">
-            <span className="v3-fpc-prep-sum">
-              Stand <strong className="v3-num">{standId || 'TBD'}</strong>
-              {showExitMode ? <> · <strong>{exitLabel}</strong></> : null}
-              {standNode?.terminal ? <span className="v3-fpc-prep-term"> · {standNode.terminal}</span> : null}
-            </span>
-            <button
-              type="button"
-              className="v3-fpc-link"
-              aria-expanded={showStandEdit}
-              onClick={() => setDetailTab(showStandEdit ? 'vectors' : 'console')}
-            >
-              {showStandEdit ? 'Done' : 'Edit'}
-            </button>
-          </div>
-          {showStandEdit && onAssignStand && (
+      {/* LEVEL 2: Ops (stand, exit, spacing, opposite runways, secondary clearances) */}
+      {activeCardTab === 'ops' && (
+        <div className="v3-fpc-section v3-fpc-ops-panel" role="tabpanel" aria-label="Operations">
+          {showArrivalPrep && (
             <div className="v3-fpc-prep-drawer">
-              <AlderSelect
-                size="sm"
-                align="left"
-                ariaLabel="Reassign arrival stand"
-                title={standOpts.length > 0 ? 'Reassign stand' : 'No alternate stands'}
-                value={flight.stand || ''}
-                options={standOpts.length > 0 ? standOpts : [{ value: flight.stand || '', label: 'No alternates', disabled: true }]}
-                onChange={val => {
-                  if (val) onAssignStand(val)
-                }}
-              />
+              <div className="v3-fpc-head-row">
+                <span className="v3-fpc-prep-sum">
+                  Stand <strong className="v3-num">{standId || 'TBD'}</strong>
+                  {showExitMode ? <> · <strong>{exitLabel}</strong></> : null}
+                  {standNode?.terminal ? <span className="v3-fpc-prep-term"> · {standNode.terminal}</span> : null}
+                </span>
+              </div>
+              {onAssignStand && (
+                <AlderSelect
+                  size="sm"
+                  align="left"
+                  ariaLabel="Reassign arrival stand"
+                  title={standOpts.length > 0 ? 'Reassign stand' : 'No alternate stands'}
+                  value={flight.stand || ''}
+                  options={standOpts.length > 0 ? standOpts : [{ value: flight.stand || '', label: 'No alternates', disabled: true }]}
+                  onChange={val => {
+                    if (val) onAssignStand(val)
+                  }}
+                />
+              )}
               {showExitMode && (
                 <div className="v3-exit-seg" role="group" aria-label="Preferred runway exit mode">
                   {(
@@ -981,140 +1115,127 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
               )}
             </div>
           )}
+
+          {runwayEnabled && hasOppositeChoices && !awaitingRunway && (
+            <button
+              type="button"
+              className="v3-rwy-opp-toggle"
+              aria-pressed={showOppositeRwy}
+              onClick={() => setShowOppositeRwy(v => !v)}
+            >
+              {showOppositeRwy ? 'Hide opposite runways' : 'Show opposite runways'}
+            </button>
+          )}
+
+          <div className="v3-fpc-ops-grid">
+            {extraClearances.map(action => (
+              <button
+                key={action}
+                type="button"
+                className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                onClick={() => onRun(action)}
+              >
+                {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
+                <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
+              </button>
+            ))}
+            {spacingActions.map(action => (
+              <button
+                key={action}
+                type="button"
+                className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                onClick={() => onRun(action)}
+              >
+                {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
+                <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
+              </button>
+            ))}
+            {secondaryActions.map(action => (
+              <button
+                key={action}
+                type="button"
+                className="v3-btn v3-deck-btn v3-fpc-sec-btn"
+                onClick={() => onRun(action)}
+              >
+                {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
+                <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
+              </button>
+            ))}
+            {(showFollowMeExtra || flight.followMe) && (
+              <button
+                type="button"
+                className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (flight.followMe ? ' v3-deck-escort-on' : '')}
+                aria-pressed={!!flight.followMe}
+                onClick={() => onFollowMe(!flight.followMe)}
+              >
+                {flight.followMe ? 'Dismiss follow-me' : 'Assign follow-me'}
+              </button>
+            )}
+            {(showReverseInline || showReverseBtn) && (
+              <button
+                type="button"
+                className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (reverseActive ? ' caution' : '')}
+                onClick={() => onRun(reverseActive ? 'hold' : 'reverse')}
+              >
+                {reverseActive ? 'Stop reverse tow' : 'Reverse with tug & escort'}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      {/* 6. Inline HOLD_POSITION / active reverse tow + collapsible secondary ops */}
-      {showReverseInline && (
-        <div className="v3-fpc-section">
-          <button
-            type="button"
-            className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (reverseActive ? ' caution' : '')}
-            title={
-              reverseActive
-                ? 'Stop reverse tow and disconnect tug'
-                : 'Call a compatible tug and rear escort to reverse clear along taxiway'
-            }
-            onClick={() => onRun(reverseActive ? 'hold' : 'reverse')}
-          >
-            {reverseActive ? 'Stop reverse tow' : 'Reverse with tug & escort'}
-          </button>
-        </div>
-      )}
-
-      {hasMoreOps && (spacingActions.length > 0 || secondaryActions.length > 0 || showFollowMeExtra || (showReverseBtn && !showReverseInline)) && (
-        <>
-          <button
-            type="button"
-            className="v3-fpc-more-toggle"
-            aria-expanded={moreOpen}
-            onClick={() => setMoreOpen(v => !v)}
-          >
-            <span>More actions</span>
-            <span aria-hidden="true">{moreOpen ? '▾' : '▸'}</span>
-          </button>
-          {moreOpen && (
-            <div className="v3-fpc-section v3-fpc-ops-grid v3-fpc-more-body">
-              {spacingActions.map(action => (
-                <button
-                  key={action}
-                  type="button"
-                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
-                  onMouseEnter={() => intend(action)}
-                  onMouseLeave={() => intend(undefined)}
-                  onFocus={() => intend(action)}
-                  onBlur={() => intend(undefined)}
-                  onClick={() => onRun(action)}
-                >
-                  {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-                  <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
-                </button>
-              ))}
-              {secondaryActions.map(action => (
-                <button
-                  key={action}
-                  type="button"
-                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
-                  onMouseEnter={() => intend(action)}
-                  onMouseLeave={() => intend(undefined)}
-                  onClick={() => onRun(action)}
-                >
-                  {commands[action][0] && <kbd>{commands[action][0]}</kbd>}
-                  <span>{actionLabel(action, flight, route?.destination, minSpdKt, extendNm)}</span>
-                </button>
-              ))}
-              {showFollowMeExtra && (
-                <button
-                  type="button"
-                  className={'v3-btn v3-deck-btn v3-fpc-sec-btn' + (flight.followMe ? ' v3-deck-escort-on' : '')}
-                  aria-pressed={!!flight.followMe}
-                  onClick={() => onFollowMe(!flight.followMe)}
-                >
-                  {flight.followMe ? 'Dismiss follow-me' : 'Assign follow-me'}
-                </button>
-              )}
-              {showReverseBtn && !showReverseInline && (
-                <button
-                  type="button"
-                  className="v3-btn v3-deck-btn v3-fpc-sec-btn"
-                  title="Call a compatible tug and rear escort to reverse clear along taxiway"
-                  onClick={() => onRun('reverse')}
-                >
-                  Reverse with tug &amp; escort
-                </button>
-              )}
+      {/* LEVEL 3: Status & Crew (pilot badge, 7 dimensions, receipt detail, radio, tools) */}
+      {activeCardTab === 'status' && (
+        <div className="v3-fpc-section v3-fpc-status-panel" role="tabpanel" aria-label="Status and crew">
+          <PilotBadge flight={flight} size={36} />
+          <div className="v3-fpc-meta-row">
+            <span className="v3-fpc-route">
+              {linkedMovement ? `${linkedMovement.origin} → ${linkedMovement.destination}` : flight.kind === 'arrival' ? 'Inbound' : 'Outbound'}
+            </span>
+            <span className="v3-receipt-detail">{receipt.detail}</span>
+          </div>
+          <dl className="v3-fpc-dims" aria-label="Flight status dimensions">
+            <div><dt>Phase</dt><dd>{receipt.dimensions.physicalPhase}</dd></div>
+            <div><dt>Radio</dt><dd>{receipt.dimensions.radio}</dd></div>
+            <div><dt>Auth</dt><dd>{receipt.dimensions.authority}</dd></div>
+            <div><dt>Ramp</dt><dd>{receipt.dimensions.ramp}</dd></div>
+            <div><dt>TCAS</dt><dd>{receipt.dimensions.tcas}</dd></div>
+            <div><dt>Sched</dt><dd>{receipt.dimensions.timetable}</dd></div>
+            <div><dt>GSE</dt><dd>{receipt.dimensions.gse}</dd></div>
+          </dl>
+          {flight.flow?.required && (
+            <div className="v3-receipt-line warn">
+              <strong>Flow EDCT {time((s.zulu - s.time + flight.flow.slot + 86400) % 86400, true)}Z</strong>
+              <span>
+                {flight.flow.releaseUntil && flight.flow.releaseUntil > s.time
+                  ? ' Released ' + time(Math.ceil(flight.flow.releaseUntil - s.time))
+                  : ' Release required'}
+              </span>
             </div>
           )}
-        </>
-      )}
-
-      {/* 7. Quarantined Go around button */}
-      {hasGoAround && (
-        <div className="v3-fpc-abort">
-          <button
-            type="button"
-            className={'v3-btn v3-deck-btn v3-ga-btn v3-fpc-ga-btn' + (confirmGa ? ' confirming' : '')}
-            title={gaNeedsConfirm ? 'Click twice inside 1.5 NM to confirm go-around' : 'Go around [G]'}
-            onMouseEnter={() => intend('goaround')}
-            onMouseLeave={() => intend(undefined)}
-            onClick={handleGoAroundClick}
-          >
-            <kbd>G</kbd>
-            <span>{confirmGa ? 'Confirm go-around?' : 'Go around'}</span>
-          </button>
+          {flight.conditional && (
+            <div className="v3-receipt-line warn">
+              <strong>After {flight.conditional.callsign}</strong> conditional clearance active
+            </div>
+          )}
+          {flight.radioStage && flight.pending && !heard && (
+            <div className="v3-receipt-line" role="status">
+              <strong>{formatRadioStage(flight.radioStage)}</strong>
+              <span> {commands[flight.pending][1]}{paused ? ' (queued while paused)' : ''}</span>
+            </div>
+          )}
+          <footer className="v3-fpc-foot">
+            <span className={'v3-fpc-status' + (flight.readbackError && flight.radioStage === 'READBACK_CHECK' ? ' danger' : '')}>
+              {latestRadio ? latestRadio.text : statusText}
+            </span>
+            <div className="v3-fpc-tools">
+              <button type="button" className="v3-fpc-link" onClick={onOpenComposer}>Composer</button>
+              {onInspect && <button type="button" className="v3-fpc-link" onClick={onInspect}>Details</button>}
+              <button type="button" className="v3-fpc-link" onClick={onOpenCli}>Log</button>
+            </div>
+          </footer>
         </div>
       )}
-
-      {/* 8. Quiet latest radio snippet + quick utilities */}
-      <footer className="v3-fpc-foot">
-        <span className={'v3-fpc-status' + (flight.readbackError && flight.radioStage === 'READBACK_CHECK' ? ' danger' : '')}>
-          {latestRadio ? latestRadio.text : statusText}
-        </span>
-        <div className="v3-fpc-tools">
-          <button type="button" className="v3-fpc-link" onClick={onOpenComposer}>Composer</button>
-          {onInspect && <button type="button" className="v3-fpc-link" onClick={onInspect}>Details</button>}
-          <button type="button" className="v3-fpc-link" onClick={onOpenCli}>Log</button>
-          <button
-            type="button"
-            className="v3-toolbar-icon-btn v3-fpc-icon"
-            aria-label="Center camera on aircraft"
-            title="Center camera on aircraft"
-            onClick={onLocate}
-          >
-            <Icon name="focus" size={12} />
-          </button>
-          <button
-            type="button"
-            className="v3-fpc-close"
-            aria-label="Deselect flight"
-            title="Deselect flight (Esc)"
-            onClick={onClose}
-          >
-            <span>Deselect</span>
-            <kbd>Esc</kbd>
-          </button>
-        </div>
-      </footer>
     </section>
   )
 }

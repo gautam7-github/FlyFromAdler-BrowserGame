@@ -21,7 +21,8 @@ import type { Simulation,Aircraft,Point,RoutePreview } from '../../model/types'
 import { getPhase,ft,kt,nm,deg,time,type Preferences } from '../../controller/core'
 import {surface,paintBase,paintBaseLabels,world,project,jet,line,ring,dot,text,TAU,NM,type Camera,type Rect,type View,type Context} from './map'
 
-type Props={sim:Simulation;course?:Point[];proposal?:Point[];route?:RoutePreview|null;traces?:readonly FlightTrace[];onTaxi?:(arg?:string)=>void;onDestination?:(destination:string,kind:'runway'|'taxi')=>void;intent?:string;previewAction?:Action;onAssign?:(runway:string)=>void;prefs:Preferences;selected:string;view:View;onSelect:(v:string)=>void;mini?:boolean;preview?:boolean;camera?:{preset:number;change:number;focus?:string;zoom?:number;center?:Point;scale?:number};onRadar?:(id?:string)=>void}
+type SafeInsets={top?:number;right?:number;bottom?:number;left?:number}
+type Props={sim:Simulation;course?:Point[];proposal?:Point[];route?:RoutePreview|null;traces?:readonly FlightTrace[];onTaxi?:(arg?:string)=>void;onDestination?:(destination:string,kind:'runway'|'taxi')=>void;intent?:string;previewAction?:Action;onAssign?:(runway:string)=>void;onFlightContextMenu?:(id:string,x:number,y:number)=>void;onFieldContextMenu?:(x:number,y:number)=>void;prefs:Preferences;selected:string;view:View;onSelect:(v:string)=>void;mini?:boolean;preview?:boolean;safeInsets?:SafeInsets;camera?:{preset:number;change:number;focus?:string;zoom?:number;center?:Point;scale?:number};onRadar?:(id?:string)=>void}
 type Hit=Rect&{id:string}
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
 const contains=(r:Rect,p:Point)=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h
@@ -47,12 +48,14 @@ function tag(g:Context,x:number,y:number,t:string,color:string,size=11,fill='#14
 }
 // Unlike static map text, status chips are live controls' visual peers.
 // Use screen pixels, keep leaders short, and never hide an occupied status behind a free one.
-function runwayChip(g:Context,c:Camera,anchor:Point,side:number,numeral:string,mode:'ARR'|'DEP'|'MIX'|'CLOSED',color:string,fill:string,avoid:Rect[]){
+function runwayChip(g:Context,c:Camera,anchor:Point,side:number,numeral:string,mode:'ARR'|'DEP'|'MIX'|'CLOSED',color:string,fill:string,avoid:Rect[],insets?:SafeInsets){
  const size=11.5,iconW=14,w=iconW+numeral.length*size*.64+14
+ const sL=Math.max(4,(insets?.left??0)+4),sR=Math.max(4,(insets?.right??0)+4),sT=Math.max(5,(insets?.top??0)+5),sB=Math.max(25,(insets?.bottom??0)+25)
+ const maxX=Math.max(sL,c.w-sR-w),maxY=Math.max(sT,c.h-sB)
  let best:Rect|undefined,score=Infinity
  for(const dy of [side*32,side*56,-side*32,-side*56,side*80,-side*80])
   for(const dx of [side*10,side*w*.6,-side*w*.6]){
-   const box={x:clamp(anchor.x+dx-w/2,4,c.w-w-4),y:clamp(anchor.y+dy-10,5,c.h-25),w,h:20}
+   const box={x:clamp(anchor.x+dx-w/2,sL,maxX),y:clamp(anchor.y+dy-10,sT,maxY),w,h:20}
    let cost=Math.hypot(box.x+w/2-anchor.x,box.y+10-anchor.y)+(dy*side<0?13:0)
    if(contains(box,anchor))cost+=200
    for(const r of avoid)if(overlap(box,r))cost+=300
@@ -208,7 +211,13 @@ export function Scope(props:Props){
   }
   function leave(){hover=destination='';altRoute=[]}
   root.addEventListener('pointerleave',leave)
-  function context(e:Event){e.preventDefault()}
+  function context(e:MouseEvent){
+   e.preventDefault()
+   if(latest.current.mini||latest.current.preview)return
+   const pick=nearest(hit,position(e))
+   if(pick&&latest.current.onFlightContextMenu){latest.current.onFlightContextMenu(pick.id,e.clientX,e.clientY);return}
+   if(latest.current.onFieldContextMenu)latest.current.onFieldContextMenu(e.clientX,e.clientY)
+  }
   function dblclick(e:MouseEvent){
    if(latest.current.mini||latest.current.preview)return
    const pick=nearest(hit,position(e))
@@ -277,7 +286,28 @@ export function Scope(props:Props){
      c.x=camera.center.x;c.y=camera.center.y;c.scale=clamp(camera.scale,min,max)
     }else if(preset===3){c.scale=Math.min(c.w,c.h)/(NM*1.12);c.x=r.threshold.x;c.y=r.threshold.y}
     else if(preset===2){c.x=-Math.sin(r.heading)*NM*1.62;c.y=-Math.cos(r.heading)*NM*1.62;c.scale=Math.min(c.w/(NM*6.7),c.h/(NM*3))}
-    else c.scale=Math.min(c.w/(preview?6800:7400),c.h/(preview?3900:4200))
+    else if((s.airport??'').toUpperCase()==='ADLER')c.scale=Math.min(c.w/(preview?6800:7400),c.h/(preview?3900:4200))
+    else{
+     let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity
+     for(const rw of s.runways){
+      minX=Math.min(minX,rw.start.x,rw.end.x);maxX=Math.max(maxX,rw.start.x,rw.end.x)
+      minY=Math.min(minY,rw.start.y,rw.end.y);maxY=Math.max(maxY,rw.start.y,rw.end.y)
+     }
+     for(const n of idx.graph.nodes){
+      if(n.kind==='STAND'||n.kind==='REMOTE_BAY'||n.kind==='HOLD_SHORT'){
+       minX=Math.min(minX,n.x);maxX=Math.max(maxX,n.x)
+       minY=Math.min(minY,n.y);maxY=Math.max(maxY,n.y)
+      }
+     }
+     if(Number.isFinite(minX)&&Number.isFinite(minY)){
+      const spanX=Math.max(1200,(maxX-minX)*1.24+360)
+      const spanY=Math.max(700,(maxY-minY)*1.75+420)
+      c.x=(minX+maxX)/2;c.y=(minY+maxY)/2
+      c.scale=clamp(Math.min(c.w/spanX,c.h/spanY),min,max)
+     }else{
+      c.scale=Math.min(c.w/(preview?6800:7400),c.h/(preview?3900:4200))
+     }
+    }
     if(camera?.focus&&!mini){
      const a=s.aircraft.find(a=>a.id===camera.focus)
      if(a){
@@ -339,6 +369,7 @@ export function Scope(props:Props){
      paintPeopleLayer(g,c,peoplePool,solar)
     }
    }
+   const insets=latest.current.safeInsets
    if(!mini)for(const r of s.runways){
     const q=project(c,r.threshold),start=project(c,r.start),end=project(c,r.end)
     const closed=r.active==='CLOSED'
@@ -351,11 +382,14 @@ export function Scope(props:Props){
       const blocked=closed||r.wake>0||r.status!=='FREE'
       const chipCol=closed?'#fca5a5':blocked?amber:prefs.contrast?active:'#87f1c6'
       const chipBg=closed?'#3d1016f2':blocked?'#382a13f5':'#0e3c35f5'
-      runwayChip(g,c,start,1,r.id,r.active,chipCol,chipBg,avoid)
+      runwayChip(g,c,start,1,r.id,r.active,chipCol,chipBg,avoid,insets)
      }
      if(end.x>=0&&end.x<c.w&&end.y>=0&&end.y<c.h){
-      const x=clamp(end.x,25,c.w-25),y=clamp(end.y+32,15,c.h-15)
-      if(!avoid.some(q=>overlap(q,{x:x-20,y:y-10,w:40,h:20})))avoid.push(tag(g,x,y,r.reciprocal,closed?'#fca5a5':'#cbdae6',11))
+      const sL=Math.max(25,(insets?.left??0)+25),sR=Math.max(25,(insets?.right??0)+25)
+      const sT=Math.max(15,(insets?.top??0)+15),sB=Math.max(15,(insets?.bottom??0)+15)
+      const x=clamp(end.x,sL,Math.max(sL,c.w-sR)),y=clamp(end.y+32,sT,Math.max(sT,c.h-sB))
+      const label=closed?`${r.reciprocal} CLSD`:r.reciprocal
+      if(!avoid.some(q=>overlap(q,{x:x-24,y:y-10,w:48,h:20})))avoid.push(tag(g,x,y,label,closed?'#fca5a5':'#cbdae6',11))
      }
      if(!closed&&(solar.isNight||s.weather.lvp)&&(r.active==='ARR'||r.active==='MIX')){const d=850*(1-(now%500)/500);dot(g,q.x-d*Math.sin(r.heading)*c.scale,q.y+d*Math.cos(r.heading)*c.scale,2.2,'#f6f8ff')}
     }

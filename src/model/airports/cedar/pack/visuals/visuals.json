@@ -1,0 +1,146 @@
+{
+  "pierStyles": {
+    "Terminal 2": {
+      "label": "TERMINAL 2 · WEST",
+      "subtitle": "COASTAL INTL · 11 GATES (10S · 1L)",
+      "accent": "#59a6d8",
+      "roofDay": "#758b94",
+      "roofNight": "#26373c",
+      "hullDay": "#3e525a",
+      "hullNight": "#19262a",
+      "glassDay": "#92c4be",
+      "glassNight": "#e6c585",
+      "bayPitch": 42
+    },
+    "Terminal 1": {
+      "label": "TERMINAL 1 · EAST",
+      "subtitle": "REGIONAL CONCOURSE · 5M GATES",
+      "accent": "#55b8a4",
+      "roofDay": "#7f93a3",
+      "roofNight": "#2c3944",
+      "hullDay": "#465766",
+      "hullNight": "#1c2630",
+      "glassDay": "#9ec6db",
+      "glassNight": "#e2be7d",
+      "bayPitch": 40
+    }
+  },
+  "surroundings": {
+    "airport": "CEDAR",
+    "urban": [
+      {
+        "name": "Quay Hill District",
+        "points": [
+          [
+            420,
+            660
+          ],
+          [
+            2600,
+            660
+          ],
+          [
+            2600,
+            1180
+          ],
+          [
+            420,
+            1180
+          ]
+        ]
+      },
+      {
+        "name": "North Harbour",
+        "points": [
+          [
+            -2600,
+            660
+          ],
+          [
+            -180,
+            660
+          ],
+          [
+            -180,
+            1080
+          ],
+          [
+            -2600,
+            1080
+          ]
+        ]
+      }
+    ],
+    "water": [
+      {
+        "name": "Cedar Bay",
+        "points": [
+          [
+            -2600,
+            -480
+          ],
+          [
+            2600,
+            -480
+          ],
+          [
+            2600,
+            -1350
+          ],
+          [
+            -2600,
+            -1350
+          ]
+        ]
+      }
+    ],
+    "rivers": [],
+    "roads": [
+      {
+        "name": "Harbor Drive",
+        "points": [
+          [
+            -2600,
+            -395
+          ],
+          [
+            2600,
+            -395
+          ]
+        ],
+        "dashedCenter": true
+      },
+      {
+        "name": "Bayfront Hwy",
+        "points": [
+          [
+            -2600,
+            600
+          ],
+          [
+            2600,
+            600
+          ]
+        ],
+        "dashedCenter": true
+      }
+    ],
+    "labels": [
+      {
+        "text": "CEDAR BAY",
+        "x": 0,
+        "y": -880
+      },
+      {
+        "text": "QUAY HILL",
+        "x": 1450,
+        "y": 920
+      },
+      {
+        "text": "NORTH HARBOUR",
+        "x": -1350,
+        "y": 860
+      }
+    ]
+  }
+}

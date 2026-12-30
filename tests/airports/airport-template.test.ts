@@ -455,7 +455,7 @@ describe('Airport template packs', () => {
     expect(installed.meta.id).toBe('EXMC')
     expect(installed.data.layoutHash).toBe('ef7fe11a')
     expect(hasAirport('EXMC')).toBe(true)
-    expect(listAirports().map(a => a.meta.id)).toEqual(['ADLER', 'EXMC'])
+    expect(listAirports().map(a => a.meta.id)).toEqual(['ADLER', 'CEDAR', 'EXMC'])
     expect(getAirport('EXMC')).toBe(installed)
 
     const sim = createSimulation({ airport: 'EXMC', seed: 'EXMC0001', mode: 'sandbox' })
@@ -492,7 +492,7 @@ describe('Airport template packs', () => {
     expect(result.module?.data.layoutHash).toBe('ef7fe11a')
     expect(adlerAirport.meta.id).toBe('ADLER')
     expect(hasAirport('ADLER')).toBe(true)
-    expect(listAirports().map(a => a.meta.id)).toEqual(['ADLER'])
+    expect(listAirports().map(a => a.meta.id)).toEqual(['ADLER', 'CEDAR'])
   })
 
   it('projects facility half-extents against rotated runway axes during RSA/ILS checks', () => {

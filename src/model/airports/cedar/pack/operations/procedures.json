@@ -1,0 +1,61 @@
+{
+  "sids": {
+    "27": [
+      "CEDAR1W",
+      "QUAYS1W",
+      "HAVEN1W",
+      "POINT1W"
+    ],
+    "09": [
+      "CEDAR1E",
+      "QUAYS1E",
+      "HAVEN1E",
+      "POINT1E"
+    ]
+  },
+  "arrivalFixes": [
+    {
+      "id": "QUAYS",
+      "bearingDeg": 320,
+      "distanceNm": 14,
+      "altitudeFt": 4500,
+      "x": -16666,
+      "y": 19862
+    },
+    {
+      "id": "BLUFF",
+      "bearingDeg": 40,
+      "distanceNm": 14,
+      "altitudeFt": 4000,
+      "x": 16666,
+      "y": 19862
+    },
+    {
+      "id": "HAVEN",
+      "bearingDeg": 140,
+      "distanceNm": 14,
+      "altitudeFt": 4000,
+      "x": 16666,
+      "y": -19862
+    },
+    {
+      "id": "POINT",
+      "bearingDeg": 220,
+      "distanceNm": 14,
+      "altitudeFt": 4500,
+      "x": -16666,
+      "y": -19862
+    }
+  ],
+  "runwayRoles": {
+    "normal": [
+      "MIX"
+    ],
+    "reversed": [
+      "MIX"
+    ],
+    "maintenance": [
+      "MIX"
+    ]
+  }
+}

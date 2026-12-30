@@ -1,0 +1,229 @@
+{
+  "hangars": [
+    {
+      "id": "DEPOT-1",
+      "name": "Central GSE Depot",
+      "terminal": "T2",
+      "x": -785,
+      "y": -245,
+      "heading": 3.141592653589793,
+      "width": 92,
+      "depth": 36
+    }
+  ],
+  "facilities": [
+    {
+      "id": "CEDAR-TWR",
+      "name": "Cedar Control Tower",
+      "kind": "TOWER",
+      "x": 530,
+      "y": -245,
+      "width": 34,
+      "depth": 34
+    },
+    {
+      "id": "CEDAR-RFFS",
+      "name": "Cedar RFFS Station",
+      "kind": "FIRE_GARAGE",
+      "x": -450,
+      "y": 500,
+      "width": 72,
+      "depth": 30,
+      "bays": 3
+    },
+    {
+      "id": "CEDAR-FUEL",
+      "name": "Jet-A1 Fuel Farm",
+      "kind": "FUEL_FARM",
+      "x": -905,
+      "y": -245,
+      "width": 90,
+      "depth": 50,
+      "tanks": 2
+    }
+  ],
+  "supportBuildings": [
+    {
+      "id": "CEDAR-OPS",
+      "label": "OPS ANNEX",
+      "subtitle": "MAINTENANCE & CREW",
+      "kind": "APOC",
+      "x": 635,
+      "y": -245,
+      "width": 84,
+      "depth": 34,
+      "accent": "#38bdf8"
+    }
+  ],
+  "serviceRoads": [
+    {
+      "id": "CEDAR_HEAD_SVC",
+      "kind": "SPINE",
+      "points": [
+        {
+          "x": -985,
+          "y": -198
+        },
+        {
+          "x": 705,
+          "y": -198
+        }
+      ]
+    },
+    {
+      "id": "CEDAR_DEPOT_SVC",
+      "kind": "SPINE",
+      "points": [
+        {
+          "x": -985,
+          "y": -320
+        },
+        {
+          "x": -718,
+          "y": -320
+        }
+      ]
+    },
+    {
+      "id": "CEDAR_WEST_SVC",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -985,
+          "y": -198
+        },
+        {
+          "x": -985,
+          "y": -320
+        }
+      ]
+    },
+    {
+      "id": "CEDAR_DEPOT_E",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -718,
+          "y": -198
+        },
+        {
+          "x": -718,
+          "y": -320
+        }
+      ]
+    },
+    {
+      "id": "DRV_FUEL",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": -905,
+          "y": -198
+        },
+        {
+          "x": -905,
+          "y": -220
+        }
+      ]
+    },
+    {
+      "id": "DRV_TWR",
+      "kind": "CONNECTOR",
+      "points": [
+        {
+          "x": 530,
+          "y": -198
+        },
+        {
+          "x": 530,
+          "y": -228
+        }
+      ]
+    },
+    {
+      "id": "DRV_RFFS",
+      "kind": "STATION_APRON",
+      "points": [
+        {
+          "x": -450,
+          "y": 485
+        },
+        {
+          "x": -450,
+          "y": 465
+        }
+      ]
+    }
+  ],
+  "exclusionZones": [
+    {
+      "id": "RUNWAY_27_09",
+      "kind": "RUNWAY_SURFACE",
+      "minX": -1475,
+      "maxX": 1475,
+      "minY": 235,
+      "maxY": 365
+    },
+    {
+      "id": "TERMINAL_2",
+      "kind": "TERMINAL",
+      "minX": -665,
+      "maxX": 68,
+      "minY": -275,
+      "maxY": -215
+    },
+    {
+      "id": "TERMINAL_1",
+      "kind": "TERMINAL",
+      "minX": 86,
+      "maxX": 454,
+      "minY": -275,
+      "maxY": -215
+    },
+    {
+      "id": "DEPOT_1_BLDG",
+      "kind": "TERMINAL",
+      "minX": -831,
+      "maxX": -739,
+      "minY": -263,
+      "maxY": -227
+    },
+    {
+      "id": "CEDAR_TWR_BLDG",
+      "kind": "TERMINAL",
+      "minX": 513,
+      "maxX": 547,
+      "minY": -262,
+      "maxY": -228
+    },
+    {
+      "id": "CEDAR_OPS_BLDG",
+      "kind": "TERMINAL",
+      "minX": 593,
+      "maxX": 677,
+      "minY": -262,
+      "maxY": -228
+    },
+    {
+      "id": "CEDAR_FUEL_BOX",
+      "kind": "TERMINAL",
+      "minX": -950,
+      "maxX": -860,
+      "minY": -270,
+      "maxY": -220
+    }
+  ],
+  "gseFleetPerHangar": {
+    "DEPOT-1": 5
+  },
+  "baySlot": {
+    "columnOffsets": {
+      "BAGGAGE": -28,
+      "FUEL": 0,
+      "TUG": 28
+    },
+    "jitterX": 4,
+    "depthOffsetM": 8,
+    "rowSpacingM": 12
+  }
+}

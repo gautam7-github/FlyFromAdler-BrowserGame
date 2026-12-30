@@ -140,7 +140,7 @@ describe('ArrivalQueuePanel UI', () => {
       const gameHtml = renderToStaticMarkup(
         <Game
           sim={sim}
-          prefs={prefDefaults}
+          prefs={{ ...prefDefaults, layoutMode: 'expert' }}
           setPrefs={noop}
           modal={null}
           openModal={noop}

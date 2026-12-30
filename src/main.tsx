@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createSimulation, initRapierPhysics, type Simulation, type Options } from './model'
+import { createSimulation, DEFAULT_AIRPORT_ID, hasAirport, initRapierPhysics, type Simulation, type Options } from './model'
 import { TUTORIAL_OPTIONS } from './model/ops/tutorial'
 import {
   CustomiseAirports,
@@ -42,7 +42,6 @@ import './view/styles/aerolight-menus.css'
 import './view/styles/alder-v3.css'
 import './view/styles/design-system.css'
 import './view/styles/airport-profile.css'
-import './view/styles/info-pages.css'
 
 function BootSkeleton() {
   return (
@@ -112,12 +111,18 @@ function App() {
   const [msg, message] = useState('')
   const [serial, next] = useState(0)
   const [airportVersion, setAirportVersion] = useState(0)
-  const [selectedAirport, setSelectedAirport] = useState<string>('ADLER')
+  const [selectedAirport, setSelectedAirport] = useState<string>(() => {
+    const last = restore<Partial<Options>>('last', {})
+    return last.airport && hasAirport(last.airport) ? last.airport.toUpperCase() : DEFAULT_AIRPORT_ID
+  })
   const timer = useRef(0)
   const recorded = useRef<Simulation | null>(null)
   const effectivePrefs = sim && shiftThemeOverride ? { ...prefs, theme: shiftThemeOverride } : prefs
 
-  const open = (p: Panel) => setModal(p ? { kind: p } : null)
+  const open = (p: Panel) => {
+    if (p === 'customise') setModal({ kind: 'airport', tab: 'byoa' })
+    else setModal(p ? { kind: p } : null)
+  }
   const close = () => setModal(null)
 
   function notify(s: string) {
@@ -139,7 +144,7 @@ function App() {
     silence()
     if (!prefs.muted) unlock()
     if (modified(o.airport) && o.mode !== 'sandbox') {
-      notify('Use Sandbox for a custom layout, or reset it in Airport packs.')
+      notify('Use Sandbox for a custom layout, or reset it in BYOA.')
       return
     }
     const scene = createSimulation(o)
@@ -254,22 +259,10 @@ function App() {
             onExitTutorial={reset}
           />
         ) : (
-          <Launch {...{ start, resumeSaved, prefs, open, selectedAirport, airportVersion }} />
-        )}
-        {modalKind === 'customise' && (
-          <Dialog title="Airport packs" close={close}>
-            <CustomiseAirports
-              activeAirport={selectedAirport}
-              onSelect={id => {
-                setSelectedAirport(id)
-                setModal(null)
-              }}
-              onRegistryChange={nextId => {
-                setAirportVersion(v => v + 1)
-                if (nextId) setSelectedAirport(nextId)
-              }}
-            />
-          </Dialog>
+          <Launch
+            {...{ start, resumeSaved, prefs, open, selectedAirport, airportVersion }}
+            onSelectAirport={setSelectedAirport}
+          />
         )}
         {modalKind === 'settings' && (
           <Dialog title="Settings" close={close} width={580}>
@@ -288,10 +281,26 @@ function App() {
             <History start={start} />
           </Dialog>
         )}
-        {modalKind === 'airport' && (
+        {(modalKind === 'airport' || modalKind === 'customise') && (
           <AirportProfileDialog
-            airportId={sim?.state.airport ?? 'ADLER'}
+            airportId={sim?.state.airport ?? selectedAirport}
             s={sim?.state}
+            initialTab={modalKind === 'customise' ? 'byoa' : modal?.kind === 'airport' ? modal.tab : undefined}
+            byoaPanel={
+              sim ? undefined : (
+                <CustomiseAirports
+                  activeAirport={selectedAirport}
+                  onSelect={id => {
+                    setSelectedAirport(id)
+                    setModal({ kind: 'airport', tab: 'airport' })
+                  }}
+                  onRegistryChange={nextId => {
+                    setAirportVersion(v => v + 1)
+                    if (nextId) setSelectedAirport(nextId)
+                  }}
+                />
+              )
+            }
             onClose={close}
           />
         )}

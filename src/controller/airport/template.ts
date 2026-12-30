@@ -6,7 +6,7 @@ import {
   type AirportTemplateBundle,
   type AirportTemplateFiles,
 } from '../../model/airports/template'
-import { getAirport, hasAirport, registerAirport, unregisterAirport } from '../../model/airports/registry'
+import { getAirport, hasAirport, isBuiltinAirport, registerAirport, unregisterAirport } from '../../model/airports/registry'
 import { createSimulation } from '../../model'
 import {
   EMPTY_ROUTE_CATALOGUE_DATA,
@@ -113,6 +113,9 @@ export function installAirportTemplate(
   if (!result.module) throw new Error(result.errors.join('\n') || 'Invalid airport template.')
   const mod = result.module
   const id = mod.meta.id
+  if (isBuiltinAirport(id)) {
+    throw new Error(`Cannot overwrite built-in ${id} airport. Use a distinct 3–8 character code.`)
+  }
   if (hasAirport(id) && !options.replace) {
     throw new Error(`Airport ${id} is already installed. Pass { replace: true } to replace it.`)
   }

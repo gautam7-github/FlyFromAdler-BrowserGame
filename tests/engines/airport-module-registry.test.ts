@@ -127,8 +127,9 @@ describe('Modular Airport Pack & Registry', () => {
     unregisterAirport('EXMP')
   })
 
-  it('registers ADLER as the sole playable airport and exposes full metadata, airside, visuals, and traffic packs', () => {
+  it('registers built-in airports (ADLER and CEDAR) and exposes full metadata, airside, visuals, and traffic packs', () => {
     expect(hasAirport('ADLER')).toBe(true)
+    expect(hasAirport('CEDAR')).toBe(true)
     expect(hasAirport('ZZZZ')).toBe(false)
     const alder = getAirport('ADLER')
     expect(alder.meta.id).toBe('ADLER')

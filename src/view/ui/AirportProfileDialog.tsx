@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildAirportProfile, getAirport, type AirportProfileSimInput } from '../../model/airports'
 import { time } from '../../controller/core'
 import { AirlineLogo, Dialog, TabGroup } from './primitives'
@@ -22,16 +22,30 @@ function fmtSurface(surface: string): string {
   return surface.charAt(0) + surface.slice(1).toLowerCase()
 }
 
+export type AirportDialogTab = 'airport' | 'byoa' | 'shift'
+
 export function AirportProfileDialog({
   airportId,
   s,
+  initialTab,
+  byoaPanel,
   onClose,
 }: {
   airportId: string
   s?: AirportProfileSimInput
+  initialTab?: AirportDialogTab
+  byoaPanel?: ReactNode
   onClose: () => void
 }) {
-  const [tab, setTab] = useState<'airport' | 'shift'>('airport')
+  const resolveTab = (requested?: AirportDialogTab): AirportDialogTab => {
+    if (requested === 'byoa' && !s && byoaPanel) return 'byoa'
+    if (requested === 'shift' && s?.stats) return 'shift'
+    return 'airport'
+  }
+  const [tab, setTab] = useState<AirportDialogTab>(() => resolveTab(initialTab))
+  useEffect(() => {
+    setTab(resolveTab(initialTab))
+  }, [initialTab, !!s, !!byoaPanel])
   const [trafficOpen, setTrafficOpen] = useState(false)
   const [weatherOpen, setWeatherOpen] = useState(false)
   const [carrierLimit, setCarrierLimit] = useState(INITIAL_ROWS)
@@ -87,7 +101,23 @@ export function AirportProfileDialog({
           </div>
         )}
 
-        {(!s || tab === 'airport') && (
+        {!s && byoaPanel && (
+          <div className="v3-ap-tabs-row">
+            <TabGroup
+              label="Airport and BYOA views"
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { id: 'airport', label: 'Airport' },
+                { id: 'byoa', label: 'BYOA' },
+              ]}
+            />
+          </div>
+        )}
+
+        {!s && byoaPanel && tab === 'byoa' && byoaPanel}
+
+        {((!s && (!byoaPanel || tab === 'airport')) || (s && tab === 'airport')) && (
           <>
             <div className="v3-ap-overview">
               <div className="v3-ap-map-frame">

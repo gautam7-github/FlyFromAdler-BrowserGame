@@ -24,7 +24,7 @@ export interface AlderFindPaletteProps {
   onLocateFlight: (id: string) => void
   onFocusArea: (center: Point, scale: number) => void
   onInspectRunway: () => void
-  onOpenTimetable?: () => void
+  onOpenTimetable?: (movementId?: string) => void
 }
 
 export function AlderFindPalette(props: AlderFindPaletteProps) {
@@ -78,7 +78,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
         detail: parts.join('  '),
         exact: !!q && label.toUpperCase() === q,
         onPick: () => {
-          onOpenTimetable?.()
+          onOpenTimetable?.(m.movementId)
           onClose()
         },
       })

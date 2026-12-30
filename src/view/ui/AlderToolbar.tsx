@@ -4,7 +4,7 @@ import { time, wind, type Preferences } from '../../controller/core'
 import { getAirport } from '../../model/airports'
 import type { Point, SimState } from '../../model/types'
 import type { View } from '../canvas/map'
-import { Icon, type Panel } from '../components/Chrome'
+import { Icon, atisWord, type Panel } from '../components/Chrome'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
 import type { DeskScope } from './tokens'
@@ -38,35 +38,6 @@ function ToolbarGlyph({ kind, size = 14 }: { kind: 'panel' | 'menu' | 'save' | '
     >
       <path d={path} />
     </svg>
-  )
-}
-
-type ToolbarMenuSection = 'quick' | 'airside' | 'inspect' | 'camera' | 'help' | 'exit'
-
-function MenuSubmenuHeader({
-  id,
-  label,
-  open,
-  onToggle,
-}: {
-  id: string
-  label: string
-  open: boolean
-  onToggle: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      aria-haspopup="true"
-      aria-expanded={open}
-      aria-controls={id}
-      className="v3-menu-submenu"
-      onClick={onToggle}
-    >
-      <span>{label}</span>
-      <span className="v3-menu-triangle" aria-hidden="true" />
-    </button>
   )
 }
 
@@ -152,17 +123,13 @@ export function AlderToolbar(props: AlderToolbarProps) {
     : []
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreViewsOpen, setMoreViewsOpen] = useState(false)
-  const [openMenuSection, setOpenMenuSection] = useState<ToolbarMenuSection | null>(() =>
-    pendingAirside.length > 0 ? 'airside' : 'inspect',
-  )
-  const toggleMenuSection = (section: ToolbarMenuSection) =>
-    setOpenMenuSection(current => (current === section ? null : section))
   const menuRef = useRef<HTMLDivElement>(null)
   const hard = s.options.difficulty === 'hardcore'
   const activeRunways = s.runways.filter(r => r.active !== 'CLOSED')
   const rwySummary = activeRunways.map(r => r.id).join(' ') || 'Closed'
   const wxClass = s.weather.lvp ? 'danger' : !s.weather.vmc ? 'warn' : ''
   const extraPresets = cameraPresets ?? []
+  const windShort = `${String(Math.round(s.weather.windDir)).padStart(3, '0')}°/${Math.round(s.weather.windSpeed)}kt`
 
   useEffect(() => {
     if (!menuOpen) return
@@ -366,226 +333,224 @@ export function AlderToolbar(props: AlderToolbarProps) {
                 <ToolbarGlyph kind="menu" size={15} />
               </button>
               {menuOpen && (
-                <div className="v3-popover v3-toolbar-menu" role="menu" aria-label="Menu">
-                  <div className="v3-menu-quick" role="group" aria-label="Quick ops">
-                    <div className="v3-menu-fact">
-                      <span>Active runways</span>
-                      <b className="v3-num">{rwySummary}</b>
+                <div className="v3-popover v3-toolbar-menu v3-switchboard" role="menu" aria-label="Menu">
+                  {/* Tower Supervisor Switchboard Header Plate */}
+                  <div className="v3-sb-plate">
+                    <div className="v3-sb-runways" aria-label={`Active runways ${rwySummary}`}>
+                      {activeRunways.length > 0 ? (
+                        activeRunways.map(r => (
+                          <div key={r.id} className="v3-sb-rwy-stamp">
+                            <strong className="v3-num">{r.id}</strong>
+                            <span>{r.active}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="v3-sb-rwy-stamp is-closed">
+                          <strong>CLSD</strong>
+                        </div>
+                      )}
                     </div>
-                    {s.duration > 0 && (
-                      <div className="v3-menu-fact">
-                        <span>Remaining</span>
-                        <b className="v3-num">{time(Math.max(0, Math.ceil(s.duration - s.time)))}</b>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={closeAnd(() => (onOpenRunways ? onOpenRunways() : onOpen('settings')))}
-                    >
-                      <Icon name="settings" size={14} />
-                      <span>Manage runways &amp; lighting</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('weather'))}>
-                      <Icon name="weather" size={14} />
-                      <span>Weather &amp; ATIS</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onSave)}>
-                      <ToolbarGlyph kind="save" size={14} />
-                      <span>{lastSavedAt ? 'Save shift (saved)' : 'Save shift'}</span>
-                      <kbd>⌘S</kbd>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-pressed={!prefs.muted}
-                      onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
-                    >
-                      <Icon name={prefs.muted ? 'muted' : 'sound'} size={14} />
-                      <span>{prefs.muted ? 'Unmute audio' : 'Mute audio'}</span>
-                    </button>
+                    <div className="v3-sb-meta v3-num">
+                      <span className={'v3-sb-atis ' + (wxClass || 'ok')}>
+                        ATIS {atisWord(s.weather.atis)} · {windShort}
+                      </span>
+                      <span className="v3-sb-clock">
+                        {s.duration > 0
+                          ? `${time(Math.max(0, Math.ceil(s.duration - s.time)))} left`
+                          : s.options.mode === 'sandbox'
+                            ? 'Sandbox'
+                            : 'Endless'}
+                      </span>
+                    </div>
                   </div>
 
+                  {/* Airside requests interrupt strip (only when vehicles waiting) */}
                   {pendingAirside.length > 0 && (
-                    <>
-                      <MenuSubmenuHeader
-                        id="toolbar-menu-airside"
-                        label={`Airside requests (${airsideCount})`}
-                        open={openMenuSection === 'airside'}
-                        onToggle={() => toggleMenuSection('airside')}
-                      />
-                      <div id="toolbar-menu-airside" className="v3-menu-section" hidden={openMenuSection !== 'airside'}>
+                    <div className="v3-sb-airside" role="group" aria-label={`Airside requests (${airsideCount})`}>
+                      <span className="v3-sb-airside-lbl">Airside crossing ({airsideCount})</span>
+                      <div className="v3-sb-airside-btns">
                         {pendingAirside.map(v => (
                           <button
                             key={v.id}
                             type="button"
                             role="menuitem"
+                            className="v3-sb-airside-btn"
                             onClick={closeAnd(() => onSurfaceClear?.(v.id))}
                           >
-                            <Icon name="taxi" size={14} />
-                            <span>Clear {v.name} ({v.runway})</span>
+                            Clear {v.name} ({v.runway})
                           </button>
                         ))}
                       </div>
-                    </>
+                    </div>
                   )}
 
-                  <MenuSubmenuHeader
-                    id="toolbar-menu-inspect"
-                    label="Inspect & workspace"
-                    open={openMenuSection === 'inspect'}
-                    onToggle={() => toggleMenuSection('inspect')}
-                  />
-                  <div id="toolbar-menu-inspect" className="v3-menu-section" hidden={openMenuSection !== 'inspect'}>
-                    <button type="button" role="menuitem" onClick={closeAnd(onFind)}>
-                      <Icon name="focus" size={14} />
-                      <span>Find flight, runway or stand</span>
-                      <kbd>⌘K</kbd>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
-                      <Icon name="airport" size={14} />
-                      <span>Runway status (view)</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
-                      <Icon name="tower" size={14} />
-                      <span>Airport profile</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onLegend)}>
-                      <ToolbarGlyph kind="legend" size={14} />
-                      <span>Map symbols</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
-                      <ToolbarGlyph kind="panel" size={14} />
-                      <span>Reset layout</span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
-                      <Icon name="screen" size={14} />
-                      <span>Toggle fullscreen</span>
-                    </button>
-                  </div>
+                  {/* Band 1: Equal-height 2-column switchboard (zero dead space) */}
+                  <div className={'v3-sb-band-top' + (onCameraView ? '' : ' is-single')}>
+                    <div className="v3-sb-col-left" role="group" aria-label="Quick switches">
+                      <span className="v3-sb-sec-lbl">Actions</span>
+                      <div className="v3-sb-tiles">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={'v3-sb-tile' + (lastSavedAt ? ' is-saved' : '')}
+                          onClick={closeAnd(onSave)}
+                        >
+                          <span className="v3-sb-tile-top">
+                            <strong>Save</strong>
+                            <kbd>⌘S</kbd>
+                          </span>
+                          <span className="v3-sb-tile-sub">
+                            {lastSavedAt ? 'Saved locally' : 'Encrypt & store'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          aria-pressed={!prefs.muted}
+                          className={'v3-sb-tile' + (!prefs.muted ? ' is-live' : '')}
+                          onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
+                        >
+                          <span className="v3-sb-tile-top">
+                            <strong>Audio</strong>
+                            <span className="v3-sb-state">{prefs.muted ? 'OFF' : 'ON'}</span>
+                          </span>
+                          <span className="v3-sb-tile-sub">
+                            {prefs.muted ? 'Muted' : 'Tower VHF'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="v3-sb-tile"
+                          onClick={closeAnd(() => (onOpenRunways ? onOpenRunways() : onOpen('settings')))}
+                        >
+                          <span className="v3-sb-tile-top">
+                            <strong>Runways</strong>
+                            <span className="v3-sb-glyph" aria-hidden="true">→</span>
+                          </span>
+                          <span className="v3-sb-tile-sub">Config &amp; lighting</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="v3-sb-tile"
+                          onClick={closeAnd(() => onOpen('weather'))}
+                        >
+                          <span className="v3-sb-tile-top">
+                            <strong>Weather</strong>
+                            <span className="v3-sb-glyph" aria-hidden="true">→</span>
+                          </span>
+                          <span className="v3-sb-tile-sub">Wind &amp; ATIS</span>
+                        </button>
+                      </div>
+                    </div>
 
-                  {onCameraView && (
-                    <>
-                      <MenuSubmenuHeader
-                        id="toolbar-menu-camera"
-                        label="Camera views"
-                        open={openMenuSection === 'camera'}
-                        onToggle={() => toggleMenuSection('camera')}
-                      />
-                      <div id="toolbar-menu-camera" className="v3-menu-section" hidden={openMenuSection !== 'camera'}>
-                        <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(0, 'airport'))}>
-                          <Icon name="focus" size={14} />
-                          <span>Fit airport</span>
-                        </button>
-                        <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(1, 'radar'))}>
-                          <Icon name="radar" size={14} />
-                          <span>Full airspace</span>
-                          <kbd>1</kbd>
-                        </button>
-                        <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(2, 'airport'))}>
-                          <Icon name="focus" size={14} />
-                          <span>4 NM final</span>
-                          <kbd>2</kbd>
-                        </button>
-                        <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(3, 'airport'))}>
-                          <Icon name="focus" size={14} />
-                          <span>Active threshold</span>
-                          <kbd>3</kbd>
-                        </button>
-                        {onFocusArea && extraPresets.length > 0 && (
-                          <>
-                            {moreViewsOpen &&
-                              extraPresets.map(p => (
-                                <button
-                                  key={p.id}
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={closeAnd(() => onFocusArea(p.center, p.scale))}
-                                >
-                                  <Icon name="airport" size={14} />
-                                  <span>{p.label}</span>
-                                </button>
-                              ))}
+                    {onCameraView && (
+                      <div className="v3-sb-col-right" role="group" aria-label="Camera views">
+                        <span className="v3-sb-sec-lbl">Camera</span>
+                        <div className={'v3-sb-cam-grid' + (onFocusArea && extraPresets.length > 0 ? ' has-zones' : '')}>
+                          <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(0, 'airport'))}>
+                            <span>Fit</span>
+                          </button>
+                          <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(1, 'radar'))}>
+                            <span>Radar</span>
+                            <kbd>1</kbd>
+                          </button>
+                          <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(2, 'airport'))}>
+                            <span>4 NM</span>
+                            <kbd>2</kbd>
+                          </button>
+                          <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(3, 'airport'))}>
+                            <span>Thr</span>
+                            <kbd>3</kbd>
+                          </button>
+                          {onFocusArea && extraPresets.length > 0 && (
                             <button
                               type="button"
-                              className="v3-show-more"
+                              className="v3-sb-more-views"
                               aria-expanded={moreViewsOpen}
                               onClick={() => setMoreViewsOpen(v => !v)}
                             >
-                              <span>{moreViewsOpen ? 'Fewer views' : `More views (${extraPresets.length})`}</span>
-                              <span className="v3-menu-triangle" aria-hidden="true" />
+                              <span>Airport zones ({extraPresets.length})</span>
+                              <span className="v3-sb-glyph" aria-hidden="true">{moreViewsOpen ? '▴' : '▾'}</span>
                             </button>
-                          </>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </>
+                    )}
+                  </div>
+
+                  {/* Full-width expandable airport zones drawer */}
+                  {onCameraView && onFocusArea && extraPresets.length > 0 && moreViewsOpen && (
+                    <div className="v3-sb-zones" role="group" aria-label="Airport camera zones">
+                      {extraPresets.map(p => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="menuitem"
+                          className="v3-sb-zone-btn"
+                          onClick={closeAnd(() => onFocusArea(p.center, p.scale))}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
                   )}
 
-                  <MenuSubmenuHeader
-                    id="toolbar-menu-help"
-                    label="Settings & docs"
-                    open={openMenuSection === 'help'}
-                    onToggle={() => toggleMenuSection('help')}
-                  />
-                  <div id="toolbar-menu-help" className="v3-menu-section" hidden={openMenuSection !== 'help'}>
-                    <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('settings'))}>
-                      <Icon name="settings" size={14} />
-                      <span>All settings</span>
+                  {/* Band 2: Full-width search + symmetric 2×3 desk grid */}
+                  <div className="v3-sb-band-desk">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="v3-sb-find"
+                      onClick={closeAnd(onFind)}
+                    >
+                      <span>Find flight, runway or stand</span>
+                      <kbd>⌘K</kbd>
                     </button>
-                    <a
-                      role="menuitem"
-                      href="./features.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <ToolbarGlyph kind="legend" size={14} />
-                      <span>Features</span>
-                    </a>
-                    <a
-                      role="menuitem"
-                      href="./how-to-play.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <ToolbarGlyph kind="legend" size={14} />
-                      <span>How to play</span>
-                    </a>
-                    <a
-                      role="menuitem"
-                      href="./architecture.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <Icon name="radar" size={14} />
-                      <span>Architecture and internals</span>
-                    </a>
-                    <a
-                      role="menuitem"
-                      href="./privacy.html"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <ToolbarGlyph kind="legend" size={14} />
-                      <span>Privacy policy</span>
-                    </a>
+
+                    <div className="v3-sb-index" role="group" aria-label="Workspace index">
+                      <span className="v3-sb-sec-lbl">Desk</span>
+                      <div className="v3-sb-index-grid">
+                        <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
+                          <span>Runway status</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={closeAnd(onAirportInfo)}>
+                          <span>Airport profile</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={closeAnd(onLegend)}>
+                          <span>Map symbols</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
+                          <span>Reset layout</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
+                          <span>Fullscreen</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                        <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('settings'))}>
+                          <span>All settings</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <MenuSubmenuHeader
-                    id="toolbar-menu-exit"
-                    label="Exit"
-                    open={openMenuSection === 'exit'}
-                    onToggle={() => toggleMenuSection('exit')}
-                  />
-                  <div id="toolbar-menu-exit" className="v3-menu-section" hidden={openMenuSection !== 'exit'}>
-                    <button type="button" role="menuitem" className="danger" onClick={closeAnd(() => onOpen('end'))}>
-                      <Icon name="stop" size={14} />
-                      <span>End shift</span>
+                  {/* Flush utility footer + quarantined End shift */}
+                  <footer className="v3-sb-foot">
+                    <div className="v3-sb-links">
+                      <a role="menuitem" href="./features.html" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Features</a>
+                      <a role="menuitem" href="./how-to-play.html" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Guide</a>
+                      <a role="menuitem" href="./architecture.html" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Internals</a>
+                      <a role="menuitem" href="./privacy.html" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Privacy</a>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="v3-sb-end"
+                      onClick={closeAnd(() => onOpen('end'))}
+                    >
+                      End shift
                     </button>
-                  </div>
+                  </footer>
                 </div>
               )}
             </div>

@@ -402,8 +402,7 @@
 .ws-launch-card {
   pointer-events: auto;
   width: 100%;
-  max-height: 76dvh;
-  overflow-y: auto;
+  overflow: visible;
   background: var(--bg-surface, #faf9f6);
   border-top: 1px solid var(--border-hairline, #d6d4cc);
   display: flex;
@@ -464,17 +463,19 @@
   width: auto;
   height: 32px;
   padding: 0 14px;
-  border: 0;
+  border: 1px solid var(--accent-vermilion, #f04e45);
   border-radius: var(--radius-sm, 4px);
   background: var(--accent-vermilion, #f04e45);
-  color: #ffffff;
+  color: #141413;
   font: 600 12.5px var(--font-sans, system-ui, -apple-system, sans-serif);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .ws-resume-btn:hover {
-  background: var(--accent-vermilion-hover, #d93d34);
+  background: var(--accent-vermilion-tint, #fdeceb);
+  border-color: var(--accent-vermilion-hover, #d93d34);
+  color: #141413;
 }
 
 .ws-resume-discard {
@@ -743,14 +744,15 @@
 }
 
 .ws-launch .start.primary {
-  background: var(--accent-vermilion, #f04e45);
-  border: 1px solid var(--accent-vermilion, #f04e45);
-  color: #ffffff;
+  background: var(--ink-primary, #141413);
+  border: 1px solid var(--ink-primary, #141413);
+  color: #faf9f6;
 }
 
 .ws-launch .start.primary:hover:not(:disabled) {
-  background: var(--accent-vermilion-hover, #d93d34);
-  border-color: var(--accent-vermilion-hover, #d93d34);
+  background: #2b2b28;
+  border-color: #2b2b28;
+  color: #faf9f6;
 }
 
 .ws-launch .start.secondary {
@@ -774,10 +776,14 @@
   right: 0;
   bottom: calc(100% + 12px);
   width: 304px;
+  max-height: max(180px, calc(100dvh - 300px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   background: var(--bg-surface, #faf9f6);
   border: 1px solid var(--border-hairline, #d6d4cc);
   border-radius: var(--radius-sm, 4px);
+  box-shadow: 0 12px 28px rgba(20, 20, 19, 0.16);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -841,7 +847,7 @@
 .ws-pop-error {
   margin: -6px 0 0;
   font: 500 12px var(--font-sans, system-ui, -apple-system, sans-serif);
-  color: var(--accent-vermilion, #f04e45);
+  color: #b52b23;
 }
 
 .ws-pop-customise {
@@ -920,13 +926,11 @@
 }
 
 /* Tooltips (plain UI font, keyboard focus-visible + hover) */
-.ws-launch [data-tip],
-.ws-workstation [data-tip] {
+.ws-launch [data-tip] {
   position: relative;
 }
 
-.ws-launch [data-tip]:is(:hover, :focus-visible)::after,
-.ws-workstation [data-tip]:is(:hover, :focus-visible)::after {
+.ws-launch [data-tip]:is(:hover, :focus-visible)::after {
   content: attr(data-tip);
   position: absolute;
   left: 50%;
@@ -942,10 +946,38 @@
   z-index: 60;
 }
 
-.ws-launch .ws-launch-top [data-tip]:is(:hover, :focus-visible)::after,
-.ws-workstation .ws-topbar [data-tip]:is(:hover, :focus-visible)::after {
+.ws-launch .ws-launch-top [data-tip]:is(:hover, :focus-visible)::after {
   bottom: auto;
   top: calc(100% + 6px);
+}
+
+.ws-launch-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-top: 1px solid #c8cec4;
+  background: #eceee9;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+}
+
+.ws-launch-footer a {
+  color: #464e48;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.ws-launch-footer a:hover {
+  color: #15191c;
+  text-decoration: underline;
+}
+
+.ws-launch-footer a:focus-visible {
+  outline: 2px solid #0654ae;
+  outline-offset: 2px;
 }
 
 @media (max-width: 1120px) {
@@ -1013,6 +1045,9 @@
     position: static;
     order: 3;
     width: 100%;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
   }
 }
 
@@ -1071,4 +1106,71 @@
     align-items: center;
     min-height: 32px;
   }
+}
+
+.ws-launch-hero small.ws-launch-brief-meta {
+  display: block;
+  margin-top: 4px;
+  font: 500 12px var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  color: rgba(250, 249, 246, 0.9);
+  letter-spacing: 0.02em;
+}
+
+.ws-resume-progress {
+  font: 500 11.5px var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  color: var(--ink-secondary, #5c5b57);
+  white-space: nowrap;
+}
+
+.ws-resume-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary, #141413);
+}
+
+.ws-resume-confirm-keep,
+.ws-resume-confirm-drop {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm, 4px);
+  font: 600 12px var(--font-sans, system-ui, -apple-system, sans-serif);
+  cursor: pointer;
+}
+
+.ws-resume-confirm-keep {
+  border: 1px solid var(--border-hairline, #d6d4cc);
+  background: var(--bg-surface, #faf9f6);
+  color: var(--ink-primary, #141413);
+}
+
+.ws-resume-confirm-drop {
+  border: 1px solid var(--accent-vermilion-hover, #d93d34);
+  background: var(--accent-vermilion-tint, #fdeceb);
+  color: #141413;
+}
+
+.ws-launch-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 24px;
+  border-top: 1px solid var(--border-hairline, #d6d4cc);
+  background: var(--bg-canvas, #f4f3ef);
+  font-size: 12px;
+  color: var(--ink-secondary, #5c5b57);
+}
+
+.ws-launch-summary-text {
+  font-weight: 500;
+  color: var(--ink-primary, #141413);
+}
+
+.ws-launch-summary-error {
+  font-weight: 600;
+  color: #b52b23;
 }

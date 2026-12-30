@@ -192,7 +192,144 @@ function pickStandFor(carrier: string, type: string, idx: number): string {
   return medium[idx % medium.length]
 }
 
+function buildGenericSeedBank(opts: Options, rng: () => number): SeedLeg[] {
+  const mod = getAirport(opts.airport)
+  const rate = opts.turnaroundRate ?? 1
+  const scale = Math.max(0.25, opts.traffic || 1)
+  const spacing = (base: number) => Math.max(60, Math.round(base / Math.min(1.8, scale)))
+  const nodes = mod.data.graph.nodes as readonly {
+    id: string
+    kind: string
+    maxCode?: string
+    standSize?: string
+    helipad?: boolean
+  }[]
+  const codeSpan: Record<string, number> = { C: 36, D: 52, E: 65, F: 80 }
+  const standNodes = nodes.filter(n => n.kind === 'STAND' || n.kind === 'REMOTE_BAY')
+  const maxStandSpan = standNodes.reduce((m, n) => Math.max(m, codeSpan[n.maxCode ?? 'C'] ?? 36), 36)
+  const minRunwayLen = mod.data.strips.flat().reduce((m, r) => {
+    const holdOffset = r.holds?.[0]?.offset ?? 0
+    return Math.min(m, r.tora - holdOffset - 70)
+  }, Infinity)
+  const largeStands = standNodes.filter(n => n.standSize === 'LARGE' || n.maxCode === 'E' || n.maxCode === 'F').map(n => n.id)
+  const mediumStands = standNodes
+    .filter(n => !largeStands.includes(n.id) && (n.standSize === 'MEDIUM' || n.maxCode === 'D'))
+    .map(n => n.id)
+  const smallStands = standNodes
+    .filter(n => !largeStands.includes(n.id) && !mediumStands.includes(n.id))
+    .map(n => n.id)
+  const fallbackStands = standNodes.map(n => n.id)
+  const maintenanceActive = !!opts.maintenance && mod.data.strips.length > 1
+
+  const canOperate = (type: string): boolean => {
+    const spec = perf[type]
+    if (!spec) return false
+    if (isHeliType(type)) return standNodes.some(n => !!n.helipad)
+    if (spec.span > maxStandSpan) return false
+    if (Number.isFinite(minRunwayLen) && spec.required > minRunwayLen) return false
+    return true
+  }
+
+  const pickStand = (type: string, idx: number): string => {
+    const spec = perf[type]
+    const span = spec?.span ?? 35
+    const wake = spec?.wake ?? 'M'
+    if (largeStands.length && (wake === 'H' || wake === 'J' || span > 52)) return largeStands[idx % largeStands.length]
+    if (mediumStands.length && (span > 35.9 || ['A321', 'A21N', 'B739', 'B752', 'B763'].includes(type))) {
+      return mediumStands[idx % mediumStands.length]
+    }
+    if (smallStands.length) return smallStands[idx % smallStands.length]
+    if (mediumStands.length) return mediumStands[idx % mediumStands.length]
+    if (largeStands.length) return largeStands[idx % largeStands.length]
+    return fallbackStands[idx % Math.max(1, fallbackStands.length)] ?? ''
+  }
+
+  const catalogue = mod.routeCatalogue
+  const allCataloguePorts = [
+    ...(catalogue?.domesticPorts ?? []),
+    ...(catalogue?.intlClosePorts ?? []),
+    ...(catalogue?.intlFarPorts ?? []),
+    ...(catalogue?.cargoPorts ?? []),
+  ]
+  const portsFor = (type: string): readonly string[] => {
+    const wake = perf[type]?.wake ?? 'M'
+    const chosen =
+      wake === 'H' || wake === 'J'
+        ? (catalogue?.intlFarPorts ?? [])
+        : wake === 'L' || ['AT76', 'DH8D', 'C510', 'C56X'].includes(type)
+          ? (catalogue?.domesticPorts ?? [])
+          : (catalogue?.intlClosePorts ?? [])
+    return chosen.length ? chosen : allCataloguePorts.length ? allCataloguePorts : [opts.airport]
+  }
+
+  const pairs: { carrier: string; type: string; weight: number }[] = []
+  for (const c of mod.traffic.carriers) {
+    for (const t of [...c.shortHaul, ...c.longHaul]) {
+      if (!canOperate(t)) continue
+      if (maintenanceActive && (perf[t]?.wake === 'H' || perf[t]?.wake === 'J')) continue
+      pairs.push({ carrier: c.icao, type: t, weight: Math.max(1, c.weight) })
+    }
+  }
+  const defaultCarrier = mod.traffic.defaultNarrowbodyCarrier || mod.traffic.carriers[0]?.icao || 'ALB'
+  if (!pairs.length) pairs.push({ carrier: defaultCarrier, type: 'A320', weight: 1 })
+  const totalWeight = pairs.reduce((s, p) => s + p.weight, 0)
+  const drawPair = (): { carrier: string; type: string } => {
+    let r = rng() * totalWeight
+    for (const p of pairs) {
+      r -= p.weight
+      if (r <= 0) return p
+    }
+    return pairs[0]
+  }
+
+  const bank: SeedLeg[] = []
+  const pushLeg = (carrier: string, type: string, admitAt: number, idx: number) => {
+    const ports = portsFor(type)
+    const origin = ports[Math.floor(rng() * ports.length)]
+    const destination = ports[Math.floor(rng() * ports.length)]
+    const plannedStand = pickStand(type, idx)
+    bank.push({
+      carrier,
+      type,
+      origin,
+      destination,
+      plannedStand,
+      admitAt,
+      plannedTurnSec: plannedTurnSec({
+        airport: opts.airport,
+        type,
+        origin,
+        carrier,
+        standId: plannedStand,
+        rate,
+      }),
+    })
+  }
+
+  // Opening wave: narrowbody first, then regional/medium, and 1 widebody when supported.
+  const smallPair = pairs.find(p => perf[p.type]?.wake === 'M' && (perf[p.type]?.span ?? 36) <= 36) ?? pairs[0]
+  const propPair = pairs.find(p => ['AT76', 'DH8D', 'CRJ9', 'E75L', 'C56X', 'C510'].includes(p.type)) ?? smallPair
+  const medPair = pairs.find(p => ['A321', 'A21N', 'B739', 'B752', 'B763'].includes(p.type)) ?? smallPair
+  const heavyPair = !maintenanceActive ? pairs.find(p => perf[p.type]?.wake === 'H' || perf[p.type]?.wake === 'J') : undefined
+  const opening: { carrier: string; type: string; admitAt: number }[] = [
+    { ...smallPair, admitAt: 8 },
+    { ...propPair, admitAt: spacing(155) },
+    { ...medPair, admitAt: spacing(320) },
+    ...(heavyPair ? [{ ...heavyPair, admitAt: spacing(540) }] : []),
+  ]
+  opening.forEach((leg, i) => pushLeg(leg.carrier, leg.type, leg.admitAt, i))
+
+  let cursor = bank[bank.length - 1]?.admitAt ?? 8
+  for (let i = 0; i < 34; i++) {
+    cursor += spacing(260 + Math.floor(rng() * 140))
+    const p = drawPair()
+    pushLeg(p.carrier, p.type, cursor, i + opening.length)
+  }
+  return bank
+}
+
 function buildSeedBank(opts: Options, rng: () => number): SeedLeg[] {
+  if (opts.airport.toUpperCase() !== 'ADLER') return buildGenericSeedBank(opts, rng)
   const rate = opts.turnaroundRate ?? 1
   const scale = Math.max(0.25, opts.traffic || 1)
   const spacing = (base: number) => Math.max(60, Math.round(base / Math.min(1.8, scale)))
@@ -308,8 +445,8 @@ export function createInitialTimetable(
   seed: string,
 ): TimetableMovement[] {
   const rng = createRng(seed)
-  const arrRwy = runways.find(r => r.active === 'ARR' || r.active === 'MIX')?.id ?? runways[0]?.id ?? '08L'
-  const depRwy = runways.find(r => r.active === 'DEP' || r.active === 'MIX')?.id ?? runways[0]?.id ?? '08R'
+  const arrRwy = runways.find(r => r.active === 'ARR' || r.active === 'MIX')?.id ?? runways[0]?.id ?? ''
+  const depRwy = runways.find(r => r.active === 'DEP' || r.active === 'MIX')?.id ?? runways[0]?.id ?? ''
   const bank = buildSeedBank(opts, rng)
   const rows: TimetableMovement[] = []
   const usedNums = new Set<string>()

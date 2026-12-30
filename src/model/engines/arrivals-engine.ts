@@ -536,8 +536,9 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.attempts++
     a.priority = true
     a.entered = 0
-    a.rejoin = s.time + 240 + rand() * 100
+    a.rejoin = s.time + 150 + rand() * 50
     a.trackTarget = r.heading
+    a.gaLeg = 'initial'
     a.assignedHeading = s.reverse ? 160 : 180
     a.z = Math.max(a.z, 0.5)
     a.speedOverride = 0

@@ -167,13 +167,10 @@ export function validateAirport(data:AirportData, opts?:ValidateAirportOptions):
   // flow plans dynamically from the airport's strips (zero hardcoded runway names).
   const flowA = data.strips.map(pair => pair[0]?.id).filter((id): id is string => !!id)
   const flowB = data.strips.map(pair => pair[1]?.id).filter((id): id is string => !!id)
-  const plans =
-    data.strips.length >= 2
-      ? [
-          { dep: flowA, arr: flowA },
-          { dep: flowB, arr: flowB },
-        ]
-      : [{ dep: flowA, arr: flowA }]
+  const plans = [
+    { dep: flowA, arr: flowA },
+    { dep: flowB, arr: flowB },
+  ].filter(p => p.dep.length > 0 && p.arr.length > 0)
   for (const { dep, arr } of plans) {
     for (const [grade, span] of Object.entries(classes)) {
       const allowed = (e: Edge) =>

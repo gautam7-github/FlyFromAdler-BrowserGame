@@ -16,12 +16,13 @@ for (const airport of ['ADLER'] as const) {
  it(airport+' keeps the live queue, cancel and shift report consistent',()=>{
   vi.stubGlobal('innerWidth',1440)
   const sim=createSimulation({...defaults,airport,seed:'GXREADY1'})
-  const hud=()=>renderToStaticMarkup(<Game sim={sim} prefs={prefDefaults} modal={null} openModal={noop}
+  const hud=()=>renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,layoutMode:'expert'}} modal={null} openModal={noop}
     open={noop} setPrefs={noop} notify={noop} end={noop}/>)
   const command='pushback'
   const flight=sim.state.aircraft.find(a=>sim.actions(a.id).includes(command))!
   const start=hud()
-  expect(start).not.toContain('data-flight="'+flight.id+'"')
+  // P0/E02/B01: READY_FOR_PUSHBACK departures stay visible in Strips even when parked=false.
+  expect(start).toContain('data-flight="'+flight.id+'"')
   expect(start).toContain('aria-label="Radio transcript"')
   expect(start).toContain('v3-radio-docked')
   expect(start).toContain('aria-label="Radar"')
@@ -37,7 +38,8 @@ for (const airport of ['ADLER'] as const) {
   expect(flight.gs).toBe(0)
   expect(sim.cancel(flight.id).ok).toBe(true)
   expect(sim.actions(flight.id)).toContain(command)
-  expect(hud().includes('data-flight="'+flight.id+'"')).toBe(false)
+  expect(hud().includes('data-flight="'+flight.id+'"')).toBe(true)
+  expect(hud()).not.toContain('Queued: Approve Pushback')
   expect(flight.gs).toBe(0)
   const report=renderToStaticMarkup(<Debrief sim={sim} done={noop} again={noop}/>)
   expect(report).toContain('GXREADY1')

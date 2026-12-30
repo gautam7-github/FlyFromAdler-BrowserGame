@@ -216,7 +216,7 @@ export const LOCAL_STORAGE_INVENTORY: readonly StorageEntry[] = [
     category: 'Encrypted local gameplay state',
   },
   {
-    key: 'tower.1.layout.v4',
+    key: 'tower.1.layout.v5',
     purpose: 'Workspace pane widths, bottom dock height, icon rail toggle, and left menu toggle.',
     retention: 'Updated as you resize or toggle panels.',
     category: 'Functional preference',

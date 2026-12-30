@@ -1,0 +1,26 @@
+{
+  "routeCatalogue": {
+    "domesticPorts": [
+      "KLAX",
+      "KSFO",
+      "KLAS",
+      "KPHX",
+      "KSBA",
+      "KSMF"
+    ],
+    "intlClosePorts": [
+      "CYVR",
+      "MMMX",
+      "MMGL",
+      "KSEA",
+      "KDEN"
+    ],
+    "intlFarPorts": [
+      "KJFK",
+      "KORD",
+      "KATL",
+      "PHNL"
+    ],
+    "cargoPorts": []
+  }
+}
