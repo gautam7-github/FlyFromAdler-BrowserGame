@@ -1,4 +1,4 @@
-import { airportNamesMap, DEFAULT_AIRPORT_ID } from '../model/airports'
+import { airportNamesMap, DEFAULT_AIRPORT_ID, getAirport } from '../model/airports'
 import { formatTcasBadge } from '../model/brain/tcas'
 import type { Action, Aircraft, Authority, Mechanical, Options, Phase, RadioStage, RampStage, SavedSession, SimState, Simulation, Weather, Mode, Difficulty, Preset } from '../model/types'
 import type { TimetableStatus } from '../model/ops/timetable'
@@ -201,7 +201,7 @@ export async function saveShiftSecure(sim: Simulation, reason: 'manual' | 'auto'
  }
  return { record, encrypted: false }
 }
-export async function loadSavedShiftSecure(): Promise<{ record: SavedShiftRecord | null; tampered: boolean; migrated: boolean }> {
+export async function loadSavedShiftSecure(): Promise<{ record: SavedShiftRecord | null; tampered: boolean }> {
  return loadEncryptedShift(() => loadSavedShift())
 }
 export async function clearSavedShiftSecure(): Promise<void> {
@@ -210,6 +210,12 @@ export async function clearSavedShiftSecure(): Promise<void> {
 export function loadSavedShift(): SavedShiftRecord | null {
  const raw = restore<SavedShiftRecord | null>('savedShift', null)
  if (!raw || !raw.payload || raw.payload.version !== 1 || !raw.meta || !validOptions(raw.payload.options)) return null
+ const airportData = getAirport(raw.payload.options.airport).data as { schemaVersion?: string; layoutHash?: string } | undefined
+ if (!airportData) return null
+ const savedSchema = (raw.payload as { schemaVersion?: string }).schemaVersion
+ const savedHash = (raw.payload as { layoutHash?: string }).layoutHash
+ if (airportData.schemaVersion && savedSchema !== airportData.schemaVersion) return null
+ if (airportData.layoutHash && savedHash !== airportData.layoutHash) return null
  return raw
 }
 export function clearSavedShift() {
@@ -252,7 +258,6 @@ export const kt=(v:number)=>Math.round(v*3600/1852)
 export const ft=(v:number)=>Math.round(v/.3048)
 export const nm=(v:number)=>(Math.max(0,v)/1852).toFixed(1)
 export const wind=(w:Weather)=>deg(w.windDir)+' '+Math.round(w.windSpeed)+' KT'
-export const irange=(v:number,range:number)=>Math.round(v/range)*range
 export const runwayName=(a:Aircraft)=>a.crossRunway && a.state==='HOLD_SHORT'?a.crossRunway:a.runway
 export function getPhase(a:Aircraft) {
  if(a.tcas&&(a.tcas.phase==='RA_PENDING'||a.tcas.phase==='RA_ACTIVE'))return formatTcasBadge(a.tcas)

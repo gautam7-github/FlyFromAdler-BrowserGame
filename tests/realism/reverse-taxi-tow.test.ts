@@ -195,7 +195,7 @@ describe('controller-requested reverse taxi with tug and escort', () => {
     expect(arcRes.ok).toBe(false)
     expect(arcRes.message).toMatch(/non-runway taxiway/i)
 
-    // Unassigned arrival in airspace must NOT crash cross veto on ADLER (!ctx.uk)
+    // Unassigned arrival in airspace must NOT crash cross veto on ADLER
     const un = structuredClone(a)
     un.id = 'UN-CROSS'
     un.callsign = 'UNC1'

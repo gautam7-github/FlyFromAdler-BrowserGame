@@ -1,6 +1,6 @@
 import type { GraphNode, SimState } from '../../model/types'
 import type { SurfaceIndex } from '../../model/surface/rails'
-import { getAirport, type PierStyle } from '../../model/airports'
+import { getAirport, type ExclusionBox, type PierStyle } from '../../model/airports'
 import { ADLER_GRID, adlerToWorld } from '../../model/airports/adler/visuals/layout'
 import { ADLER_ROOF_ACCENTS } from '../../model/airports/adler/visuals/surfaceMaterials'
 import type { Preferences } from '../../controller/core'
@@ -16,7 +16,6 @@ function ensureTerminalsWarmed() {
   warmSvgAssets([
     'buildings/solar-panel-array',
     'buildings/t5-roof-hvac',
-    'buildings/t5-roof-skylight',
     'buildings/rooftop-duct-bank',
     'buildings/cooling-tower-pair',
     'buildings/cargo-shed-roof',
@@ -31,6 +30,7 @@ interface TerminalPier {
   cy: number
   heading: number
   length: number
+  yFront: number
   depth: number
   accent: string
   roofDay: string
@@ -63,7 +63,11 @@ function pierKey(n: GraphNode): string {
   return base
 }
 
-function derivePiers(idx: SurfaceIndex, pierStyles: Record<string, PierStyle>): TerminalPier[] {
+function derivePiers(
+  idx: SurfaceIndex,
+  pierStyles: Record<string, PierStyle>,
+  exclusionZones: readonly ExclusionBox[] = [],
+): TerminalPier[] {
   const groups = new Map<string, GraphNode[]>()
   for (const n of idx.stands) {
     const key = pierKey(n)
@@ -83,9 +87,22 @@ function derivePiers(idx: SurfaceIndex, pierStyles: Record<string, PierStyle>): 
     const heading = first.heading ?? 0
     const span = Math.hypot(last.x - first.x, last.y - first.y)
     const length = span + 68
-    // Keep buildings cleanly behind the head-of-stand service road (yFront = -60)
-    // and clear of adjacent airside service roads.
-    const depth = key === 'Terminal 4' ? 50 : 62
+    // Derive terminal setback and depth from declared TERMINAL exclusion zones when present.
+    let yFront = 60
+    let depth = key === 'Terminal 4' ? 50 : 62
+    const behindDir = Math.cos(heading)
+    const zone = exclusionZones.find(z => {
+      if (z.kind !== 'TERMINAL') return false
+      if (cx < z.minX - 40 || cx > z.maxX + 40) return false
+      const midY = (z.minY + z.maxY) * 0.5
+      return (midY - cy) * behindDir > 0
+    })
+    if (zone) {
+      const distA = Math.abs(zone.minY - cy)
+      const distB = Math.abs(zone.maxY - cy)
+      yFront = Math.max(40, Math.min(distA, distB))
+      depth = Math.max(24, Math.abs(zone.maxY - zone.minY))
+    }
     const style = pierStyles[key] ?? { ...DEFAULT_STYLE, label: key.toUpperCase() }
 
     piers.push({
@@ -95,6 +112,7 @@ function derivePiers(idx: SurfaceIndex, pierStyles: Record<string, PierStyle>): 
       cy,
       heading,
       length,
+      yFront,
       depth,
     })
   }
@@ -338,12 +356,12 @@ export function paintTerminals(
   if (s.airport.toUpperCase() === 'ADLER') {
     paintAlderPiers(g, c, mod.visuals.pierStyles, st, cutaway)
   } else {
-    const piers = derivePiers(idx, mod.visuals.pierStyles)
+    const piers = derivePiers(idx, mod.visuals.pierStyles, mod.airside.exclusionZones)
     for (const pier of piers) {
     if (!pierVisible(c, pier)) continue
     const halfW = pier.length * 0.5
-    // Set yFront = -60 so the Head-of-Stand Service Road sits visibly between stands and terminal
-    const yFront = -60
+    // Keep terminal facade aligned with declared exclusion zones (behind head-of-stand service road).
+    const yFront = -pier.yFront
     const yBack = yFront - pier.depth
 
     // Smooth solar-responsive architectural palette blending SimAirport daylight silver/slate
@@ -605,7 +623,7 @@ export function paintTerminalLabels(
   if (z < 0.45) return
   const st = solar ?? getSolarState(6 * 3600, prefs.theme)
   const mod = getAirport(airportId)
-  const piers = derivePiers(idx, mod.visuals.pierStyles)
+  const piers = derivePiers(idx, mod.visuals.pierStyles, mod.airside.exclusionZones)
   const badgeBg = hexRgba(mixHex('#122230', '#0b1621', st.nightFactor), 0.9)
   const placed: { x: number; y: number; w: number; h: number }[] = []
   const collides = (x: number, y: number, w: number, h: number) =>
@@ -672,8 +690,8 @@ export function paintTerminalLabels(
     }
   } else for (const pier of piers) {
     if (!pierVisible(c, pier)) continue
-    // Project point centered on the terminal building roof (local y = -(60 + depth * 0.5))
-    const roofDist = 60 + pier.depth * 0.5
+    // Project point centered on the terminal building roof (local y = -(yFront + depth * 0.5))
+    const roofDist = pier.yFront + pier.depth * 0.5
     const wx = pier.cx + Math.sin(pier.heading) * roofDist
     const wy = pier.cy + Math.cos(pier.heading) * roofDist
     const p = project(c, { x: wx, y: wy })
@@ -692,7 +710,7 @@ export function paintTerminalLabels(
 
     text(g, pier.label, p.x, p.y + 0.5, '#e6f0f8', font, 'center', 800)
 
-    if (z >= 0.42 && prefs.taxi) {
+    if (z >= 0.58 && prefs.taxi) {
       text(g, pier.subtitle, p.x, p.y + h * 0.5 + 8, pier.accent, 8.5, 'center', 700)
     }
   }

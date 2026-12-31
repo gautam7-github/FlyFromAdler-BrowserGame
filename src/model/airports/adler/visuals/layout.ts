@@ -7,14 +7,8 @@ import type { Point } from '../../../types'
  * simulator camera centres naturally while preserving exact reversible transforms.
  */
 export const ADLER_SCHEMA_VERSION = 'adler-v2.1.0' as const
-export const ADLER_GRID_WIDTH_M = 8400
-export const ADLER_GRID_HEIGHT_M = 5600
 export const ADLER_ORIGIN_X = 4200
 export const ADLER_ORIGIN_Y = 2800
-/** Variation +10° E maps horizontal +X (90° true) to 080° magnetic (08L/08R) and -X to 260° magnetic (26R/26L). */
-export const ADLER_VARIATION_DEG = 10
-export const ADLER_ELEVATION_FT = 18
-export const ADLER_ARP = { lat: 51.42, lon: 0.78 } as const
 
 export function adlerToWorld(x: number, y: number): Point {
   return { x: x - ADLER_ORIGIN_X, y: y - ADLER_ORIGIN_Y }
@@ -54,13 +48,3 @@ export const ADLER_GRID = {
   estuaryMaxY: 5280,
   publicRailY: 585,
 } as const
-
-/** Deterministic FNV-1a 32-bit hash exported as 8-hex string for layout/save pinning. */
-export function fnv1aHex(input: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(16).padStart(8, '0')
-}

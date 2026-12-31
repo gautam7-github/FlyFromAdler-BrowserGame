@@ -1,4 +1,3 @@
-import React from 'react'
 import type { DemandRack as DemandRackData } from '../../controller/demandRack'
 import { getPhase, runwayName } from '../../controller/core'
 import type { Aircraft } from '../../model/types'
@@ -6,6 +5,8 @@ import type { Aircraft } from '../../model/types'
 export interface DemandRackProps {
   rack: DemandRackData
   selectedId: string
+  hoveredId?: string
+  onHoverFlight?: (id: string) => void
   onSelect: (id: string) => void
   onFlightContextMenu?: (id: string, x: number, y: number) => void
   onClose?: () => void
@@ -23,6 +24,8 @@ function Bucket({
   items,
   urgentIds,
   selectedId,
+  hoveredId = '',
+  onHoverFlight,
   onSelect,
   onFlightContextMenu,
   tone,
@@ -31,6 +34,8 @@ function Bucket({
   items: Aircraft[]
   urgentIds: ReadonlySet<string>
   selectedId: string
+  hoveredId?: string
+  onHoverFlight?: (id: string) => void
   onSelect: (id: string) => void
   onFlightContextMenu?: (id: string, x: number, y: number) => void
   tone?: 'danger' | 'warn'
@@ -51,9 +56,15 @@ function Bucket({
               <li key={a.id}>
                 <button
                   type="button"
-                  className={'v3-demand-row' + (a.id === selectedId ? ' selected' : '')}
+                  className={
+                    'v3-demand-row' +
+                    (a.id === selectedId ? ' selected' : '') +
+                    (a.id === hoveredId && a.id !== selectedId ? ' v3-is-hovered' : '')
+                  }
                   aria-pressed={a.id === selectedId}
                   onClick={() => onSelect(a.id)}
+                  onPointerEnter={() => onHoverFlight?.(a.id)}
+                  onPointerLeave={() => onHoverFlight?.('')}
                   onContextMenu={e => {
                     if (!onFlightContextMenu) return
                     e.preventDefault()
@@ -81,6 +92,8 @@ function Bucket({
 export function DemandRack({
   rack,
   selectedId,
+  hoveredId = '',
+  onHoverFlight,
   onSelect,
   onFlightContextMenu,
   onClose,
@@ -112,6 +125,8 @@ export function DemandRack({
           items={rack.urgent}
           urgentIds={urgentIds}
           selectedId={selectedId}
+          hoveredId={hoveredId}
+          onHoverFlight={onHoverFlight}
           onSelect={onSelect}
           onFlightContextMenu={onFlightContextMenu}
           tone="danger"
@@ -121,6 +136,8 @@ export function DemandRack({
           items={rack.runwayBound}
           urgentIds={urgentIds}
           selectedId={selectedId}
+          hoveredId={hoveredId}
+          onHoverFlight={onHoverFlight}
           onSelect={onSelect}
           onFlightContextMenu={onFlightContextMenu}
         />
@@ -129,6 +146,8 @@ export function DemandRack({
           items={rack.pushbackDemand}
           urgentIds={urgentIds}
           selectedId={selectedId}
+          hoveredId={hoveredId}
+          onHoverFlight={onHoverFlight}
           onSelect={onSelect}
           onFlightContextMenu={onFlightContextMenu}
           tone="warn"
@@ -139,6 +158,8 @@ export function DemandRack({
             items={otherActionable}
             urgentIds={urgentIds}
             selectedId={selectedId}
+            hoveredId={hoveredId}
+            onHoverFlight={onHoverFlight}
             onSelect={onSelect}
             onFlightContextMenu={onFlightContextMenu}
           />

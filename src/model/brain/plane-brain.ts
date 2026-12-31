@@ -2,8 +2,7 @@ import { KT, perf, wakeDistance, wakeTime } from '../flight/physics'
 import { isDualBridgeType } from '../data/aircraft-doors'
 import { isHeliType, preferredStandSizeFor } from '../airports/shared/aircraft-rules'
 import { aircraftTurnEnvelope } from '../surface/taxi-turn-fillet'
-import type { Action, Aircraft, ArrivalQueueEntry, Phase, Runway, Wake, Weather } from '../types'
-import { formatTcasBadge } from './tcas'
+import type { Action, Aircraft, Phase, Runway, Wake, Weather } from '../types'
 
 export type PlaneCategory =
   | 'ROTORCRAFT'
@@ -18,7 +17,6 @@ export interface PlaneGuidebook {
   icaoType: string
   category: PlaneCategory
   wake: Wake
-  wingspanM: number
   lengthM: number
   requiredRunwayM: number
   preferredStandSize: 'HELI' | 'SMALL' | 'MEDIUM' | 'LARGE'
@@ -39,14 +37,11 @@ export interface PlaneGuidebook {
   canReverseWithTug: boolean
   lvpMinVisibilityM: number
   wakeSummary: string
-  surfaceRules: readonly string[]
 }
 
 export interface InstructionFeasibility {
   feasible: boolean
   reason?: string
-  adjustedArg?: number
-  readbackHint: string
 }
 
 export interface PlaneBrain {
@@ -59,8 +54,6 @@ export interface PlaneBrain {
     arg: string | number | undefined,
     ctx: { aircraft: Aircraft; weather?: Weather; runway?: Runway },
   ): InstructionFeasibility
-  tcasSummary(aircraft: Aircraft): string
-  queueSummary(entry?: ArrivalQueueEntry): string
 }
 
 function classifyCategory(icaoType: string, wake: Wake): PlaneCategory {
@@ -110,7 +103,6 @@ export function buildPlaneGuidebook(icaoType: string, fallbackWake: Wake = 'M'):
     icaoType: type,
     category,
     wake,
-    wingspanM: p.span,
     lengthM: p.length,
     requiredRunwayM: p.required,
     preferredStandSize,
@@ -131,16 +123,6 @@ export function buildPlaneGuidebook(icaoType: string, fallbackWake: Wake = 'M'):
     canReverseWithTug: category !== 'ROTORCRAFT',
     lvpMinVisibilityM: category === 'ROTORCRAFT' ? 800 : 350,
     wakeSummary: `Behind Heavy: ${behindHeavy} NM arr${depHeavySec ? ` / ${depHeavySec}s dep` : ''}`,
-    surfaceRules: [
-      `Hold short of active runways until explicit Tower clearance`,
-      `Verify readback on runway, hold, cross, and altitude clearances`,
-      category === 'ROTORCRAFT'
-        ? `Power-out capable — Charter & Heli pad preferred`
-        : `Follow-me escort cap 12 kt (10 kt LVP); min turn radius ${Math.round(env.minRadius)} m`,
-      preferredTerminal === 'CHARTER'
-        ? `Route to Charter & Heli terminal (R-pads)`
-        : `Route to Commercial Pier (${preferredStandSize} preferred)`,
-    ],
   }
 }
 
@@ -220,25 +202,21 @@ export function evaluatePlaneInstruction(
   if (action === 'speed' && arg !== undefined) {
     const req = Math.round(Number(arg))
     if (!Number.isFinite(req)) {
-      return { feasible: false, reason: 'Invalid airspeed value.', readbackHint: 'Unable speed' }
+      return { feasible: false, reason: 'Invalid airspeed value.' }
     }
     if (req < book.minAirborneKt) {
       return {
         feasible: false,
         reason: `${book.icaoType} minimum safe speed is ${book.minAirborneKt} kt.`,
-        adjustedArg: book.minAirborneKt,
-        readbackHint: `Unable ${req} kt, minimum ${book.minAirborneKt} kt`,
       }
     }
     if (req > book.maxAirborneKt) {
       return {
         feasible: false,
         reason: `${book.icaoType} max terminal speed is ${book.maxAirborneKt} kt.`,
-        adjustedArg: book.maxAirborneKt,
-        readbackHint: `Unable ${req} kt, max ${book.maxAirborneKt} kt`,
       }
     }
-    return { feasible: true, adjustedArg: req, readbackHint: `Speed ${req} kt` }
+    return { feasible: true }
   }
   if (action === 'land' && runway && weather) {
     const xw = Math.abs(runway.crosswind)
@@ -246,21 +224,18 @@ export function evaluatePlaneInstruction(
       return {
         feasible: false,
         reason: `Crosswind ${Math.round(xw)} kt exceeds ${book.icaoType} limit (${book.maxCrosswindKt} kt).`,
-        readbackHint: `Unable crosswind ${Math.round(xw)} kt`,
       }
     }
     if (runway.lda < book.requiredRunwayM) {
       return {
         feasible: false,
         reason: `LDA ${runway.lda} m below ${book.icaoType} minimum (${book.requiredRunwayM} m).`,
-        readbackHint: `Unable runway length`,
       }
     }
     if (weather.visibility < book.lvpMinVisibilityM) {
       return {
         feasible: false,
         reason: `Visibility ${weather.visibility} m below ${book.icaoType} minimum (${book.lvpMinVisibilityM} m).`,
-        readbackHint: `Unable below minima`,
       }
     }
   }
@@ -268,10 +243,9 @@ export function evaluatePlaneInstruction(
     return {
       feasible: false,
       reason: `${book.icaoType} is power-out capable — clear taxi instead of pushback.`,
-      readbackHint: `Power-out ready`,
     }
   }
-  return { feasible: true, readbackHint: `Wilco ${action}` }
+  return { feasible: true }
 }
 
 /** Instantiate a small deterministic Plane Brain attached to a single airframe. */
@@ -283,8 +257,6 @@ export function createPlaneBrain(aircraft: Aircraft): PlaneBrain {
     guidebook,
     checklist: phase => getPhaseChecklist(guidebook, phase),
     evaluate: (action, arg, ctx) => evaluatePlaneInstruction(guidebook, action, arg, ctx),
-    tcasSummary: ac => formatTcasBadge(ac.tcas),
-    queueSummary: entry => (entry ? `#${entry.rank} ${entry.runway}${entry.spacingNm > 0 ? ` · ${entry.spacingNm.toFixed(1)} NM` : ''}` : ''),
   }
 }
 

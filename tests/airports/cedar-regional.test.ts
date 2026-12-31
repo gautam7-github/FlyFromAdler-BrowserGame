@@ -44,6 +44,9 @@ describe('Cedar Quay Regional Airport (CEDAR) — single-runway pack', () => {
     expect(mod.meta.elevationFt).toBe(17)
     expect(mod.data.variation).toBe(0)
     expect(mod.meta.phraseology).toBe('FAA')
+    expect(mod.meta.localUtcOffsetH).toBe(-7)
+    expect(mod.meta.towerFreq).toBe('118.300')
+    expect(mod.meta.voiceLocale).toBe('en-US')
 
     const stands = mod.data.graph.nodes.filter(n => n.kind === 'STAND' || n.kind === 'REMOTE_BAY')
     expect(stands).toHaveLength(16)
@@ -202,7 +205,8 @@ describe('Cedar Quay Regional Airport (CEDAR) — single-runway pack', () => {
         const spec = perf[row.type]
         expect(spec).toBeDefined()
         expect(spec.span).toBeLessThanOrEqual(65)
-        expect(spec.required).toBeLessThanOrEqual(2454)
+        expect(spec.required * 1.1).toBeLessThanOrEqual(2524)
+        expect(['B789', 'A333', 'B772']).not.toContain(row.type)
         expect(['H135', 'AW139', 'S92']).not.toContain(row.type)
       }
       // Step briefly and confirm deterministic progression with zero NaN.

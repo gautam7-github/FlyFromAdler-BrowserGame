@@ -1,3 +1,4 @@
+import { getAirport } from '../../model/airports'
 import { standService } from '../../model/surface/ramp'
 import { getAircraftDoorsLocal } from '../../model/data/aircraft-doors'
 // Apron scenery is strictly visual and read-only on SimState.
@@ -63,9 +64,6 @@ const STAND_WARM_ASSETS = [
   'lighting/floodlight-mast-single',
   'lighting/floodlight-mast-quad',
   'lighting/floodlight-beam-cone',
-  'lighting/apron-edge-lamp',
-  'lighting/warning-beacon-amber',
-  'lighting/stand-walkway-bollard',
   'vehicles/veh-pushback-tug-wide',
   'vehicles/veh-fuel-tanker',
   'vehicles/veh-hydrant-dispenser',
@@ -218,6 +216,26 @@ function concretePalette(solar: SolarState) {
 }
 
 /** Pier wall clearance in local stand frame (-y towards pier facade). */
+function hasHeadServiceRoad(airportId: string | undefined, n: GraphNode): boolean {
+  const roads = getAirport(airportId).airside.serviceRoads
+  if (!roads.length) return false
+  const h = n.heading ?? 0
+  const hx = n.x + Math.sin(h) * 58
+  const hy = n.y + Math.cos(h) * 58
+  for (const seg of roads) {
+    const pts = seg.points
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i]
+      const vx = b.x - a.x, vy = b.y - a.y
+      const lenSq = vx * vx + vy * vy
+      const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((hx - a.x) * vx + (hy - a.y) * vy) / lenSq)) : 0
+      const px = a.x + vx * t, py = a.y + vy * t
+      if (Math.hypot(hx - px, hy - py) <= 25) return true
+    }
+  }
+  return false
+}
+
 function standWallDist(n: GraphNode, isAlder: boolean): number {
   if (!isAlder) return 60
   if (n.maxCode === 'E' || n.maxCode === 'F') return 44
@@ -230,7 +248,8 @@ function paintStandConcrete(
   b: BayBounds,
   z: number,
   solar: SolarState,
-  isAlder: boolean
+  isAlder: boolean,
+  airportId?: string,
 ) {
   const pal = concretePalette(solar)
   const near = z > 0.72
@@ -277,7 +296,7 @@ function paintStandConcrete(
       g.stroke()
     }
 
-    if (!isAlder) {
+    if (!isAlder && !hasHeadServiceRoad(airportId, n)) {
       // Legacy head-of-stand service road sits between terminal facade (-60) and ERA (-36).
       box(g, xL, -60, bayW, 4, mixHex(pal.slabEdge, pal.white, 0.22))
       box(g, xL, -56.2, bayW, 0.45, pal.yellow)
@@ -698,7 +717,7 @@ export function paintStands(
     g.save()
     g.translate(n.x, -n.y)
     g.rotate(n.heading ?? 0)
-    paintStandConcrete(g, n, b, z, st, isAlder)
+    paintStandConcrete(g, n, b, z, st, isAlder, s.airport)
 
     // Calibrated multi-type nosewheel centerline & stop bars (clamped inside pier wallDist)
     if (prefs.taxi && z > 0.21) {
@@ -808,8 +827,8 @@ export function paintStandLabels(
       continue
     }
     if (z < 0.62) continue
-    // One crisp stand plaque cleanly at the head-of-stand line (never overlapping terminal glass)
-    const q = fore(c, n, isAlder ? standWallDist(n, true) - 5 : 40)
+    // One crisp stand plaque cleanly inside the apron ahead of the terminal facade
+    const q = fore(c, n, standWallDist(n, isAlder) - (isAlder ? 5 : 8))
     const h = n.heading ?? 0
     const off = z >= 1.2 ? 12 * z : 0
     sign(g, n.id, q.x + Math.cos(h) * off, q.y + Math.sin(h) * off, '#f6cf69', Math.min(12.5, Math.max(9, z * 4.4)), z)

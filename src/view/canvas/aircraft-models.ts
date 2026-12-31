@@ -373,15 +373,20 @@ export function paintAircraftModel(
   if (lightsOn && len >= 18) {
     const beamLen = a.state === 'TAKEOFF_ROLL' || a.state === 'FINAL' || a.state === 'FLARE' ? len * 1.45 : len * 0.85
     const beamSpread = beamLen * 0.30
-    const grad = g.createLinearGradient(0, -halfLen, 0, -halfLen - beamLen)
-    grad.addColorStop(0, night ? 'rgba(255, 248, 214, 0.44)' : 'rgba(255, 248, 214, 0.16)')
-    grad.addColorStop(1, 'rgba(255, 248, 214, 0)')
-    g.fillStyle = grad
+    g.fillStyle = night ? 'rgba(255, 248, 214, 0.14)' : 'rgba(255, 248, 214, 0.06)'
     g.beginPath()
     g.moveTo(-halfFuse * 0.38, -halfLen)
     g.lineTo(-beamSpread, -halfLen - beamLen)
     g.lineTo(beamSpread, -halfLen - beamLen)
     g.lineTo(halfFuse * 0.38, -halfLen)
+    g.closePath()
+    g.fill()
+    g.fillStyle = night ? 'rgba(255, 248, 214, 0.20)' : 'rgba(255, 248, 214, 0.08)'
+    g.beginPath()
+    g.moveTo(-halfFuse * 0.30, -halfLen)
+    g.lineTo(-beamSpread * 0.56, -halfLen - beamLen * 0.58)
+    g.lineTo(beamSpread * 0.56, -halfLen - beamLen * 0.58)
+    g.lineTo(halfFuse * 0.30, -halfLen)
     g.closePath()
     g.fill()
   }
@@ -418,23 +423,18 @@ export function paintAircraftModel(
         g.closePath()
         g.fill()
 
-        // Main cowling with cylindrical gradient
-        const eGrad = g.createLinearGradient(px - engWid * 0.5, 0, px + engWid * 0.5, 0)
-        eGrad.addColorStop(0, '#1e293b')
-        eGrad.addColorStop(0.28, livery.engine)
-        eGrad.addColorStop(0.62, '#ffffff40')
-        eGrad.addColorStop(1, livery.engine)
+        // Main cowling with flat cylindrical shading bands (zero gradient allocation per frame)
         g.fillStyle = livery.engine
         g.strokeStyle = '#1e293b'
         g.lineWidth = Math.max(0.45, scale * 0.28)
         g.beginPath()
         g.roundRect(px - engWid * 0.5, ey - engLen * 0.48, engWid, engLen * 0.94, engWid * 0.42)
         g.fill()
+        g.fillStyle = 'rgba(15, 23, 42, 0.22)'
+        g.fillRect(px - engWid * 0.48, ey - engLen * 0.42, engWid * 0.24, engLen * 0.82)
+        g.fillStyle = 'rgba(255, 255, 255, 0.22)'
+        g.fillRect(px - engWid * 0.08, ey - engLen * 0.42, engWid * 0.28, engLen * 0.82)
         g.stroke()
-        g.fillStyle = eGrad
-        g.globalAlpha *= 0.38
-        g.fill()
-        g.globalAlpha = quiet ? 0.96 : 1
 
         // Brushed-aluminum or airline-accented intake lip + dark compressor face
         g.fillStyle = livery.engineLip ?? '#cbd5e1'
@@ -504,19 +504,14 @@ export function paintAircraftModel(
   }
   if (!spec.rearEngines) drawEngines()
 
-  // 4. Swept Main Wings (compound root + optional raked wingtip sweep)
-  const wingGrad = g.createLinearGradient(0, wingRootY, 0, wingTipY + wingTipChord)
-  wingGrad.addColorStop(0, '#eef3f7')
-  wingGrad.addColorStop(0.55, livery.wing)
-  wingGrad.addColorStop(1, '#9fb0be')
-
+  // 4. Swept Main Wings (compound root + optional raked wingtip sweep, solid tone with crisp specular strip)
   const drawWingHalf = (side: -1 | 1) => {
     const k = spec.tip === 'RAKE' ? 0.84 : 1
     const kneeX = side * halfSpan * k
     const kneeY = wingRootY + (wingTipY - wingRootY) * (spec.tip === 'RAKE' ? 0.72 : k)
     const kneeChord = wingRootChord + (wingTipChord - wingRootChord) * (spec.tip === 'RAKE' ? 0.72 : k)
-    // Reset wing gradient & outline on each half so starboard wingtip color never bleeds onto port wing!
-    g.fillStyle = wingGrad
+    // Reset wing base fill & outline on each half so starboard wingtip color never bleeds onto port wing!
+    g.fillStyle = livery.wing
     g.strokeStyle = '#334155'
     g.lineWidth = Math.max(0.55, scale * 0.35)
     g.beginPath()
@@ -632,7 +627,7 @@ export function paintAircraftModel(
     }
   }
 
-  g.fillStyle = wingGrad
+  g.fillStyle = livery.wing
   g.strokeStyle = '#334155'
   g.lineWidth = Math.max(0.55, scale * 0.35)
   drawWingHalf(1)
@@ -674,13 +669,7 @@ export function paintAircraftModel(
     g.stroke()
   }
 
-  // 6. Fuselage Cylinder with 3D Cross-Width Shading Gradient
-  const fuseGrad = g.createLinearGradient(-halfFuse, 0, halfFuse, 0)
-  fuseGrad.addColorStop(0, '#94a3b8')
-  fuseGrad.addColorStop(0.22, livery.fuselage)
-  fuseGrad.addColorStop(0.5, '#ffffff')
-  fuseGrad.addColorStop(0.78, livery.fuselage)
-  fuseGrad.addColorStop(1, '#94a3b8')
+  // 6. Fuselage Cylinder with clipped cross-width shading bands (zero gradient allocation per frame)
   g.fillStyle = livery.fuselage
   g.strokeStyle = picked ? accentColor : '#2c3a47'
   g.lineWidth = picked ? 1.4 : Math.max(0.6, scale * 0.36)
@@ -694,11 +683,14 @@ export function paintAircraftModel(
   g.quadraticCurveTo(-halfFuse * 1.04, -halfLen + fuseW * 0.88, 0, -halfLen)
   g.closePath()
   g.fill()
-  // Overlay subtle cylindrical shading
+  // Overlay subtle cylindrical shading bands inside fuselage silhouette
   g.save()
-  g.globalAlpha *= 0.44
-  g.fillStyle = fuseGrad
-  g.fill()
+  g.clip()
+  g.fillStyle = 'rgba(100, 116, 139, 0.20)'
+  g.fillRect(-halfFuse, -halfLen, halfFuse * 0.36, len)
+  g.fillRect(halfFuse * 0.64, -halfLen, halfFuse * 0.36, len)
+  g.fillStyle = 'rgba(255, 255, 255, 0.32)'
+  g.fillRect(-halfFuse * 0.22, -halfLen, halfFuse * 0.44, len)
   g.restore()
   g.stroke()
 

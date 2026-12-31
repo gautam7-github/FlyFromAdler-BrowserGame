@@ -1,5 +1,6 @@
 import type { Result, Runway, Weather } from '../types'
 import { DEG, NM, clamp, delta, makeRunways, metar, norm, toward } from '../flight/physics'
+import { resolveRunwayEnd } from '../flight/runway-lookup'
 import { isHeliType } from '../airports/shared/aircraft-rules'
 import { significantAtis, weatherSensors } from '../flight/arrival'
 import { migrateQueuesOnConfigChange } from '../ops/arrival-queue'
@@ -22,36 +23,12 @@ export function frontTargetDir(isUk: boolean, reverse: boolean): number {
 }
 
 export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean): WeatherEngine {
-  // Reciprocal directions share a physical strip even when not part of
-  // the preferred traffic flow. The weather vector is always live.
-  const alternates = [
-    ...makeRunways(ctx.o.airport, true, !!ctx.o.maintenance),
-    ...makeRunways(ctx.o.airport, false, !!ctx.o.maintenance),
-  ]
-
-  function alternateRunway(id: string): Runway {
-    const s = ctx.s
-    const r = alternates.find(x => x.id === id)!
-    if (!r) return r
-    const primary = s.runways.find(x => x.reciprocal === id)
-    if (primary) {
-      r.wake = primary.wake
-      r.status = primary.status
-      r.active = primary.active
-    }
-    const d = (s.weather.windDir + s.variation) * DEG - r.heading
-    r.headwind = s.weather.windSpeed * Math.cos(d)
-    r.crosswind = s.weather.windSpeed * Math.sin(d)
-    return r
-  }
-
   function run(id: string): Runway {
-    return ctx.s.runways.find(r => r.id === id) ?? alternateRunway(id)
+    return resolveRunwayEnd(ctx.s, id) ?? ctx.s.runways[0]
   }
 
   function runIfAssigned(id: string): Runway | undefined {
-    if (!id) return undefined
-    return ctx.s.runways.find(r => r.id === id) ?? (alternates.find(x => x.id === id) ? alternateRunway(id) : undefined)
+    return resolveRunwayEnd(ctx.s, id)
   }
 
   function runwayChoices(id: string): string[] {
@@ -77,7 +54,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
       s.rvrOverride = seedRvr.slice()
     }
     Object.assign(w, weatherSensors(w, s.rvrOverride))
-    w.vmc = !w.lvp && w.visibility >= (ctx.uk ? 5000 : 8046) && w.ceiling >= (ctx.uk ? 1500 : 3500)
+    w.vmc = !w.lvp && w.visibility >= ctx.procedures.vmcMinVisM && w.ceiling >= ctx.procedures.vmcMinCeilFt
     const published = s.publishedWeather
     const update = change || !published || s.time - (s.atisAt ?? 0) >= 3600 || significantAtis(published, w)
     if (update) {
@@ -124,7 +101,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     const rand = ctx.engines.session.rand
     if (ctx.o.preset === 'front' && !s.front && s.time >= (s.duration || 1800) * 0.4) {
       s.front = true
-      s.targetDir = frontTargetDir(ctx.uk, s.reverse)
+      s.targetDir = frontTargetDir(ctx.procedures.id !== 'FAA', s.reverse)
       s.targetWind = 19
       s.targetCeiling = 1700
       s.targetVisibility = 4800
@@ -139,7 +116,14 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
       s.targetCeiling = clamp(s.targetCeiling + (rand() - 0.5) * 1550, WEATHER_DRIFT_BOUNDS.ceilingMinFt, WEATHER_DRIFT_BOUNDS.ceilingMaxFt)
       s.targetVisibility = clamp(s.targetVisibility + (rand() - 0.5) * 1600, WEATHER_DRIFT_BOUNDS.visMinM, WEATHER_DRIFT_BOUNDS.visMaxM)
       s.nextWeather = s.time + 180 + 150 * rand()
-      if (!s.front && !w.lvp && rand() < 0.18) w.surface = w.surface === 'WET' ? 'DAMP' : 'WET'
+      if (!s.front && !w.lvp) {
+        const wetPossible = w.ceiling <= 3000 || w.visibility < 6000
+        if (wetPossible && rand() < 0.25) {
+          w.surface = w.surface === 'DRY' ? 'DAMP' : 'WET'
+        } else if (w.ceiling >= 2500 && w.visibility >= 5000 && w.surface !== 'DRY' && rand() < 0.35) {
+          w.surface = w.surface === 'WET' || w.surface === 'CONTAMINATED' ? 'DAMP' : 'DRY'
+        }
+      }
       refreshWeather()
     }
     if (ctx.o.difficulty === 'hardcore' && s.time >= s.stormAt && ['WET', 'CONTAMINATED'].includes(w.surface)) {
@@ -219,19 +203,6 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     if (s.ended) return fail('Shift ended.')
     if (s.front && s.reverse === initialReverse && s.time - s.stateChange < 55) {
       return fail('Runway change in progress. Let the wind shift and drain traffic.')
-    }
-    if (
-      ctx.airport.meta.phraseology === 'FAA' &&
-      s.aircraft.some(
-        a =>
-          a.runway === '28R' &&
-          ((a.nodeId.startsWith('28R:') && a.nodeId.endsWith(':clear')) ||
-            a.clearanceLimitNodeId === '28L:F:CROSS' ||
-            (a.state === 'HOLD_POSITION' &&
-              (ctx.surface.edges.get(a.edgeId)?.target === 'F:approach' || ctx.surface.edges.get(a.edgeId)?.target === '28L:F:CROSS')))
-      )
-    ) {
-      return fail('Clear inbound traffic through the 28L crossing first.')
     }
     if (
       s.aircraft.some(
@@ -347,7 +318,7 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
         (occupying(a) || a.pending !== null || crossing(a) || a.state === 'PUSHING_BACK' || (inbound(a) && !isHeliType(a.type) && a.distance < 6 * NM))
     )
     if (busy) return fail('Clear traffic on runway ' + current.id + ' (and final inside 6 NM / pending clearances) before reversing it.')
-    const template = alternates.find(x => x.id === targetId)
+    const template = resolveRunwayEnd(ctx.s, targetId)
     if (!template) return fail('Runway data unavailable for ' + targetId + '.')
     const headwind = s.weather.windSpeed * Math.cos((s.weather.windDir + s.variation) * DEG - template.heading)
     const maxTailwind = s.weather.surface === 'DRY' ? 15 : 10
@@ -390,5 +361,5 @@ export function createWeatherEngine(ctx: EngineContext, initialReverse: boolean)
     return ok('Active runway end: ' + flipped.id)
   }
 
-  return { run, runIfAssigned, alternateRunway, runwayChoices, refreshWeather, evolve, configureWeather, changeConfiguration, setRunwayMode, setRunwayDirection }
+  return { run, runIfAssigned, runwayChoices, refreshWeather, evolve, configureWeather, changeConfiguration, setRunwayMode, setRunwayDirection }
 }

@@ -80,7 +80,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
       lastWake(s, r, a) > 0 ||
       ctx.engines.safety.blocking(r, a) ||
       departureFlow(a) ||
-      deiceTakeoffBlockReason(s.deice, a, s.time) ||
+      deiceTakeoffBlockReason(s.deice, a, s.time, ctx.surface.nodes.has('DEICE_PAD')) ||
       !validTakeoffDistance(a, r)
     ) {
       a.authority = 'LINE_UP'
@@ -186,7 +186,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
     const ga = a.state === 'GO_AROUND',
       p = perf[a.type],
       w = s.weather
-    const top = (a.assignedAltitude ?? (ga ? (a.missedLevel ?? (ctx.uk ? 3000 : 4000)) : ctx.uk ? 3000 : 4000)) * FT
+    const top = (a.assignedAltitude ?? (ga ? (a.missedLevel ?? ctx.procedures.missedAltFt) : ctx.procedures.missedAltFt)) * FT
     const climbRate = p.climb * clamp(1 - (w.temperature - 15) * 0.005, 0.78, 1.12)
     const descendRate = Math.min(climbRate, (1200 * FT) / 60)
     if (ga && t < a.spoolDuration) {
@@ -207,7 +207,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
         }
       }
     }
-    const climbTurnT = ctx.uk ? 65 : 17
+    const climbTurnT = ctx.procedures.climbTurnS
     const downwindT = 110
     const crosswindHdg = (a.assignedHeading + s.variation) * DEG
     const downwindHdg = delta(r.heading + Math.PI)
@@ -274,9 +274,30 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
         const targetRunway = ctx.engines.session.selectRunway(a)
         const wasManual = leg === 'manual'
         if (isHeliType(a.type)) {
+          const pads = ctx.surface.graph.nodes.filter(n => n.helipad)
+          const currentPad = pads.find(n => n.id === a.stand)
+          const freePad =
+            (currentPad && ctx.engines.airportOps.standFree(currentPad.id, a) ? currentPad : undefined) ??
+            pads.find(n => ctx.engines.airportOps.standFree(n.id, a)) ??
+            currentPad ??
+            pads[0]
           a.gaLeg = undefined
-          ctx.engines.arrivals.setupFinal(a, targetRunway, 12 * NM)
           a.missedLevel = undefined
+          a.fms = undefined
+          a.authority = null
+          a.cleared = true
+          a.pending = null
+          a.speedOverride = 0
+          a.speedTarget = 0
+          a.assignedAltitude = undefined
+          a.entered = 0
+          a.runway = targetRunway.id
+          if (freePad) a.stand = freePad.id
+          a.distance = Math.hypot(
+            (freePad?.x ?? targetRunway.threshold.x) - a.x,
+            (freePad?.y ?? targetRunway.threshold.y) - a.y,
+          )
+          ctx.engines.session.setPhase(a, 'APPROACH')
           ctx.engines.comms.log(a.callsign, 'Back with you, rejoining helipad pattern.')
           return
         }
@@ -295,7 +316,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
             ) {
               continue
             }
-            if (b.distance > 13 * NM) continue
+            if (b.distance > 20 * NM) continue
             const sepNm = Math.max(6, wakeDistance(asWake(b), asWake(a), false, s.weather.lvp))
             requestedFafM = Math.max(requestedFafM, b.distance + sepNm * NM)
           }
@@ -311,7 +332,7 @@ export function createDeparturesEngine(ctx: EngineContext): DeparturesEngine {
           if (requestedFafM > 12.5 * NM) {
             const radius = Math.max(1850, (a.gs * a.gs) / (G * Math.tan(25 * DEG)))
             const turnDir: 1 | -1 = delta(toField - a.track) >= 0 ? 1 : -1
-            const holdFloorFt = ctx.uk ? 3000 : 3500
+            const holdFloorFt = ctx.procedures.holdFloorFt
             a.fms = planHoldOrbit(a, a.track, radius, Math.max(holdFloorFt * FT, a.z), turnDir)
             a.distance = a.fms.length + a.fms.final
             enqueueArrival(s, a, targetRunway.id, s.time, true)

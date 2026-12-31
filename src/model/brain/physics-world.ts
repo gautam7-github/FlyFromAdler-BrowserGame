@@ -407,11 +407,3 @@ export function syncPhysicsToVehicles(
   const sync = (physics as BrainPhysicsWorld & { _sync?: (v: GseVehicle[]) => void })._sync
   sync?.(vehicles)
 }
-
-export function isPointBlockedByBuilding(p: Point, airportId?: string): boolean {
-  const zones = getAirport(airportId).airside.exclusionZones
-  for (const z of zones) {
-    if (p.x > z.minX && p.x < z.maxX && p.y > z.minY && p.y < z.maxY) return true
-  }
-  return false
-}

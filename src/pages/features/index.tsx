@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SITE_METADATA } from '../../controller/siteInfo'
 import { AIRCRAFT_SHOWCASE, AIRLINE_SHOWCASE, codeClass } from '../../view/assets/fleetShowcase'
@@ -261,11 +261,12 @@ export function FeaturesPage() {
       <section id="feat-aircraft" className="pp-section" aria-labelledby="feat-aircraft-h">
         <h2 id="feat-aircraft-h">All {AIRCRAFT_SHOWCASE.length} Aircraft SVGs</h2>
         <p>
-          Every silhouette below is the exact top-down CAD SVG drawn live on the airfield canvas —
-          scaled by real wingspan and fuselage length so Code F superheavies dwarf regional jets
-          side by side. Four additional light/rotorcraft types (<code className="info-doc-code">C172</code>,{' '}
-          <code className="info-doc-code">H135</code>, <code className="info-doc-code">AW139</code>,{' '}
-          <code className="info-doc-code">S92</code>) render procedurally with spinning rotors and props.
+          Every silhouette below is a top-down CAD SVG catalog illustration scaled by real wingspan
+          and fuselage length so Code F superheavies dwarf regional jets side by side. The live
+          airfield canvas renders procedural aircraft silhouettes for all 34 types (including{' '}
+          <code className="info-doc-code">C172</code>, <code className="info-doc-code">H135</code>,{' '}
+          <code className="info-doc-code">AW139</code>, and{' '}
+          <code className="info-doc-code">S92</code> with spinning rotors and props).
         </p>
         <div className="feat-svg-grid">
           {AIRCRAFT_SHOWCASE.map(ac => (

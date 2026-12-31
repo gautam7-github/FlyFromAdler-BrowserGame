@@ -1,4 +1,3 @@
-import React from 'react'
 import { isHeliType } from '../../../model/airports/adler/compat/fleet'
 import type { Aircraft } from '../../../model/types'
 import { generatePilotProfile, type PilotProfile } from './pilotAppearance'

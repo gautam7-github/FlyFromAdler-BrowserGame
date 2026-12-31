@@ -1,5 +1,4 @@
 import type { Airport, GseHangar, GseKind, GseState, GseVehicle, Point, TugClass, Wake } from '../types'
-import type { AirportModule } from '../airports/types'
 import { delta, range, toward } from '../flight/physics'
 import { getAirport } from '../airports'
 import { spanLimit } from '../surface/rails'
@@ -1277,16 +1276,6 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     syncPhysicsToVehicles(ctx.physics, gse.vehicles)
   }
 
-  function standServiceReady(flightId: string): boolean {
-    const gse = ctx.s.gse
-    if (!gse) return true
-    return !gse.vehicles.some(
-      v =>
-        v.flightId === flightId &&
-        (v.state === 'DEBOARDING_BAGS' || v.state === 'LOADING_BAGS' || v.state === 'FUELING' || v.state === 'SERVICING')
-    )
-  }
-
   function reset() {
     activeRoutes.clear()
     activeDollies.clear()
@@ -1295,5 +1284,5 @@ export function createGseEngine(ctx: EngineContext): GseEngine {
     for (const v of ctx.s.gse?.vehicles ?? []) ctx.physics?.releaseVehicle(v.id)
   }
 
-  return { preAssignStand, dispatchTug, tugReady, releaseTug, tick, standServiceReady, reset }
+  return { preAssignStand, dispatchTug, tugReady, releaseTug, tick, reset }
 }

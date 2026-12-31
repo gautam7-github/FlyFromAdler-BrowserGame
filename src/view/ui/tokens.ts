@@ -23,31 +23,18 @@ export const V3_COLORS = {
   routeActive: '#141413',
 } as const
 
-export const CTRL_HEIGHTS = {
-  sm: 24,
-  md: 28,
-  lg: 36,
-} as const
-
-export const SPACING_RHYTHM = {
-  inner: 4,
-  group: 8,
-  section: 16,
-  panel: 24,
-} as const
-
 export type DockSize = 'hidden' | 'sm' | 'md' | 'lg'
 export type MobileWorkspaceTab = 'field' | 'panels' | 'strips' | 'timetable' | 'radio' | 'radar'
 export type DeskScope = 'BOTH' | 'TWR' | 'GND'
 
 export const DOCK_HEIGHTS: Record<DockSize, number> = {
   hidden: 0,
-  sm: 180,
-  md: 236,
-  lg: 320,
+  sm: 200,
+  md: 288,
+  lg: 348,
 }
 
-export const LEFT_WIDTH_STD = 248
-export const LEFT_WIDTH_WIDE = 264
+export const LEFT_WIDTH_STD = 280
+export const LEFT_WIDTH_WIDE = 300
 export const STRIP_WIDTH_STD = 320
 export const STRIP_WIDTH_WIDE = 336

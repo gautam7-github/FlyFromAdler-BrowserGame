@@ -103,18 +103,18 @@ describe('Flight Control Panel UX helpers & contracts', () => {
       />,
     )
 
-    // Strict Level 1 default: ApproachSlotDeck, vectors, stand edit, dimensions, and full PilotBadge stay hidden until tab click.
+    // Strict 2+2 tab layout defaults to Clear; PilotBadge, ApproachSlotDeck, dimensions stay inside tabs.
     expect(htmlApproach).toContain('Deselect')
     expect(htmlApproach).toContain('Esc')
     expect(htmlApproach).toContain('7.5 NM to 26R')
     expect(htmlApproach).toContain('9 min MIN')
     expect(htmlApproach).toContain('v3-pilot-avatar')
-    expect(htmlApproach).toContain('v3-fpc-tabs')
-    expect(htmlApproach).toContain('>Approach</button>')
-    expect(htmlApproach).toContain('>Vectors</button>')
-    expect(htmlApproach).toContain('>Ops</button>')
-    expect(htmlApproach).toContain('>Status</button>')
-    expect(htmlApproach).toContain('aria-label="Change approach runway"')
+    expect(htmlApproach).toContain('v3-cp-tabs')
+    expect(htmlApproach).toContain('v3-cp-bracket')
+    expect(htmlApproach).toContain('>Clear</span>')
+    expect(htmlApproach).toContain('>Runway &amp; Gate</span>')
+    expect(htmlApproach).toContain('>Vectors &amp; Spacing</span>')
+    expect(htmlApproach).toContain('>Log &amp; Airframe</span>')
     expect(htmlApproach).not.toContain('v3-asd-tabs')
     expect(htmlApproach).not.toContain('v3-fpc-dims')
     expect(htmlApproach).not.toContain('v3-pilot-badge')
@@ -269,8 +269,10 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(htmlUnassigned).toContain('Assign runway')
     expect(htmlUnassigned).not.toContain('aria-label="Assign runway 26R" aria-pressed="true"')
     expect(htmlUnassigned).toContain('v3-fpc-rwy-meta')
-    expect(htmlUnassigned).toContain('>Vectors</button>')
-    expect(htmlUnassigned).toContain('v3-fpc-abort')
+    expect(htmlUnassigned).toContain('v3-cp-rwys')
+    expect(htmlUnassigned).toContain('v3-cp-rwy-btn')
+    expect(htmlUnassigned).not.toMatch(/aria-label="Assign runway [0-9]+[LRC]?"[^>]*disabled=""/)
+    expect(htmlUnassigned).toContain('>Vectors &amp; Spacing</span>')
     // Stand summary appears once; AlderSelect opens when Edit toggles detailTab='console'.
     const htmlWithStand = renderToStaticMarkup(
       <AlderActionConsole
@@ -306,8 +308,8 @@ describe('Flight Control Panel UX helpers & contracts', () => {
       />,
     )
     expect(htmlWithStand).not.toContain('class="v3-prep-val"')
-    expect(htmlWithStand).toContain('>Ops</button>')
-    expect(htmlWithStand).toContain('>Vectors</button>')
+    expect(htmlWithStand).toContain('>Runway &amp; Gate</span>')
+    expect(htmlWithStand).toContain('>Vectors &amp; Spacing</span>')
     expect(htmlWithStand).not.toContain('v3-fpc-vec-list')
     const gsUnassigned = renderToStaticMarkup(
       <GlideSlopeIndicator flight={unassigned} traffic={[unassigned]} />,
@@ -344,8 +346,8 @@ describe('Flight Control Panel UX helpers & contracts', () => {
         onOpenCli={noop}
       />,
     )
-    // Level 1 shows Taxi primary CTA + Runway dropdown; Reverse tow lives in Ops tab & right-click submenu.
-    expect(htmlHold).toContain('>Ops</button>')
+    // Clear tab shows Taxi primary CTA; Surface Route owns reverse tow & right-click submenu.
+    expect(htmlHold).toContain('>Surface Route</span>')
     expect(htmlHold).toContain('>Taxi</span>')
     const holdMenu = buildAircraftContextMenu(sim.state, holdAc, ['taxi', 'reverse'], ['26R', '26L'], [], {
       onIssue: noop,

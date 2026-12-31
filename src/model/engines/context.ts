@@ -16,12 +16,12 @@ import type {
   Wake,
   Weather,
 } from '../types'
-import { airports, wakeDistance } from '../flight/physics'
+import { wakeDistance } from '../flight/physics'
 import { graphIndex } from '../surface/rails'
 import { wakeHold, type WakeEvent } from '../flight/safety'
 import type { OpsFlight } from '../ops/operations'
 import type { Course } from '../ops/planning'
-import type { AirportDataset, AirportModule } from '../airports'
+import type { AirportDataset, AirportModule, PhraseologyProfile } from '../airports'
 import type { BrainEventBus } from '../brain/event-bus'
 import type { createPlaneBrainRegistry } from '../brain/plane-brain'
 import type { BrainRealismEnforcer } from '../brain/realism-enforcer'
@@ -195,14 +195,12 @@ export interface CommsEngine {
   interphone(a: Flight, text: string): void
   cockpit(a: Flight): { ok: boolean; reason?: string }
   pilotAwareness(): void
-  acceptHeard(a: Flight): boolean
   tickRadio(): void
 }
 
 export interface WeatherEngine {
   run(id: string): Runway
   runIfAssigned(id: string): Runway | undefined
-  alternateRunway(id: string): Runway
   runwayChoices(id: string): string[]
   refreshWeather(change?: boolean): void
   evolve(): void
@@ -227,7 +225,6 @@ export interface AirportOpsEngine {
 export interface SurfaceEngine {
   resetAuthority(a: Flight, preserveFillet?: boolean): void
   atNode(a: Flight, node: GraphNode, heading?: number): void
-  setEdge(a: Flight, e: GraphEdge, progress: number, reverse?: boolean): void
   onRunway(a: Flight, r: Runway, progress: number): void
   releaseToAir(a: Flight): void
   pushEdge(a: Flight): GraphEdge | undefined
@@ -238,21 +235,16 @@ export interface SurfaceEngine {
   arrivalExit(a: Flight, r: Runway, station: number, fast?: boolean, name?: string, preferLast?: boolean): ReturnType<typeof import('../surface/exit-availability').availableExit>
   canUseExit(a: Flight, r: Runway, name: string): boolean
   exitEdge(r: Runway, id: string): GraphEdge | undefined
-  taxiPoints(edges: string[], start: number, aircraft?: Pick<import('../types').Aircraft, 'length' | 'wake' | 'type'>): Point[]
   flightPath(id: string): Point[]
-  projectedPlan(a: Flight, request: string): RailPlan | null
   assignment(a: Flight, argument: string): { phrase: string; reason: string; kind: string; points: Point[] }
   previewAssignment(id: string, runway: string): { phrase: string; reason: string; kind: string; points: Point[] } | null
   assignRunway(a: Flight, argument: string): void
-  amend(a: Flight): boolean
   plan(a: Flight, arg?: string, startAt?: string, previous?: string): RailPlan | null
   previewRoute(id: string, arg?: string): RoutePreview | null
   beginRail(a: Flight, edges: string[], authority: Exclude<Authority, null>, phase: Phase, start?: number): void
   issueTaxi(a: Flight, p: RailPlan): void
   refreshGrid(): void
   neighbours(a: Flight): Flight[]
-  trafficAhead(a: Flight, e: GraphEdge, remaining: number): number
-  finishRail(a: Flight, e: GraphEdge): void
   railStep(a: Flight): void
   reverseVeto(a: Flight, distM?: number): string
   requestReverseTow(a: Flight, distM?: number): Result
@@ -266,7 +258,6 @@ export interface ArrivalsEngine {
   setupArrivalFix(a: Flight): void
   openForArrival(distance: number, incoming?: Flight, admittedWake?: Wake): boolean
   goAround(a: Flight, why: string): void
-  approachSpeed(a: Flight): number
   approach(a: Flight, r?: Runway): void
   rollout(a: Flight, r: Runway, t: number): void
   tickFeed(): void
@@ -318,13 +309,9 @@ export interface SessionEngine {
   veto(a: Flight, act: Action, arg?: number | string): string
   cancel(id: string): Result
   command(id: string, act: Action, arg?: string | number): Result
-  conditionalEnqueue(a: Flight, act: Action, c: NonNullable<Aircraft['conditional']>): Result
   execute(a: Flight): void
   handoff(a: Flight): void
   movement(a: Flight): void
-  advance(a: Flight): void
-  capture(): void
-  snap(): void
   record(apply: () => Result): Result
   tick(): void
   step(seconds: number): void
@@ -342,7 +329,6 @@ export interface GseEngine {
   tugReady(flightId: string): boolean
   releaseTug(flightId: string): void
   tick(): void
-  standServiceReady(flightId: string): boolean
   reset(): void
 }
 
@@ -359,8 +345,6 @@ export interface GateEngineFacade {
   }
   readonly jetbridges: {
     syncStand(standId: string, aircraft?: Flight): void
-    allRetracted(standId: string): boolean
-    activeBridgeCount(standId: string): 0 | 1 | 2
     tick(): void
   }
   readonly turnaround: {
@@ -389,11 +373,68 @@ export interface EngineRegistry {
   landside: LandsideEngine
 }
 
+export interface ProcedureProfile {
+  readonly id: PhraseologyProfile
+  readonly allowConditionalClearances: boolean
+  readonly allowIntersectionDep: boolean
+  readonly allowLahso: boolean
+  readonly allowVisualParallel: boolean
+  readonly missedAltFt: number
+  readonly holdFloorFt: number
+  readonly climbTurnS: number
+  readonly aimMovementsPerHr: number
+  readonly aimImcMovementsPerHr: number
+  readonly peakSingleGateNm: number
+  readonly vmcMinVisM: number
+  readonly vmcMinCeilFt: number
+  readonly metricWordWind: boolean
+  readonly rwyBeforeAction: boolean
+}
+
+export function buildProcedureProfile(phraseology: PhraseologyProfile): ProcedureProfile {
+  if (phraseology === 'FAA') {
+    return {
+      id: 'FAA',
+      allowConditionalClearances: false,
+      allowIntersectionDep: false,
+      allowLahso: true,
+      allowVisualParallel: true,
+      missedAltFt: 4000,
+      holdFloorFt: 3500,
+      climbTurnS: 17,
+      aimMovementsPerHr: 80,
+      aimImcMovementsPerHr: 55,
+      peakSingleGateNm: 8.4,
+      vmcMinVisM: 8046,
+      vmcMinCeilFt: 3500,
+      metricWordWind: false,
+      rwyBeforeAction: true,
+    }
+  }
+  return {
+    id: phraseology,
+    allowConditionalClearances: true,
+    allowIntersectionDep: true,
+    allowLahso: false,
+    allowVisualParallel: false,
+    missedAltFt: 3000,
+    holdFloorFt: 3000,
+    climbTurnS: 65,
+    aimMovementsPerHr: 50,
+    aimImcMovementsPerHr: 50,
+    peakSingleGateNm: 8.8,
+    vmcMinVisM: 5000,
+    vmcMinCeilFt: 1500,
+    metricWordWind: true,
+    rwyBeforeAction: false,
+  }
+}
+
 export interface EngineContext {
   s: State
   readonly o: Options
   readonly peak: boolean
-  readonly uk: boolean
+  readonly procedures: ProcedureProfile
   readonly airport: AirportModule
   readonly data: AirportDataset
   readonly elev: number

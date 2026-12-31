@@ -1,4 +1,3 @@
-import React from 'react'
 import { Dialog } from '../components/Chrome'
 
 export interface QuickGuideDialogProps {
@@ -24,6 +23,9 @@ export function QuickGuideDialog({ onClose, onStartTutorial }: QuickGuideDialogP
             <dt><kbd>C</kbd> / <kbd>L</kbd> / <kbd>K</kbd></dt><dd>Clear to land / Line up &amp; wait / Clear for takeoff</dd>
             <dt><kbd>P</kbd> / <kbd>T</kbd> / <kbd>X</kbd></dt><dd>Approve pushback / Taxi / Cross runway</dd>
             <dt><kbd>G</kbd> / <kbd>A</kbd></dt><dd>Go around / Abort takeoff</dd>
+            <dt><kbd>R</kbd> / <kbd>V</kbd></dt><dd>Toggle radar console (Expert) / Cycle vector length</dd>
+            <dt><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></dt><dd>Switch camera preset (Radar / 4 NM / Threshold)</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close composer or deselect aircraft</dd>
           </dl>
         </section>
 

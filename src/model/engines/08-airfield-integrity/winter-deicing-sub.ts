@@ -72,7 +72,7 @@ export function stepDeicingSubEngine(
     if (a.state === 'TAXI_OUT' || a.state === 'READY_TO_TAXI' || a.state === 'HOLD_SHORT' || a.state === 'LINE_UP') {
       state.slots[a.id] = {
         flightId: a.id,
-        padNodeId,
+        padNodeId: padPos ? padNodeId : 'REMOTE_STAND',
         stage: 'QUEUED',
         progress: 0,
         rigIds: [],
@@ -154,14 +154,23 @@ export function stepDeicingSubEngine(
 export function deiceTakeoffBlockReason(
   state: DeiceState | undefined,
   a: Aircraft,
-  timeS: number
+  timeS: number,
+  hasDeicePad = true,
 ): string | null {
   if (!state?.active || isHeliType(a.type) || a.kind !== 'departure') return null
   const slot = state.slots[a.id]
-  if (!slot) return 'De-icing required before takeoff — taxi to DEICE_PAD.'
+  const remote = !hasDeicePad || slot?.padNodeId === 'REMOTE_STAND'
+  const locLabel = remote ? 'remote-stand de-icing' : 'DEICE_PAD'
+  if (!slot) {
+    return remote
+      ? 'De-icing required before takeoff — complete remote-stand de-icing first.'
+      : `De-icing required before takeoff — taxi to ${locLabel}.`
+  }
   if (slot.stage !== 'DONE') return `De-icing in progress (${slot.stage}) — hold short until TYPE IV complete.`
   if (slot.hotExpiresAt && timeS > slot.hotExpiresAt) {
-    return 'HOT expired — return to DEICE_PAD for re-spray before takeoff.'
+    return remote
+      ? 'HOT expired — return to stand for remote de-icing re-spray before takeoff.'
+      : `HOT expired — return to ${locLabel} for re-spray before takeoff.`
   }
   return null
 }

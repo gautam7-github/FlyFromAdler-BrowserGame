@@ -17,6 +17,7 @@ import {
 } from '../flight/physics'
 import { arrivalBrake, touchdownSpan, unstableReason } from '../flight/arrival'
 import { feasibleSpeedRange } from '../flight/envelope'
+import { towerAirborne } from '../flight/safety'
 import { opsRunwayBlocked } from '../surface/airside'
 import { exitClear } from '../surface/exit-availability'
 import { ensureReport, recordFlightScore } from '../report/score-ledger'
@@ -237,15 +238,22 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     const flareScale = remM < 120 ? clamp(remM / 120, 0.2, 1) : 1
     const climbRate =
       targetZ > a.z
-        ? Math.max(4.5, (targetZ - a.z) * 0.45 + 3.0)
-        : Math.max(1.2, ((a.z - targetZ) * 0.35 + 2.0) * flareScale)
+        ? clamp((targetZ - a.z) * 0.45 + 3.0, 2.5, 7.6)
+        : clamp(((a.z - targetZ) * 0.35 + 2.0) * flareScale, 1.2, 5.1)
     const prevHeliZ = a.z
     a.z = toward(a.z, targetZ, climbRate * DT)
     const desiredPitch = remM <= 12 && targetZ === 0 ? 0 : clamp(Math.atan2(a.z - prevHeliZ, Math.max(2, a.gs * DT)), -0.1, 0.1)
     a.pitch = toward(a.pitch, desiredPitch, 4 * DEG * DT)
     if (!threat && remM < 1.2 * NM && a.state === 'APPROACH') ctx.engines.session.setPhase(a, 'FINAL')
 
-    if (!threat && remM <= 8 && padFree) {
+    if (!threat && remM <= 8 && padFree && a.z > 25 * FT) {
+      // Hover over the pad while descending smoothly instead of snapping down to z = 0.
+      a.gs = toward(a.gs, 0, 5 * DT)
+      a.ias = a.tas = a.gs
+      return
+    }
+
+    if (!threat && remM <= 8 && padFree && a.z <= 25 * FT) {
       a.x = padX
       a.y = padY
       a.z = 0
@@ -313,18 +321,26 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
 
   const MAX_STACK_ALT_FT = 15000
 
+  function isAirspaceSlotClear(x: number, y: number, altFt: number, exclude?: Flight): boolean {
+    return !ctx.s.aircraft.some(b => {
+      if (b === exclude || !towerAirborne(b) || isHeliType(b.type)) return false
+      return Math.hypot(b.x - x, b.y - y) < 4 * NM && Math.abs(b.z / FT - altFt) < 1050
+    })
+  }
+
   function lowestFreeStackAltFt(fixId: string, baseAltFt: number, exclude?: Flight, allowAbove = false): number | null {
     let altFt = baseAltFt
     const fix = arrivalFixes().find(f => f.id === fixId)
-    const peers = ctx.s.aircraft.filter(b => {
-      if (b === exclude || !inbound(b) || isHeliType(b.type)) return false
-      if (fix) return Math.hypot(b.x - fix.x, b.y - fix.y) < 4 * NM || b.arrivalFix === fixId
-      return b.arrivalFix === fixId
-    })
-    while (altFt <= MAX_STACK_ALT_FT && peers.some(b => Math.abs(b.z / FT - altFt) < 950)) altFt += 1000
+    const sameFixPeers = ctx.s.aircraft.filter(
+      b => b !== exclude && towerAirborne(b) && !isHeliType(b.type) && b.arrivalFix === fixId,
+    )
+    const blocked = (levelFt: number) =>
+      sameFixPeers.some(b => Math.abs(b.z / FT - levelFt) < 1050) ||
+      (!!fix && !isAirspaceSlotClear(fix.x, fix.y, levelFt, exclude))
+    while (altFt <= MAX_STACK_ALT_FT && blocked(altFt)) altFt += 1000
     if (altFt <= MAX_STACK_ALT_FT) return altFt
     if (!allowAbove) return null
-    while (peers.some(b => Math.abs(b.z / FT - altFt) < 950)) altFt += 1000
+    while (blocked(altFt)) altFt += 1000
     return altFt
   }
 
@@ -340,7 +356,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
     const s = ctx.s
     const fix = fixes[Math.max(0, (a.seq || 1) - 1) % fixes.length]
-    const targetAltFt = lowestFreeStackAltFt(fix.id, fix.altitudeFt, a) ?? MAX_STACK_ALT_FT
+    const targetAltFt = lowestFreeStackAltFt(fix.id, fix.altitudeFt, a, true)!
     const env = feasibleSpeedRange(a.type)
     const speedKt = clamp(195, env.minKt, env.maxKt)
     const bearingToField = Math.atan2(-fix.x, -fix.y)
@@ -481,10 +497,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
       const nextFix = fixes[Math.max(0, seq - 1) % fixes.length]
       const targetAltFt = lowestFreeStackAltFt(nextFix.id, nextFix.altitudeFt)
       if (targetAltFt === null) return false
-      return !s.aircraft.some(a => {
-        if (!inbound(a) || isHeliType(a.type) || a.runway) return false
-        return Math.hypot(a.x - nextFix.x, a.y - nextFix.y) < 4 * NM && Math.abs(a.z - targetAltFt * FT) < 950 * FT
-      })
+      return isAirspaceSlotClear(nextFix.x, nextFix.y, targetAltFt)
     }
     const next = s.runways.find(r => r.active === 'ARR' || r.active === 'MIX') ?? s.runways[0]
     return !s.aircraft.some(a => {
@@ -499,12 +512,12 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
               : 2.15
       const gate =
         ctx.peak && s.weather.vmc
-          ? ctx.uk
-            ? 8.8
-            : seq % 2
+          ? ctx.procedures.id === 'FAA'
+            ? seq % 2
               ? 8.4
               : 2.7
-          : ctx.uk && ctx.o.traffic <= 1 && ctx.o.mode !== 'endless'
+            : ctx.procedures.peakSingleGateNm
+          : ctx.procedures.id !== 'FAA' && ctx.o.traffic <= 1 && ctx.o.mode !== 'endless'
             ? 6.4
             : 0
       const buffer = ctx.peak && s.weather.vmc ? gap * 1.09 + 0.26 : gap * 1.33 + 0.6
@@ -545,7 +558,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.speedTarget = 0
     a.assignedAltitude = undefined
     const used = new Set(s.aircraft.filter(b => b !== a && b.state === 'GO_AROUND').map(b => b.missedLevel))
-    let level = Math.max(ctx.uk ? 3000 : 4000, Math.ceil(a.z / (1000 * FT)) * 1000)
+    let level = Math.max(ctx.procedures.missedAltFt, Math.ceil(a.z / (1000 * FT)) * 1000)
     while (used.has(level)) level += 1000
     a.missedLevel = level
     ctx.engines.session.setPhase(a, 'GO_AROUND')
@@ -554,7 +567,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     a.spoolDuration = 2.5 + rand() * 0.98
     a.goAroundDrop = (30 + rand() * 20) * FT
     ctx.engines.airportOps.mechanical(a, 'GA_SPOOL', a.spoolDuration)
-    if (why !== 'Wind limits' && why !== 'Wind shear') {
+    if (why !== 'Wind limits' && why !== 'Wind shear' && why !== 'Bird strike' && why !== 'TCAS RA recovery') {
       ctx.engines.safety.penalty(a, 'Go-around: ' + why, 50, why === 'No clearance' ? 2 : 0)
     }
     if (why.includes('occupied') || why === 'Runway incursion') {
@@ -607,14 +620,32 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         }
       }
       const completed = advanceCourse(a, a.fms, r, s.weather, s.variation, ctx.elev, DT)
+      if ((fmsKind !== 'HOLD' && a.distance < 4 * NM) || (a.speedOverride === 3 && s.time > a.waitUntil)) {
+        a.speedOverride = 0
+        a.speedTarget = 0
+      }
+      if (fmsKind !== 'HOLD' && a.distance < 4 * NM && a.assignedAltitude !== undefined && !hasActiveTcasRa(a)) {
+        const gsZ = thresholdHeight(r) + a.distance * glide(r)
+        if (Math.abs(a.z - gsZ) <= 450 * FT) {
+          a.assignedAltitude = undefined
+        } else {
+          goAround(a, 'Unable glideslope intercept')
+          return
+        }
+      }
       // Sync RA phase/timers cleanly from pre-advance altitude so advanceCourse never double-integrates VS.
       const ra = stepTcasVertical({ ...a, z: prevZ, pitch: prevPitch }, DT, s.time)
       if (ra.active && ra.nextZ !== undefined) {
         a.z = ra.nextZ
         if (ra.nextPitch !== undefined) a.pitch = ra.nextPitch
       } else if (a.tcas?.phase === 'CLEAR_OF_CONFLICT') {
-        const targetZ = fmsKind === 'PATTERN' || fmsKind === 'HOLD' ? fmsZ0 : thresholdHeight(r) + a.distance * glide(r)
-        if (fmsKind !== 'PATTERN' && fmsKind !== 'HOLD' && Math.abs(prevZ - targetZ) > 450 * FT) {
+        const heldAlt = a.assignedAltitude !== undefined && a.distance >= 4 * NM
+        const targetZ = heldAlt
+          ? a.assignedAltitude! * FT
+          : fmsKind === 'PATTERN' || fmsKind === 'HOLD'
+            ? fmsZ0
+            : thresholdHeight(r) + a.distance * glide(r)
+        if (!heldAlt && fmsKind !== 'PATTERN' && fmsKind !== 'HOLD' && Math.abs(prevZ - targetZ) > 450 * FT) {
           goAround(a, 'TCAS RA recovery')
           return
         }
@@ -659,8 +690,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
         : undefined
     const effectiveMeter =
       a.metered && qMeter ? Math.min(a.metered, qMeter) : (qMeter ?? a.metered)
-    const turbulent = ctx.uk && r.id === '27L' && a.distance < 4 * NM && w.windSpeed > 20 && w.windDir >= 200 && w.windDir <= 265
-    const nominal = approachSpeed(a) + (turbulent ? 5 * KT * Math.sin(s.time * 0.43) : 0)
+    const nominal = approachSpeed(a)
     const targetIas = a.speedOverride || !effectiveMeter ? nominal : Math.min(nominal, effectiveMeter)
     a.ias = toward(a.ias, targetIas, DT * (a.ias < targetIas ? 0.85 : 1.25))
     a.tas = trueSpeed(a.ias, a.z + ctx.elev, w.temperature)
@@ -773,7 +803,7 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
           return
         }
         if (
-          !ctx.uk &&
+          ctx.procedures.id === 'FAA' &&
           s.aircraft.some(b => ctx.engines.safety.intersect(r, b) && b.state === 'TAKEOFF_ROLL' && b.travel + b.gs * (a.distance / a.gs) < 1550)
         ) {
           goAround(a, 'Intersection occupied')
@@ -1041,5 +1071,5 @@ export function createArrivalsEngine(ctx: EngineContext): ArrivalsEngine {
     }
   }
 
-  return { setupFinal, setupArrivalFix, openForArrival, goAround, approachSpeed, approach, rollout, tickFeed, setArrivalsEnabled }
+  return { setupFinal, setupArrivalFix, openForArrival, goAround, approach, rollout, tickFeed, setArrivalsEnabled }
 }

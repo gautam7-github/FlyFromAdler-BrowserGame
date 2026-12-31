@@ -16,7 +16,7 @@ import { prefDefaults } from '../../src/controller/core'
 import { getSolarState, localShadowOffset, worldShadowVector } from '../../src/view/canvas/day-night'
 import { paintAirsideBase, paintAirside } from '../../src/view/canvas/airside'
 import { paintAircraftModel } from '../../src/view/canvas/aircraft-models'
-import { paintBase, paintBaseLabels, type Camera } from '../../src/view/canvas/map'
+import { paintAlsStrobes, paintBase, paintBaseLabels, type Camera } from '../../src/view/canvas/map'
 
 function makeMockCtx() {
   const ctx = new Proxy<Record<string, unknown>>(
@@ -139,5 +139,22 @@ describe('ADLER Airport CEO orthographic visual invariants', () => {
     const acSrc = fs.readFileSync(path.join(canvasDir, 'aircraft-models.ts'), 'utf8')
     expect(acSrc.indexOf('fuselageW:')).toBeGreaterThan(-1)
     expect(acSrc.indexOf('fuselageW:')).toBeLessThan(acSrc.indexOf('wingRootY:'))
+    expect(acSrc).not.toMatch(/createLinearGradient\s*\(/)
+
+    // Dynamic 2 Hz ALS strobes overlay renders cleanly at night without mutating cached bg
+    const nightSolar = getSolarState(23 * 3600, 'Night')
+    expect(() => paintAlsStrobes(g, sim.state, cam, prefDefaults, nightSolar, 1.25)).not.toThrow()
+
+    // ICAO Annex 14 LEFT-side perpendicular PAPI wing bar and no 28/10-only ALS gate
+    const mapSrc = fs.readFileSync(path.join(canvasDir, 'map.ts'), 'utf8')
+    expect(mapSrc).toContain('r.displaced+300,-py')
+    expect(mapSrc).toContain('rx,py')
+    expect(mapSrc).toContain('const py=W*.96+i*9')
+    expect(mapSrc).not.toContain("r.id.startsWith('28')||r.id.startsWith('10')")
+
+    // Taxiway signs drop 4-runway allowlist and allow reciprocal hold shorts when strip is open
+    const twySrc = fs.readFileSync(path.join(canvasDir, 'taxiways.ts'), 'utf8')
+    expect(twySrc).not.toContain("name==='08L'||name==='08R'||name==='26L'||name==='26R'")
+    expect(twySrc).toContain('r.id===n.runway||r.reciprocal===n.runway')
   })
 })

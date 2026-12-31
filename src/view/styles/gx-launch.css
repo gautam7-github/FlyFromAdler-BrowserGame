@@ -1,9 +1,6 @@
 /* Shared dialog tokens and layout (legacy .gx-launch rules removed). */
 dialog {
  --gx-head:#f4f3ef;
- --gx-well:#eceae4;
- --gx-key:#e6e3dc;
- --gx-selected:#fdeceb;
  color:#141413;
 }
 dialog{background:#faf9f6;border-color:#d6d4cc;border-radius:4px;color:#141413;box-shadow:0 12px 32px rgba(20,20,19,.18)}

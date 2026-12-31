@@ -155,9 +155,8 @@ describe('ArrivalQueuePanel UI', () => {
       const mainIdx = gameHtml.indexOf('id="v3-field-region"')
       const rightIdx = gameHtml.indexOf('class="v3-right-desk"')
       const dockIdx = gameHtml.indexOf('v3-dock-host')
-      const ttTabIdx = gameHtml.indexOf('>Timetable</button>')
-      const radioTabIdx = gameHtml.indexOf('>Radio</button>')
-      const scoreTabIdx = gameHtml.indexOf('>Score &amp; flow</button>')
+      const dockSlice = gameHtml.slice(dockIdx, gameHtml.indexOf('</section>', dockIdx))
+      const leftSlice = gameHtml.slice(leftIdx, mainIdx)
       expect(leftIdx).toBeGreaterThan(-1)
       expect(aqIdx).toBeGreaterThan(leftIdx)
       expect(aqIdx).toBeLessThan(radarIdx)
@@ -165,11 +164,13 @@ describe('ArrivalQueuePanel UI', () => {
       expect(rightIdx).toBeGreaterThan(mainIdx)
       expect(dockIdx).toBeGreaterThan(rightIdx)
       expect(gameHtml).not.toContain('class="v3-control-pane"')
-      // Flight control now expands inside the selected right strip; bottom dock holds shared views only.
+      // Left Desk hosts the dropdown view switcher (Queue/Timetable/Radio/Score & flow); Control Panel stays separate.
+      expect(leftSlice).toContain('aria-label="Left desk view"')
+      expect(leftSlice).toContain('aria-label="Live timetable"')
+      expect(leftSlice).toContain('aria-label="Radio"')
       expect(gameHtml).not.toContain('>Flight control</button>')
-      expect(ttTabIdx).toBeGreaterThan(dockIdx)
-      expect(radioTabIdx).toBeGreaterThan(ttTabIdx)
-      expect(scoreTabIdx).toBeGreaterThan(radioTabIdx)
+      expect(dockSlice).not.toContain('Timetable')
+      expect(dockSlice).not.toContain('Score &amp; flow')
     } finally {
       vi.unstubAllGlobals()
     }

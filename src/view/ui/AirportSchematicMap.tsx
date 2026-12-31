@@ -1,4 +1,3 @@
-import React from 'react'
 import type { SchematicGeometry } from '../../model/airports/profile'
 
 /**

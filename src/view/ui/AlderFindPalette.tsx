@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'

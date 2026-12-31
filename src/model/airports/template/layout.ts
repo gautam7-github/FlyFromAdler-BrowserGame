@@ -90,7 +90,3 @@ export const AIRPORT_TEMPLATE_REQUIRED_FILES: readonly string[] = [
 export const AIRPORT_TEMPLATE_FOLDERS: readonly string[] = Array.from(
   new Set(AIRPORT_TEMPLATE_LAYOUT.map(entry => entry.folder)),
 )
-
-export function airportTemplateLayoutForRole(role: AirportTemplateFileRole): AirportTemplateLayoutEntry | undefined {
-  return AIRPORT_TEMPLATE_LAYOUT.find(entry => entry.role === role)
-}

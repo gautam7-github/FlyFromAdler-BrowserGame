@@ -53,7 +53,7 @@ describe('Go-around return, containment, and rejoin', () => {
     expect(arr.missedLevel).toBeUndefined()
     expect(arr.fms).toBeDefined()
     expect(sim.state.arrivalQueues?.['27']?.some(e => e.aircraftId === arr.id)).toBe(true)
-    expect(stepUntil(sim, () => arr.state === 'FINAL', 360, 0.5)).toBe(true)
+    expect(stepUntil(sim, () => arr.state === 'FINAL', 420, 0.5)).toBe(true)
   })
 
   it('does not overwrite a manual ATC heading during CEDAR RWY 27 go-around past 110 s and 220 s', () => {

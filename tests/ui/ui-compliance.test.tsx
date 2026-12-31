@@ -290,9 +290,9 @@ describe('UI compliance regressions', () => {
     const htmlLive = renderToStaticMarkup(
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={unassigned} />,
     )
-    // Level 1 shows live altitude on the compact spatial line; Target inputs live inside the Vectors tab.
+    // Level 1 shows live altitude on the compact spatial line; Target inputs live inside Vectors & Spacing tab.
     expect(htmlLive).toContain('3,508 ft')
-    expect(htmlLive).toContain('v3-fpc-l1-spatial')
+    expect(htmlLive).toContain('v3-cp-spatial')
     expect(htmlLive).not.toContain('v3-deck-telem-4')
 
     const assigned: Aircraft = { ...unassigned, assignedAltitude: 3500 }
@@ -300,7 +300,7 @@ describe('UI compliance regressions', () => {
       <AlderActionConsole {...commonProps} actions={[...commonProps.actions]} dock={[...commonProps.dock]} flight={assigned} />,
     )
     expect(htmlAssigned).toContain('3,508 ft')
-    expect(htmlAssigned).toContain('>Vectors</button>')
+    expect(htmlAssigned).toContain('<span>Vectors &amp; Spacing</span></button>')
     expect(htmlAssigned).not.toContain('v3-fpc-vec-list')
   })
 
@@ -445,10 +445,16 @@ describe('UI compliance regressions', () => {
         onFollowMe={noop}
         onOpenComposer={noop}
         onOpenCli={noop}
+        detailTab="approach"
+        detailTabNonce={1}
       />,
     )
-    expect(html).toContain('disabled=""')
-    expect(html).toContain('No runway meets limits for C172 right now.')
+    // All physical runway ends remain visible and clickable so pilots reject unsuitable ones via runwayVeto over VHF.
+    expect(html).toContain('08L')
+    expect(html).toContain('26R')
+    expect(html).toContain('08R')
+    expect(html).toContain('26L')
+    expect(html).not.toContain('disabled=""')
 
     const vacated: Aircraft = {
       ...c172,

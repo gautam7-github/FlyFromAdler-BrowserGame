@@ -1,7 +1,138 @@
-import React, { useEffect, useRef, type ReactNode } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { getAirlineTailDataUri } from '../../model/engines/flight-trace-engine'
 import { getSvgRaw } from '../assets/registry'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+/**
+ * Tracks the active tab button inside a `.mac-tab-track` container and returns
+ * GPU-composited transform/width coordinates for a single sliding pill indicator.
+ */
+export function useSlidingTabIndicator(
+  containerRef: React.RefObject<HTMLElement | null>,
+  activeKey: string,
+): { ready: boolean; style: React.CSSProperties } {
+  const [rect, setRect] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  })
+
+  useIsomorphicLayoutEffect(() => {
+    const track = containerRef.current
+    if (!track || typeof window === 'undefined') return
+    const measure = () => {
+      const active = track.querySelector<HTMLElement>('.mac-tab-btn.active, [aria-selected="true"], [aria-pressed="true"]')
+      if (!active) {
+        setRect(prev => (prev.ready ? { left: 0, width: 0, ready: false } : prev))
+        return
+      }
+      const nextLeft = active.offsetLeft
+      const nextWidth = active.offsetWidth
+      if (nextWidth <= 0) return
+      setRect(prev =>
+        prev.ready && prev.left === nextLeft && prev.width === nextWidth
+          ? prev
+          : { left: nextLeft, width: nextWidth, ready: true },
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(track)
+    return () => ro.disconnect()
+  }, [containerRef, activeKey])
+
+  return {
+    ready: rect.ready,
+    style: {
+      width: rect.ready ? rect.width : 0,
+      transform: `translate3d(${rect.left}px, 0, 0)`,
+    },
+  }
+}
+
+export type CardDensity = 'compact' | 'standard'
+export type CardTone = 'default' | 'ok' | 'warn' | 'danger'
+
+export interface WorkstationCardProps {
+  icon?: ReactNode
+  title?: ReactNode
+  titleHint?: string
+  headerRight?: ReactNode
+  status?: ReactNode
+  meta?: ReactNode
+  footer?: ReactNode
+  density?: CardDensity
+  tone?: CardTone
+  className?: string
+  children?: ReactNode
+}
+
+/**
+ * Canonical 5-slot card primitive (docs/design-system/cards.md).
+ * Enforces flush-left icon+title header, flexible body, bottom-pinned footer,
+ * flat hairline border semantics, and equal height inside <CardGrid>.
+ */
+export function WorkstationCard({
+  icon,
+  title,
+  titleHint,
+  headerRight,
+  status,
+  meta,
+  footer,
+  density = 'compact',
+  tone = 'default',
+  className = '',
+  children,
+}: WorkstationCardProps) {
+  return (
+    <div
+      className={`ws-card${className ? ' ' + className : ''}`}
+      data-density={density}
+      data-tone={tone}
+    >
+      {(icon || title || headerRight) && (
+        <div className="ws-card-head">
+          {(icon || title) && (
+            <span className="ws-card-title" title={titleHint}>
+              {icon}
+              {title && <span>{title}</span>}
+            </span>
+          )}
+          {headerRight && <div className="ws-card-head-right">{headerRight}</div>}
+        </div>
+      )}
+      {status && <div className="ws-card-status">{status}</div>}
+      <div className="ws-card-body">{children}</div>
+      {meta && <div className="ws-card-meta">{meta}</div>}
+      {footer && <div className="ws-card-footer">{footer}</div>}
+    </div>
+  )
+}
+
+/**
+ * Equal-height responsive card grid container matching docs/design-system/cards.md.
+ */
+export function CardGrid({
+  columns = 2,
+  className = '',
+  children,
+}: {
+  columns?: 1 | 2 | 'auto'
+  className?: string
+  children?: ReactNode
+}) {
+  return (
+    <div
+      className={`ws-card-grid cols-${columns}${className ? ' ' + className : ''}`}
+    >
+      {children}
+    </div>
+  )
+}
 
 export interface SortDescriptor {
   field: string
@@ -80,41 +211,6 @@ export function AirlineLogo({
   )
 }
 
-export function Button({
-  selected,
-  togglable: _togglable,
-  className = '',
-  type = 'button',
-  children,
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  selected?: boolean
-  togglable?: boolean
-}) {
-  return (
-    <button
-      type={type}
-      aria-pressed={selected !== undefined ? selected : rest['aria-pressed']}
-      className={`k-button${selected ? ' k-selected' : ''}${className ? ' ' + className : ''}`}
-      {...rest}
-    >
-      {children}
-    </button>
-  )
-}
-
-export function ButtonGroup({
-  className = '',
-  children,
-  ...rest
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div role="group" className={`k-button-group${className ? ' ' + className : ''}`} {...rest}>
-      {children}
-    </div>
-  )
-}
-
 export function Toolbar({
   className = '',
   children,
@@ -172,12 +268,18 @@ export function TabGroup<T extends string>({
   onChange: (value: T) => void
   className?: string
 }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const indicator = useSlidingTabIndicator(trackRef, value)
   return (
     <div
-      className={`mac-tab-track${className ? ' ' + className : ''}`}
+      ref={trackRef}
+      className={`mac-tab-track${indicator.ready ? ' has-indicator' : ''}${className ? ' ' + className : ''}`}
       role="tablist"
       aria-label={label}
     >
+      {indicator.ready && (
+        <span className="mac-tab-indicator" aria-hidden="true" style={indicator.style} />
+      )}
       {tabs.map(tab => (
         <button
           key={tab.id}

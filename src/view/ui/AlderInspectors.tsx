@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { formatAuthority, formatRadioStage, ft, getPhase, kt, runwayName, time } from '../../controller/core'

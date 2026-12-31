@@ -1,4 +1,5 @@
 import type { SimState, Radio } from '../../model/types'
+import { getAirport } from '../../model/airports'
 import type { Preferences } from '../core'
 import { createVhfCommsQueue, formatCap413Speech } from './vhf-radio'
 
@@ -91,6 +92,7 @@ export function sound(state: SimState, p: Preferences, row: Radio | undefined = 
   }
 
   const speakable = row.from !== 'SYSTEM' && row.from !== 'ATIS'
+  const meta = getAirport(state.airport).meta as { voiceLocale?: string }
   commsQueue.enqueue(
     {
       id: `${row.time}:${row.from}`,
@@ -99,7 +101,9 @@ export function sound(state: SimState, p: Preferences, row: Radio | undefined = 
       level: row.level,
       blocked: row.blocked,
       channel: row.channel,
-      staticBoost
+      staticBoost,
+      volume: masterVolume,
+      voiceLocale: meta.voiceLocale,
     },
     ctx,
     p.voice && speakable

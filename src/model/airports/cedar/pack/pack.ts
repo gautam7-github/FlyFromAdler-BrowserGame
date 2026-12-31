@@ -26,8 +26,3 @@ export const cedarTemplatePack = parseAirportTemplate(CEDAR_TEMPLATE_FILES)
 
 /** Built-in playable single-runway airport module (Cedar Quay Regional Airport). */
 export const cedarAirport: AirportModule = buildAirportFromTemplate(cedarTemplatePack)
-
-/** Returns a fresh clone of the built CEDAR dataset. */
-export function buildCedarDataset(): AirportDataset {
-  return structuredClone(cedarAirport.data)
-}

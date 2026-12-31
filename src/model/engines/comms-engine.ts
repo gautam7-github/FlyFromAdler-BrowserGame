@@ -71,14 +71,12 @@ export function createCommsEngine(ctx: EngineContext): CommsEngine {
           strength = Math.exp(-age / (e.wake === 'J' ? 90 : 65))
         return strength > 0.2 && Math.abs(lateral(r, target.threshold) - drift) < 45 + age * 0.85
       })
-      const building =
-        ctx.uk && a.runway === '27L' && s.weather.windSpeed > 20 && s.weather.windDir >= 200 && s.weather.windDir <= 265
-      if (!a.reported && a.distance < 4 * NM && (s.weather.shear > 0 || wake || building)) {
+      if (!a.reported && a.distance < 4 * NM && (s.weather.shear > 0 || wake)) {
         a.reported = true
         log(
           a.callsign,
           'PIREP: ' +
-            (s.weather.shear > 0 ? 'wind shear' : building ? 'building turbulence' : 'drifting wake') +
+            (s.weather.shear > 0 ? 'wind shear' : 'drifting wake') +
             ' on final. Recommend five knots extra for following traffic.',
           'warning',
           true
@@ -152,5 +150,5 @@ export function createCommsEngine(ctx: EngineContext): CommsEngine {
     )
   }
 
-  return { emit, log, interphone, cockpit, pilotAwareness, acceptHeard, tickRadio }
+  return { emit, log, interphone, cockpit, pilotAwareness, tickRadio }
 }

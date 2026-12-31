@@ -17,7 +17,10 @@
       "Cold Start"
     ],
     "defaultSeed": "ADLER08L",
-    "primaryFlowHeadingDeg": 80
+    "primaryFlowHeadingDeg": 80,
+    "localUtcOffsetH": 1,
+    "towerFreq": "118.505",
+    "voiceLocale": "en-GB"
   },
   "dataset": {
     "schemaVersion": "adler-v2.1.0",

@@ -13,6 +13,7 @@
    Use the React <TabGroup /> primitive from src/view/ui/primitives.tsx.
    Reference implementation: bottom dock tabs in Game.tsx. */
 .mac-tab-track {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -123,4 +124,286 @@
   display: flex;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* --- Sliding Segmented Pill Indicator (GPU transform) -------------------- */
+.mac-tab-indicator {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: var(--mac-radius-pill);
+  background: var(--mac-pill);
+  box-shadow: var(--mac-pill-shadow);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), width var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: transform, width;
+}
+
+.mac-tab-track.has-indicator .mac-tab-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.mac-tab-track.has-indicator .mac-tab-btn.active,
+.mac-tab-track.has-indicator .mac-tab-btn.active:hover:not(:disabled),
+.play.alder-v3 .mac-tab-track.has-indicator .mac-tab-btn.active,
+.play.alder-v3 .mac-tab-track.has-indicator .mac-tab-btn.active:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* --- Canonical 5-Slot Workstation Card (docs/design-system/cards.md) ----- */
+.ws-card-grid {
+  display: grid;
+  gap: 10px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.ws-card-grid.cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ws-card-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ws-card-grid.cols-auto {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+
+@media (max-width: 560px) {
+  .ws-card-grid.cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-card {
+  --ws-card-pad-y: 8px;
+  --ws-card-pad-x: 10px;
+  --ws-card-gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-card-gap);
+  height: 100%;
+  min-width: 0;
+  padding: var(--ws-card-pad-y) var(--ws-card-pad-x);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  transition: border-color var(--dur-fast, 100ms) var(--ease-out, ease-out), background-color var(--dur-fast, 100ms) var(--ease-out, ease-out);
+}
+
+.ws-card[data-density="standard"] {
+  --ws-card-pad-y: 12px;
+  --ws-card-pad-x: 14px;
+  --ws-card-gap: 8px;
+}
+
+.ws-card[data-tone="ok"] {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-tint);
+}
+
+.ws-card[data-tone="warn"] {
+  border-color: var(--accent-amber);
+  background: var(--accent-amber-tint);
+}
+
+.ws-card[data-tone="danger"] {
+  border-color: var(--accent-vermilion);
+  background: var(--accent-vermilion-tint);
+}
+
+.ws-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.ws-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-card-title > svg {
+  flex-shrink: 0;
+}
+
+.ws-card-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ws-card-status {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+}
+
+.ws-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-card-gap);
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ws-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 18px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+/* --- Microinteractions (@starting-style entry + tactile press) ----------- */
+.ws-tabpanel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@starting-style {
+  .ws-tabpanel {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0);
+  }
+}
+
+.v3-popover,
+.v3-select-menu.portaled {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@starting-style {
+  .v3-popover,
+  .v3-select-menu.portaled {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.99);
+  }
+}
+
+:is(.v3-btn, .v3-cp-l1-cta, .v3-cp-rwy-btn, .v3-kpi-btn, .v3-pane-reopen, .v3-strip-quick-btn, .mac-tab-btn):not(:disabled) {
+  transition: background-color var(--dur-fast, 100ms) var(--ease-out, ease-out), border-color var(--dur-fast, 100ms) var(--ease-out, ease-out), color var(--dur-fast, 100ms) var(--ease-out, ease-out), transform 80ms ease-out;
+}
+
+:is(.v3-btn, .v3-cp-l1-cta, .v3-cp-rwy-btn, .v3-kpi-btn, .v3-pane-reopen, .v3-strip-quick-btn):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* --- Zero-Wobble Timetable GPU Slide-Over Drawer (desktop >= 900px) ------ */
+.v3-tt-drawer {
+  position: fixed;
+  top: 56px;
+  left: calc(var(--v3-rail-w, 48px) + var(--v3-left-w, 280px) + 8px);
+  bottom: calc(var(--v3-dock-h, 0px) + 8px);
+  width: min(760px, calc(100vw - var(--v3-rail-w, 48px) - var(--v3-left-w, 280px) - 24px));
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: 0 12px 32px rgba(20, 20, 19, 0.22);
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--dur-panel, 200ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), visibility 0s linear var(--dur-panel, 200ms);
+  will-change: transform, opacity;
+}
+
+.v3-tt-drawer[data-open="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--dur-med, 160ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--dur-panel, 200ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), visibility 0s;
+}
+
+.v3-tt-drawer-head {
+  flex: 0 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.v3-tt-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.v3-tt-mobile-slot {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .v3-tt-drawer {
+    display: none;
+  }
+  .v3-tt-mobile-slot {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+}
+
+.v3-tt-open-card {
+  margin: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-tab-indicator,
+  .ws-tabpanel,
+  .v3-popover,
+  .v3-select-menu.portaled,
+  .v3-tt-drawer,
+  .ws-card {
+    transition-duration: 0.01ms;
+  }
 }

@@ -226,7 +226,7 @@ function buildGenericSeedBank(opts: Options, rng: () => number): SeedLeg[] {
     if (!spec) return false
     if (isHeliType(type)) return standNodes.some(n => !!n.helipad)
     if (spec.span > maxStandSpan) return false
-    if (Number.isFinite(minRunwayLen) && spec.required > minRunwayLen) return false
+    if (Number.isFinite(minRunwayLen) && spec.required * 1.1 > minRunwayLen) return false
     return true
   }
 

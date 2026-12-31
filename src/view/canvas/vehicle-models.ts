@@ -1061,30 +1061,3 @@ export function paintPodCar(
     g.fill()
   }
 }
-
-/** Procedural top-down PRM Ambulift scissor-van (zero extra SVG file; preserves <= 700 cap). */
-export function paintAmbulift(g: Context, w: number, l: number, heading = 0, solar?: SolarState) {
-  const hw = w * 0.5
-  const hl = l * 0.5
-  const sh = solar ? localShadow(solar, w, heading) : { dx: 0.4, dy: 0.4, alpha: 0.16 }
-  if (sh.alpha > 0.03) {
-    g.fillStyle = `rgba(0,0,0,${sh.alpha.toFixed(3)})`
-    vRoundRect(g, -hw + sh.dx, -hl + sh.dy, w, l, 0.45)
-    g.fill()
-  }
-  g.fillStyle = '#f8fafc'
-  g.strokeStyle = '#1e3a8a'
-  g.lineWidth = Math.max(0.18, w * 0.07)
-  vRoundRect(g, -hw, -hl, w, l, 0.4)
-  g.fill()
-  g.stroke()
-  // Blue accessibility PRM stripe & forward scissor cab platform
-  g.fillStyle = '#0284c7'
-  g.fillRect(-hw + w * 0.12, -hl + l * 0.25, w * 0.76, l * 0.58)
-  g.fillStyle = '#0f172a'
-  vRoundRect(g, -hw * 0.75, -hl + l * 0.08, w * 0.75, l * 0.12, 0.2)
-  g.fill()
-  g.fillStyle = '#fef08a'
-  g.fillRect(-hw * 0.75, -hl, w * 0.3, Math.max(0.2, l * 0.04))
-  g.fillRect(hw * 0.45, -hl, w * 0.3, Math.max(0.2, l * 0.04))
-}

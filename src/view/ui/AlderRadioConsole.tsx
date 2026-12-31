@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Slider } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { Icon, atisWord } from '../components/Chrome'
 import { time, type Preferences } from '../../controller/core'
 import { getMasterVolume, setMasterVolume } from '../../controller/audio/audio'
+import { getAirport } from '../../model/airports/registry'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 
 type RadioChannel = 'TWR' | 'ALL' | 'RAMP'
@@ -63,6 +64,7 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
   const hiddenEarlier = Math.max(0, matchingRows.length - visibleLimit)
   const rows = hiddenEarlier > 0 ? matchingRows.slice(hiddenEarlier) : matchingRows
 
+  const rbCheckCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF' && a.radioStage === 'READBACK_CHECK').length
   const activeRunways = s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id).join('/') || 'Closed'
   const atisSummary = `ATIS ${s.weather.atis} ${activeRunways} ${Math.round(s.weather.windDir)}/${Math.round(s.weather.windSpeed)}`
   const latestAtis = s.radio.findLast(m => m.from === 'ATIS' && m.channel === 'TWR')
@@ -106,12 +108,18 @@ export function AlderRadioConsole(props: AlderRadioConsoleProps) {
           }}
         />
         <span className="v3-count v3-num v3-radio-status">
+          <Icon name="mic" size={12} />{' '}
           {channel === 'RAMP'
             ? flight?.callsign ?? 'No aircraft'
             : s.vhfBusyUntil > s.time
-              ? waitingCount ? `TX ${waitingCount} waiting` : 'TX'
-              : '118.505'}
+              ? waitingCount ? `TX ${waitingCount} Q` : 'TX'
+              : ((getAirport(s.airport).meta as { towerFreq?: string }).towerFreq ?? '—')}
         </span>
+        {rbCheckCount > 0 && (
+          <span className="v3-pane-pill is-warn v3-num" title="Pending readback checks">
+            <Icon name="alertTri" size={11} /> RB {rbCheckCount}
+          </span>
+        )}
         <div className="v3-toolbar-grow" />
         <button
           type="button"

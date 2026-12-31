@@ -12,10 +12,6 @@ export interface HangarBaySlotConfig {
   rowSpacingM: number
 }
 
-export interface AirsideHelperConfig {
-  baySlot?: HangarBaySlotConfig
-}
-
 export type AirsideCore = Pick<
   AirportModule['airside'],
   'hangars' | 'facilities' | 'supportBuildings' | 'serviceRoads' | 'exclusionZones'
@@ -117,11 +113,6 @@ export function defaultIsPointInHangarApron(
     }
   }
   return false
-}
-
-export function defaultNearestSafeY(p: Point, box: ExclusionBox): number {
-  const midY = (box.minY + box.maxY) * 0.5
-  return p.y >= midY ? box.maxY + 12 : box.minY - 12
 }
 
 export function defaultRouteGse(start: Point, target: Point): Point[] {

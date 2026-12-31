@@ -15,7 +15,7 @@ vi.hoisted(() => {
   }
 })
 import { Segment } from '../../src/view/components/Chrome'
-import { TabGroup } from '../../src/view/ui/primitives'
+import { CardGrid, TabGroup, WorkstationCard } from '../../src/view/ui/primitives'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
 const STYLES_DIR = path.join(ROOT, 'src', 'view', 'styles')
@@ -95,6 +95,29 @@ describe('Design system contracts', () => {
     expect(canonical).toContain('.mac-tab-panels')
     expect(canonical).toContain('.mac-tab-panel')
     expect(canonical).not.toContain('!important')
+  })
+
+  it('renders canonical 5-slot WorkstationCard inside equal-height CardGrid', () => {
+    const html = renderToStaticMarkup(
+      <CardGrid columns={2}>
+        <WorkstationCard
+          density="compact"
+          tone="ok"
+          title="All runways"
+          meta="HW 11 kt"
+          footer={<span>Ready</span>}
+        >
+          <span>26R ARR</span>
+        </WorkstationCard>
+      </CardGrid>,
+    )
+    expect(html).toContain('ws-card-grid cols-2')
+    expect(html).toContain('data-density="compact"')
+    expect(html).toContain('data-tone="ok"')
+    expect(html).toContain('ws-card-title')
+    expect(html).toContain('ws-card-body')
+    expect(html).toContain('ws-card-meta')
+    expect(html).toContain('ws-card-footer')
   })
 
   it('imports the canonical design system stylesheet after the shell stylesheet', () => {

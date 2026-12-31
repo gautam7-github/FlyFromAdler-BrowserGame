@@ -19,7 +19,7 @@ import {
   defaultRouteGse,
 } from './shared/airside-defaults'
 
-export { defaultNearestSafeY, defaultRouteGse } from './shared/airside-defaults'
+export { defaultRouteGse } from './shared/airside-defaults'
 
 export const EMPTY_ROUTE_CATALOGUE: AirportRouteCatalogue = {
   domesticPorts: [],
@@ -204,6 +204,9 @@ export function defineAirport(input: AirportModuleInput): AirportModule {
     highlights: input.meta.highlights ?? [runwayLabels || id, `${input.data.graph.nodes.filter(n => n.kind === 'STAND').length} Stands`, 'Autosave 5m'],
     defaultSeed: input.meta.defaultSeed ?? `${id.slice(0, 4)}0001`,
     primaryFlowHeadingDeg: input.meta.primaryFlowHeadingDeg ?? (firstRunway?.trueDeg ?? 270),
+    localUtcOffsetH: input.meta.localUtcOffsetH,
+    towerFreq: input.meta.towerFreq,
+    voiceLocale: input.meta.voiceLocale,
   }
 
   const airsideCore = {

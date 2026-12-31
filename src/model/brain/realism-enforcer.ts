@@ -22,8 +22,6 @@ function segmentCrossesBox(a: Point, b: Point, box: ExclusionBox): boolean {
 export interface BrainRealismEnforcer {
   /** Enforces physical-world invariants across all Modular Engines on every Brain tick. */
   enforceTick(): void
-  /** Returns total physical violations intercepted & corrected by the Brain this session. */
-  interceptions(): number
 }
 
 /**
@@ -35,8 +33,6 @@ export interface BrainRealismEnforcer {
  *   3. Pushback starting while any jetbridge arm is still attached.
  */
 export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnforcer {
-  let interceptedCount = 0
-
   function enforceGsePhysics() {
     const gse = ctx.s.gse
     if (!gse) return
@@ -49,7 +45,6 @@ export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnfo
       for (const zone of exclusionZones) {
         if (pointInBox(v, zone)) {
           v.y = nearestSafeY(v, zone)
-          interceptedCount++
         }
       }
 
@@ -70,7 +65,6 @@ export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnfo
         }
 
         if (violation) {
-          interceptedCount++
           const hangar = gse.hangars.find(h => h.id === v.hangarId) ?? gse.hangars[0]
           if (v.state === 'RETURNING') {
             const match = /-(\d+)$/.exec(v.id)
@@ -95,7 +89,6 @@ export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnfo
       const gate = gates[standId]
       // Physical invariant: installed jetbridge arms never vanish
       if (gate.bridges.length !== gate.installedBridges) {
-        interceptedCount++
         ctx.engines.gate.jetbridges.syncStand(standId)
       }
     }
@@ -108,6 +101,5 @@ export function createBrainRealismEnforcer(ctx: EngineContext): BrainRealismEnfo
 
   return {
     enforceTick,
-    interceptions: () => interceptedCount,
   }
 }

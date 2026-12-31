@@ -1,5 +1,4 @@
-import type { RunwayRole } from '../../types'
-import { adlerAirport, adlerTemplatePack } from '../pack'
+import { adlerTemplatePack } from '../pack'
 
 export interface ArrivalFixSpec {
   id: string
@@ -20,12 +19,3 @@ export const ADLER_ARRIVAL_FIXES: readonly ArrivalFixSpec[] =
 
 /** Fictional Alder Estuary departure routes with custom SID names, loaded from procedures.json. */
 export const ADLER_SIDS: Record<string, string[]> = adlerTemplatePack.procedures?.sids ?? {}
-
-/**
- * Default Alder flow: North 08L arrivals / South 08R departures.
- * Reversed 26 flow: North 26R arrivals / South 26L departures.
- * Maintenance closes the north strip and runs south strip mixed mode.
- */
-export function resolveAdlerRunwayRoles(reversed: boolean, maintenance: boolean): RunwayRole[] {
-  return adlerAirport.resolveRunwayRoles(reversed, maintenance)
-}

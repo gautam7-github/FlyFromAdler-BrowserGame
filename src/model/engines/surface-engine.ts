@@ -8,6 +8,7 @@ import { catHoldSetback, standService } from '../surface/ramp'
 import { blastBehind, taxiDynamics, taxiLimit } from '../surface/surface-control'
 import { aircraftTurnEnvelope, planTaxiTurnFillet, sampleTaxiTurnFillet, taxiCornerSpeed, type TaxiTurnFillet } from '../surface/taxi-turn-fillet'
 import { coursePoints, planCourse, planHoldOrbit, runwayVeto } from '../ops/planning'
+import { resolveRunwayEnd } from '../flight/runway-lookup'
 import { computeQueueSlot, enqueueArrival, shouldAutoHoldForSequence } from '../ops/arrival-queue'
 import { isHeliType } from '../airports/shared/aircraft-rules'
 import { isTugCompatible, requiredTugClass } from './gse-engine'
@@ -132,7 +133,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     const w = s.weather
     if (!w.lvp && w.ceiling >= 800 && w.visibility >= 2 * 1609) return false
     return s.aircraft.some(b => {
-      if (a === b || !inbound(b) || !b.runway || b.distance > 5 * NM || b.distance < -500) return false
+      if (a === b || !inbound(b) || isHeliType(b.type) || !b.runway || b.distance > 5 * NM || b.distance < -500) return false
       const target = ctx.engines.weather.runIfAssigned(b.runway)
       if (!target) return false
       if (ctx.engines.safety.physical(r, target.id)) return true
@@ -304,14 +305,19 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     const request = argument.toUpperCase().trim(),
       id = request.split(/\s+/)[0]
     const result = { phrase: '', reason: '', kind: '', points: [] as Point[] }
+    const knownEnd = resolveRunwayEnd(s, id)
+    if (!knownEnd) {
+      result.reason = 'Unable. No available runway ' + id + ' in this phase.'
+      return result
+    }
+    const r = knownEnd,
+      current = ctx.engines.weather.runIfAssigned(a.runway)
+    result.reason = runwayVeto(a, r, current, s.weather)
+    if (result.reason) return result
     if (!ctx.engines.weather.runwayChoices(a.id).includes(id)) {
       result.reason = 'Unable. No available runway ' + id + ' in this phase.'
       return result
     }
-    const r = ctx.engines.weather.run(id),
-      current = ctx.engines.weather.runIfAssigned(a.runway)
-    result.reason = runwayVeto(a, r, current, s.weather)
-    if (result.reason) return result
     if (a.kind === 'arrival') {
       if (request !== id) {
         result.reason = 'Use RWY and a runway identifier.'
@@ -548,7 +554,7 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
           a.kind === 'departure' &&
           !a.returning &&
           !isHeliType(a.type) &&
-          deiceTakeoffBlockReason(s.deice, a, s.time))) &&
+          deiceTakeoffBlockReason(s.deice, a, s.time, surface.nodes.has('DEICE_PAD')))) &&
       surface.nodes.has('DEICE_PAD') &&
       a.nodeId !== 'DEICE_PAD'
     ) {
@@ -1973,7 +1979,6 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
   return {
     resetAuthority,
     atNode,
-    setEdge,
     onRunway,
     releaseToAir,
     pushEdge,
@@ -1984,21 +1989,16 @@ export function createSurfaceEngine(ctx: EngineContext): SurfaceEngine {
     arrivalExit,
     canUseExit,
     exitEdge,
-    taxiPoints,
     flightPath,
-    projectedPlan,
     assignment,
     previewAssignment,
     assignRunway,
-    amend,
     plan,
     previewRoute,
     beginRail,
     issueTaxi,
     refreshGrid,
     neighbours,
-    trafficAhead,
-    finishRail,
     railStep,
     reverseVeto,
     requestReverseTow,

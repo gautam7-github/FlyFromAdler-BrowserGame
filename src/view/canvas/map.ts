@@ -65,23 +65,68 @@ function getSurroundingsLayers(airportId: string): BakedLayer | null {
  return baked
 }
 // Baked airport ENU vector surroundings + SimAirport-style mowed airfield turf.
-function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm:number) {
+export function radarPlotterPalette(contrast: boolean) {
+ if (contrast) {
+  return {
+   backdrop: '#FFFFFF',
+   land: '#EFEFEB',
+   island: '#FFFFFF',
+   islandEdge: '#1C2229',
+   water: '#DCE7F0',
+   waterEdge: '#3E5F78',
+   road: '#94A3B8',
+   grid: 'rgba(20, 20, 19, 0.14)',
+   centerline: '#1C2229',
+   tick: '#1C2229',
+   label: '#000000',
+   rwyActive: '#000000',
+   rwyClosed: '#737373',
+   arc: 'rgba(20, 20, 19, 0.22)',
+   causeway: '#64748B',
+  }
+ }
+ return {
+  backdrop: '#EDF0F2',
+  land: '#E2E3DC',
+  island: '#EAECE6',
+  islandEdge: '#9BA7AE',
+  water: '#CFD9E0',
+  waterEdge: '#9EB1BE',
+  road: '#C5C9C1',
+  grid: 'rgba(93, 114, 128, 0.16)',
+  centerline: '#5D7280',
+  tick: '#435563',
+  label: '#334155',
+  rwyActive: '#1E242B',
+  rwyClosed: '#9CA3AF',
+  arc: 'rgba(93, 114, 128, 0.22)',
+  causeway: '#B3BAC0',
+ }
+}
+
+function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm:number,radarPlot?:ReturnType<typeof radarPlotterPalette>) {
  const layers = getSurroundingsLayers(airportId)
  const d = solar.daylight, df = solar.duskFactor, tac = solar.tacticalDark
  g.lineJoin='round';g.lineCap='round'
  if (layers) {
   // 1. Urban polygons harmonized with solar lighting (low saturation so airfield pops).
-  g.fillStyle = tac
-   ? '#10161F'
-   : mixHex(mixHex('#0f1720', '#6d7569', d), '#2e333c', df * 0.48)
+  g.fillStyle = radarPlot
+   ? radarPlot.land
+   : tac
+    ? '#10161F'
+    : mixHex(mixHex('#0f1720', '#6d7569', d), '#2e333c', df * 0.48)
   for (const poly of layers.urban) g.fill(poly)
   // 2. Reservoirs & River Thames
-  const waterFill = tac
-   ? '#0D1B2A'
-   : mixHex(mixHex('#0D1B2A', '#34698a', d), '#2a415b', df * 0.42)
-  const waterStroke = tac
-   ? '#1B3A57'
-   : mixHex(mixHex('#1B3A57', '#264d68', d), '#566175', df * 0.35)
+  const waterFill = radarPlot
+   ? radarPlot.water
+   : tac
+    ? '#0D1B2A'
+    : mixHex(mixHex('#0D1B2A', '#34698a', d), '#2a415b', df * 0.42)
+  const waterStroke = radarPlot
+   ? radarPlot.waterEdge
+   : tac
+    ? '#1B3A57'
+    : mixHex(mixHex('#1B3A57', '#264d68', d), '#566175', df * 0.35)
   g.fillStyle=waterFill;g.strokeStyle=waterStroke;g.lineWidth=1/z
   for (const water of layers.water) { g.fill(water); g.stroke(water) }
   for (const river of layers.rivers) {
@@ -90,15 +135,17 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
   }
   // 3. Motorways (M25 / M4 / M4 Spur / A30 / A4): visible when zoom span < 12 NM
   if (viewSpanNm < 12) {
-   const roadFill = tac
-    ? '#1E293B'
-    : mixHex(mixHex('#1E293B', '#4c5660', d), '#313946', df * 0.35)
+   const roadFill = radarPlot
+    ? radarPlot.road
+    : tac
+     ? '#1E293B'
+     : mixHex(mixHex('#1E293B', '#4c5660', d), '#313946', df * 0.35)
    const roadDash = tac
     ? '#334155'
     : mixHex(mixHex('#334155', '#d5dde3', d), '#808896', df * 0.32)
    for (const road of layers.roads) {
     g.strokeStyle=roadFill;g.lineWidth=Math.max(road.dashedCenter?14:9,1.5/z);g.setLineDash([]);g.stroke(road.path)
-    if (road.dashedCenter) {
+    if (!radarPlot && road.dashedCenter) {
      g.strokeStyle=roadDash;g.lineWidth=0.7/z;g.setLineDash([8/z,6/z]);g.stroke(road.path);g.setLineDash([])
     }
    }
@@ -106,6 +153,24 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
  }
  // 4. Airfield turf — natural Airport CEO olive-sage ground on reclaimed island framing Tide Hall & East Logistics.
  if (airportId.toUpperCase() === 'ADLER') {
+  const fx = -3520, fy = -1700, fw = 7160, fh = 4200, fr = 190
+  if (radarPlot) {
+   // High-key printed chart island plate: coastal shelf halo + flat stone fill + crisp coastline.
+   g.fillStyle = radarPlot.water
+   g.beginPath()
+   g.roundRect(fx - 420, fy - 420, fw + 840, fh + 840, fr + 360)
+   g.fill()
+   g.fillStyle = radarPlot.causeway
+   g.fillRect(-415, fy + fh - 12, 240, 18000)
+   g.fillStyle = radarPlot.island
+   g.strokeStyle = radarPlot.islandEdge
+   g.lineWidth = Math.max(12, 1.1 / z)
+   g.beginPath()
+   g.roundRect(fx, fy, fw, fh, fr)
+   g.fill()
+   g.stroke()
+   return
+  }
   const turfBase = tac
    ? '#111c19'
    : mixHex(mixHex('#0c1713', ADLER_ROOF_ACCENTS.turfBaseDay, d), '#394233', df * 0.40)
@@ -120,7 +185,6 @@ function baseMap(g:Context,airportId:string,z:number,solar:SolarState,viewSpanNm
    : mixHex(mixHex('#1a282c', '#737f69', d), '#4f5547', df * 0.34)
   // Covers both 3800 m runways, midfield Piers A/B/C, Tide Hall (+1690..+2060), PUBLIC_CURB_DEP (+2120),
   // East Logistics (+2685..+3060), and CARGO_SE_APPROACH (+3400/+2180).
-  const fx = -3520, fy = -1700, fw = 7160, fh = 4200, fr = 190
   // ── 360° Reclaimed Island Estuary Surroundings ───────────────────────────
   const seawallFill = tac
    ? '#2b343d'
@@ -278,17 +342,31 @@ function paintIcaoHotSpots(g:Context,airportId:string,c:Camera,viewSpanNm:number
 }
 export const surface=(s:SimState)=>graphIndex(crossingDrillGraph(getAirport(s.airport).data.graph as SurfaceGraph,!!s.options.conditionalDrill))
 
-function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:boolean,prefs:Preferences,timeS=0){
- const dark=r.active==='CLOSED',L=r.length,W=Math.max(r.width,(radar?1.5:5)/z)
+function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,_us:boolean,prefs:Preferences,recipDisplaced=10,radarPlot?:ReturnType<typeof radarPlotterPalette>){
+ const dark=r.active==='CLOSED',L=r.length,W=Math.max(r.width,(radar?3.2:5)/z)
  const d=solar.daylight,glow=solar.tacticalDark?0.35:solar.nightFactor,tac=solar.tacticalDark
  g.save();g.translate(r.start.x,-r.start.y);g.rotate(r.heading-Math.PI/2);g.lineCap='butt'
  if(!dark){
-  const approachColor=radar?'#5489ac':tac?'#688596':mixHex('#6a879a','#e2eee0',d*0.65)
-  g.setLineDash([Math.max(28,5/z),Math.max(24,5/z)])
-  line(g,-NM*15,0,0,0,approachColor,1/z);g.setLineDash([])
-  for(let i=1;i<=15;i++){const x=r.displaced-i*NM;const span=(i%5?4:8)/z;line(g,x,-span,x,span,approachColor,1/z)}
+  const approachColor=radarPlot?radarPlot.centerline:radar?'#5489ac':tac?'#688596':mixHex('#6a879a','#e2eee0',d*0.65)
+  g.setLineDash(radar?[Math.max(40,6/z),Math.max(30,4.5/z)]:[Math.max(28,5/z),Math.max(24,5/z)])
+  line(g,-NM*15,0,0,0,approachColor,(radar?0.9:1)/z);g.setLineDash([])
+  for(let i=1;i<=15;i++){
+   const x=r.displaced-i*NM
+   const major=radar?(i%2===0&&i<=14):(i%5===0)
+   const span=(major?6.5:3)/z
+   line(g,x,-span,x,span,radarPlot&&major?radarPlot.tick:approachColor,(major?1.1:0.75)/z)
+  }
  }
- if(radar){line(g,0,0,L,0,dark?'#344857':'#9db8c8',W);g.restore();return}
+ if(radar){
+  if(dark){
+   g.setLineDash([Math.max(32,5/z),Math.max(24,4/z)])
+   line(g,0,0,L,0,radarPlot?radarPlot.rwyClosed:'#344857',W*0.8)
+   g.setLineDash([])
+  }else{
+   line(g,0,0,L,0,radarPlot?radarPlot.rwyActive:'#9db8c8',W)
+  }
+  g.restore();return
+ }
  const rwyMat=ADLER_SURFACE_MATERIALS.find(m=>m.id==='RUNWAY_ASPHALT')!
  const asphalt=dark
   ? (tac?'#273440':mixHex('#222d37','#3c464f',d))
@@ -323,7 +401,7 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
   g.setLineDash([Math.max(30,6/z),Math.max(18,4/z)]);line(g,r.displaced+135,0,L-135,0,stripeWhite,Math.max(1.0,1.1/z));g.setLineDash([])
   for(const start of [true,false]){
    g.save();if(!start){g.translate(L,0);g.rotate(Math.PI)}
-   const t=start?r.displaced:10
+   const t=start?r.displaced:recipDisplaced
    // Rubber touchdown skid smears in all four TDZ zones.
    g.fillStyle=tac?'rgba(6,10,14,0.36)':'rgba(10,14,18,0.32)'
    for(const [ox,len,hw] of [[155,340,W*0.18],[225,440,W*0.11],[310,360,W*0.06]] as const){
@@ -389,61 +467,45 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
   }
   g.restore();g.save();g.globalAlpha*=als.alpha*(0.75+0.25*glow)
   const alsColor=mixHex('#b7b097','#f8e5be',glow)
-  // Over-water Calvert ALS steel piers + 900 m west pier & 750 m east turf rail + 2 Hz sequenced "rabbit" strobes.
-  if(!us||r.id.startsWith('28')||r.id.startsWith('10')){
-   const pierW=14
-   const westPierLen=24*37+18
-   g.fillStyle='rgba(36, 48, 58, 0.72)'
-   g.fillRect(r.displaced-westPierLen,-pierW*0.5,westPierLen,pierW)
-   for(let i=1;i<=24;i++){
-    const x=r.displaced-i*37
-    if(i%5===0)g.fillRect(x-3,-58,6,116)
-    line(g,x,-(i%5?8:55),x,i%5?8:55,alsColor,als.size*alsScale/z)
-    if(glow>.25&&i>=3){
-     const phase=((timeS*2.0)%1)*24
-     const strobeDiff=Math.abs((25-i)-phase)
-     if(strobeDiff<1.2){
-      dot(g,x,0,als.size*3.2/z,hexRgba('#ffffff',0.35*glow))
-      dot(g,x,0,als.size*1.8/z,'#ffffff')
-     }
-    }
-   }
-   for(let i=1;i<=20;i++){
-    const x=L+i*37
-    line(g,x,-(i%5?8:42),x,i%5?8:42,alsColor,als.size*alsScale/z)
-    if(glow>.25&&i>=3){
-     const phase=((timeS*2.0)%1)*20
-     const strobeDiff=Math.abs((21-i)-phase)
-     if(strobeDiff<1.2){
-      dot(g,x,0,als.size*3.2/z,hexRgba('#ffffff',0.35*glow))
-      dot(g,x,0,als.size*1.8/z,'#ffffff')
-     }
-    }
-   }
+  // Calvert / ALSF approach lighting piers + crossbar array (2 Hz rabbit strobes painted dynamically in paintAlsStrobes).
+  const pierW=14
+  const westPierLen=24*37+18
+  g.fillStyle='rgba(36, 48, 58, 0.72)'
+  g.fillRect(r.displaced-westPierLen,-pierW*0.5,westPierLen,pierW)
+  for(let i=1;i<=24;i++){
+   const x=r.displaced-i*37
+   if(i%5===0)g.fillRect(x-3,-58,6,116)
+   line(g,x,-(i%5?8:55),x,i%5?8:55,alsColor,als.size*alsScale/z)
+  }
+  for(let i=1;i<=20;i++){
+   const x=L+i*37
+   line(g,x,-(i%5?8:42),x,i%5?8:42,alsColor,als.size*alsScale/z)
   }
   for(const side of [-1,1]){
    if(glow>.35)dot(g,r.displaced,side*W*.74,als.size*(2.4+glow*1.2)/z,hexRgba('#fff3c4',0.2*glow))
    dot(g,r.displaced,side*W*.74,als.size*(1.65+0.85*glow)/z,'#fff8db')
   }
   g.restore();g.save();g.globalAlpha*=papi.alpha
-  // Primary end (08L/08R) PAPI left of approach (+W*0.96) + reciprocal end (26R/26L) PAPI (-W*0.96).
+  // ICAO Annex 14 §5.3.5.24: 4-unit PAPI wing bar perpendicular to runway on the LEFT side of approach.
   for(let i=0;i<4;i++){
    const pCol=i<2?'#ff706b':'#fff8eb'
-   if(glow>.35)dot(g,r.displaced+300+i*12,W*.96,2.8*papi.size/z,hexRgba(pCol,0.22*glow))
-   dot(g,r.displaced+300+i*12,W*.96,1.65*papi.size/z,pCol)
-   const rx=L-300-i*12
-   if(glow>.35)dot(g,rx,-W*.96,2.8*papi.size/z,hexRgba(pCol,0.22*glow))
-   dot(g,rx,-W*.96,1.65*papi.size/z,pCol)
+   const py=W*.96+i*9
+   if(glow>.35)dot(g,r.displaced+300,-py,2.8*papi.size/z,hexRgba(pCol,0.22*glow))
+   dot(g,r.displaced+300,-py,1.65*papi.size/z,pCol)
+   const rx=L-recipDisplaced-300
+   if(glow>.35)dot(g,rx,py,2.8*papi.size/z,hexRgba(pCol,0.22*glow))
+   dot(g,rx,py,1.65*papi.size/z,pCol)
   }
   g.restore()
-  // ICAO Annex 14 runway furniture: distance-remaining signs, ILS localizer/glideslope huts & 3-zone RVR sensors.
+  // ICAO Annex 14 runway furniture: length-derived distance-remaining signs (km), ILS huts & 3-zone RVR sensors.
   if(z>.18){
    g.save()
-   for(const [frac,lbl] of [[0.25,'3'],[0.5,'2'],[0.75,'1']] as const){
-    const mx=L*frac
+   const maxKm=Math.floor((L-300)/1000)
+   for(let km=1;km<=maxKm;km++){
+    const mx=L-km*1000
     g.fillStyle='#0d1317';g.fillRect(mx-11,-W*.95-11,22,18)
     g.strokeStyle='#e2e8f0';g.lineWidth=Math.max(0.6,0.9/z);g.strokeRect(mx-11,-W*.95-11,22,18)
-    text(g,lbl,mx,-W*.95-2,'#f8fafc',10,'center',700)
+    text(g,String(km),mx,-W*.95-2,'#f8fafc',10,'center',700)
    }
    // Orange/white striped ILS localizer huts beyond both runway ends + dashed critical-area fence.
    for(const lx of [-180,L+180]){
@@ -467,6 +529,51 @@ function runway(g:Context,r:Runway,z:number,solar:SolarState,radar:boolean,us:bo
  g.restore()
 }
 
+function reciprocalDisplaced(airportId:string,recipId:string):number{
+ for(const pair of getAirport(airportId).data.strips){
+  for(const end of pair)if(end.id===recipId)return Math.max(10,end.displaced??10)
+ }
+ return 10
+}
+
+/** Dynamic 2 Hz sequenced approach ("rabbit") strobes drawn in overlay so `bg` stays strictly static. */
+export function paintAlsStrobes(g:Context,s:SimState,c:Camera,prefs:Preferences,solar:SolarState,timeS:number){
+ const glow=solar.tacticalDark?0.35:solar.nightFactor
+ if(glow<=0.25)return
+ const als=lightIntensity(prefs.approachLights)
+ if(als.alpha<=0.01)return
+ const idx=surface(s),z=c.scale,ox=c.cx-c.x*z,oy=c.cy+c.y*z
+ g.save()
+ g.translate(ox,oy);g.scale(z,z)
+ g.globalAlpha*=als.alpha*(0.75+0.25*glow)
+ for(const r of s.runways){
+  if(r.active==='CLOSED')continue
+  const rail=idx.strips.get(r.id)
+  if(!rail?.length)continue
+  const start=idx.nodes.get(rail[0].edge.source)!,end=idx.nodes.get(rail[rail.length-1].edge.target)!
+  const L=rail[rail.length-1].end,heading=Math.atan2(end.x-start.x,end.y-start.y)
+  g.save();g.translate(start.x,-start.y);g.rotate(heading-Math.PI/2)
+  const p24=((timeS*2.0)%1)*24
+  for(let i=3;i<=24;i++){
+   if(Math.abs((25-i)-p24)<1.2){
+    const x=r.displaced-i*37
+    dot(g,x,0,als.size*3.2/z,hexRgba('#ffffff',0.35*glow))
+    dot(g,x,0,als.size*1.8/z,'#ffffff')
+   }
+  }
+  const p20=((timeS*2.0)%1)*20
+  for(let i=3;i<=20;i++){
+   if(Math.abs((21-i)-p20)<1.2){
+    const x=L+i*37
+    dot(g,x,0,als.size*3.2/z,hexRgba('#ffffff',0.35*glow))
+    dot(g,x,0,als.size*1.8/z,'#ffffff')
+   }
+  }
+  g.restore()
+ }
+ g.restore()
+}
+
 export function paintBaseLabels(g:Context,s:SimState,c:Camera,prefs:Preferences,solar?:SolarState){
  const idx=surface(s)
  const st=solar??getSolarState(s.zulu,prefs.theme)
@@ -479,26 +586,23 @@ export function paintBaseLabels(g:Context,s:SimState,c:Camera,prefs:Preferences,
 
 export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:View,mini:boolean,preview:boolean,skipLabels=false){
  const us=getAirport(s.airport).meta.phraseology==='FAA',radar=mini||view!=='airport'||c.scale<0.032
+ const radarPlot=radar?radarPlotterPalette(!!prefs.contrast):undefined
  const solar=getSolarState(s.zulu,prefs.theme)
  const z=c.scale,ox=c.cx-c.x*z,oy=c.cy+c.y*z,viewSpanNm=c.w/(Math.max(z,1e-4)*NM)
- g.fillStyle=solar.backdrop;g.fillRect(0,0,c.w,c.h)
+ g.fillStyle=radarPlot?radarPlot.backdrop:solar.backdrop;g.fillRect(0,0,c.w,c.h)
  if(!mini){
-  g.save();g.translate(ox,oy);g.scale(z,z);if(radar)g.globalAlpha=.68;baseMap(g,s.airport,z,solar,viewSpanNm);g.restore()
-  paintSurroundingsLabels(g,s.airport,c,viewSpanNm,solar)
+  g.save();g.translate(ox,oy);g.scale(z,z);baseMap(g,s.airport,z,solar,viewSpanNm,radarPlot);g.restore()
+  if(!radar)paintSurroundingsLabels(g,s.airport,c,viewSpanNm,solar)
   const gr=z*(radar?5*NM:500)
-  const gridCol=solar.tacticalDark?'#293e502f':hexRgba(mixHex('#293e50','#e4efe0',solar.daylight),0.09)
-  for(let i=(ox%gr+gr)%gr;i<c.w;i+=gr)line(g,i,0,i,c.h,gridCol,.7)
-  for(let i=(oy%gr+gr)%gr;i<c.h;i+=gr)line(g,0,i,c.w,i,gridCol,.7)
+  const gridCol=radarPlot?radarPlot.grid:solar.tacticalDark?'#293e502f':hexRgba(mixHex('#293e50','#e4efe0',solar.daylight),0.09)
+  for(let i=(ox%gr+gr)%gr;i<c.w;i+=gr)line(g,i,0,i,c.h,gridCol,.65)
+  for(let i=(oy%gr+gr)%gr;i<c.h;i+=gr)line(g,0,i,c.w,i,gridCol,.65)
  }
- const ringColor=radar?'#344d60':solar.tacticalDark?'#3e5568':hexRgba(mixHex('#3e5568','#dbe8d5',solar.daylight),0.45)
- const tickColor=solar.tacticalDark?'#486478':hexRgba(mixHex('#486478','#dce8d6',solar.daylight),0.55)
- const ringLabelColor=solar.tacticalDark?'#8aa4b8':mixHex('#8aa4b8','#e8f1e4',solar.daylight*0.85)
- if(radar){
-  for(const n of [3,6,9,12,15]){
-   const radius=n*NM*z
-   if(radius<8||radius>Math.hypot(c.w,c.h)*1.5)continue
-   ring(g,ox,oy,radius,ringColor,.9)
-   if(!mini&&radius>32){text(g,n+' NM',ox+radius*.69,oy+radius*.724,ringLabelColor,11);if(n===15)for(let i=0;i<120;i++){const t=i*TAU/120,l=i%5===0?8:3;line(g,ox+Math.cos(t)*radius,oy+Math.sin(t)*radius,ox+Math.cos(t)*(radius-l),oy+Math.sin(t)*(radius-l),tickColor,.85)}}
+ if(radarPlot&&!mini&&c.w>=460){
+  // Subtle single outer 15 NM chart reference arc on full-screen plotter only (no dead circle corners in 280px pane).
+  const r15=15*NM*z
+  if(r15>48&&r15<Math.hypot(c.w,c.h)*1.5){
+   g.save();g.setLineDash([4,4]);ring(g,ox,oy,r15,radarPlot.arc,.75);g.setLineDash([]);g.restore()
   }
  }
  g.save();g.translate(ox,oy);g.scale(z,z)
@@ -515,10 +619,54 @@ export function paintBase(g:Context,s:SimState,c:Camera,prefs:Preferences,view:V
   const start=idx.nodes.get(rail[0].edge.source)!,end=idx.nodes.get(rail[rail.length-1].edge.target)!
   // Collinear RUNWAY chains use a single unbroken stroke and marking pattern.
   const length=rail[rail.length-1].end,heading=Math.atan2(end.x-start.x,end.y-start.y)
-  runway(g,{...r,start,end,length,heading},z,solar,radar,us,prefs,s.time)
+  runway(g,{...r,start,end,length,heading},z,solar,radar,us,prefs,reciprocalDisplaced(s.airport,r.reciprocal),radarPlot)
  }
  if(!radar)paintRunwayLeads(g,c,idx,prefs)
  g.restore()
+ if(radarPlot&&!mini){
+  // Screen-space milepost numerals (2 / 4 / 6 / 8 / 10 / 12 / 14 NM) + crisp runway end labels.
+  const compact=c.w<420
+  const miles=compact?[4,8,12]:[2,4,6,8,10,12,14]
+  const seenLabels=new Set<string>()
+  for(const r of s.runways){
+   const startP=project(c,r.start),endP=project(c,r.end)
+   if(r.active!=='CLOSED'){
+    for(const m of miles){
+     const mx=r.start.x-Math.sin(r.heading)*(m*NM-r.displaced)
+     const my=r.start.y-Math.cos(r.heading)*(m*NM-r.displaced)
+     const mp=project(c,{x:mx,y:my})
+     if(mp.x<14||mp.x>c.w-14||mp.y<12||mp.y>c.h-12)continue
+     text(g,String(m),mp.x,mp.y+12,radarPlot.label,compact?8.5:9.5,'center',600)
+    }
+   }
+   const dirX=endP.x-startP.x,dirY=endP.y-startP.y,len=Math.max(1,Math.hypot(dirX,dirY))
+   const ux=dirX/len,uy=dirY/len
+   const endColor=r.active==='CLOSED'?radarPlot.rwyClosed:radarPlot.label
+   if(!seenLabels.has(r.id)&&startP.x>12&&startP.x<c.w-12&&startP.y>10&&startP.y<c.h-10){
+    seenLabels.add(r.id)
+    text(g,r.id,startP.x-ux*16,startP.y-uy*16,endColor,compact?8.5:9.5,'center',700)
+   }
+   if(!seenLabels.has(r.reciprocal)&&endP.x>12&&endP.x<c.w-12&&endP.y>10&&endP.y<c.h-10){
+    seenLabels.add(r.reciprocal)
+    text(g,r.reciprocal,endP.x+ux*16,endP.y+uy*16,endColor,compact?8.5:9.5,'center',700)
+   }
+  }
+  // Compact north arrow + drafting scale bar anchored bottom-right inside the plotter frame.
+  const barNm=[1,2,5,10].find(n=>n*NM*z>=34&&n*NM*z<=Math.min(110,c.w*0.36))??5
+  const bw=barNm*NM*z
+  if(bw>=20&&c.w>=160){
+   const bx=c.w-10-bw,by=c.h-12
+   line(g,bx,by,bx+bw,by,radarPlot.tick,1.2)
+   line(g,bx,by-4,bx,by,radarPlot.tick,1.2)
+   line(g,bx+bw,by-4,bx+bw,by,radarPlot.tick,1.2)
+   text(g,`${barNm} NM`,bx+bw/2,by-8,radarPlot.label,8.5,'center',600)
+  }
+  const nx=c.w-18,ny=24
+  line(g,nx,ny+7,nx,ny-7,radarPlot.tick,1.2)
+  line(g,nx-3.5,ny-2.5,nx,ny-7,radarPlot.tick,1.2)
+  line(g,nx+3.5,ny-2.5,nx,ny-7,radarPlot.tick,1.2)
+  text(g,'N',nx,ny-12,radarPlot.label,8.5,'center',700)
+ }
  if(!radar){
   if(s.weather.lvp){g.fillStyle='#a9bdc219';g.fillRect(0,0,c.w,c.h)}
   if(!skipLabels)paintBaseLabels(g,s,c,prefs,solar)

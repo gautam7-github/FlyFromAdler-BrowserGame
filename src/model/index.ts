@@ -2,7 +2,7 @@ import { createAirportBrain } from './brain'
 import type { Options, Simulation } from './types'
 import type { APIOptions } from './engines'
 
-export { sampleEdge, graphIndex } from './surface/rails'
+export { graphIndex } from './surface/rails'
 export * from './types'
 export * from './airports'
 export * from './flight/physics'

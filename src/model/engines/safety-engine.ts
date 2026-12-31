@@ -117,7 +117,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
   function intersect(r: Runway, b: Flight) {
     const t = ctx.engines.weather.runIfAssigned(b.runway)
     if (!t) return false
-    return !ctx.uk && Math.abs(Math.sin(r.heading - t.heading)) > 0.6
+    return ctx.procedures.id === 'FAA' && Math.abs(Math.sin(r.heading - t.heading)) > 0.6
   }
 
   function nearCrossing(a: Flight, r: Runway) {
@@ -145,13 +145,13 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
 
   function conditionalTarget(a: Flight, kind: 'lineup' | 'cross'): Aircraft['conditional'] {
     const s = ctx.s
-    if (!ctx.uk || ctx.o.night || s.weather.lvp || !s.weather.vmc || s.weather.visibility < 5000 || s.changeRequired || a.state !== 'HOLD_SHORT') {
+    if (!ctx.procedures.allowConditionalClearances || ctx.o.night || s.weather.lvp || !s.weather.vmc || s.weather.visibility < 5000 || s.changeRequired || a.state !== 'HOLD_SHORT') {
       return undefined
     }
     const e = kind === 'cross' ? ctx.engines.surface.crossingEdge(a) : ctx.engines.surface.entryEdge(a),
       r = ctx.engines.weather.runIfAssigned(kind === 'cross' ? a.crossRunway : a.runway)
     if (!e || !r || r.active === 'CLOSED' || opsRunwayBlocked(s.airside, r) || (kind === 'lineup' && !queueHead(a))) return undefined
-    const first = s.aircraft.filter(b => b !== a && b.runway === r.id && inbound(b) && b.state !== 'FLARE').sort((x, y) => x.distance - y.distance)[0]
+    const first = s.aircraft.filter(b => b !== a && b.runway === r.id && inbound(b) && !isHeliType(b.type) && b.state !== 'FLARE').sort((x, y) => x.distance - y.distance)[0]
     if (!first?.cleared || first.distance > 2.6 * NM || range(a, first) > s.weather.visibility) return undefined
     if (s.aircraft.some(b => b !== a && physical(r, b.runway) && occupying(b))) return undefined
     return { action: kind, lead: first.id, callsign: first.callsign, runway: r.id, edge: e.id, at: s.time, ready: false }
@@ -202,7 +202,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
   function lahsoPoint(a: Flight, r: Runway) {
     const s = ctx.s
     if (
-      ctx.uk ||
+      !ctx.procedures.allowLahso ||
       ctx.o.mode !== 'sandbox' ||
       ctx.o.night ||
       !s.weather.vmc ||
@@ -234,7 +234,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
     const r = ctx.engines.weather.runIfAssigned(a.runway),
       t = ctx.engines.weather.runIfAssigned(b.runway)
     return (
-      !ctx.uk &&
+      ctx.procedures.allowVisualParallel &&
       !ctx.o.night &&
       s.weather.vmc &&
       !s.weather.lvp &&
@@ -421,7 +421,7 @@ export function createSafetyEngine(ctx: EngineContext): SafetyEngine {
     let n = 0
     for (let i = st.history.length - 1; i >= 0 && st.history[i].time >= s.time - 900; i--) n++
     st.rate = n * 4
-    const aim = ctx.uk ? 50 : s.weather.vmc ? 80 : 55
+    const aim = s.weather.vmc ? ctx.procedures.aimMovementsPerHr : ctx.procedures.aimImcMovementsPerHr
     const avg = (st.movements * 3600) / Math.max(120, s.time)
     st.grade =
       st.safety < 50

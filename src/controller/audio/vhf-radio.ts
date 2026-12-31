@@ -25,6 +25,8 @@ export interface RadioTxPacket {
   blocked?: boolean
   channel?: 'TWR' | 'INTPH'
   staticBoost?: number
+  volume?: number
+  voiceLocale?: string
 }
 
 const AIRLINE_TELEPHONY: Record<string, { name: string; lang: string }> = {
@@ -124,10 +126,10 @@ const lettersToPhonetic = (s: string) =>
 /**
  * Deterministic voice persona for Tower / Ground or each individual pilot callsign.
  */
-export function resolveVoiceProfile(from: string, staticBoost = 0): VoiceProfile {
+export function resolveVoiceProfile(from: string, staticBoost = 0, voiceLocale?: string): VoiceProfile {
   const upper = from.toUpperCase()
   if (upper === 'TOWER' || upper === 'GND' || upper === 'GROUND' || upper === 'DIRECTOR') {
-    return { role: 'CONTROLLER', lang: 'en-GB', rate: 1.0, pitch: 0.94, staticGain: 0.005 }
+    return { role: 'CONTROLLER', lang: voiceLocale ?? 'en-GB', rate: 1.0, pitch: 0.94, staticGain: 0.005 }
   }
   const h = hash32(upper)
   const prefix = upper.slice(0, 3)
@@ -179,8 +181,11 @@ export function startVhfCarrier(
   ctx: AudioContext,
   noiseBuffer: AudioBuffer,
   profile: VoiceProfile,
-  blocked = false
+  blocked = false,
+  volume = 1
 ): () => void {
+  const vol = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1))
+  if (vol <= 0.001) return () => {}
   const now = ctx.currentTime
   // High-pass at 1000 Hz so the VHF air bed never muddies vocal fundamentals (150-600 Hz)
   const hp = ctx.createBiquadFilter()
@@ -199,7 +204,7 @@ export function startVhfCarrier(
       osc.frequency.setValueAtTime(f0, now)
       osc.frequency.linearRampToValueAtTime(f1, now + 0.36)
       g.gain.setValueAtTime(0.0001, now)
-      g.gain.exponentialRampToValueAtTime(gainVal, now + 0.015)
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0001, gainVal * vol), now + 0.015)
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38)
       osc.connect(g).connect(hp)
       osc.start(now)
@@ -214,7 +219,7 @@ export function startVhfCarrier(
   clickOsc.type = 'triangle'
   clickOsc.frequency.setValueAtTime(1900, now)
   clickOsc.frequency.exponentialRampToValueAtTime(520, now + 0.01)
-  clickGain.gain.setValueAtTime(0.055, now)
+  clickGain.gain.setValueAtTime(Math.max(0.0001, 0.055 * vol), now)
   clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.011)
   clickOsc.connect(clickGain).connect(hp)
   clickOsc.start(now)
@@ -225,8 +230,9 @@ export function startVhfCarrier(
   noise.buffer = noiseBuffer
   noise.loop = true
   const bedGain = ctx.createGain()
+  const scaledStatic = Math.max(0.0001, profile.staticGain * vol)
   bedGain.gain.setValueAtTime(0.0001, now)
-  bedGain.gain.linearRampToValueAtTime(profile.staticGain, now + 0.015)
+  bedGain.gain.linearRampToValueAtTime(scaledStatic, now + 0.015)
   noise.connect(bedGain).connect(hp)
   noise.start(now)
 
@@ -237,8 +243,8 @@ export function startVhfCarrier(
     const endAt = ctx.currentTime
     // 3. Clean, crisp PTT release squelch tail ("kschhh", 28 ms) right when speech ends
     bedGain.gain.cancelScheduledValues(endAt)
-    bedGain.gain.setValueAtTime(Math.max(0.001, profile.staticGain), endAt)
-    bedGain.gain.linearRampToValueAtTime(0.022, endAt + 0.006)
+    bedGain.gain.setValueAtTime(scaledStatic, endAt)
+    bedGain.gain.linearRampToValueAtTime(Math.max(0.0001, 0.022 * vol), endAt + 0.006)
     bedGain.gain.exponentialRampToValueAtTime(0.0001, endAt + 0.032)
     try {
       noise.stop(endAt + 0.036)
@@ -254,8 +260,22 @@ export function startVhfCarrier(
 export function createVhfCommsQueue() {
   const queue: RadioTxPacket[] = []
   let busy = false
+  let generation = 0
+  let drainTimer: ReturnType<typeof setTimeout> | null = null
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null
   let noiseBuf: AudioBuffer | null = null
   let stopActiveCarrier: (() => void) | null = null
+
+  function clearTimers() {
+    if (drainTimer !== null) {
+      clearTimeout(drainTimer)
+      drainTimer = null
+    }
+    if (watchdogTimer !== null) {
+      clearTimeout(watchdogTimer)
+      watchdogTimer = null
+    }
+  }
 
   let cachedVoices: SpeechSynthesisVoice[] = []
 
@@ -284,18 +304,22 @@ export function createVhfCommsQueue() {
       drain(ctx, voiceEnabled)
       return
     }
-    const profile = resolveVoiceProfile(next.from, next.staticBoost ?? 0)
+    const gen = generation
+    const vol = Math.max(0, Math.min(1, Number.isFinite(next.volume) ? (next.volume as number) : 1))
+    const profile = resolveVoiceProfile(next.from, next.staticBoost ?? 0, next.voiceLocale)
     const spoken = formatCap413Speech(next.text)
     const estDurationSec = Math.max(0.9, Math.min(8.0, (spoken.split(/\s+/).length * 0.38) / profile.rate))
 
     if (ctx) {
       noiseBuf ??= createNoiseBuffer(ctx)
-      stopActiveCarrier = startVhfCarrier(ctx, noiseBuf, profile, !!next.blocked)
+      stopActiveCarrier = startVhfCarrier(ctx, noiseBuf, profile, !!next.blocked, vol)
     }
 
     if (next.blocked || !voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       busy = true
-      window.setTimeout(() => {
+      drainTimer = setTimeout(() => {
+        drainTimer = null
+        if (gen !== generation) return
         stopActiveCarrier?.()
         stopActiveCarrier = null
         busy = false
@@ -309,7 +333,7 @@ export function createVhfCommsQueue() {
     u.lang = profile.lang
     u.rate = profile.rate
     u.pitch = profile.pitch
-    u.volume = 1.0 // Full crisp vocal clarity above subtle VHF air bed
+    u.volume = vol
     const chosen = pickVoice(profile.lang, profile.pitch)
     if (chosen) {
       u.voice = chosen
@@ -321,25 +345,38 @@ export function createVhfCommsQueue() {
     }
 
     const finish = () => {
-      if (!busy) return
+      if (gen !== generation || !busy) return
+      clearTimers()
       stopActiveCarrier?.()
       stopActiveCarrier = null
       busy = false
-      window.setTimeout(() => drain(ctx, voiceEnabled), 110)
+      drainTimer = setTimeout(() => {
+        drainTimer = null
+        if (gen !== generation) return
+        drain(ctx, voiceEnabled)
+      }, 110)
     }
     u.onend = finish
     u.onerror = finish
-    window.setTimeout(finish, Math.ceil((estDurationSec + 3.0) * 1000))
+    watchdogTimer = setTimeout(() => {
+      watchdogTimer = null
+      finish()
+    }, Math.ceil((estDurationSec + 3.0) * 1000))
     window.speechSynthesis.speak(u)
   }
 
   return {
     enqueue(packet: RadioTxPacket, ctx: AudioContext | undefined, voiceEnabled: boolean) {
-      if (queue.length >= 4) queue.shift()
+      if (queue.length >= 4) {
+        const dropIdx = queue.findIndex(p => p.level !== 'alert')
+        queue.splice(dropIdx >= 0 ? dropIdx : 0, 1)
+      }
       queue.push(packet)
       drain(ctx, voiceEnabled)
     },
     clear() {
+      generation += 1
+      clearTimers()
       queue.length = 0
       stopActiveCarrier?.()
       stopActiveCarrier = null

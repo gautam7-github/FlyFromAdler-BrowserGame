@@ -10,9 +10,6 @@ export function graphIndex(graph:SurfaceGraph){
 }
 export const spanLimit=(n:GraphNode)=>(({C:36,D:52,E:65,F:80} as Record<string,number>)[n.maxCode||'']||0)
 export const taxiable=(edge:GraphEdge)=>edge.kind==='TAXILANE'||edge.kind==='TAXIWAY'
-export function sampleEdge(graph:SurfaceGraph,edge:GraphEdge,s:number){
- return graphIndex(graph).sample(edge,s)
-}
 
 export class SurfaceIndex {
  readonly nodes=new Map<string,GraphNode>()

@@ -1,5 +1,5 @@
 import type { Action, Aircraft, Phase, ReplayFrame, Result, Runway } from '../types'
-import { DEG, FT, G, KT, NM, braking, canAbort, clamp, glide, norm, perf, range, thresholdHeight } from '../flight/physics'
+import { DEG, FT, G, KT, NM, braking, canAbort, glide, norm, perf, range, thresholdHeight } from '../flight/physics'
 import { checkAltitudeFeasibility, checkSpeedFeasibility } from '../flight/envelope'
 import { sampleWind } from '../flight/weather-instrument'
 import { opsRunwayBlocked, tickAirside } from '../surface/airside'
@@ -113,7 +113,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       callsign = carrier + Math.floor(10 + rand() * 2970)
     } while (s.aircraft.some(a => a.callsign === callsign || a.id === callsign))
     const a: Flight = {
-      ...newOperations(++s.serial, carrier, ctx.uk),
+      ...newOperations(++s.serial, carrier, ctx.procedures.id !== 'FAA'),
       stand: '',
       nodeId: '',
       authority: null,
@@ -249,10 +249,10 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     const tide = (s.time / 600) % 3
     const band = arr ? (tide < 1 ? 1.08 : tide < 2 ? 1.17 : 0.86) : tide < 1 ? 0.85 : tide < 2 ? 1.17 : 1.05
     const scale = ctx.o.traffic * (ctx.o.mode === 'endless' ? Math.min(2, 1 + s.time / 2700) : 1)
-    const mean = ((ctx.uk ? (arr ? 140 : 107) : s.weather.vmc ? (arr ? 76 : 68) : 98) * band) / Math.max(0.01, scale)
+    const mean = ((ctx.procedures.id !== 'FAA' ? (arr ? 140 : 107) : s.weather.vmc ? (arr ? 76 : 68) : 98) * band) / Math.max(0.01, scale)
     const requested = mean * (0.68 - 0.32 * Math.log(Math.max(0.001, 1 - rand())))
-    if (ctx.peak && arr && !ctx.uk && s.weather.vmc) return s.time + Math.min(requested, 48)
-    return s.time + (ctx.uk && arr && scale >= 0.9 ? Math.min(115 / scale, requested) : requested)
+    if (ctx.peak && arr && ctx.procedures.id === 'FAA' && s.weather.vmc) return s.time + Math.min(requested, 48)
+    return s.time + (ctx.procedures.id !== 'FAA' && arr && scale >= 0.9 ? Math.min(115 / scale, requested) : requested)
   }
 
   function trafficTarget(a: Flight, arg?: string): Flight | undefined {
@@ -347,7 +347,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           'takeoff',
           'immediate',
           ...(revEligible ? ['reverse' as const] : []),
-          ...(ctx.uk && !s.maintenance && a.offset <= 165 && ctx.engines.weather.run(a.runway).holds.some(h => h.offset >= 170)
+          ...(ctx.procedures.allowIntersectionDep && !s.maintenance && a.offset <= 165 && ctx.engines.weather.run(a.runway).holds.some(h => h.offset >= 170)
             ? ['intersection' as const]
             : []),
           ...(ctx.engines.safety.conditionalTarget(a, 'lineup') && !a.conditional ? ['conditionalLineup' as const] : []),
@@ -355,7 +355,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       case 'LINE_UP':
         return a.cleared
           ? ['abort']
-          : [...release, 'takeoff', 'immediate', ...(s.changeRequired || deiceTakeoffBlockReason(s.deice, a, s.time) ? ['abort' as const] : [])]
+          : [...release, 'takeoff', 'immediate', ...(s.changeRequired || deiceTakeoffBlockReason(s.deice, a, s.time, ctx.surface.nodes.has('DEICE_PAD')) ? ['abort' as const] : [])]
       case 'TAKEOFF_ROLL':
         return ['abort']
       case 'CLIMB_OUT': {
@@ -449,7 +449,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     if (launch) {
       if (s.changeRequired && a.state === 'HOLD_SHORT') return 'Hold for runway change.'
       if (busy) return 'Runway occupied by ' + busy.callsign + '.'
-      if (!ctx.uk && s.aircraft.some(b => (b.state === 'CROSSING_RWY' || b.pending === 'cross' || crossing(b)) && ctx.engines.safety.nearCrossing(b, r))) {
+      if (ctx.procedures.id === 'FAA' && s.aircraft.some(b => (b.state === 'CROSSING_RWY' || b.pending === 'cross' || crossing(b)) && ctx.engines.safety.nearCrossing(b, r))) {
         return 'Crossing traffic in the intersection.'
       }
       if (ctx.peak) {
@@ -463,6 +463,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
           s.aircraft.some(
             b =>
               inbound(b) &&
+              !isHeliType(b.type) &&
               (ctx.engines.safety.physical(r, b.runway) || ctx.engines.safety.intersect(r, b)) &&
               b.distance / Math.max(35, b.gs) < entry + spool + roll + (ctx.engines.safety.physical(r, b.runway) ? 18 : 12)
           )
@@ -474,7 +475,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (
         remaining > 0 &&
         (take ||
-          (!ctx.uk &&
+          (ctx.procedures.id === 'FAA' &&
             s.wakes.some(
               e => ctx.engines.safety.physical(r, e.runway) && s.time - e.time < 120 && ((e.wake === 'J' && !heavy(asWake(a))) || (e.wake === 'H' && asWake(a) === 'L'))
             )))
@@ -486,26 +487,26 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         const flow = ctx.engines.departures.departureFlow(a)
         if (flow) return flow
       }
-      if (s.aircraft.some(b => b !== a && inbound(b) && ctx.engines.safety.physical(r, b.runway) && b.distance < (a.state === 'LINE_UP' ? 1.45 : act === 'lineup' ? 3.15 : 2.35) * NM)) {
+      if (s.aircraft.some(b => b !== a && inbound(b) && !isHeliType(b.type) && ctx.engines.safety.physical(r, b.runway) && b.distance < (a.state === 'LINE_UP' ? 1.45 : act === 'lineup' ? 3.15 : 2.35) * NM)) {
         return 'Traffic on short final. Hold position.'
       }
-      const hotBlocked = deiceTakeoffBlockReason(s.deice, a, s.time)
+      const hotBlocked = deiceTakeoffBlockReason(s.deice, a, s.time, ctx.surface.nodes.has('DEICE_PAD'))
       if (hotBlocked) return hotBlocked
       if (take) {
         const p = perf[a.type]
         const lineup = a.state === 'LINE_UP' ? Math.max(0, a.offsetTime - s.time + a.since) : (act === 'immediate' ? 15 : 20) + (a.lvpHold ? 18 : 0)
         const roll = ((2 * p.required * 0.76) / p.vr) * (1 - (r.headwind * KT) / p.vr) + 5
-        if (s.aircraft.some(b => inbound(b) && ctx.engines.safety.physical(r, b.runway) && b.distance / b.gs < lineup + roll + 15)) {
+        if (s.aircraft.some(b => inbound(b) && !isHeliType(b.type) && ctx.engines.safety.physical(r, b.runway) && b.distance / b.gs < lineup + roll + 15)) {
           return 'Insufficient time before arriving traffic.'
         }
       }
       if (
-        !ctx.uk &&
+        ctx.procedures.id === 'FAA' &&
         s.aircraft.some(
           b =>
             b !== a &&
             ctx.engines.safety.intersect(r, b) &&
-            ((inbound(b) && b.distance <= Math.max(1.5, ((a.state === 'LINE_UP' ? 40 : 60) * b.gs) / NM) * NM) ||
+            ((inbound(b) && !isHeliType(b.type) && b.distance <= Math.max(1.5, ((a.state === 'LINE_UP' ? 40 : 60) * b.gs) / NM) * NM) ||
               (b.state === 'ROLLOUT' && b.travel < 1650) ||
               (take && ctx.engines.safety.reservedForDeparture(b, r)))
         )
@@ -517,7 +518,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       const beyond = ctx.surface.nodes.get(ctx.engines.surface.crossingEdge(a)!.target)!
       if (s.aircraft.some(b => b !== a && b.z === 0 && range(b, beyond) < separation(a, b))) return 'Hold short. Traffic beyond the crossing.'
       if (
-        !ctx.uk &&
+        ctx.procedures.id === 'FAA' &&
         s.aircraft.some(b => {
           if (b === a || !(occupying(b) || b.pending === 'lineup' || b.pending === 'takeoff' || b.pending === 'immediate')) return false
           const br = ctx.engines.weather.runIfAssigned(b.runway)
@@ -527,7 +528,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         return 'Conflicting departure runway. Hold short.'
       }
       if (busy) return 'Runway occupied by ' + busy.callsign + '.'
-      if (s.aircraft.some(b => inbound(b) && ctx.engines.safety.physical(r, b.runway) && b.distance < 1.5 * NM)) {
+      if (s.aircraft.some(b => inbound(b) && !isHeliType(b.type) && ctx.engines.safety.physical(r, b.runway) && b.distance < 1.5 * NM)) {
         return 'Traffic on final. Hold short of ' + r.id + '.'
       }
     }
@@ -729,7 +730,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
                 ? (Number(arg) >= a.z / FT ? 'climb and maintain ' : 'descend and maintain ') + Math.round(Number(arg) || 3000) + ' feet'
                 : phrase[act]
     const rw = 'runway ' + pretty(act === 'cross' ? a.crossRunway : a.runway)
-    const wind = act === 'land' || act === 'landafter' ? ', wind ' + s.weather.windDir + (ctx.uk ? ' degrees ' : ' at ') + s.weather.windSpeed + (ctx.uk ? ' knots' : '') : ''
+    const wind = act === 'land' || act === 'landafter' ? ', wind ' + s.weather.windDir + (ctx.procedures.metricWordWind ? ' degrees ' : ' at ') + s.weather.windSpeed + (ctx.procedures.metricWordWind ? ' knots' : '') : ''
     const rwyAct = ['lineup', 'takeoff', 'immediate', 'land', 'landafter', 'lahso'].includes(act)
     const p = a.pendingRoute
     const destination = p
@@ -758,7 +759,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
             : act === 'cross'
               ? 'cross ' + rw
               : rwyAct
-                ? (ctx.uk ? detail + ', ' + rw : rw + ', ' + detail) + wind
+                ? (ctx.procedures.rwyBeforeAction ? rw + ', ' + detail : detail + ', ' + rw) + wind
                 : act === 'handoff' && a.state === 'CLIMB_OUT'
                   ? 'contact departure'
                   : detail
@@ -1274,7 +1275,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     tickTimetableForecasts(s)
     ctx.engines.arrivals.tickFeed()
     ctx.engines.safety.score()
-    if (s.ticks % 900 === 0) recordFlowTick(s, ctx.uk ? 50 : s.weather.vmc ? 80 : 55, s.ticks)
+    if (s.ticks % 900 === 0) recordFlowTick(s, s.weather.vmc ? ctx.procedures.aimMovementsPerHr : ctx.procedures.aimImcMovementsPerHr, s.ticks)
     if (!ctx.bench) capture()
     s.canRewind = ctx.rewindable && s.time >= 1
     if (s.ticks % 120 === 0) snap()
@@ -1523,31 +1524,8 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       spawn(false, 0, [defaultCarrier, 'A320'])
       spawn(false, 0, [defaultCarrier, 'A321'])
       spawn(false, 0, [heavyCarrier, 'B789'])
-      const drill =
-        ctx.uk &&
-        ctx.o.mode === 'sandbox' &&
-        ctx.o.conditionalDrill &&
-        s.weather.vmc &&
-        !ctx.o.night &&
-        s.runways.some(r => r.id === '27L') &&
-        ctx.surface.nodes.has('27L:DRILL:CROSS')
-      spawn(true, (drill ? 2.42 : 4.55) * NM, [heavyCarrier, 'B772'])
+      spawn(true, 4.55 * NM, [heavyCarrier, 'B772'])
       spawn(true, (s.weather.lvp ? 11.8 : 10.3) * NM, ['RHD', 'A320'])
-      if (drill) {
-        const a = spawn(true, 0, [defaultCarrier, 'A320']),
-          n = ctx.surface.nodes.get('27L:DRILL:CROSS')!
-        const e = ctx.surface.outgoing.get(n.id)!.find(edge => edge.kind === 'RWY_CROSSING')!
-        a.runway = '27L'
-        a.crossRunway = '27L'
-        a.exit = a.hold = 'DRILL'
-        ctx.engines.surface.atNode(a, n, ctx.surface.sample(e, 0).heading)
-        a.pitch = a.bank = 0
-        setPhase(a, 'HOLD_SHORT')
-        s.arrivals--
-        s.radio.pop()
-        s.transcript.pop()
-        ctx.engines.comms.log(a.callsign, 'Holding at the game exercise crossing. Request cross runway 27 Left.')
-      }
       const initial = ctx.peak ? 16 : 12
       for (let i = 3; i < initial; i++) {
         const before = s.aircraft.length
@@ -1577,7 +1555,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       }
     }
     ctx.engines.safety.status()
-    recordFlowTick(s, ctx.uk ? 50 : s.weather.vmc ? 80 : 55, s.ticks)
+    recordFlowTick(s, s.weather.vmc ? ctx.procedures.aimMovementsPerHr : ctx.procedures.aimImcMovementsPerHr, s.ticks)
     if (!ctx.bench) capture()
     snap()
   }
@@ -1595,13 +1573,9 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
     veto,
     cancel,
     command,
-    conditionalEnqueue,
     execute,
     handoff,
     movement,
-    advance,
-    capture,
-    snap,
     record,
     tick,
     step,

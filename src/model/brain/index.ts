@@ -37,6 +37,7 @@ export {
   tcasSensitivityLevel,
   updateTcasAdvisories,
 } from './tcas'
+import { buildProcedureProfile } from '../engines/context'
 import {
   createAirportOpsEngine,
   createInitialGseState,
@@ -91,7 +92,7 @@ export function createAirportBrain(
   o.turnaroundRate = o.mode === 'sandbox' && o.difficulty === 'practice' && o.turnaroundRate === 2 ? 2 : 1
 
   const peak = o.traffic >= 1.2
-  const uk = airportMod.meta.phraseology === 'UK_CAP413'
+  const procedures = buildProcedureProfile(airportMod.meta.phraseology)
   const data = airportMod.data
   const elev = data.elevationFt * FT
   const bench = !!internal.benchmark
@@ -101,7 +102,14 @@ export function createAirportBrain(
   const maintenance = !!o.maintenance && data.strips.length > 1
   o.maintenance = maintenance
   o.conditionalDrill =
-    fixture && !!o.conditionalDrill && uk && o.mode === 'sandbox' && !initialReverse && !maintenance && !o.night && weather.vmc
+    fixture &&
+    !!o.conditionalDrill &&
+    procedures.allowConditionalClearances &&
+    o.mode === 'sandbox' &&
+    !initialReverse &&
+    !maintenance &&
+    !o.night &&
+    weather.vmc
 
   const surface = graphIndex(crossingDrillGraph(data.graph as SurfaceGraph, o.conditionalDrill))
   const knownTaxiways = new Set(
@@ -155,7 +163,7 @@ export function createAirportBrain(
     issuedIds: new Set<string>(),
     arrivals: 0,
     departures: 0,
-    nextArrival: fixture ? (uk ? 86 : 52) : firstArrivalAt,
+    nextArrival: fixture ? (procedures.id !== 'FAA' ? 86 : 52) : firstArrivalAt,
     arrivalFeed: fixture ? undefined : { nextAt: o.traffic > 0 ? firstArrivalAt : null, pending: 0, admitted: 0 },
     radioSerial: 0,
     calls: [],
@@ -198,7 +206,7 @@ export function createAirportBrain(
     s: state,
     o,
     peak,
-    uk,
+    procedures,
     airport: airportMod,
     data,
     elev,

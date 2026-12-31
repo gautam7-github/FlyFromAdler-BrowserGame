@@ -1,6 +1,4 @@
-import {graphIndex} from '../surface/rails'
-import type {SurfaceGraph} from '../types'
-import type {Airport,Runway,Point,Wake,Surface,Weather,Options} from '../types'
+import type {Airport,Point,Runway,Wake,Surface,Weather,Options} from '../types'
 import { airportDatasets, getAirport } from '../airports'
 import fleet from '../data/aircraft.json'
 export const NM=1852, KT=NM/3600, FT=.3048, DEG=Math.PI/180, G=9.80665
@@ -69,11 +67,4 @@ export function metar(airport:Airport,w:Weather,zulu:number){
  const vis=pad(Math.min(w.visibility,9999),4)
  const temp=(x:number)=>(x<0?'M':'')+pad(Math.abs(x))
  return airport+' 14'+pad(Math.floor(zulu/3600))+pad(Math.floor(zulu/60)%60)+'Z '+pad(w.windDir||360,3)+pad(w.windSpeed)+(w.gust>w.windSpeed?'G'+pad(w.gust):'')+'KT '+vis+' '+(w.lvp?'FG ':w.surface==='WET'?'RA ':w.surface==='CONTAMINATED'?'+RA ':'')+(w.ceiling<3500?'OVC':'FEW')+pad(w.ceiling/100,3)+' '+temp(w.temperature)+'/'+temp(w.temperature-(w.lvp?1:5))+' Q'+pad(w.pressure,4)
-}
-// Legacy geometric route query now shares the movement graph and arc sampler.
-export function taxiPath(apt:Airport,start:string,end:string,span:number):Point[]{
- const graph=graphIndex(getAirport(apt).data.graph as SurfaceGraph)
- const path=graph.route(start,end,span)
- if(!path)return []
- return graph.points(path).map(({x,y})=>({x,y}))
 }

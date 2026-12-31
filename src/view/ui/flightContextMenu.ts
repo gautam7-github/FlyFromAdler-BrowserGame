@@ -1,6 +1,7 @@
 import type { Action, Aircraft, SimState } from '../../model/types'
 import { runwayVeto } from '../../model/ops/planning'
-import { computeMinApproachKt } from '../../model/flight/envelope'
+import { computeMinApproachKt, getVectorLockState } from '../../model/flight/envelope'
+import { resolveRunwayEnd } from '../../model/flight/runway-lookup'
 import { NM } from '../../model/flight/physics'
 import { commands, ft, kt, runwayName } from '../../controller/core'
 import type { ContextMenuItem } from './AlderContextMenu'
@@ -37,7 +38,7 @@ export function buildAircraftContextMenu(
   const activeRwy = runwayName(flight)
   const canCancel =
     flight.radioStage === 'QUEUED' || flight.radioStage === 'ATC_TX' || !!flight.conditional?.ready
-  const curRwy = activeRwy ? s.runways.find(r => r.id === activeRwy) : undefined
+  const curRwy = activeRwy ? resolveRunwayEnd(s, activeRwy) : undefined
 
   const primary = actions.find(
     a =>
@@ -91,7 +92,7 @@ export function buildAircraftContextMenu(
   if (choices.length > 0 && (actions.includes('assign') || !flight.runway)) {
     const primaryIds = s.runways.filter(r => r.active !== 'CLOSED').map(r => r.id)
     const makeRwyItem = (id: string): ContextMenuItem => {
-      const rw = s.runways.find(r => r.id === id)
+      const rw = resolveRunwayEnd(s, id)
       const veto = rw ? runwayVeto(flight, rw, curRwy, w) : ''
       const hw = rw ? Math.round(rw.headwind) : 0
       const xw = rw ? Math.round(Math.abs(rw.crosswind)) : 0
@@ -159,24 +160,30 @@ export function buildAircraftContextMenu(
     }
     if (actions.includes('altitude')) {
       const curAlt = Math.round(ft(flight.z) / 500) * 500
+      const floorFt = getVectorLockState(flight).altFloorFt
+      const downFt = Math.max(floorFt, curAlt - 500)
+      const upFt = Math.min(12000, Math.max(floorFt, curAlt + 500))
+      const presets = [
+        { id: 'alt:dn', label: `Descend 500 ft (${downFt.toLocaleString()} ft)`, val: downFt, disabled: curAlt <= floorFt },
+        { id: 'alt:up', label: `Climb 500 ft (${upFt.toLocaleString()} ft)`, val: upFt, disabled: curAlt >= 12000 },
+        { id: 'alt:3000', label: '3,000 ft', val: 3000, disabled: 3000 < floorFt },
+        { id: 'alt:4000', label: '4,000 ft', val: 4000, disabled: 4000 < floorFt },
+      ]
       vecSub.push({
         id: 'vec:alt',
         label: 'Altitude presets',
-        submenu: [
-          { id: 'alt:dn', label: `Descend 500 ft (${Math.max(1000, curAlt - 500)} ft)`, val: Math.max(1000, curAlt - 500) },
-          { id: 'alt:up', label: `Climb 500 ft (${Math.min(12000, curAlt + 500)} ft)`, val: Math.min(12000, curAlt + 500) },
-          { id: 'alt:3000', label: '3,000 ft', val: 3000 },
-          { id: 'alt:4000', label: '4,000 ft', val: 4000 },
-        ].map(p => ({
+        submenu: presets.map(p => ({
           id: p.id,
           label: p.label,
+          disabled: p.disabled,
           onSelect: () => cb.onIssue('altitude', p.val),
         })),
       })
     }
     if (actions.includes('heading')) {
-      const curHdg = Math.round(flight.assignedHeading || (flight.heading * 180) / Math.PI) || 360
       const wrap = (d: number) => (((d % 360) + 360) % 360) || 360
+      const magHdg = wrap(Math.round((flight.heading * 180) / Math.PI - s.variation))
+      const curHdg = Math.round(flight.assignedHeading || magHdg) || 360
       vecSub.push({
         id: 'vec:hdg',
         label: 'Heading turns',

@@ -4,7 +4,6 @@ import { computeLayoutHash } from './hash'
 import type {
   AirportTemplatePack,
   StandAffinityConfig,
-  StandAffinityPrefixRank,
   StandAffinityRule,
 } from './types'
 import { MAX_TEMPLATE_NUMBER } from './parse'

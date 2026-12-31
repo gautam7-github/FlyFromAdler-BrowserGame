@@ -3,7 +3,6 @@ import type {
   GraphEdge,
   GraphNode,
   GseHangar,
-  Point,
 } from '../../types'
 import type {
   AirportMetadata,
@@ -151,8 +150,4 @@ export type AirportTemplateFiles = Record<string, string | unknown>
 /** Convenience wrapper so callers can pass `{ files: { ... } }` as a bundle. */
 export interface AirportTemplateBundle {
   files: AirportTemplateFiles
-}
-
-export interface AirportTemplateSourceResult {
-  errors: string[]
 }

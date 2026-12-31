@@ -113,7 +113,10 @@ export function advanceCourse(a:Aircraft,c:Course,r:Runway|undefined,w:Weather,v
  const finalZ=c.final*glide(r)+thresholdHeight(r)
  const finalSpeed=clamp(perf[a.type].vapp/KT+5+Math.max(0,(c.final+remaining)/NM-3)*5,perf[a.type].vapp/KT+5,185)
  const patternBlend=c.kind==='PATTERN'?(()=>{const t=clamp((remaining/NM-2)/3,0,1);return t*t*(3-2*t)})():0
- const speed=finalSpeed+(190-finalSpeed)*patternBlend
+ const nominalSpeed=finalSpeed+(190-finalSpeed)*patternBlend
+ const so=(a as Aircraft&{speedOverride?:number}).speedOverride
+ const distNm=(c.final+remaining)/NM
+ const speed=distNm<4?nominalSpeed:so===1&&a.speedTarget>0?a.speedTarget:so===2?Math.round(perf[a.type].vapp/KT):nominalSpeed
  const targetIas=speed*KT
  a.ias=toward(a.ias,targetIas,(a.ias<targetIas?.85:1.25)*dt)
  a.tas=trueSpeed(a.ias,a.z+elev,w.temperature)
@@ -133,11 +136,13 @@ export function advanceCourse(a:Aircraft,c:Course,r:Runway|undefined,w:Weather,v
  a.distance=remAfter+c.final
  // Maintain 3,000 ft on downwind/pattern legs so re-vectoring traffic stays
  // vertically separated (>= 1,000 ft) above aircraft on lower final approach.
- const target=c.kind==='PATTERN'&&remAfter>2.2*NM?Math.max(3000*FT,finalZ):finalZ
+ const defaultTarget=c.kind==='PATTERN'&&remAfter>2.2*NM?Math.max(3000*FT,finalZ):finalZ
+ const holdAlt=a.assignedAltitude!==undefined&&a.distance>=4*NM
+ const target=holdAlt?a.assignedAltitude!*FT:defaultTarget
  const vs=clamp((target-a.z)/Math.max(.01,Math.max(remAfter,1)/a.gs),-1500*FT/60,1400*FT/60)
  // Descend toward the pattern altitude before turning base, then capture
  // the localizer from level flight. No step changes to position or altitude.
- const rate=c.kind==='PATTERN'&&Math.abs(target-a.z)>FT?Math.sign(vs)*Math.max(Math.abs(vs),600*FT/60):vs
+ const rate=(c.kind==='PATTERN'||holdAlt)&&Math.abs(target-a.z)>FT?Math.sign(vs)*Math.max(Math.abs(vs),600*FT/60):vs
  const old=a.z
  a.z=toward(a.z,target,Math.abs(rate)*dt)
  a.pitch=toward(a.pitch,Math.atan2(a.z-old,Math.max(1,a.gs*dt)),3*DEG*dt)
@@ -149,8 +154,7 @@ export function runwayVeto(a:Aircraft,r:Runway,from:Runway|undefined,w:Weather){
  const required=perf[a.type].required
  if(r.active==='CLOSED')return reason+'runway closed.'
  if(flight?r.lda<required*.88:r.tora<required||r.length-r.holds[0].offset-70<required){
-  const alt=!flight&&r.id.startsWith('01')&&required>2200?', require 28L or 28R':''
-  return reason+'insufficient '+(flight?'landing':'takeoff')+' distance'+alt+'.'
+  return reason+'insufficient '+(flight?'landing':'takeoff')+' distance.'
  }
  const maxTailwind=w.surface==='DRY'?15:10
  if(r.headwind< -maxTailwind)return reason+'tailwind '+Math.round(-r.headwind)+' knots (limit '+maxTailwind+' kt).'

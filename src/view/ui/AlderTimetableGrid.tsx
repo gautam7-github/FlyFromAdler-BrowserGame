@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AirlineLogo,
   Grid,
@@ -12,6 +12,7 @@ import type { SimState } from '../../model/types'
 import type { TimetableMovement } from '../../model/ops/timetable'
 import { formatTimetableStatus } from '../../controller/core'
 import { Icon } from '../components/Chrome'
+import { getAirport } from '../../model/airports/registry'
 import { AlderSelect } from './AlderSelect'
 
 type KindFilter = 'ALL' | 'arrival' | 'departure'
@@ -110,8 +111,13 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     setVisibleCount(prev => Math.max(prev, (s.timetable ?? []).length))
   }, [focusMovementId, focusNonce])
 
-  const tzOffset = localTz ? 1 : 0
-  const tzLabel = localTz ? 'UTC+1' : 'UTC'
+  const metaOffset = (getAirport(s.airport).meta as { localUtcOffsetH?: number }).localUtcOffsetH ?? 0
+  const tzOffset = localTz ? metaOffset : 0
+  const tzLabel = localTz
+    ? metaOffset === 0
+      ? 'UTC'
+      : `UTC${metaOffset > 0 ? `+${metaOffset}` : metaOffset}`
+    : 'UTC'
   const rawRows = s.timetable ?? []
   const epoch = rawRows[0]?.epochStartClock ?? s.zulu - s.time
   const absNow = epoch + s.time
@@ -322,9 +328,21 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     ) : undefined
 
   return (
-    <section className="v3-dock" aria-label="Live timetable">
+    <section className="v3-timetable-panel" aria-label="Live timetable">
       <div className="v3-tt-toolbar">
         <strong className="v3-tt-title">Timetable</strong>
+        {rawRows.length > 0 && (() => {
+          const arrTotal = rawRows.filter(r => r.kind === 'arrival').length
+          const depTotal = rawRows.length - arrTotal
+          const arrDone = rawRows.filter(r => r.kind === 'arrival' && (r.actualLandingAt != null || r.actualInBlockAt != null)).length
+          const depDone = rawRows.filter(r => r.kind === 'departure' && (r.actualTakeoffAt != null || r.actualOffBlockAt != null)).length
+          const delayed = mappedRows.filter(r => r.delta.startsWith('+')).length
+          return (
+            <span className="v3-pane-pill v3-num" aria-label="Timetable progress">
+              {arrDone}/{arrTotal} ARR {depDone}/{depTotal} DEP{delayed > 0 ? ` ${delayed} del` : ''}
+            </span>
+          )
+        })()}
 
         <div className="v3-toolbar-divider" aria-hidden="true" />
 
@@ -385,10 +403,10 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         <button
           type="button"
           className="v3-btn v3-tt-compact-btn"
-          title="Switch between UTC and UTC+1"
+          title={`Switch between UTC and UTC${metaOffset >= 0 ? `+${metaOffset}` : metaOffset}`}
           onClick={() => setLocalTz(v => !v)}
         >
-          {localTz ? 'Show UTC' : 'Show UTC+1'}
+          {localTz ? 'Show UTC' : `Show UTC${metaOffset >= 0 ? `+${metaOffset}` : metaOffset}`}
         </button>
 
         <button

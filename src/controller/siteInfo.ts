@@ -59,7 +59,7 @@ export async function clearAllBrowserData(): Promise<{ ok: boolean; removed: num
 }
 
 export const SITE_INVENTORY = {
-  svgAssets: 700,
+  svgAssets: 340,
   fictionalLiveries: 53,
   adlerCarriers: 12,
   aircraftTypes: 34,

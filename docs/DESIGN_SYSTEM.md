@@ -11,6 +11,7 @@ The full catalog is split into repo-map-style shards under
 | :--- | :--- |
 | [foundations.md](./design-system/foundations.md) | Design language, colour/typography/geometry tokens, elevation & z-index, layers, breakpoints, focus/cursor/scrollbars, reduced motion, contrast theme |
 | [primitives.md](./design-system/primitives.md) | `TabGroup`, `Segment`, `Button`/`ButtonGroup` + all `.v3-*` button variants, `Toolbar*`, `Toggle`, `Slider`, `Grid`/`GridColumn`, `Dialog`, `Tooltip`, `AirlineLogo`, `Icon` |
+| [cards.md](./design-system/cards.md) | Standardised `<WorkstationCard>` 5-slot anatomy, `<CardGrid>` equal-height contract, densities, control height ladder, motion tokens & microinteractions |
 | [inputs.md](./design-system/inputs.md) | `AlderSelect` (portal, positioning, keyboard), native selects, text/number/search/CLI inputs, toggles, sliders, filters, find palette, validation states |
 | [shell-toolbar.md](./design-system/shell-toolbar.md) | Master workstation grid, pane resizers/splitters, toolbar elements (brand, role/view/speed, weather chip, clock, status), hamburger accordion popover, camera bar, left rail + tooltips, mobile shell & tabs |
 | [launch.md](./design-system/launch.md) | Launch shell, brand/nav, hero caption, resume/replay cards, conditions brief, sandbox weather grid, launch controls, More popover, footer, responsive |
@@ -60,7 +61,7 @@ The full catalog is split into repo-map-style shards under
 
 | Surface | Component file | Canonical classes / primitives | Shard |
 | :--- | :--- | :--- | :--- |
-| Primitives | `src/view/ui/primitives.tsx` | `Button`, `ButtonGroup`, `Toolbar*`, `TabGroup`, `Slider`, `Toggle`, `Tooltip`, `Dialog`, `Grid`, `GridColumn`, `AirlineLogo` | primitives |
+| Primitives | `src/view/ui/primitives.tsx` | `Button`, `ButtonGroup`, `Toolbar*`, `TabGroup`, `WorkstationCard`, `CardGrid`, `Slider`, `Toggle`, `Tooltip`, `Dialog`, `Grid`, `GridColumn`, `AirlineLogo` | primitives, cards |
 | Dropdown | `src/view/ui/AlderSelect.tsx` | `.v3-select-*`, `.v3-popover.v3-select-menu.portaled` | inputs |
 | Toolbar / menus | `src/view/ui/AlderToolbar.tsx` | `.k-toolbar`, `.v3-toolbar-*`, `.mac-tab-track`, `.v3-popover.v3-toolbar-menu` | shell-toolbar |
 | Left rail / queue | `AlderLeftRail.tsx`, `AlderLeftPane.tsx`, `ArrivalQueuePanel.tsx` | `.v3-rail-*`, `.v3-tooltip`, `.v3-left-*`, `.v3-aq-*` | shell-toolbar, strips-arrivals |

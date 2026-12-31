@@ -18,8 +18,8 @@ export const ABBREVIATION_TIPS = {
   RTO: 'Rejected takeoff: aircraft aborts roll before V1 and brakes on the runway.',
   TA: 'TCAS Traffic Advisory: nearby traffic detected; keep watching and maintain separation.',
   RA: 'TCAS Resolution Advisory: pilots follow automated climb/descend guidance to avoid conflict.',
-  ILS: 'Instrument Landing System: horizontal localizer and 3.0° vertical glideslope.',
-  GS: 'Glideslope: standard 3.0° descent path down to the runway threshold.',
+  ILS: 'Instrument Landing System: horizontal localizer and published vertical glideslope (typically 3.0°).',
+  GS: 'Glideslope: published vertical descent path (typically 3.0°, steeper where required) to the runway threshold.',
   SID: 'Standard Instrument Departure: published climb route after takeoff.',
 } as const
 

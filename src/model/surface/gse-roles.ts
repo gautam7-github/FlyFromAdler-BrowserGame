@@ -140,7 +140,6 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     label: 'Baggage Tractor & Dollies',
     coreKind: 'BAGGAGE',
     svgKey: 'vehicles/veh-baggage-tractor',
-    dollySvgKey: 'ground-equipment/bag-dolly-amber',
     widthM: 1.8,
     lengthM: 3.2,
     wheelbaseM: 1.8,

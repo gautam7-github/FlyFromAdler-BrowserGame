@@ -149,19 +149,6 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
     }
   }
 
-  function allRetracted(standId: string): boolean {
-    const gate = ctx.s.gates?.gates[standId]
-    if (!gate) return true
-    return gate.bridges.every(arm => arm.state === 'RETRACTED' && arm.extension <= 0.001)
-  }
-
-  function activeBridgeCount(standId: string): 0 | 1 | 2 {
-    const gate = ctx.s.gates?.gates[standId]
-    if (!gate) return 0
-    const active = gate.bridges.filter(arm => arm.active).length
-    return (active >= 2 ? 2 : active === 1 ? 1 : 0) as 0 | 1 | 2
-  }
-
   function tick() {
     const sys = ensureGateSystem()
     if (!Object.keys(sys.gates).length) initAllGates()
@@ -259,8 +246,6 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
   return {
     initAllGates,
     syncStand,
-    allRetracted,
-    activeBridgeCount,
     tick,
   }
 }

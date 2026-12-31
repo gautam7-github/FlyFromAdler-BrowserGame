@@ -30,7 +30,7 @@ import { DOCK_HEIGHTS, LEFT_WIDTH_STD, LEFT_WIDTH_WIDE, STRIP_WIDTH_STD, STRIP_W
 import { AlderToolbar } from '../ui/AlderToolbar'
 import { TabGroup } from '../ui/primitives'
 import { AlderLeftRail } from '../ui/AlderLeftRail'
-import { AlderLeftPane } from '../ui/AlderLeftPane'
+import { AlderLeftPane, type LeftDeskTab } from '../ui/AlderLeftPane'
 import { AlderStripRail } from '../ui/AlderStripRail'
 import { AlderTimetableGrid } from '../ui/AlderTimetableGrid'
 import { AlderRadioConsole } from '../ui/AlderRadioConsole'
@@ -51,12 +51,15 @@ import {
   pruneUrgentAckMap,
   type UrgentAckMap,
 } from '../../controller/urgentProjection'
+import { deriveHudMetrics, formatDeltaMvh, formatSecondsOrDash, formatSigned } from '../../controller/hudMetrics'
+import { resolveStripNextAction, type StripQuickAction } from '../../controller/nextAction'
 import { buildDemandRack } from '../../controller/demandRack'
 import type { EphemeralReceipt } from '../../controller/receiptState'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
 import { getAirport } from '../../model/airports/registry'
 import { createFlightTraceEngine } from '../../model/engines/flight-trace-engine'
 import { deriveTutorialStep } from '../../model/ops/tutorial'
+import { getVectorLockState } from '../../model/flight/envelope'
 import { ABBREVIATION_TIPS, explainAlert, explainWeatherMode } from '../../controller/aviationGlossary'
 
 type Props = {
@@ -232,7 +235,7 @@ export function Game(props: Props) {
   const defaultRightW = typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD
   const [railOpen, setRailOpen] = useState(() => savedLayout.railOpen ?? true)
   const [leftMenuOpen, setLeftMenuOpen] = useState(() => savedLayout.leftMenuOpen ?? hasLeftContentInit)
-  const [leftW, setLeftW] = useState(() => Math.min(480, Math.max(220, savedLayout.leftW ?? defaultLeftW)))
+  const [leftW, setLeftW] = useState(() => Math.min(480, Math.max(LEFT_WIDTH_STD, savedLayout.leftW ?? defaultLeftW)))
   const [rightW, setRightW] = useState(() => Math.min(560, Math.max(260, savedLayout.rightW ?? defaultRightW)))
   const [bottomH, setBottomH] = useState(() => Math.min(500, Math.max(140, savedLayout.bottomH ?? DOCK_HEIGHTS.md)))
   const [stripsOpen, setStripsOpen] = useState(() => (typeof innerWidth === 'number' ? innerWidth >= 900 : true))
@@ -243,6 +246,7 @@ export function Game(props: Props) {
       : 'timetable',
   )
   const [detailTab, setDetailTabState] = useState<'approach' | 'vectors' | 'console'>(() => initialUrl.dtab ?? 'vectors')
+  const [detailTabNonce, setDetailTabNonce] = useState(0)
   const [radarOpen, setRadarOpen] = useState(() => isWideInit)
   const [mobileTab, setMobileTabState] = useState<MobileWorkspaceTab>(() => initialUrl.mtab ?? 'field')
   const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>('peek')
@@ -251,13 +255,54 @@ export function Game(props: Props) {
   const [quickGuideOpen, setQuickGuideOpen] = useState(false)
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; label: string; items: ContextMenuItem[] } | null>(null)
   const [toolbeltMoreOpen, setToolbeltMoreOpen] = useState(false)
-  const [gaConfirmTargetId, setGaConfirmTargetId] = useState<string | null>(null)
+  const [confirmTarget, setConfirmTarget] = useState<{ id: string; action: 'goaround' | 'abort' } | null>(null)
   const [focusMovementId, setFocusMovementId] = useState('')
   const [focusNonce, setFocusNonce] = useState(0)
   const [urgentAckMap, setUrgentAckMap] = useState<UrgentAckMap>({})
   const [ephemeralReceipts, setEphemeralReceipts] = useState<Record<string, EphemeralReceipt>>({})
   const [inspectorRect, setInspectorRect] = useState<{ width: number; height: number } | null>(null)
+  const [hoveredId, setHoveredId] = useState('')
+  const [controlOpen, setControlOpen] = useState(true)
+  const [leftDeskTab, setLeftDeskTab] = useState<LeftDeskTab>('queue')
+  const [vpWidth, setVpWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280))
+  const [vpHeight, setVpHeight] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
   const isGuided = (prefs.layoutMode ?? 'guided') === 'guided'
+
+  useEffect(() => {
+    const onResize = () => {
+      const w = window.innerWidth
+      setVpWidth(w)
+      setVpHeight(window.innerHeight)
+      if (w >= 900) {
+        setMobileTabState('field')
+        setMobileSheetMode('peek')
+        setMobileSheetTab('field')
+      }
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const prevGuidedRef = useRef(isGuided)
+  useEffect(() => {
+    if (prevGuidedRef.current && !isGuided && window.innerWidth >= 900) {
+      setControlOpen(true)
+      setStripsOpen(true)
+      setRadarOpen(window.innerWidth >= 1024)
+    }
+    prevGuidedRef.current = isGuided
+  }, [isGuided])
+
+  const applyLayoutPrefs = (next: Preferences) => {
+    const prevMode = prefs.layoutMode ?? 'guided'
+    const nextMode = next.layoutMode ?? 'guided'
+    setPrefs(next)
+    if (prevMode !== nextMode && nextMode === 'expert' && typeof window !== 'undefined' && window.innerWidth >= 900) {
+      setControlOpen(true)
+      setStripsOpen(true)
+      setRadarOpen(window.innerWidth >= 1024)
+    }
+  }
 
   const syncGameUrl = (patch: Parameters<typeof writeUrlState>[0]) => {
     if (typeof window !== 'undefined') writeUrlState(patch)
@@ -293,17 +338,15 @@ export function Game(props: Props) {
   }, [leftW, rightW, bottomH, railOpen, leftMenuOpen])
 
   const clampLeftW = (v: number) => {
-    const vp = typeof innerWidth === 'number' ? innerWidth : 1280
-    const maxW = Math.max(220, vp - (railOpen ? 48 : 0) - rightW - 260)
+    const maxW = Math.max(220, vpWidth - (railOpen ? 48 : 0) - rightW - 260)
     return Math.round(Math.min(480, maxW, Math.max(220, v)))
   }
   const clampRightW = (v: number) => {
-    const vp = typeof innerWidth === 'number' ? innerWidth : 1280
-    const maxW = Math.max(260, vp - (railOpen ? 48 : 0) - (leftMenuOpen || radarOpen ? leftW : 0) - 260)
+    const maxW = Math.max(260, vpWidth - (railOpen ? 48 : 0) - (leftMenuOpen || radarOpen ? leftW : 0) - 260)
     return Math.round(Math.min(560, maxW, Math.max(260, v)))
   }
   const clampBottomH = (v: number) => {
-    const maxH = Math.max(180, (typeof innerHeight === 'number' ? innerHeight : 800) - 220)
+    const maxH = Math.max(180, vpHeight - 220)
     return Math.round(Math.min(500, maxH, Math.max(140, v)))
   }
 
@@ -518,7 +561,6 @@ export function Game(props: Props) {
   const transmitting = flight?.radioStage
     ? flight
     : s.aircraft.find(a => a.radioStage === 'ATC_TX' || a.radioStage === 'PILOT_READBACK')
-  const towerRecent = s.radio.findLast(m => m.channel === 'TWR')
 
   const route = flight && actions.includes('taxi') ? sim.previewRoute(flight.id) : null
   const choices = flight ? sim.runwayChoices(selected) : []
@@ -703,7 +745,18 @@ export function Game(props: Props) {
       setSpeedReq(a.speedTarget > 0 ? Math.round(a.speedTarget) : Math.max(60, kt(a.ias) || 160))
       setAltReq(a.assignedAltitude ?? Math.max(1000, Math.round((Math.round(a.z * 3.28084) || 3000) / 500) * 500))
       setStripsOpen(true)
-      if (typeof innerWidth === 'number' && innerWidth < 900) setMobileTab('strips')
+      if (typeof innerWidth === 'number' && innerWidth < 900) {
+        if (isGuided) {
+          setMobileTab('field')
+          setMobileSheetTab('flight')
+          setMobileSheetMode('half')
+        } else {
+          setMobileTab('strips')
+        }
+      }
+    } else if (typeof innerWidth === 'number' && innerWidth < 900 && isGuided) {
+      setMobileSheetMode('peek')
+      setMobileSheetTab('field')
     }
   }
 
@@ -801,17 +854,20 @@ export function Game(props: Props) {
   }
 
   function resetLayout() {
-    const wide = typeof innerWidth === 'number' ? innerWidth >= 1024 : true
+    const wide = vpWidth >= 1024
     setRailOpen(true)
     setLeftMenuOpen(true)
-    setLeftW(typeof innerWidth === 'number' && innerWidth >= 1440 ? LEFT_WIDTH_WIDE : LEFT_WIDTH_STD)
-    setRightW(typeof innerWidth === 'number' && innerWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD)
+    setLeftW(vpWidth >= 1440 ? LEFT_WIDTH_WIDE : LEFT_WIDTH_STD)
+    setRightW(vpWidth >= 1440 ? STRIP_WIDTH_WIDE : STRIP_WIDTH_STD)
     setBottomH(DOCK_HEIGHTS.md)
-    setStripsOpen(typeof innerWidth === 'number' ? innerWidth >= 900 : true)
+    setStripsOpen(vpWidth >= 900)
+    setControlOpen(true)
     setDockTab('timetable')
-    setDockSize(wide ? 'md' : 'hidden')
+    setDockSize('hidden')
     setRadarOpen(wide)
     setMobileTab('field')
+    setMobileSheetMode('peek')
+    setMobileSheetTab('field')
     weatherOpen(false)
     show(0, 'airport')
   }
@@ -865,7 +921,8 @@ export function Game(props: Props) {
       radioFocus()
     } else if (k === 'R') {
       e.preventDefault()
-      toggleRadarPanel()
+      if (!isGuided) toggleRadarPanel()
+      else notify('Radar console is available in Expert layout.')
     } else if (k === 'V') setPrefs({ ...prefs, vector: (prefs.vector + 30) % 90 })
     else if (['1', '2', '3'].includes(k)) show(+k, k === '1' ? 'radar' : 'airport')
     else if (byKey[k] || k === 'Q') {
@@ -895,12 +952,14 @@ export function Game(props: Props) {
   const airsideCount = (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST').length
   const hasLeftPane = isGuided ? false : leftMenuOpen || radarOpen
   const hasRightPane = isGuided ? false : stripsOpen
+  const isMobileVp = vpWidth < 900
   const dockShown = dockSize !== 'hidden'
-  const showRow3 = dockShown || (!isGuided && leftMenuOpen && radarOpen)
+  const showControlDeck = !isGuided && !isMobileVp && controlOpen
+  const showRow3 = dockShown || showControlDeck || (!isGuided && leftMenuOpen && radarOpen)
   const railOffset = isGuided || !railOpen ? 0 : 48
   const urgentProjection = buildUrgentProjection(s, urgentAckMap)
+  const hudMetrics = deriveHudMetrics(s)
   const demandRack = buildDemandRack(s, id => sim.actions(id), urgentAckMap)
-  const isMobileVp = typeof innerWidth === 'number' && innerWidth < 900
   const mobileSheetHeightPx =
     !isMobileVp
       ? 0
@@ -971,14 +1030,14 @@ export function Game(props: Props) {
           choose(id)
           openModal({ kind: 'entity' })
         },
-        onOpenApproachTab: () => setDetailTab('approach'),
+        onOpenApproachTab: () => {
+          setDetailTab('approach')
+          setDetailTabNonce(n => n + 1)
+        },
         onOpenStatusTab: () => openModal({ kind: 'entity' }),
         onOpenComposer: openComposer,
-        onOpenLog: () => {
-          setDockTab('radio')
-          setDockSize('md')
-        },
-        onConfirmGoAround: () => setGaConfirmTargetId(id),
+        onOpenLog: () => openLeftDeskTab('radio'),
+        onConfirmGoAround: () => setConfirmTarget({ id, action: 'goaround' }),
       },
     )
     setCtxMenu({ x, y, label: `${targetAc.callsign} actions`, items })
@@ -995,23 +1054,102 @@ export function Game(props: Props) {
         choose('')
         setRequestsOpen(true)
       },
-      onOpenTimetable: () => {
-        setDockTab('timetable')
-        setDockSize('md')
-      },
-      onOpenRadio: () => {
-        setDockTab('radio')
-        setDockSize('md')
-      },
-      onOpenMatch: () => {
-        setDockTab('match')
-        setDockSize('md')
-      },
+      onOpenTimetable: () => openLeftDeskTab('timetable'),
+      onOpenRadio: () => openLeftDeskTab('radio'),
+      onOpenMatch: () => openLeftDeskTab('match'),
       onOpenRunwaySettings: () => openModal({ kind: 'settings', tab: 'runways' }),
       onTogglePause: togglePause,
       onToggleLayout: () => setPrefs({ ...prefs, layoutMode: isGuided ? 'expert' : 'guided' }),
     })
     setCtxMenu({ x, y, label: 'Airfield actions', items })
+  }
+  const renderActionConsole = (opts?: {
+    pinned?: boolean
+    dockMode?: boolean
+    onRectChange?: (rect: { width: number; height: number } | null) => void
+    onBackToRequests?: () => void
+    onClose?: () => void
+    onCollapse?: () => void
+    onOpenFlightMenu?: (anchorEl: HTMLElement | null) => void
+  }) => {
+    if (!flight) return null
+    return (
+      <AlderActionConsole
+        pinned={opts?.pinned}
+        dockMode={opts?.dockMode}
+        onCollapse={opts?.onCollapse}
+        s={s}
+        flight={flight}
+        actions={actions}
+        dock={dock}
+        choices={choices}
+        route={route}
+        proposal={proposal}
+        hoverRwy={hoverRwy}
+        setHoverRwy={hover}
+        intend={intend}
+        direction={direction}
+        setDirection={dir}
+        speedReq={speedReq}
+        setSpeedReq={setSpeedReq}
+        altReq={altReq}
+        setAltReq={setAltReq}
+        paused={paused}
+        expected={expected}
+        ephemeralReceipt={ephemeralReceipts[flight.id]}
+        onRectChange={opts?.onRectChange}
+        onBackToRequests={opts?.onBackToRequests}
+        onOpenFlightMenu={opts?.onOpenFlightMenu}
+        onLocate={() => show(0, 'airport', flight.id)}
+        onClose={opts?.onClose ?? (() => choose(''))}
+        onInspect={() => openModal({ kind: 'entity' })}
+        onRun={run}
+        onIssue={(action, arg) => issue(flight.id, action, arg)}
+        onCancel={() => {
+          const cancelled = flight.pending
+          const r = sim.cancel(flight.id)
+          if (!r.ok) {
+            setEphemeralReceipts(prev => ({
+              ...prev,
+              [flight.id]: { state: 'Rejected', detail: r.message, at: s.time },
+            }))
+            notify(r.message)
+          } else {
+            setEphemeralReceipts(prev => ({
+              ...prev,
+              [flight.id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
+            }))
+            if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
+          }
+          refresh()
+        }}
+        onFollowMe={enabled => {
+          const r = sim.setFollowMe?.(flight.id, enabled)
+          if (r) notify(r.message)
+          refresh()
+        }}
+        standChoices={sim.standChoices?.(flight.id) ?? []}
+        onAssignStand={standId => {
+          const r = sim.assignStand?.(flight.id, standId)
+          if (r) notify(r.message)
+          refresh()
+        }}
+        onSetExitMode={mode => {
+          const r = sim.setExitPreference?.(flight.id, mode)
+          if (r) notify(r.message)
+          refresh()
+        }}
+        detailTab={detailTab}
+        setDetailTab={setDetailTab}
+        detailTabNonce={detailTabNonce}
+        onOpenComposer={openComposer}
+        onOpenCli={() => {
+          setLeftDeskTab('radio')
+          setLeftMenuOpen(true)
+        }}
+        desk={desk}
+      />
+    )
   }
   const tutorialRotationNote = (() => {
     if (!tutorialTargetAc?.movementId || !s.timetable?.length) return ''
@@ -1031,11 +1169,71 @@ export function Game(props: Props) {
     setUrgentAckMap(prev => pruneUrgentAckMap(prev, urgentProjection.items))
   }, [s.time, urgentProjection.items.length])
 
+  const openLeftDeskTab = (tab: LeftDeskTab) => {
+    if (leftMenuOpen && leftDeskTab === tab && tab !== 'queue') {
+      setLeftDeskTab('queue')
+      return
+    }
+    setLeftDeskTab(tab)
+    setLeftMenuOpen(true)
+  }
+
+  const effectiveRightW = hasRightPane
+    ? vpWidth < 1180
+      ? Math.min(rightW, 276)
+      : rightW
+    : 0
+
+  const effectiveLeftW = hasLeftPane
+    ? vpWidth < 1180
+      ? Math.min(leftW, 248)
+      : leftW
+    : 0
+
+  const timetableDrawerOpen = !isMobileVp && leftMenuOpen && leftDeskTab === 'timetable'
+
+  useEffect(() => {
+    if (!timetableDrawerOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !modal) {
+        setLeftDeskTab('queue')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [timetableDrawerOpen, modal])
+
+  const timetableNode = (
+    <AlderTimetableGrid
+      s={s}
+      selectedFlightId={selected}
+      focusMovementId={focusMovementId}
+      focusNonce={focusNonce}
+      onSelectFlight={choose}
+      onLocateFlight={id => show(0, 'airport', id)}
+      onCancelMovement={
+        sim.cancelTimetableMovement
+          ? mvId => {
+              const res = sim.cancelTimetableMovement!(mvId)
+              notify(res.message)
+              refresh()
+            }
+          : undefined
+      }
+    />
+  )
+
+  const effectiveDockH = showRow3
+    ? showControlDeck
+      ? Math.max(bottomH, 276)
+      : bottomH
+    : 0
+
   const shellStyle = {
     '--v3-rail-w': `${railOffset}px`,
-    '--v3-left-w': hasLeftPane ? `${leftW}px` : '0px',
-    '--v3-dock-h': showRow3 ? `${bottomH}px` : '0px',
-    '--v3-strip-w': hasRightPane ? `${rightW}px` : '0px',
+    '--v3-left-w': `${effectiveLeftW}px`,
+    '--v3-dock-h': `${effectiveDockH}px`,
+    '--v3-strip-w': `${effectiveRightW}px`,
     '--v3-mobile-sheet-h': `${mobileSheetHeightPx}px`,
   } as React.CSSProperties
 
@@ -1048,6 +1246,37 @@ export function Game(props: Props) {
     flight && !isHeliType(flight.type) && flight.kind === 'arrival' && !flight.runway && !flight.pending
       ? choices.filter(r => s.runways.some(rw => rw.id === r && rw.active !== 'CLOSED')).slice(0, 2)
       : []
+
+  const getQuickAction = (a: Aircraft): StripQuickAction | null => {
+    const acts = sim.actions(a.id)
+    const dest = a.kind === 'arrival' ? a.stand : a.runway
+    return resolveStripNextAction(s, a, acts, dest)
+  }
+
+  const handleQuickAction = (a: Aircraft, spec: StripQuickAction) => {
+    if (spec.disabled) return
+    if (spec.action === 'pick_runway') {
+      choose(a.id)
+      setControlOpen(true)
+      return
+    }
+    if (spec.needsConfirm) {
+      choose(a.id)
+      setConfirmTarget({
+        id: a.id,
+        action: spec.action === 'abort' ? 'abort' : 'goaround',
+      })
+      return
+    }
+    issue(a.id, spec.action, spec.arg)
+  }
+
+  const focusUrgentLane = () => {
+    const lane = typeof document !== 'undefined' ? document.querySelector('.v3-urgent-lane') : null
+    if (lane && 'scrollIntoView' in lane) lane.scrollIntoView({ block: 'nearest' })
+    const firstId = urgentProjection.items.find(i => i.flightId)?.flightId
+    if (firstId) choose(firstId)
+  }
 
   const leftQueueBadge =
     Object.values(s.arrivalQueues ?? {}).reduce((sum, list) => sum + list.length, 0) +
@@ -1064,6 +1293,7 @@ export function Game(props: Props) {
         (!stripsOpen || isGuided ? ' strips-folded' : '') +
         (!flight ? ' control-hidden' : '') +
         (!hasRightPane ? ' right-hidden' : '') +
+        (showControlDeck ? ' control-deck-open' : '') +
         (!dockShown ? ' dock-hidden' : '') +
         (!radarOpen || isGuided ? ' radar-hidden' : '')
       }
@@ -1107,12 +1337,19 @@ export function Game(props: Props) {
         onCameraView={(preset, v) => show(preset, v)}
         onFocusArea={focusArea}
         prefs={prefs}
-        setPrefs={setPrefs}
+        setPrefs={applyLayoutPrefs}
         airsideCount={airsideCount}
         onSurfaceClear={sim.surfaceClear ? doSurface : undefined}
         onFull={() => full(notify)}
         railOpen={railOpen}
         onToggleRail={() => setRailOpen(v => !v)}
+        hudMetrics={hudMetrics}
+        urgentCount={urgentProjection.activeCount}
+        onFocusUrgent={focusUrgentLane}
+        timetableOpen={leftMenuOpen && leftDeskTab === 'timetable'}
+        onOpenTimetable={() => openLeftDeskTab('timetable')}
+        onOpenScoreFlow={() => openLeftDeskTab('match')}
+        onOpenLeftPanel={openLeftDeskTab}
       />
 
       <AlderLeftRail
@@ -1125,53 +1362,101 @@ export function Game(props: Props) {
         stripsOpen={stripsOpen}
         toggleStrips={() => setStripsOpen(v => !v)}
         dockSize={dockSize}
-        toggleDock={() => {
-          setDockTab('timetable')
-          setDockSize(sz => (sz === 'hidden' ? 'md' : sz))
-        }}
+        toggleDock={() => openLeftDeskTab('timetable')}
         radarOpen={radarOpen}
         toggleRadar={toggleRadarPanel}
         onOpenLegend={() => openModal({ kind: 'legend' })}
         panelsBadge={leftQueueBadge}
       />
 
-      {leftMenuOpen && (
-        <aside className="v3-left-desk" aria-label="Queue and panels">
-          <AlderLeftPane
-            s={s}
-            selected={selected}
-            onSelect={choose}
-            onLocate={id => show(0, 'airport', id)}
-            addingStrip={pickerOpen}
-            onToggleAddStrip={() => setPickerOpen(v => !v)}
-            picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
-            hasExtraStrips={workspaceStrips.length > 0}
-            onCollapse={() => setLeftMenuOpen(false)}
-            extraStrips={
-              <WorkspaceStripStack
-                items={workspaceStrips}
-                s={s}
-                flight={flight}
-                choose={choose}
-                onRemove={removeWorkspaceStrip}
-                onMove={moveWorkspaceStrip}
-                onUpdateNote={updateStripNote}
-                onCommand={runInlineCommand}
-              />
-            }
-          />
-        </aside>
-      )}
+      <aside
+        className="v3-left-desk"
+        aria-label="Queue and panels"
+        style={leftMenuOpen ? undefined : { display: 'none' }}
+      >
+        <AlderLeftPane
+          s={s}
+          selected={selected}
+          activeTab={leftDeskTab}
+          onTabChange={setLeftDeskTab}
+          onSelect={choose}
+          onLocate={id => show(0, 'airport', id)}
+          addingStrip={pickerOpen}
+          onToggleAddStrip={() => setPickerOpen(v => !v)}
+          picker={<AddStripPicker onAdd={addWorkspaceStrip} onClose={() => setPickerOpen(false)} />}
+          hasExtraStrips={workspaceStrips.length > 0}
+          onCollapse={() => setLeftMenuOpen(false)}
+          timetableSlot={isMobileVp ? timetableNode : undefined}
+          radioSlot={
+            <AlderRadioConsole
+              docked
+              s={s}
+              selected={selected}
+              flight={flight}
+              channel={channel}
+              setChannel={tune}
+              transmitting={transmitting}
+              waitingCount={waitingAirframes}
+              prefs={prefs}
+              setPrefs={setPrefs}
+              onSelectFlight={choose}
+              onNotify={notify}
+              onOpenCli={radioFocus}
+            />
+          }
+          scoreSlot={<AdlerMatchPanel s={s} />}
+          extraStrips={
+            <WorkspaceStripStack
+              items={workspaceStrips}
+              s={s}
+              flight={flight}
+              choose={choose}
+              onRemove={removeWorkspaceStrip}
+              onMove={moveWorkspaceStrip}
+              onUpdateNote={updateStripNote}
+              onCommand={runInlineCommand}
+            />
+          }
+        />
+      </aside>
 
       {radarOpen && (
         <AlderRadarConsole
           sim={sim}
           prefs={prefs}
           selected={selected}
+          hoveredId={hoveredId}
+          onHoverFlight={setHoveredId}
           traces={traces}
           onSelectFlight={choose}
           onCollapse={() => setRadarOpen(false)}
         />
+      )}
+
+      {!isMobileVp && (
+        <aside
+          className="v3-tt-drawer"
+          aria-label="Timetable drawer"
+          aria-hidden={!timetableDrawerOpen}
+          data-open={timetableDrawerOpen ? 'true' : 'false'}
+        >
+          <header className="v3-tt-drawer-head">
+            <span className="ws-card-title">
+              <Icon name="clock" size={13} />
+              <strong>Timetable</strong>
+            </span>
+            <button
+              type="button"
+              className="v3-toolbar-icon-btn"
+              aria-label="Close timetable drawer"
+              title="Close timetable (Esc)"
+              onClick={() => setLeftDeskTab('queue')}
+            >
+              <Icon name="close" size={13} />
+            </button>
+          </header>
+          <div className="v3-tt-drawer-body">{timetableNode}</div>
+        </aside>
       )}
 
       <main id="v3-field-region" className="v3-field" aria-label="Airport field">
@@ -1192,14 +1477,187 @@ export function Game(props: Props) {
           onFieldContextMenu={openFieldContextMenu}
           safeInsets={scopeSafeInsets}
           traces={traces}
+          hoveredId={hoveredId}
+          onHoverFlight={setHoveredId}
         />
 
-        <UrgentAlertLane
-          projection={urgentProjection}
-          onLocate={id => show(0, 'airport', id)}
-          onSelect={choose}
-          onAcknowledge={item => setUrgentAckMap(prev => acknowledgeUrgent(prev, item))}
-        />
+        {!isGuided && !isMobileVp && !railOpen && (!leftMenuOpen || !radarOpen) && (
+          <button
+            type="button"
+            className="v3-pane-reopen is-left"
+            aria-label="Reopen left queue and radar panels"
+            onClick={() => {
+              setLeftMenuOpen(true)
+              setRadarOpen(true)
+            }}
+          >
+            <Icon name="landing" size={13} />
+            <span>Panels{leftQueueBadge > 0 ? ` (${leftQueueBadge})` : ''}</span>
+          </button>
+        )}
+
+        {!isGuided && !isMobileVp && (
+          <div className="v3-field-top-right">
+            {!stripsOpen && (
+              <button
+                type="button"
+                className={'v3-pane-reopen' + (urgentProjection.activeCount > 0 ? ' has-urgent' : '')}
+                aria-label="Reopen flight strips"
+                onClick={() => setStripsOpen(true)}
+              >
+                <Icon name="strips" size={13} />
+                <span>Strips{ready.size > 0 ? ` (${ready.size})` : ''}</span>
+                {urgentProjection.activeCount > 0 && <span className="v3-reopen-dot" aria-hidden="true" />}
+              </button>
+            )}
+            <button
+              type="button"
+              className="v3-mode-switch-chip"
+              aria-label="Switch to Guided layout"
+              onClick={() => applyLayoutPrefs({ ...prefs, layoutMode: 'guided' })}
+            >
+              Guided
+            </button>
+          </div>
+        )}
+
+        <div className="v3-field-top-stack">
+          <UrgentAlertLane
+            projection={urgentProjection}
+            onLocate={id => show(0, 'airport', id)}
+            onSelect={choose}
+            onAcknowledge={item => setUrgentAckMap(prev => acknowledgeUrgent(prev, item))}
+            onSurfaceClear={sim.surfaceClear ? doSurface : undefined}
+          />
+
+          {tutorialView && (
+            <div className="v3-top-notice v3-tutorial-banner" role="region" aria-label="Guided tutorial">
+              <div className="v3-tutorial-copy">
+                <div className="v3-tutorial-head">
+                  {!tutorialView.complete && !tutorialView.failed && (
+                    <span className="v3-tutorial-step">
+                      {tutorialView.step}/{tutorialView.total}
+                    </span>
+                  )}
+                  <strong>{tutorialView.title}</strong>
+                  {effSpeed > 1 && !paused && !tutorialView.waiting && (
+                    <span className="v3-tutorial-chip">{effSpeed}×</span>
+                  )}
+                </div>
+                <span className="v3-tutorial-msg">
+                  {tutorialView.instruction}
+                  {tutorialRotationNote}
+                  {paused && !tutorialView.waiting && !tutorialView.complete && !tutorialView.failed
+                    ? ' Paused — press Space or Play.'
+                    : ''}
+                </span>
+              </div>
+              <div className="v3-tutorial-actions">
+                {tutorialView.complete ? (
+                  <>
+                    {onExitTutorial && (
+                      <button type="button" className="v3-tutorial-primary" onClick={onExitTutorial}>
+                        Start normal shift
+                      </button>
+                    )}
+                    {onRestartTutorial && (
+                      <button type="button" onClick={onRestartTutorial}>
+                        Replay tutorial
+                      </button>
+                    )}
+                  </>
+                ) : tutorialView.failed ? (
+                  onRestartTutorial && (
+                    <button type="button" className="v3-tutorial-primary" onClick={onRestartTutorial}>
+                      Restart tutorial
+                    </button>
+                  )
+                ) : (
+                  <>
+                    {tutorialView.targetId && selected !== tutorialView.targetId && (
+                      <button type="button" onClick={() => choose(tutorialView.targetId!)}>
+                        Select {tutorialView.callsign}
+                      </button>
+                    )}
+                    {tutorialView.recovery === 'REJOIN' && (
+                      <button
+                        type="button"
+                        className="v3-tutorial-primary"
+                        onClick={() => {
+                          setRejoinPace(true)
+                          setAutoPace(true)
+                          if (!hard) pause(false)
+                        }}
+                      >
+                        Auto-pace rejoin
+                      </button>
+                    )}
+                    {onRestartTutorial && (
+                      <button type="button" onClick={onRestartTutorial}>
+                        Restart
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTutorialSkipped(true)
+                        setAutoPace(false)
+                      }}
+                    >
+                      Skip
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {help && target && !awaitingFirst && (
+            <div key={guide} className="v3-top-notice">
+              <span>
+                <strong>Guide {guide + 1}/{prompts.length}:</strong> {prompts[guide][1]}
+              </span>
+              <button type="button" onClick={() => choose(target.id)}>
+                Select {target.callsign}
+              </button>
+              <button type="button" onClick={() => setGuide(prompts.length)}>
+                Skip
+              </button>
+            </div>
+          )}
+
+          {(alert || s.changeRequired || (view === 'weather' && !awaitingFirst)) && (() => {
+            const alertHint = alert ? explainAlert(alert) : null
+            return (
+              <div
+                role={alert ? 'alert' : 'status'}
+                title={alertHint ?? undefined}
+                className={'v3-top-notice' + (alert ? ' urgent' : s.changeRequired ? ' warn' : '')}
+              >
+                <span>
+                  <strong>
+                    {alert ||
+                      (s.changeRequired
+                        ? s.changeIn > 0
+                          ? 'Runway change in ' + time(s.changeIn)
+                          : 'Runway change pending'
+                        : w.surface + ' ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
+                  </strong>
+                  {alertHint && (
+                    <span style={{ display: 'block', fontSize: 11.5, fontWeight: 500 }}>
+                      {alertHint}
+                    </span>
+                  )}
+                </span>
+                {s.changeRequired && (
+                  <button type="button" onClick={() => open('weather')}>
+                    Review
+                  </button>
+                )}
+              </div>
+            )
+          })()}
+        </div>
 
         {isGuided && !isMobileVp && (requestsOpen || !!flight) && (
           <aside
@@ -1207,91 +1665,28 @@ export function Game(props: Props) {
             aria-label={flight ? `Controls for ${flight.callsign}` : 'Requests'}
           >
             {flight ? (
-              <AlderActionConsole
-                pinned
-                s={s}
-                flight={flight}
-                actions={actions}
-                dock={dock}
-                choices={choices}
-                route={route}
-                proposal={proposal}
-                hoverRwy={hoverRwy}
-                setHoverRwy={hover}
-                intend={intend}
-                direction={direction}
-                setDirection={dir}
-                speedReq={speedReq}
-                setSpeedReq={setSpeedReq}
-                altReq={altReq}
-                setAltReq={setAltReq}
-                paused={paused}
-                expected={expected}
-                ephemeralReceipt={ephemeralReceipts[flight.id]}
-                onRectChange={setInspectorRect}
-                onBackToRequests={() => {
+              renderActionConsole({
+                pinned: true,
+                onRectChange: setInspectorRect,
+                onBackToRequests: () => {
                   choose('')
                   setRequestsOpen(true)
-                }}
-                onOpenFlightMenu={el => {
+                },
+                onOpenFlightMenu: el => {
                   const rect = el?.getBoundingClientRect()
                   openAircraftContextMenu(flight.id, rect ? rect.left : 320, rect ? rect.bottom + 4 : 80)
-                }}
-                onLocate={() => show(0, 'airport', flight.id)}
-                onClose={() => {
+                },
+                onClose: () => {
                   choose('')
                   setRequestsOpen(false)
-                }}
-                onInspect={() => openModal({ kind: 'entity' })}
-                onRun={run}
-                onIssue={(action, arg) => issue(flight.id, action, arg)}
-                onCancel={() => {
-                  const cancelled = flight.pending
-                  const r = sim.cancel(flight.id)
-                  if (!r.ok) {
-                    setEphemeralReceipts(prev => ({
-                      ...prev,
-                      [flight.id]: { state: 'Rejected', detail: r.message, at: s.time },
-                    }))
-                    notify(r.message)
-                  } else {
-                    setEphemeralReceipts(prev => ({
-                      ...prev,
-                      [flight.id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
-                    }))
-                    if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
-                  }
-                  refresh()
-                }}
-                onFollowMe={enabled => {
-                  const r = sim.setFollowMe?.(flight.id, enabled)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                standChoices={sim.standChoices?.(flight.id) ?? []}
-                onAssignStand={standId => {
-                  const r = sim.assignStand?.(flight.id, standId)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                onSetExitMode={mode => {
-                  const r = sim.setExitPreference?.(flight.id, mode)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                detailTab={detailTab}
-                setDetailTab={setDetailTab}
-                onOpenComposer={openComposer}
-                onOpenCli={() => {
-                  setDockTab('radio')
-                  setDockSize('md')
-                }}
-                desk={desk}
-              />
+                },
+              })
             ) : (
               <DemandRack
                 rack={demandRack}
                 selectedId={selected}
+                hoveredId={hoveredId}
+                onHoverFlight={setHoveredId}
                 onSelect={id => {
                   choose(id)
                   setRequestsOpen(false)
@@ -1303,23 +1698,38 @@ export function Game(props: Props) {
           </aside>
         )}
 
-        {gaConfirmTargetId && (() => {
-          const gaFlight = s.aircraft.find(a => a.id === gaConfirmTargetId)
-          if (!gaFlight) return null
+        {confirmTarget && (() => {
+          const targetAc = s.aircraft.find(a => a.id === confirmTarget.id)
+          if (!targetAc) return null
+          const isAbort = confirmTarget.action === 'abort'
           return (
-            <div className="v3-ga-confirm-toast" role="alertdialog" aria-label="Confirm go-around">
-              <span>Confirm go-around for <strong>{gaFlight.callsign}</strong> inside 1.5 NM?</span>
+            <div
+              className="v3-ga-confirm-toast"
+              role="alertdialog"
+              aria-label={isAbort ? 'Confirm abort takeoff' : 'Confirm go-around'}
+            >
+              <span>
+                {isAbort ? (
+                  <>
+                    Confirm abort takeoff for <strong>{targetAc.callsign}</strong>?
+                  </>
+                ) : (
+                  <>
+                    Confirm go-around for <strong>{targetAc.callsign}</strong> inside 1.5 NM?
+                  </>
+                )}
+              </span>
               <button
                 type="button"
                 className="v3-btn caution"
                 onClick={() => {
-                  issue(gaConfirmTargetId, 'goaround')
-                  setGaConfirmTargetId(null)
+                  issue(confirmTarget.id, confirmTarget.action)
+                  setConfirmTarget(null)
                 }}
               >
                 Confirm
               </button>
-              <button type="button" className="v3-btn" onClick={() => setGaConfirmTargetId(null)}>
+              <button type="button" className="v3-btn" onClick={() => setConfirmTarget(null)}>
                 Cancel
               </button>
             </div>
@@ -1353,28 +1763,16 @@ export function Game(props: Props) {
             <button
               type="button"
               className="v3-toolbelt-btn"
-              aria-pressed={dockShown && dockTab === 'timetable'}
-              onClick={() => {
-                if (dockShown && dockTab === 'timetable') setDockSize('hidden')
-                else {
-                  setDockTab('timetable')
-                  setDockSize('md')
-                }
-              }}
+              aria-pressed={leftMenuOpen && leftDeskTab === 'timetable'}
+              onClick={() => openLeftDeskTab('timetable')}
             >
               Schedule
             </button>
             <button
               type="button"
               className="v3-toolbelt-btn"
-              aria-pressed={dockShown && dockTab === 'radio'}
-              onClick={() => {
-                if (dockShown && dockTab === 'radio') setDockSize('hidden')
-                else {
-                  setDockTab('radio')
-                  setDockSize('md')
-                }
-              }}
+              aria-pressed={leftMenuOpen && leftDeskTab === 'radio'}
+              onClick={() => openLeftDeskTab('radio')}
             >
               Radio
             </button>
@@ -1405,8 +1803,7 @@ export function Game(props: Props) {
                     role="menuitem"
                     onClick={() => {
                       setToolbeltMoreOpen(false)
-                      setDockTab('match')
-                      setDockSize('md')
+                      openLeftDeskTab('match')
                     }}
                   >
                     Review
@@ -1427,7 +1824,7 @@ export function Game(props: Props) {
                     aria-label="Switch to Expert layout"
                     onClick={() => {
                       setToolbeltMoreOpen(false)
-                      setPrefs({ ...prefs, layoutMode: 'expert' })
+                      applyLayoutPrefs({ ...prefs, layoutMode: 'expert' })
                     }}
                   >
                     Expert
@@ -1436,16 +1833,7 @@ export function Game(props: Props) {
               )}
             </div>
           </nav>
-        ) : (
-          <button
-            type="button"
-            className="v3-mode-switch-chip"
-            aria-label="Switch to Guided layout"
-            onClick={() => setPrefs({ ...prefs, layoutMode: 'guided' })}
-          >
-            Guided
-          </button>
-        )}
+        ) : null}
 
         {wx && (
           <section className="v3-field-card v3-wx-card">
@@ -1483,154 +1871,6 @@ export function Game(props: Props) {
             </button>
           </section>
         )}
-
-        {checking.length > 0 && checking[0].id !== flight?.id && (
-          <button type="button" className="v3-readback-chip" onClick={() => choose(checking[0].id)}>
-            <Icon name="radio" size={14} />
-            <span style={{ display: 'inline-flex', gap: 6 }}>
-              <span>{checking[0].callsign}</span>
-              <span>Verify readback</span>
-              <strong>{Math.max(0, Math.ceil(checking[0].radioUntil - s.time))}s</strong>
-            </span>
-          </button>
-        )}
-
-        {tutorialView && (
-          <div
-            className="v3-top-notice v3-tutorial-banner"
-            role="region"
-            aria-label="Guided tutorial"
-            style={{
-              top:
-                (urgentProjection.activeCount > 0 ? 104 : 0) +
-                (checking.length > 0 ? 96 : 10),
-            }}
-          >
-            <div className="v3-tutorial-copy">
-              <div className="v3-tutorial-head">
-                {!tutorialView.complete && !tutorialView.failed && (
-                  <span className="v3-tutorial-step">
-                    {tutorialView.step}/{tutorialView.total}
-                  </span>
-                )}
-                <strong>{tutorialView.title}</strong>
-                {effSpeed > 1 && !paused && !tutorialView.waiting && (
-                  <span className="v3-tutorial-chip">{effSpeed}×</span>
-                )}
-              </div>
-              <span className="v3-tutorial-msg">
-                {tutorialView.instruction}
-                {tutorialRotationNote}
-                {paused && !tutorialView.waiting && !tutorialView.complete && !tutorialView.failed
-                  ? ' Paused — press Space or Play.'
-                  : ''}
-              </span>
-            </div>
-            <div className="v3-tutorial-actions">
-              {tutorialView.complete ? (
-                <>
-                  {onExitTutorial && (
-                    <button type="button" className="v3-tutorial-primary" onClick={onExitTutorial}>
-                      Start normal shift
-                    </button>
-                  )}
-                  {onRestartTutorial && (
-                    <button type="button" onClick={onRestartTutorial}>
-                      Replay tutorial
-                    </button>
-                  )}
-                </>
-              ) : tutorialView.failed ? (
-                onRestartTutorial && (
-                  <button type="button" className="v3-tutorial-primary" onClick={onRestartTutorial}>
-                    Restart tutorial
-                  </button>
-                )
-              ) : (
-                <>
-                  {tutorialView.targetId && selected !== tutorialView.targetId && (
-                    <button type="button" onClick={() => choose(tutorialView.targetId!)}>
-                      Select {tutorialView.callsign}
-                    </button>
-                  )}
-                  {tutorialView.recovery === 'REJOIN' && (
-                    <button
-                      type="button"
-                      className="v3-tutorial-primary"
-                      onClick={() => {
-                        setRejoinPace(true)
-                        setAutoPace(true)
-                        if (!hard) pause(false)
-                      }}
-                    >
-                      Auto-pace rejoin
-                    </button>
-                  )}
-                  {onRestartTutorial && (
-                    <button type="button" onClick={onRestartTutorial}>
-                      Restart
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTutorialSkipped(true)
-                      setAutoPace(false)
-                    }}
-                  >
-                    Skip
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {help && target && !awaitingFirst && (
-          <div key={guide} className="v3-top-notice" style={{ top: checking.length > 0 ? 96 : 52 }}>
-            <span>
-              <strong>Guide {guide + 1}/{prompts.length}:</strong> {prompts[guide][1]}
-            </span>
-            <button type="button" onClick={() => choose(target.id)}>
-              Select {target.callsign}
-            </button>
-            <button type="button" onClick={() => setGuide(prompts.length)}>
-              Skip
-            </button>
-          </div>
-        )}
-
-        {(alert || s.changeRequired || (view === 'weather' && !awaitingFirst)) && (() => {
-          const alertHint = alert ? explainAlert(alert) : null
-          return (
-            <div
-              role={alert ? 'alert' : 'status'}
-              title={alertHint ?? undefined}
-              className={'v3-top-notice' + (alert ? ' urgent' : s.changeRequired ? ' warn' : '')}
-            >
-              <span>
-                <strong>
-                  {alert ||
-                    (s.changeRequired
-                      ? s.changeIn > 0
-                        ? 'Runway change in ' + time(s.changeIn)
-                        : 'Runway change pending'
-                      : w.surface + ' ' + (w.lvp ? 'Low visibility' : w.vmc ? 'Visual conditions' : 'Instrument conditions'))}
-                </strong>
-                {alertHint && (
-                  <span style={{ display: 'block', fontSize: 11.5, fontWeight: 500 }}>
-                    {alertHint}
-                  </span>
-                )}
-              </span>
-              {s.changeRequired && (
-                <button type="button" onClick={() => open('weather')}>
-                  Review
-                </button>
-              )}
-            </div>
-          )
-        })()}
 
         {composer && (
           <section className="v3-composer" aria-label="Command composer">
@@ -1779,160 +2019,85 @@ export function Game(props: Props) {
           feed={feed}
           paused={paused}
           hard={hard}
-          onTogglePause={togglePause}
-          renderSelectedCard={ac =>
-            ac.id === flight?.id ? (
-              <AlderActionConsole
-                s={s}
-                flight={flight}
-                actions={actions}
-                dock={dock}
-                choices={choices}
-                route={route}
-                proposal={proposal}
-                hoverRwy={hoverRwy}
-                setHoverRwy={hover}
-                intend={intend}
-                direction={direction}
-                setDirection={dir}
-                speedReq={speedReq}
-                setSpeedReq={setSpeedReq}
-                altReq={altReq}
-                setAltReq={setAltReq}
-                paused={paused}
-                expected={expected}
-                ephemeralReceipt={ephemeralReceipts[flight.id]}
-                onLocate={() => show(0, 'airport', flight.id)}
-                onClose={() => choose('')}
-                onInspect={() => openModal({ kind: 'entity' })}
-                onRun={run}
-                onIssue={(action, arg) => issue(flight.id, action, arg)}
-                onCancel={() => {
-                  const cancelled = flight.pending
-                  const r = sim.cancel(flight.id)
-                  if (!r.ok) {
-                    setEphemeralReceipts(prev => ({
-                      ...prev,
-                      [flight.id]: { state: 'Rejected', detail: r.message, at: s.time },
-                    }))
-                    notify(r.message)
-                  } else {
-                    setEphemeralReceipts(prev => ({
-                      ...prev,
-                      [flight.id]: { state: 'Cancelled', detail: r.message || 'Clearance cancelled', at: s.time },
-                    }))
-                    if (guide > 0 && cancelled === prompts[guide - 1][0]) setGuide(guide - 1)
-                  }
-                  refresh()
-                }}
-                onFollowMe={enabled => {
-                  const r = sim.setFollowMe?.(flight.id, enabled)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                standChoices={sim.standChoices?.(flight.id) ?? []}
-                onAssignStand={standId => {
-                  const r = sim.assignStand?.(flight.id, standId)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                onSetExitMode={mode => {
-                  const r = sim.setExitPreference?.(flight.id, mode)
-                  if (r) notify(r.message)
-                  refresh()
-                }}
-                detailTab={detailTab}
-                setDetailTab={setDetailTab}
-                onOpenComposer={openComposer}
-                onOpenCli={() => {
-                  setDockTab('radio')
-                  setDockSize('md')
-                }}
-                desk={desk}
-              />
-            ) : null
-          }
+          hoveredId={hoveredId}
+          onHoverFlight={setHoveredId}
+          getQuickAction={getQuickAction}
+          onQuickAction={handleQuickAction}
+          hasDedicatedControlPanel={!isGuided && !isMobileVp}
         />
       </aside>
 
       <section
-        className={'v3-dock v3-dock-host' + (!dockShown ? ' is-bar-only' : '')}
-        aria-label="Timetable, radio and score dock"
+        className={'v3-dock v3-dock-host' + (!showControlDeck ? ' is-bar-only' : '')}
+        aria-label="Flight control panel and shift metrics"
       >
-        <div className="v3-dock-tabs">
-          <TabGroup
-            label="Shared workspace views"
-            value={dockShown ? (dockTab === 'control' ? 'timetable' : dockTab) : ('' as 'timetable')}
-            onChange={tab => {
-              if (dockShown && dockTab === tab) {
-                setDockSize('hidden')
-                return
-              }
-              setDockTab(tab)
-              setDockSize('md')
-            }}
-            tabs={[
-              { id: 'timetable', label: 'Timetable' },
-              { id: 'radio', label: 'Radio' },
-              { id: 'match', label: 'Score & flow' },
-            ]}
-          />
-          <div className="v3-toolbar-grow" />
-          {dockShown && (
-            <button
-              type="button"
-              className="v3-toolbar-icon-btn"
-              aria-label="Hide bottom dock"
-              title="Collapse shared drawer"
-              onClick={() => setDockSize('hidden')}
-            >
-              <Icon name="close" size={12} />
-            </button>
-          )}
-        </div>
-
-        <div className="v3-dock-panel v3-dock-radio-slot" style={dockShown && dockTab === 'radio' ? undefined : { display: 'none' }}>
-          <AlderRadioConsole
-            docked
-            s={s}
-            selected={selected}
-            flight={flight}
-            channel={channel}
-            setChannel={tune}
-            transmitting={transmitting}
-            waitingCount={waitingAirframes}
-            prefs={prefs}
-            setPrefs={setPrefs}
-            onSelectFlight={choose}
-            onNotify={notify}
-            onOpenCli={radioFocus}
-          />
-        </div>
-
-        <div className="v3-dock-panel v3-dock-tt-slot" style={dockShown && dockTab === 'timetable' ? undefined : { display: 'none' }}>
-          <AlderTimetableGrid
-            s={s}
-            selectedFlightId={selected}
-            focusMovementId={focusMovementId}
-            focusNonce={focusNonce}
-            onSelectFlight={choose}
-            onLocateFlight={id => show(0, 'airport', id)}
-            onCancelMovement={
-              sim.cancelTimetableMovement
-                ? mvId => {
-                    const res = sim.cancelTimetableMovement!(mvId)
-                    notify(res.message)
-                    refresh()
-                  }
-                : undefined
-            }
-          />
-        </div>
-        {dockShown && dockTab === 'match' && (
-          <div className="v3-dock-panel v3-dock-match-slot">
-            <AdlerMatchPanel s={s} />
+        {/* Dedicated fixed-height Flight Control Panel — exclusively selected aircraft controls */}
+        {showControlDeck && (
+          <div className="v3-control-deck" aria-label="Flight control panel">
+            {flight ? (
+              renderActionConsole({
+                dockMode: true,
+                onCollapse: () => setControlOpen(false),
+              })
+            ) : (
+              <div className="v3-control-standby" role="status">
+                <Icon name="clearShield" size={14} />
+                <span>Select a flight or strip to open its 4-tab controls.</span>
+                <div className="v3-toolbar-grow" />
+                <button
+                  type="button"
+                  className="v3-toolbar-icon-btn"
+                  aria-label="Collapse flight control panel"
+                  title="Collapse flight control panel"
+                  onClick={() => setControlOpen(false)}
+                >
+                  <Icon name="close" size={12} />
+                </button>
+              </div>
+            )}
           </div>
         )}
+
+        {/* Slim read-only KPI bar (totals beside rates) — Timetable/Radio/Score live in Left Desk */}
+        <div className="v3-kpi-strip" role="region" aria-label="Shift metrics">
+          <div className="v3-kpi-cells v3-num">
+            <span>
+              <Icon name="taxi" size={12} /> <b>{hudMetrics.movements.total}</b> mv ({hudMetrics.movements.rateMvh} mv/h)
+            </span>
+            <span>
+              <Icon name="scoreFlow" size={12} /> <b>{formatSigned(hudMetrics.score.net)}</b>
+            </span>
+            <span className="v3-hide-narrow">
+              <Icon name="standGate" size={12} />{' '}
+              <b>
+                {hudMetrics.stands.total > 0
+                  ? `${hudMetrics.stands.occupied}/${hudMetrics.stands.total}`
+                  : '—'}
+              </b>
+            </span>
+          </div>
+          <div className="v3-toolbar-grow" />
+          <div className="v3-kpi-aux-btns">
+            {!isGuided && !isMobileVp && !controlOpen && (
+              <button
+                type="button"
+                className="v3-kpi-btn"
+                onClick={() => setControlOpen(true)}
+              >
+                <Icon name="clearShield" size={12} />
+                <span>Controls</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={'v3-kpi-btn' + (leftMenuOpen && leftDeskTab === 'match' ? ' active' : '')}
+              onClick={() => openLeftDeskTab('match')}
+            >
+              <Icon name="scoreFlow" size={12} />
+              <span>Details</span>
+            </button>
+          </div>
+        </div>
       </section>
 
       {hasLeftPane && (
@@ -1946,7 +2111,7 @@ export function Game(props: Props) {
           aria-valuemax={480}
           aria-valuenow={leftW}
           title="Drag or press Left/Right to resize. Double-click to reset."
-          style={{ left: railOffset + leftW - 3 }}
+          style={{ left: railOffset + effectiveLeftW - 3 }}
           onPointerDown={startDragLeft}
           onDoubleClick={() => setLeftW(defaultLeftW)}
           onKeyDown={e => {
@@ -1967,7 +2132,7 @@ export function Game(props: Props) {
           aria-valuemax={560}
           aria-valuenow={rightW}
           title="Drag or press Left/Right to resize. Double-click to reset."
-          style={{ right: rightW - 3 }}
+          style={{ right: effectiveRightW - 3 }}
           onPointerDown={startDragRight}
           onDoubleClick={() => setRightW(defaultRightW)}
           onKeyDown={e => {
@@ -2016,10 +2181,29 @@ export function Game(props: Props) {
         activeTab={mobileSheetTab}
         requestsCount={demandRack.actionableIds.length}
         activeCount={activeCount}
+        summarySlot={
+          <div className="v3-num v3-mobile-summary-row">
+            <span>
+              <b>{hudMetrics.movements.total}</b> mv ({hudMetrics.movements.rateMvh} mv/h)
+            </span>
+            <span>
+              Score <b>{formatSigned(hudMetrics.score.net)}</b>
+            </span>
+            <span>
+              Stands{' '}
+              <b>
+                {hudMetrics.stands.total > 0
+                  ? `${hudMetrics.stands.occupied}/${hudMetrics.stands.total}`
+                  : '—'}
+              </b>
+            </span>
+            {hudMetrics.queues.vhfBusy && <span>TX {hudMetrics.queues.vhfWaiting} Q</span>}
+          </div>
+        }
         onModeChange={setMobileSheetMode}
         onTabChange={tab => {
           setMobileSheetTab(tab)
-          if (tab === 'requests') {
+          if (tab === 'requests' || tab === 'flight') {
             setMobileTab('field')
             return
           }
@@ -2027,12 +2211,12 @@ export function Game(props: Props) {
           setMobileSheetMode('peek')
           if (tab === 'panels') setLeftMenuOpen(true)
           if (tab === 'timetable') {
-            setDockTab('timetable')
-            setDockSize('md')
+            setLeftDeskTab('timetable')
+            setLeftMenuOpen(true)
           }
           if (tab === 'radio') {
-            setDockTab('radio')
-            setDockSize('md')
+            setLeftDeskTab('radio')
+            setLeftMenuOpen(true)
           }
           if (tab === 'radar') setRadarOpen(true)
         }}
@@ -2048,6 +2232,23 @@ export function Game(props: Props) {
             onFlightContextMenu={openAircraftContextMenu}
           />
         )}
+        {mobileSheetTab === 'flight' &&
+          flight &&
+          renderActionConsole({
+            onBackToRequests: () => {
+              setMobileSheetTab('requests')
+              setMobileSheetMode('half')
+            },
+            onClose: () => {
+              choose('')
+              setMobileSheetMode('peek')
+              setMobileSheetTab('field')
+            },
+            onOpenFlightMenu: el => {
+              const rect = el?.getBoundingClientRect()
+              openAircraftContextMenu(flight.id, rect ? rect.left : 24, rect ? rect.bottom + 4 : 80)
+            },
+          })}
       </MobileContextSheet>
 
       {quickGuideOpen && (
@@ -2070,9 +2271,9 @@ export function Game(props: Props) {
               setFocusMovementId(mvId)
               setFocusNonce(n => n + 1)
             }
-            setDockTab('timetable')
-            setDockSize('md')
-            if (typeof innerWidth === 'number' && innerWidth < 900) {
+            setLeftDeskTab('timetable')
+            setLeftMenuOpen(true)
+            if (vpWidth < 900) {
               setMobileSheetTab('timetable')
               setMobileSheetMode('peek')
               setMobileTab('timetable')
@@ -2257,6 +2458,29 @@ function Composer({
           max={360}
           value={direction}
           onChange={e => dir(Math.max(1, Math.min(360, Number(e.target.value))))}
+        />
+      ) : action === 'speed' ? (
+        <input
+          aria-label="Radio speed"
+          type="number"
+          min={50}
+          max={260}
+          step={5}
+          value={speedReq}
+          onChange={e => setSpeedReq(Math.max(50, Math.min(260, Number(e.target.value) || 50)))}
+        />
+      ) : action === 'altitude' ? (
+        <input
+          aria-label="Radio altitude"
+          type="number"
+          min={flight ? getVectorLockState(flight).altFloorFt : 1500}
+          max={12000}
+          step={100}
+          value={altReq}
+          onChange={e => {
+            const floor = flight ? getVectorLockState(flight).altFloorFt : 1500
+            setAltReq(Math.max(floor, Math.min(12000, Number(e.target.value) || floor)))
+          }}
         />
       ) : runwayText || (action === 'taxi' && destination) ? (
         <output style={{ fontSize: 12, fontWeight: 600 }}>{runwayText || destination}</output>

@@ -16,7 +16,6 @@ export * from './maintenance-fueling'
 export * from './arff-safety-wildlife'
 export * from './weather-winter-env'
 export * from './aoc-slots-commercial'
-export * from './cap413-arrivals'
 
 export interface AirportOpsSummary {
   airport: Airport

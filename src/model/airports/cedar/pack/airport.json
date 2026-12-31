@@ -17,7 +17,10 @@
       "10S · 5M · 1L Gates"
     ],
     "defaultSeed": "CEDAR27A",
-    "primaryFlowHeadingDeg": 270
+    "primaryFlowHeadingDeg": 270,
+    "localUtcOffsetH": -7,
+    "towerFreq": "118.300",
+    "voiceLocale": "en-US"
   },
   "dataset": {
     "schemaVersion": "cedar-v2.0.0",

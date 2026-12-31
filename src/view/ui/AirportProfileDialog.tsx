@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildAirportProfile, getAirport, type AirportProfileSimInput } from '../../model/airports'
 import { time } from '../../controller/core'
 import { AirlineLogo, Dialog, TabGroup } from './primitives'

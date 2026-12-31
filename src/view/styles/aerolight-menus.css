@@ -8,15 +8,11 @@
   --al-on-primary: #ffffff;
   --al-primary-container: #0066cc;
   --al-on-primary-container: #dfe8ff;
-  --al-secondary: #495f87;
-  --al-secondary-container: #b9cffd;
-  --al-on-secondary-container: #425880;
   --al-surface: #f9f9ff;
   --al-surface-lowest: #ffffff;
   --al-surface-low: #f2f3fc;
   --al-surface-container: #ecedf6;
   --al-surface-high: #e6e8f1;
-  --al-surface-highest: #e1e2eb;
   --al-on-surface: #191c22;
   --al-on-surface-variant: #414753;
   --al-outline: #727784;
@@ -25,28 +21,13 @@
   --al-inverse-on-surface: #eff0f9;
 
   --al-success: #1a7f37;
-  --al-success-container: #dafbe1;
-  --al-on-success-container: #116329;
-  --al-warning: #b45309;
-  --al-warning-container: #fef3c7;
-  --al-on-warning-container: #78350f;
   --al-error: #ba1a1a;
-  --al-error-container: #ffdad6;
-  --al-on-error-container: #93000a;
 
   --al-font-display: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   --al-font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  --al-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --al-radius-sm: 2px;
   --al-radius: 4px;
-  --al-radius-md: 4px;
-  --al-radius-lg: 4px;
-  --al-radius-full: 9999px;
   --al-shadow-panel: 0 8px 24px rgba(20, 20, 19, 0.12);
-  --al-shadow-menu: 0 8px 20px rgba(20, 20, 19, 0.14);
-  --al-ease-state: 120ms ease-out;
-  --al-ease-enter: 180ms ease-out;
 }
 
 /* Legacy Launch overrides removed — Launch lives solely in workstation.css. */

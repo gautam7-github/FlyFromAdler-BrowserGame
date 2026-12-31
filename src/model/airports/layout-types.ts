@@ -11,7 +11,6 @@ export type ServiceRoadKind = 'SPINE' | 'HEAD_OF_STAND' | 'CONNECTOR' | 'TUNNEL'
 export const GSE_ROAD_WIDTH = 13
 export const GSE_ROAD_HALF_WIDTH = GSE_ROAD_WIDTH * 0.5
 export const GSE_LANE_OFFSET = 2.2
-export const GSE_CORNER_RADIUS = 14
 
 export interface ServiceRoadSegment {
   id: string
@@ -27,22 +26,6 @@ export interface SupportBuilding extends Point {
   width: number
   depth: number
   accent: string
-}
-
-export interface HangarApronSpec {
-  hangarId: string
-  drivewayX: number
-  roadY: number
-  facadeY: number
-  laneY: number
-  /** +1 when hangar faces North (+y) toward road, -1 when facing South (-y) toward road. */
-  faceDir: 1 | -1
-  minX: number
-  maxX: number
-  minY: number
-  maxY: number
-  laneMinX: number
-  laneMaxX: number
 }
 
 export interface LandsideCurbStop {

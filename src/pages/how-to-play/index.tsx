@@ -1,4 +1,3 @@
-import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { SITE_METADATA } from '../../controller/siteInfo'
 import { InfoDocLayout } from '../shared/InfoDocLayout'

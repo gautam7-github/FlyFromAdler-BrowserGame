@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue, selectBestVhfVoice } from '../../src/controller/audio/vhf-radio'
+import { formatCap413Speech, resolveVoiceProfile, createVhfCommsQueue, selectBestVhfVoice, startVhfCarrier } from '../../src/controller/audio/vhf-radio'
 
 describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
   it('speaks airline telephony, UK decimal frequencies, QNH, runways, and NATO phonetics', () => {
@@ -45,11 +45,30 @@ describe('Lightweight VHF ATC Radio & Pilot Comms Model', () => {
     expect(baw.rate).toBeLessThanOrEqual(1.12)
   })
 
-  it('enforces half-duplex queue bounds and drops INTPH interphone packets from VHF', () => {
+  it('enforces half-duplex queue bounds, drops INTPH, supports voiceLocale, and preserves alerts over info', () => {
     const q = createVhfCommsQueue()
     q.enqueue({ id: '1', from: 'RAMP', text: 'Chocks on', level: 'info', channel: 'INTPH' }, undefined, false)
     expect(q.pendingCount()).toBe(0)
     q.clear()
+
+    expect(resolveVoiceProfile('TOWER', 0, 'en-US').lang).toBe('en-US')
+    expect(resolveVoiceProfile('TOWER', 0, 'en-GB').lang).toBe('en-GB')
+
+    // Enqueue 1 busy + 4 alerts + 1 info: oldest non-alert should be evicted first.
+    q.enqueue({ id: 'b', from: 'TOWER', text: 'Standby', level: 'info' }, undefined, false)
+    q.enqueue({ id: 'a1', from: 'TOWER', text: 'Go around', level: 'alert' }, undefined, false)
+    q.enqueue({ id: 'i1', from: 'ALB1', text: 'Ready', level: 'info' }, undefined, false)
+    q.enqueue({ id: 'a2', from: 'TOWER', text: 'Hold short', level: 'alert' }, undefined, false)
+    q.enqueue({ id: 'a3', from: 'TOWER', text: 'Traffic alert', level: 'alert' }, undefined, false)
+    q.enqueue({ id: 'a4', from: 'TOWER', text: 'Wind shear', level: 'alert' }, undefined, false)
+    q.enqueue({ id: 'a5', from: 'TOWER', text: 'Stop immediately', level: 'alert' }, undefined, false)
+    expect(q.pendingCount()).toBe(5) // 1 active + 4 queued alerts
+    q.clear()
+    expect(q.pendingCount()).toBe(0)
+
+    // Muted carrier returns no-op immediately without touching AudioContext.
+    const stop = startVhfCarrier({} as AudioContext, {} as AudioBuffer, resolveVoiceProfile('TOWER'), false, 0)
+    expect(() => stop()).not.toThrow()
   })
 
   it('prefers natural/neural voices over legacy compact voices and filters novelty synths', () => {

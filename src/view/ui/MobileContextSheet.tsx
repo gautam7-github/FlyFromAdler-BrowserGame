@@ -4,7 +4,7 @@ import { PanelsGlyph } from './AlderLeftRail'
 import type { MobileWorkspaceTab } from './tokens'
 
 export type MobileSheetMode = 'peek' | 'half' | 'full'
-export type MobileSheetTab = MobileWorkspaceTab | 'requests'
+export type MobileSheetTab = MobileWorkspaceTab | 'requests' | 'flight'
 
 export interface MobileContextSheetProps {
   mode: MobileSheetMode
@@ -13,6 +13,7 @@ export interface MobileContextSheetProps {
   activeCount: number
   onModeChange: (next: MobileSheetMode) => void
   onTabChange: (tab: MobileSheetTab) => void
+  summarySlot?: React.ReactNode
   children?: React.ReactNode
 }
 
@@ -27,6 +28,7 @@ export function MobileContextSheet({
   activeCount,
   onModeChange,
   onTabChange,
+  summarySlot,
   children,
 }: MobileContextSheetProps) {
   const nextMode: MobileSheetMode = mode === 'peek' ? 'half' : mode === 'half' ? 'full' : 'peek'
@@ -70,7 +72,7 @@ export function MobileContextSheet({
             aria-selected={activeTab === 'panels'}
             onClick={() => {
               onTabChange('panels')
-              if (mode === 'peek') onModeChange('half')
+              onModeChange('peek')
             }}
           >
             <PanelsGlyph size={16} />
@@ -82,7 +84,7 @@ export function MobileContextSheet({
             aria-selected={activeTab === 'timetable'}
             onClick={() => {
               onTabChange('timetable')
-              if (mode === 'peek') onModeChange('half')
+              onModeChange('peek')
             }}
           >
             <Icon name="clock" size={16} />
@@ -94,7 +96,7 @@ export function MobileContextSheet({
             aria-selected={activeTab === 'radio'}
             onClick={() => {
               onTabChange('radio')
-              if (mode === 'peek') onModeChange('half')
+              onModeChange('peek')
             }}
           >
             <Icon name="radio" size={16} />
@@ -106,7 +108,7 @@ export function MobileContextSheet({
             aria-selected={activeTab === 'radar'}
             onClick={() => {
               onTabChange('radar')
-              if (mode === 'peek') onModeChange('half')
+              onModeChange('peek')
             }}
           >
             <Icon name="radar" size={16} />
@@ -122,7 +124,12 @@ export function MobileContextSheet({
           {modeLabel}
         </button>
       </div>
-      {mode !== 'peek' && children && <div className="v3-mobile-sheet-body">{children}</div>}
+      {mode !== 'peek' && (summarySlot || children) && (
+        <div className="v3-mobile-sheet-body">
+          {summarySlot && <div className="v3-mobile-rate-bar">{summarySlot}</div>}
+          {children}
+        </div>
+      )}
     </section>
   )
 }

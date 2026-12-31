@@ -5,6 +5,7 @@ import { isHeliType } from '../../model/airports/adler/compat/fleet'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import { Icon } from '../components/Chrome'
+import type { StripQuickAction } from '../../controller/nextAction'
 import {
   commands,
   formatAuthority,
@@ -18,6 +19,7 @@ import {
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { tcasTip, wakeTip } from '../../controller/aviationGlossary'
 import { AirlineLogo } from './primitives'
+import { useListMotion } from './useListMotion'
 import type { DeskScope } from './tokens'
 
 type StripFilter = 'ALL' | 'NEEDS' | 'ARR' | 'DEP' | 'GND'
@@ -42,7 +44,12 @@ export interface AlderStripRailProps {
   feed?: { nextAt: number | null; pending: number; admitted: number }
   paused?: boolean
   hard?: boolean
-  onTogglePause?: () => void
+  hoveredId?: string
+  onHoverFlight?: (id: string) => void
+  getQuickAction?: (a: Aircraft) => StripQuickAction | null
+  onQuickAction?: (a: Aircraft, spec: StripQuickAction) => void
+  /** Suppresses inline quick CTA on the selected row when the dedicated Control Panel owns it. */
+  hasDedicatedControlPanel?: boolean
   /** Renders the phase-adaptive Flight Progress Card inline beneath the selected strip. */
   renderSelectedCard?: (flight: Aircraft) => React.ReactNode
 }
@@ -105,7 +112,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
     feed,
     paused = false,
     hard = false,
-    onTogglePause,
+    hoveredId = '',
+    onHoverFlight,
+    getQuickAction,
+    onQuickAction,
+    hasDedicatedControlPanel = false,
     renderSelectedCard,
   } = props
 
@@ -123,6 +134,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
   const stableOrderRef = useRef<string[]>([])
   const listRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const needsMotionRef = useListMotion<HTMLDivElement>()
+  const monitoringMotionRef = useListMotion<HTMLDivElement>()
 
   useEffect(() => {
     if (!menuOpen) return
@@ -255,6 +268,13 @@ export function AlderStripRail(props: AlderStripRailProps) {
 
   useEffect(() => {
     if (!selected) return
+    const inNeeds = needsAction.some(a => a.id === selected)
+    const inMon = monitoring.some(a => a.id === selected)
+    if (inNeeds && collapsed.needs) {
+      setCollapsed(c => ({ ...c, needs: false }))
+    } else if (inMon && collapsed.monitoring) {
+      setCollapsed(c => ({ ...c, monitoring: false }))
+    }
     const raf = requestAnimationFrame(() => {
       listRef.current?.querySelector(`[data-flight="${selected}"]`)?.scrollIntoView({ block: 'nearest' })
     })
@@ -282,6 +302,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
           : ''
     const alt = a.z > 0 ? `${Math.round(a.z * 3.28084).toLocaleString()} ft` : '0 ft'
     const dist = a.z > 0 && a.distance > 0 ? `${nm(a.distance)} NM` : a.stand || 'GND'
+    const isHovered = hoveredId === a.id && !isSel
+    const quick =
+      getQuickAction && onQuickAction && !(isSel && (hasDedicatedControlPanel || renderSelectedCard))
+        ? getQuickAction(a)
+        : null
 
     return (
       <div
@@ -290,79 +315,101 @@ export function AlderStripRail(props: AlderStripRailProps) {
         className={
           'v3-strip-row' +
           (isSel ? ' selected' : '') +
+          (isHovered ? ' v3-is-hovered' : '') +
           (isSel && renderSelectedCard ? ' expanded' : '') +
           (isNeeds ? ' needs' : '') +
           (isErr ? ' readback-error' : '') +
           (otherDesk ? ' other-desk' : '')
         }
+        onPointerEnter={() => onHoverFlight?.(a.id)}
+        onPointerLeave={() => onHoverFlight?.('')}
       >
-        <button
-          type="button"
-          className="v3-strip-trigger"
-          aria-pressed={isSel}
-          title="Click to select, double-click to locate"
-          onClick={() => choose(a.id)}
-          onDoubleClick={() => {
-            choose(a.id)
-            onLocate(a.id)
-          }}
-          onContextMenu={e => {
-            if (!onFlightContextMenu) return
-            e.preventDefault()
-            onFlightContextMenu(a.id, e.clientX, e.clientY)
-          }}
-        >
-          <div className="v3-strip-line1">
-            <AirlineLogo callsign={a.callsign} size={18} />
-            <span className="v3-strip-cs">{a.callsign}</span>
-            <span className="v3-strip-type" title={wakeTip(a.wake)}>
-              {a.type}/{a.wake}
-            </span>
-            {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
-            {tcasBadge && (
-              <span
-                className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
-                aria-label={`TCAS ${tcasBadge}`}
-                title={tcasTip(tcasIsRa)}
-              >
-                {tcasBadge}
+        <div className="v3-strip-row-head">
+          <button
+            type="button"
+            className="v3-strip-trigger"
+            aria-pressed={isSel}
+            title="Click to select, double-click to locate"
+            onClick={() => choose(a.id)}
+            onDoubleClick={() => {
+              choose(a.id)
+              onLocate(a.id)
+            }}
+            onContextMenu={e => {
+              if (!onFlightContextMenu) return
+              e.preventDefault()
+              onFlightContextMenu(a.id, e.clientX, e.clientY)
+            }}
+          >
+            <div className="v3-strip-line1">
+              <AirlineLogo callsign={a.callsign} size={18} />
+              <span className="v3-strip-cs">{a.callsign}</span>
+              <span className="v3-strip-type" title={wakeTip(a.wake)}>
+                {a.type}/{a.wake}
               </span>
-            )}
-            {!a.emergency && a.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
-            {isErr && <span className="v3-deck-badge danger">VERIFY</span>}
-            {rwyTag && (
-              <span className={unassignedArr ? 'v3-deck-badge warn' : 'v3-strip-rwy'}>{rwyTag}</span>
-            )}
-            <span className="v3-row-cue" aria-hidden="true">›</span>
-          </div>
-          <div className="v3-strip-line2">
-            <span>{dist}</span>
-            <span>{alt}</span>
-            <span>{kt(a.gs)} kt</span>
-            <span
-              className={
-                'v3-strip-phase ' +
-                (isErr || a.emergency
-                  ? 'danger'
-                  : isNeeds
-                    ? 'warn'
-                    : a.cleared || a.state === 'TAKEOFF_ROLL'
-                      ? 'ok'
-                      : '')
-              }
+              {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
+              {tcasBadge && (
+                <span
+                  className={'v3-deck-badge ' + (tcasIsRa ? 'danger' : 'warn')}
+                  aria-label={`TCAS ${tcasBadge}`}
+                  title={tcasTip(tcasIsRa)}
+                >
+                  {tcasBadge}
+                </span>
+              )}
+              {!a.emergency && a.priority && <span className="v3-deck-badge warn">PRIORITY</span>}
+              {isErr && <span className="v3-deck-badge danger">VERIFY</span>}
+              {rwyTag && (
+                <span className={unassignedArr ? 'v3-deck-badge warn' : 'v3-strip-rwy'}>{rwyTag}</span>
+              )}
+              <span className="v3-row-cue" aria-hidden="true">›</span>
+            </div>
+            <div className="v3-strip-line2">
+              <span>{dist}</span>
+              <span>{alt}</span>
+              <span>{kt(a.gs)} kt</span>
+              <span
+                className={
+                  'v3-strip-phase ' +
+                  (isErr || a.emergency
+                    ? 'danger'
+                    : isNeeds
+                      ? 'warn'
+                      : a.cleared || a.state === 'TAKEOFF_ROLL'
+                        ? 'ok'
+                        : '')
+                }
+              >
+                {isErr
+                  ? 'Verify readback'
+                  : a.radioStage
+                    ? receiptText(a)
+                    : isSel && !isNeeds && (a.cleared || a.state === 'TAKEOFF_ROLL' || a.state === 'FLARE')
+                      ? 'Cleared — watching'
+                      : a.z > 0 && a.distance > 0
+                        ? getPhase(a).replace(/\s+\d+(?:\.\d+)?\s+NM\b/i, '')
+                        : getPhase(a)}
+              </span>
+            </div>
+          </button>
+          {quick && (
+            <button
+              type="button"
+              className={'v3-strip-quick-btn is-' + quick.tone}
+              disabled={!!quick.disabled}
+              title={quick.disabledReason ?? `${quick.label}${quick.keycap ? ` (${quick.keycap})` : ''}`}
+              aria-label={`${quick.label} ${a.callsign}`}
+              onClick={e => {
+                e.stopPropagation()
+                onQuickAction?.(a, quick)
+              }}
             >
-              {isErr
-                ? 'Verify readback'
-                : a.radioStage
-                  ? receiptText(a)
-                  : isSel && !isNeeds && (a.cleared || a.state === 'TAKEOFF_ROLL' || a.state === 'FLARE')
-                    ? 'Cleared — watching'
-                    : a.z > 0 && a.distance > 0
-                      ? getPhase(a).replace(/\s+\d+(?:\.\d+)?\s+NM\b/i, '')
-                      : getPhase(a)}
-            </span>
-          </div>
-        </button>
+              <Icon name={quick.icon} size={12} />
+              <span>{quick.label}</span>
+              {quick.keycap && !quick.disabled && <kbd>{quick.keycap}</kbd>}
+            </button>
+          )}
+        </div>
         {isSel && renderSelectedCard && renderSelectedCard(a)}
       </div>
     )
@@ -460,6 +507,17 @@ export function AlderStripRail(props: AlderStripRailProps) {
             </div>
           )}
         </div>
+        {onCollapse && (
+          <button
+            type="button"
+            className="v3-toolbar-icon-btn"
+            aria-label="Hide flight strips"
+            title="Hide flight strips"
+            onClick={onCollapse}
+          >
+            <Icon name="close" size={12} />
+          </button>
+        )}
       </header>
 
       {searching && (
@@ -556,7 +614,9 @@ export function AlderStripRail(props: AlderStripRailProps) {
                 </button>
                 {!collapsed.needs && (
                   <>
-                    {needsCap.shown.map(renderRow)}
+                    <div ref={needsMotionRef}>
+                      {needsCap.shown.map(renderRow)}
+                    </div>
                     {needsCap.remaining > 0 && (
                       <button
                         type="button"
@@ -582,7 +642,9 @@ export function AlderStripRail(props: AlderStripRailProps) {
                 </button>
                 {!collapsed.monitoring && (
                   <>
-                    {monitoringCap.shown.map(renderRow)}
+                    <div ref={monitoringMotionRef}>
+                      {monitoringCap.shown.map(renderRow)}
+                    </div>
                     {monitoringCap.remaining > 0 && (
                       <button
                         type="button"

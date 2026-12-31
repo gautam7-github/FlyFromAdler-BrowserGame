@@ -40,16 +40,15 @@ it.each(['ADLER'] as const)('starts %s with coexisting timetable, docked radio, 
  }
 })
 
-it('collapses shared bottom dock to a slim 36px bar on desktop while Flight Control moves into right Strips rail',()=>{
+it('restores the dedicated bottom Flight Control panel on desktop while separating Timetable, Radio, and Score & flow',()=>{
  vi.stubGlobal('innerWidth',1366)
  const sim=createSimulation({airport:'ADLER',seed:'OPSHUD1'})
  const html=renderToStaticMarkup(<Game sim={sim} prefs={{...prefDefaults,layoutMode:'expert'}} setPrefs={noop} modal={null} openModal={noop} open={noop} notify={noop} end={noop}/>)
- expect(html).toContain('is-bar-only')
+ expect(html).toContain('v3-control-deck')
+ expect(html).toContain('v3-kpi-strip')
+ expect(html).toContain('Select a flight or strip to open its 4-tab controls.')
+ expect(html).not.toContain('is-bar-only')
  expect(html).toContain('dock-hidden')
- expect(html).not.toContain('>Flight control</button>')
- expect(html).not.toContain('aria-label="Flight control standby"')
- expect(html).not.toContain('Awaiting selection')
- expect(html).not.toContain('Select an aircraft on the field or a flight strip')
  expect(html).toContain('aria-label="Display view"')
  expect(html).toContain('aria-label="Radar"')
  expect(html).toContain('v3-radar-pane')

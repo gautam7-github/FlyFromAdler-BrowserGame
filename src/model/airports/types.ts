@@ -115,6 +115,12 @@ export interface AirportMetadata {
   defaultSeed: string
   /** Primary runway flow heading in degrees true (used to detect reverse-flow winds). */
   primaryFlowHeadingDeg: number
+  /** Local standard/active UTC offset in hours (e.g. 1 for BST, -7 for PDT). */
+  localUtcOffsetH?: number
+  /** Primary tower VHF frequency string, e.g. '118.505'. */
+  towerFreq?: string
+  /** Preferred controller speech locale, e.g. 'en-GB' or 'en-US'. */
+  voiceLocale?: string
 }
 
 export interface AirportAirsidePack {

@@ -585,27 +585,37 @@ export function paintAirsideBase(g: Context, c: Camera, s: SimState, solar?: Sol
 export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true, solar?: SolarState) {
   const st = solar ?? getSolarState(s.zulu, isNight ? 'Night' : 'Day')
   const ops = s.airside
-  // Animated SMR surface-movement radar dish atop Beacon Tower + wind-aligned illuminated windsocks at runway ends.
-  if ((s.airport ?? '').toUpperCase() === 'ADLER' && c.scale >= 0.16) {
-    const twrP = project(c, adlerToWorld(ADLER_GRID.tower.x, ADLER_GRID.tower.y))
-    const smrSize = Math.max(8, 12 * c.scale)
-    g.save()
-    g.translate(twrP.x, twrP.y)
-    g.rotate((s.time * Math.PI) % (Math.PI * 2))
-    if (!drawSvgAsset(g, 'buildings/radar-dish-smr', 0, 0, smrSize, smrSize, { zoom: c.scale, alpha: roofSvgAlpha(st) })) {
-      line(g, -smrSize * 0.35, 0, smrSize * 0.35, 0, '#bae6fd', 1.2)
+  // Animated SMR surface-movement radar dish atop Control Tower + wind-aligned windsocks at runway ends (all airports).
+  if (c.scale >= 0.16) {
+    const tower = (s.gse?.facilities ?? []).find(f => f.kind === 'TOWER')
+    if (tower) {
+      const twrP = project(c, { x: tower.x, y: tower.y })
+      const smrSize = Math.max(8, 12 * c.scale)
+      g.save()
+      g.translate(twrP.x, twrP.y)
+      g.rotate((s.time * Math.PI) % (Math.PI * 2))
+      if (!drawSvgAsset(g, 'buildings/radar-dish-smr', 0, 0, smrSize, smrSize, { zoom: c.scale, alpha: roofSvgAlpha(st) })) {
+        line(g, -smrSize * 0.35, 0, smrSize * 0.35, 0, '#bae6fd', 1.2)
+      }
+      g.restore()
     }
-    g.restore()
 
-    const windRad = ((s.weather.windDir + 180) * Math.PI) / 180
+    const windRad = ((s.weather.windDir + s.variation + 180) * Math.PI) / 180
     const sockSize = Math.max(7, 10 * c.scale)
-    for (const [gx, gy] of [
-      [ADLER_GRID.northStrip.startX + 180, ADLER_GRID.northStrip.y + 135],
-      [ADLER_GRID.northStrip.endX - 180, ADLER_GRID.northStrip.y + 135],
-      [ADLER_GRID.southStrip.startX + 180, ADLER_GRID.southStrip.y - 135],
-      [ADLER_GRID.southStrip.endX - 180, ADLER_GRID.southStrip.y - 135],
-    ] as const) {
-      const sp = project(c, adlerToWorld(gx, gy))
+    const sockPts: { x: number; y: number }[] = []
+    for (const r of s.runways) {
+      const dx = r.end.x - r.start.x
+      const dy = r.end.y - r.start.y
+      const len = Math.max(1, Math.hypot(dx, dy))
+      const ux = dx / len, uy = dy / len
+      const px = -uy, py = ux
+      const side = (r.start.y + r.end.y) * 0.5 >= 0 ? 1 : -1
+      const off = Math.max(115, r.width * 0.5 + 85) * side
+      sockPts.push({ x: r.start.x + ux * 180 + px * off, y: r.start.y + uy * 180 + py * off })
+      sockPts.push({ x: r.end.x - ux * 180 + px * off, y: r.end.y - uy * 180 + py * off })
+    }
+    for (const pt of sockPts) {
+      const sp = project(c, pt)
       if (sp.x < -30 || sp.x > c.w + 30 || sp.y < -30 || sp.y > c.h + 30) continue
       g.save()
       g.translate(sp.x, sp.y)
@@ -674,6 +684,24 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
   const gse = s.gse
   if (!gse || c.scale < 0.09) return
 
+  // Single-pass O(V) counts so hangar/RFFS labels stay O(H + V) even at high traffic.
+  const hangarCounts = new Map<string, { bag: number; fuel: number; tug: number }>()
+  for (const v of gse.vehicles) {
+    if (v.state !== 'PARKED_IN_HANGAR') continue
+    let entry = hangarCounts.get(v.hangarId)
+    if (!entry) {
+      entry = { bag: 0, fuel: 0, tug: 0 }
+      hangarCounts.set(v.hangarId, entry)
+    }
+    if (v.kind === 'BAGGAGE') entry.bag++
+    else if (v.kind === 'FUEL') entry.fuel++
+    else if (v.kind === 'TUG') entry.tug++
+  }
+  let activeArff = 0
+  for (const v of s.airside?.vehicles ?? []) {
+    if (v.kind === 'ARFF') activeArff++
+  }
+
   for (const h of gse.hangars) {
     if (c.scale < 0.42) continue
     const p = project(c, h)
@@ -681,9 +709,10 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
     if (p.x < -80 || p.x > c.w + 80 || p.y < -60 || p.y > c.h + 60) continue
     const d = Math.max(12, h.depth * c.scale)
     const faceNorth = Math.abs(h.heading) > Math.PI * 0.5
-    const bagParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'BAGGAGE' && v.state === 'PARKED_IN_HANGAR').length
-    const fuelParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'FUEL' && v.state === 'PARKED_IN_HANGAR').length
-    const tugParked = gse.vehicles.filter(v => v.hangarId === h.id && v.kind === 'TUG' && v.state === 'PARKED_IN_HANGAR').length
+    const cnt = hangarCounts.get(h.id)
+    const bagParked = cnt?.bag ?? 0
+    const fuelParked = cnt?.fuel ?? 0
+    const tugParked = cnt?.tug ?? 0
     const titleY = faceNorth ? p.y + d / 2 + 8 : p.y - d / 2 - 7
     const subY = faceNorth ? p.y + d / 2 + 18 : p.y - d / 2 - 17
     text(g, h.id, p.x, titleY, '#bae6fd', 9, 'center', 800)
@@ -716,7 +745,6 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
       const w = Math.max(22, f.width * c.scale)
       const d = Math.max(12, f.depth * c.scale)
       const bays = f.bays ?? 4
-      const activeArff = (s.airside?.vehicles ?? []).filter(v => v.kind === 'ARFF').length
       const standbyArff = Math.max(0, bays - activeArff)
       g.save()
       if (w > 28) {
@@ -794,9 +822,21 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
         paintBaggageTrain(g, w, h * 2, s.time, activeService, v.heading, v.dollyHeadings, st)
       }
       const dollyKey = spec.dollySvgKey ?? 'ground-equipment/uld-container-ake'
+      const dw = Math.max(2.6, spec.dollyWidthM * c.scale)
+      const dl = Math.max(3.8, spec.dollyLengthM * c.scale)
+      const gap = Math.max(1.1, (spec.drawbarLengthM * c.scale) - dl)
+      let prevHeading = v.heading
+      g.save()
+      g.translate(0, h * 0.5)
       for (let di = 1; di <= spec.dollyCount; di++) {
-        drawSvgAsset(g, dollyKey, 0, di * (spec.drawbarLengthM * c.scale), Math.max(2.6, spec.dollyWidthM * c.scale), Math.max(3.8, spec.dollyLengthM * c.scale), { zoom: c.scale })
+        const dollyHeading = v.dollyHeadings?.[di - 1] ?? prevHeading
+        g.rotate(dollyHeading - prevHeading)
+        line(g, 0, 0, 0, gap, '#94a3b8', Math.max(0.45, w * 0.14))
+        drawSvgAsset(g, dollyKey, 0, gap + dl * 0.5, dw, dl, { zoom: c.scale })
+        g.translate(0, gap + dl)
+        prevHeading = dollyHeading
       }
+      g.restore()
     } else {
       paintBaggageTrain(
         g,

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SVG_ASSETS, SVG_ASSET_MAP, listMissingManifestAssets, listSvgKeys } from '../../src/view/assets/registry'
+import { SVG_ASSETS, SVG_ASSET_MAP, isShowcaseOnlyKey, listMissingManifestAssets, listSvgKeys } from '../../src/view/assets/registry'
 import { createPreStagedTestSimulation as createSimulation } from '../../src/model'
 import { getAirport } from '../../src/model/airports'
 import { graphIndex } from '../../src/model/surface/rails'
@@ -23,12 +23,13 @@ describe('SVG gameplay asset library', () => {
   it('contains an extensive collection matching manifest 1:1 with zero orphans or missing entries', () => {
     const diskKeys = walkSvgs(SVG_ROOT).map((f) => path.relative(SVG_ROOT, f).replace(/\\/g, '/').replace(/\.svg$/, '')).sort()
     const manifestKeys = SVG_ASSETS.map((a) => a.key).sort()
+    const runtimeManifestKeys = manifestKeys.filter((k) => !isShowcaseOnlyKey(k))
     const registryKeys = listSvgKeys()
 
     expect(diskKeys.length).toBeGreaterThanOrEqual(300)
     expect(diskKeys.length).toBeLessThanOrEqual(700)
     expect(diskKeys).toEqual(manifestKeys)
-    expect(registryKeys).toEqual(manifestKeys)
+    expect(registryKeys).toEqual(runtimeManifestKeys)
     expect(listMissingManifestAssets()).toEqual([])
   })
 
@@ -47,7 +48,7 @@ describe('SVG gameplay asset library', () => {
     }
   })
 
-  it('references only registered SVG keys from stands.ts and covers all 7 categories', () => {
+  it('references only registered SVG keys from stands.ts and covers all 11 active categories', () => {
     const standsSrc = fs.readFileSync(path.resolve('src/view/canvas/stands.ts'), 'utf8')
     const refs = [...standsSrc.matchAll(/'([a-z-]+\/[a-z0-9-]+)'/g)].map((m) => m[1])
     expect(refs.length).toBeGreaterThanOrEqual(40)
@@ -61,16 +62,13 @@ describe('SVG gameplay asset library', () => {
       'airlines',
       'buildings',
       'ground-equipment',
-      'hud-icons',
       'jetbridges',
       'landside',
       'lighting',
       'markers',
       'runways-taxiways',
       'stands',
-      'transit',
       'vehicles',
-      'weather',
     ])
   })
 

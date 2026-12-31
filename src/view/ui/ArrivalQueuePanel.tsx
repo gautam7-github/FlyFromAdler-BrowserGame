@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import type { Aircraft, ArrivalQueueEntry, SimState } from '../../model/types'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { nm } from '../../controller/core'
 import { ABBREVIATION_TIPS, queueStageTip, tcasTip, wakeTip } from '../../controller/aviationGlossary'
 import { AirlineLogo } from './primitives'
+import { useListMotion } from './useListMotion'
 
 export interface ArrivalQueuePanelProps {
   s: SimState
@@ -28,6 +29,7 @@ function stageLabel(entry: ArrivalQueueEntry, ac?: Aircraft): { text: string; to
  */
 export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQueuePanelProps) {
   const [open, setOpen] = useState(true)
+  const bodyMotionRef = useListMotion<HTMLDivElement>()
   const queues = s.arrivalQueues ?? {}
   const runwayIds = Object.keys(queues)
     .filter(rwy => (queues[rwy]?.length ?? 0) > 0)
@@ -50,7 +52,7 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
         <span className="v3-aq-count">{total}</span>
       </button>
       {open && (
-        <div className="v3-aq-body">
+        <div ref={bodyMotionRef} className="v3-aq-body">
           {runwayIds.map(rwyId => {
             const entries = queues[rwyId]
             return (

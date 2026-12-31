@@ -37,15 +37,6 @@ function closeMipSource(src: MipSource): void {
   }
 }
 
-/** Dispose cached rasterized mips (safe in DOM-less environments). */
-export function clearSvgAtlasMips(): void {
-  for (const entry of entries.values()) {
-    for (const mip of entry.mips.values()) closeMipSource(mip)
-    entry.mips.clear()
-    entry.pendingBitmaps.clear()
-  }
-}
-
 function scheduleNotify() {
   if (notifyScheduled || listeners.size === 0) return
   notifyScheduled = true

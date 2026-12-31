@@ -244,7 +244,7 @@ function panel(g:Context,x:number,y:number,name:string,kind:'location'|'directio
  const w=10+name.length*7
  if(kind==='runway'){
   const key='runways-taxiways/sign-rwy-'+name.toLowerCase()
-  if((name==='08L'||name==='08R'||name==='26L'||name==='26R')&&drawSvgAsset(g,key,x+w/2,y,w+4,18,{zoom:1.5})){
+  if(drawSvgAsset(g,key,x+w/2,y,w+4,18,{zoom:1.5})){
    return w
   }
  }
@@ -327,7 +327,7 @@ export function paintHolds(g:Context,c:Camera,s:SimState,idx:SurfaceIndex,now:nu
   const p=project(c,cat??n)
   if(!visible(p,c,half+54))continue
   const h=cat?.heading??(incoming?idx.sample(incoming,incoming.length).heading:n.heading??0)
-  const open=s.runways.some(r=>(r.id===n.runway||r.reciprocal===n.runway&&s.aircraft.some(a=>a.runway===n.runway))&&r.active!=='CLOSED')
+  const open=s.runways.some(r=>(r.id===n.runway||r.reciprocal===n.runway)&&r.active!=='CLOSED')
   const clear=s.aircraft.some(a=>a.edgeId===edge.id&&a.authority)
   const selected=limit===n.id||alt&&(Math.hypot(alt.x-(cat?.x??n.x),alt.y-(cat?.y??n.y))<1)
   if(!open&&!selected&&z<.65)continue

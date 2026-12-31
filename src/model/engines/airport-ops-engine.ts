@@ -48,7 +48,7 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     if (!ctx.fixture && !ctx.o.emptyStart && initTrafficConfig.enabled) {
       return initTrafficConfig.readyForPushback
     }
-    return ctx.peak ? (ctx.uk ? 6 : 9) : 3
+    return ctx.peak ? (ctx.procedures.id === 'FAA' ? 9 : 6) : 3
   }
 
   function markReleasedStand(id: string) {
@@ -207,7 +207,7 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     // durations and distribute their remaining times over the opening bank.
     const total = a.turnPlan.reduce((n, step) => n + step.seconds, 0)
     const remaining = preflight
-      ? Math.min(total, ((a.seq - bankReady()) * (ctx.peak ? (ctx.uk ? 105 : 69) : 93) + 30 + rand() * 55) / (ctx.o.turnaroundRate ?? 1))
+      ? Math.min(total, ((a.seq - bankReady()) * (ctx.peak ? (ctx.procedures.id === 'FAA' ? 69 : 105) : 93) + 30 + rand() * 55) / (ctx.o.turnaroundRate ?? 1))
       : total
     let done = total - remaining
     while (a.turnPlan.length > 1 && done >= a.turnPlan[0].seconds) done -= a.turnPlan.shift()!.seconds

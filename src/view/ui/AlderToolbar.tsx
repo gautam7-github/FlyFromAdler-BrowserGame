@@ -5,6 +5,8 @@ import { getAirport } from '../../model/airports'
 import type { Point, SimState } from '../../model/types'
 import type { View } from '../canvas/map'
 import { Icon, atisWord, type Panel } from '../components/Chrome'
+import type { HudMetrics } from '../../controller/hudMetrics'
+import { formatSigned } from '../../controller/hudMetrics'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { Toolbar, ToolbarItem, ToolbarSeparator, ToolbarSpacer } from './primitives'
 import type { DeskScope } from './tokens'
@@ -13,6 +15,12 @@ const ROLE_OPTIONS: readonly AlderSelectOption<DeskScope>[] = [
   { value: 'BOTH', label: 'Combined' },
   { value: 'TWR', label: 'Tower (TWR)' },
   { value: 'GND', label: 'Ground (GND)' },
+]
+
+const VIEW_OPTIONS: readonly AlderSelectOption<View>[] = [
+  { value: 'airport', label: 'Field' },
+  { value: 'radar', label: 'Radar' },
+  { value: 'weather', label: 'Weather' },
 ]
 
 function ToolbarGlyph({ kind, size = 14 }: { kind: 'panel' | 'menu' | 'save' | 'legend'; size?: number }) {
@@ -81,6 +89,13 @@ export interface AlderToolbarProps {
   onFull: () => void
   railOpen?: boolean
   onToggleRail?: () => void
+  onOpenTimetable?: () => void
+  timetableOpen?: boolean
+  onOpenScoreFlow?: () => void
+  onOpenLeftPanel?: (tab: 'queue' | 'timetable' | 'radio' | 'match') => void
+  urgentCount?: number
+  onFocusUrgent?: () => void
+  hudMetrics?: HudMetrics
 }
 
 export function AlderToolbar(props: AlderToolbarProps) {
@@ -116,14 +131,28 @@ export function AlderToolbar(props: AlderToolbarProps) {
     onFull,
     railOpen,
     onToggleRail,
+    onOpenTimetable,
+    timetableOpen = false,
+    onOpenScoreFlow,
+    onOpenLeftPanel,
+    urgentCount = 0,
+    onFocusUrgent,
+    hudMetrics,
   } = props
 
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [moreViewsOpen, setMoreViewsOpen] = useState(false)
+  const [panelsMenuOpen, setPanelsMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const pendingAirside = onSurfaceClear
     ? (s.airside?.vehicles ?? []).filter(v => v.stage === 'REQUEST')
     : []
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [moreViewsOpen, setMoreViewsOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const maxCrosswindKt =
+    hudMetrics?.maxCrosswindKt ??
+    Math.round(Math.max(0, ...s.runways.map(r => Math.abs(r.crosswind || 0))))
+  const vhfBusy = hudMetrics?.queues.vhfBusy ?? s.vhfBusyUntil > s.time
+  const vhfWaiting = hudMetrics?.queues.vhfWaiting ?? 0
+  const rbChecks = hudMetrics?.queues.readbackChecks ?? 0
   const hard = s.options.difficulty === 'hardcore'
   const activeRunways = s.runways.filter(r => r.active !== 'CLOSED')
   const rwySummary = activeRunways.map(r => r.id).join(' ') || 'Closed'
@@ -174,10 +203,10 @@ export function AlderToolbar(props: AlderToolbarProps) {
             <button
               type="button"
               className="v3-brand"
-              title={`Fly From ADLER (${getAirport(s.airport).meta.name})`}
+              title={`${getAirport(s.airport).meta.shortName} Tower (${getAirport(s.airport).meta.name})`}
               onClick={onAirportInfo}
             >
-              <img src="./alder-logo.svg" alt="Fly From ADLER" />
+              <img src="./alder-logo.svg" alt={`${getAirport(s.airport).meta.name}`} />
               <b style={{ display: 'none' }}>{s.airport}</b>
             </button>
           </ToolbarItem>
@@ -185,7 +214,7 @@ export function AlderToolbar(props: AlderToolbarProps) {
 
         <ToolbarSeparator />
 
-        <div className="v3-toolbar-group">
+        <div className="v3-toolbar-group v3-hide-mobile-sm">
           <ToolbarItem>
             <div className="v3-toolbar-field" title="Strip focus filter (does not lock clearances)">
               <span className="v3-toolbar-field-lbl v3-hide-narrow">Focus</span>
@@ -200,27 +229,13 @@ export function AlderToolbar(props: AlderToolbarProps) {
           </ToolbarItem>
 
           <ToolbarItem>
-            <div className="mac-tab-track" role="group" aria-label="Display view">
-              {(
-                [
-                  ['airport', 'Field', 'Surface field view'],
-                  ['radar', 'Radar', '15 NM radar scope (1)'],
-                  ['weather', 'Wx', 'Weather overlay'],
-                ] as const
-              ).map(([v, label, title]) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={'mac-tab-btn' + (view === v ? ' active' : '')}
-                  aria-label={label}
-                  aria-pressed={view === v}
-                  title={title}
-                  onClick={() => showView(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <AlderSelect<View>
+              ariaLabel="Display view"
+              size="md"
+              value={view}
+              options={VIEW_OPTIONS}
+              onChange={v => showView(v)}
+            />
           </ToolbarItem>
         </div>
 
@@ -236,21 +251,54 @@ export function AlderToolbar(props: AlderToolbarProps) {
                 (activeRunways.length === 0 ? ' danger' : '')
               }
               aria-label="Weather and runways"
-              title={`${explainWeatherMode(s.weather.lvp, s.weather.vmc)} ${ABBREVIATION_TIPS.QNH} Surface: ${s.weather.surface.toLowerCase()}. Open weather and runway settings.`}
+              title={`${explainWeatherMode(s.weather.lvp, s.weather.vmc)} XW ${maxCrosswindKt} kt. QNH ${Math.round(s.weather.pressure)}. ${ABBREVIATION_TIPS.QNH} Surface: ${s.weather.surface.toLowerCase()}.`}
               onClick={() => onOpen('weather')}
             >
               <Icon name="weather" size={13} />
-              <span className="v3-hide-narrow">Weather</span>
               <strong className="v3-num">{rwySummary}</strong>
               <span className="v3-num v3-hide-narrow">{wind(s.weather)}</span>
-              <strong className="v3-num v3-hide-narrow">QNH {Math.round(s.weather.pressure)}</strong>
             </button>
           </ToolbarItem>
+
+          {(vhfBusy || rbChecks > 0) && (
+            <ToolbarItem>
+              <span
+                className={'v3-chip v3-toolbar-vhf v3-num ' + (rbChecks > 0 ? 'danger' : 'warn')}
+                title={rbChecks > 0 ? 'Pending readback verification' : 'VHF frequency busy'}
+              >
+                <Icon name="mic" size={12} />
+                <span>
+                  {rbChecks > 0 ? `RB ${rbChecks}` : vhfWaiting > 0 ? `TX ${vhfWaiting} Q` : 'TX'}
+                </span>
+              </span>
+            </ToolbarItem>
+          )}
         </div>
 
         <ToolbarSpacer />
 
         <div className="v3-toolbar-group">
+          {paused && (
+            <ToolbarItem>
+              <span className="v3-chip warn v3-toolbar-paused v3-hide-narrow" role="status">
+                Paused — commands queue
+              </span>
+            </ToolbarItem>
+          )}
+
+          {urgentCount > 0 && (
+            <ToolbarItem>
+              <button
+                type="button"
+                className="v3-chip v3-toolbar-urgent"
+                aria-label={`${urgentCount} urgent alerts`}
+                onClick={onFocusUrgent}
+              >
+                <Icon name="alertTri" size={13} />
+                <span className="v3-num">{urgentCount} urgent</span>
+              </button>
+            </ToolbarItem>
+          )}
           <ToolbarItem>
             <div
               className={'v3-menu-clock' + (paused ? ' paused' : '')}
@@ -384,6 +432,36 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     </div>
                   )}
 
+                  {/* Mobile-only Focus & Display view (hidden on desktop where toolbar shows them) */}
+                  <div className="v3-sb-mobile-filters" role="group" aria-label="Focus and display view">
+                    <div className="v3-sb-mobile-filter-row">
+                      <span className="v3-sb-sec-lbl">Focus</span>
+                      <AlderSelect<DeskScope>
+                        ariaLabel="Menu focus"
+                        size="sm"
+                        value={desk}
+                        options={ROLE_OPTIONS}
+                        onChange={v => {
+                          setDesk(v)
+                          setMenuOpen(false)
+                        }}
+                      />
+                    </div>
+                    <div className="v3-sb-mobile-filter-row">
+                      <span className="v3-sb-sec-lbl">Display</span>
+                      <AlderSelect<View>
+                        ariaLabel="Menu display view"
+                        size="sm"
+                        value={view}
+                        options={VIEW_OPTIONS}
+                        onChange={v => {
+                          showView(v)
+                          setMenuOpen(false)
+                        }}
+                      />
+                    </div>
+                  </div>
+
                   {/* Band 1: Equal-height 2-column switchboard (zero dead space) */}
                   <div className={'v3-sb-band-top' + (onCameraView ? '' : ' is-single')}>
                     <div className="v3-sb-col-left" role="group" aria-label="Quick switches">
@@ -446,7 +524,28 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     </div>
 
                     {onCameraView && (
-                      <div className="v3-sb-col-right" role="group" aria-label="Camera views">
+                      <div className="v3-sb-col-right" role="group" aria-label="Views">
+                        <span className="v3-sb-sec-lbl">Views</span>
+                        <div className="v3-sb-views-row" role="group" aria-label="Workspace view">
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={(prefs.layoutMode ?? 'guided') === 'guided'}
+                            onClick={closeAnd(() => setPrefs({ ...prefs, layoutMode: 'guided' }))}
+                          >
+                            <span>Guided</span>
+                            {(prefs.layoutMode ?? 'guided') === 'guided' && <span className="v3-sb-state">ON</span>}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={(prefs.layoutMode ?? 'guided') === 'expert'}
+                            onClick={closeAnd(() => setPrefs({ ...prefs, layoutMode: 'expert' }))}
+                          >
+                            <span>Expert</span>
+                            {(prefs.layoutMode ?? 'guided') === 'expert' && <span className="v3-sb-state">ON</span>}
+                          </button>
+                        </div>
                         <span className="v3-sb-sec-lbl">Camera</span>
                         <div className={'v3-sb-cam-grid' + (onFocusArea && extraPresets.length > 0 ? ' has-zones' : '')}>
                           <button type="button" role="menuitem" onClick={closeAnd(() => onCameraView(0, 'airport'))}>
@@ -469,7 +568,12 @@ export function AlderToolbar(props: AlderToolbarProps) {
                               type="button"
                               className="v3-sb-more-views"
                               aria-expanded={moreViewsOpen}
-                              onClick={() => setMoreViewsOpen(v => !v)}
+                              onClick={() => {
+                                setMoreViewsOpen(v => {
+                                  if (!v) setPanelsMenuOpen(false)
+                                  return !v
+                                })
+                              }}
                             >
                               <span>Airport zones ({extraPresets.length})</span>
                               <span className="v3-sb-glyph" aria-hidden="true">{moreViewsOpen ? '▴' : '▾'}</span>
@@ -512,6 +616,20 @@ export function AlderToolbar(props: AlderToolbarProps) {
                     <div className="v3-sb-index" role="group" aria-label="Workspace index">
                       <span className="v3-sb-sec-lbl">Desk</span>
                       <div className="v3-sb-index-grid">
+                        <button
+                          type="button"
+                          className="v3-sb-submenu-trigger"
+                          aria-expanded={panelsMenuOpen}
+                          onClick={() => {
+                            setPanelsMenuOpen(v => {
+                              if (!v) setMoreViewsOpen(false)
+                              return !v
+                            })
+                          }}
+                        >
+                          <span>Panels{timetableOpen ? ' (TT)' : ''}</span>
+                          <span className="v3-sb-glyph" aria-hidden="true">{panelsMenuOpen ? '▴' : '▾'}</span>
+                        </button>
                         <button type="button" role="menuitem" onClick={closeAnd(onRunwayInfo)}>
                           <span>Runway status</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
                         </button>
@@ -524,13 +642,29 @@ export function AlderToolbar(props: AlderToolbarProps) {
                         <button type="button" role="menuitem" onClick={closeAnd(onResetLayout)}>
                           <span>Reset layout</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
                         </button>
-                        <button type="button" role="menuitem" onClick={closeAnd(onFull)}>
-                          <span>Fullscreen</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
-                        </button>
                         <button type="button" role="menuitem" onClick={closeAnd(() => onOpen('settings'))}>
                           <span>All settings</span><span className="v3-sb-glyph" aria-hidden="true">›</span>
                         </button>
                       </div>
+                      {panelsMenuOpen && (
+                        <div className="v3-sb-zones v3-sb-panels-menu" role="group" aria-label="Left desk panels submenu">
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => onOpenLeftPanel?.('queue'))}>
+                            Queue
+                          </button>
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => (onOpenLeftPanel ? onOpenLeftPanel('timetable') : onOpenTimetable?.()))}>
+                            Timetable
+                          </button>
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => onOpenLeftPanel?.('radio'))}>
+                            Radio
+                          </button>
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => (onOpenLeftPanel ? onOpenLeftPanel('match') : onOpenScoreFlow?.()))}>
+                            Score &amp; flow
+                          </button>
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(onFull)}>
+                            Fullscreen
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 

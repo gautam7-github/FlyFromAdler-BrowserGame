@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Options, Simulation, Weather } from '../../model/types'
 import { createSimulation, getAirport, listAirports } from '../../model'
 import { isBuiltinAirport, unregisterAirport } from '../../model/airports/registry'
@@ -43,6 +43,7 @@ import { averageWind } from '../../model/flight/weather-instrument'
 import { Dialog as SharedDialog, Slider as SharedSlider, TabGroup, Toggle as SharedToggle } from '../ui/primitives'
 import { AlderSelect } from '../ui/AlderSelect'
 import { AlderRunwayPanel } from '../ui/AlderRunwayPanel'
+import { AVIATION_ICONS } from '../ui/aviationIcons'
 import { enableBudget, showBudget } from './BudgetPanel'
 
 const icons = {
@@ -66,10 +67,8 @@ const icons = {
   strips: 'M3 4h18v16H3zM3 9h18M3 14h18M10 9v11',
   radio: 'M3 11v2M7 7v10M12 3v18M17 7v10M21 11v2',
   pin: 'M8 4h8l-1 6 4 5H5l4-5zM12 15v6',
-  check: 'M4 12l5 5L20 6',
   expand: 'M6 9l6 6 6-6',
   shuffle: 'M3 6h3q4 0 6 6t6 6h3M3 18h3q2 0 4-3M14 9q2-3 4-3h3M18 3l3 3-3 3M18 15l3 3-3 3',
-  taxi: 'M5 3v18M19 3v18M12 3v3m0 4v4m0 4v3',
   focus: 'M3 12h4M17 12h4M12 3v4M12 17v4M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   wind: 'M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2 2 0 1 1-2 2',
@@ -82,6 +81,7 @@ const icons = {
   alert: 'M12 3L2 20h20zM12 10v4M12 17h.01',
   wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-3-3z',
   landside: 'M7 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4M3 15v-3l2.2-5h13.6L21 12v3h-2M9 15h6M5 15H3M5.5 11.5h13',
+  ...AVIATION_ICONS,
 }
 
 export type IconName = keyof typeof icons
@@ -106,8 +106,6 @@ export type ActiveModal =
   | { kind: 'airport'; tab?: 'airport' | 'byoa' | 'shift' }
   | { kind: 'entity' }
 
-export type ModalKind = NonNullable<ActiveModal>['kind']
-
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
     <svg
@@ -123,17 +121,6 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     >
       <path d={icons[name]} />
     </svg>
-  )
-}
-
-export function Brand() {
-  return (
-    <div className="brand">
-      <span>
-        <Icon name="tower" size={24} />
-      </span>
-      <span className="mark">Fly</span> from ADLER
-    </div>
   )
 }
 
@@ -447,6 +434,18 @@ export function Settings({
           className="mac-tab-panel v3-settings-panel"
           hidden={activeTab !== 'display'}
         >
+          <div className="field">
+            <span>Workspace view</span>
+            <Segment<'guided' | 'expert'>
+              value={prefs.layoutMode ?? 'guided'}
+              choices={[
+                ['guided', 'Guided'],
+                ['expert', 'Expert'],
+              ]}
+              onChange={layoutMode => update({ layoutMode })}
+              label="Workspace view"
+            />
+          </div>
           <RadioGroup
             values={{ Auto: 'Auto', Day: 'Day', Obsidian: 'Obsidian', Dusk: 'Dusk', Night: 'Night' }}
             value={prefs.theme}

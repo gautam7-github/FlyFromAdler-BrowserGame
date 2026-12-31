@@ -3,7 +3,6 @@ import type { Aircraft, Action, Runway, SimState } from '../../model/types'
 import { FT, KT, NM, glide } from '../../model/flight/physics'
 import { ESTABLISHED_FINAL_NM, MAX_ILS_JOIN_NM, requiredSpacingNm } from '../../model/ops/arrival-queue'
 import { runwayVeto } from '../../model/ops/planning'
-import { completeCommand, parseCommand } from '../../controller/core'
 
 export interface CommandChip {
   label: string
@@ -151,6 +150,8 @@ export function ApproachSlotDeck({
   const curAltFt = Math.max(0, Math.round(flight.z / FT))
   const rawDistNm = flight.z > 0 && flight.distance > 0 ? flight.distance / NM : 0
   const gsRad = runway ? glide(runway) : Math.tan((3 * Math.PI) / 180)
+  const gsDeg = (Math.atan(gsRad) * 180) / Math.PI
+  const gsLabel = `${Number.isInteger(Number(gsDeg.toFixed(1))) ? gsDeg.toFixed(0) : gsDeg.toFixed(1)}° GS`
   const targetAltFt = Math.round((rawDistNm * NM * gsRad + 50 * FT) / FT)
   const devFt = curAltFt - targetAltFt
   const inCapture = !isHeli && !!flight.runway && rawDistNm > 0 && rawDistNm <= MAX_ILS_JOIN_NM
@@ -166,9 +167,9 @@ export function ApproachSlotDeck({
         : !onGsRange
           ? { text: `Capture · ${rawDistNm.toFixed(1)} NM`, tone: 'muted' }
           : onSlope
-            ? { text: '3° GS · On slope', tone: 'ok' }
+            ? { text: `${gsLabel} · On slope`, tone: 'ok' }
             : {
-                text: `3° GS · ${devFt > 0 ? '+' : '−'}${Math.abs(devFt).toLocaleString()} ft ${devFt > 0 ? 'high' : 'low'}`,
+                text: `${gsLabel} · ${devFt > 0 ? '+' : '−'}${Math.abs(devFt).toLocaleString()} ft ${devFt > 0 ? 'high' : 'low'}`,
                 tone: 'warn',
               }
 
@@ -590,103 +591,4 @@ export function ApproachSlotDeck({
 /** Backwards-compatible export alias used by existing UI tests. */
 export function GlideSlopeIndicator(props: Parameters<typeof ApproachSlotDeck>[0]) {
   return <ApproachSlotDeck {...props} />
-}
-
-export function InlineCommandInput({
-  s,
-  flight,
-  actions = [],
-  choices = [],
-  stands = [],
-  chips = [],
-  onIssue,
-  onOpenCli,
-}: {
-  s: SimState
-  flight: Aircraft
-  actions?: Action[]
-  choices?: string[]
-  stands?: string[]
-  chips?: readonly CommandChip[]
-  onIssue: (a: Action, arg?: string | number) => void
-  onOpenCli: () => void
-}) {
-  const inputId = useId()
-  const [cmd, setCmd] = useState('')
-  const [err, setErr] = useState('')
-
-  const suggestion = cmd.trim()
-    ? completeCommand(cmd, s.aircraft, flight, () => actions, () => choices, [], stands)
-    : ''
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    const raw = cmd.trim()
-    if (!raw) {
-      onOpenCli()
-      return
-    }
-    const parsed = parseCommand(raw, s.aircraft, flight)
-    if ('error' in parsed) {
-      setErr(parsed.error)
-      return
-    }
-    setErr('')
-    onIssue(parsed.action, parsed.arg)
-    setCmd('')
-  }
-
-  return (
-    <div className="v3-fc-cli-wrap">
-      {chips.length > 0 && (
-        <div className="v3-fc-cli-chips" aria-label="Command presets">
-          {chips.map(ch => (
-            <button
-              key={ch.label}
-              type="button"
-              className={'v3-fc-cli-chip' + (ch.active ? ' active' : '')}
-              aria-pressed={ch.active ? true : undefined}
-              onClick={() => {
-                const parsed = parseCommand(ch.cmd, s.aircraft, flight)
-                if ('error' in parsed) {
-                  setErr(parsed.error)
-                  return
-                }
-                setErr('')
-                onIssue(parsed.action, parsed.arg)
-              }}
-            >
-              {ch.label}
-            </button>
-          ))}
-        </div>
-      )}
-      <form className="v3-fc-cli" onSubmit={submit} aria-label="Command console">
-        <label htmlFor={inputId} className="v3-fc-cli-lbl">Command</label>
-        <input
-          id={inputId}
-          type="text"
-          value={cmd}
-          onChange={e => {
-            setCmd(e.target.value)
-            if (err) setErr('')
-          }}
-          onKeyDown={e => {
-            if (e.key === 'Tab' && suggestion && suggestion !== cmd) {
-              e.preventDefault()
-              setCmd(suggestion)
-            }
-          }}
-          placeholder='Type command: "spd 180", "alt 2000", "c2l", "ga"…'
-        />
-        <button type="submit" className="v3-btn v3-fc-send-btn" aria-label="Send command">
-          Send ↵
-        </button>
-      </form>
-      {suggestion && suggestion !== cmd && (
-        <div className="v3-fc-cli-hint">Tab completes: <code>{suggestion}</code></div>
-      )}
-      {err && <span className="v3-fc-cli-err" role="alert">{err}</span>}
-    </div>
-  )
 }

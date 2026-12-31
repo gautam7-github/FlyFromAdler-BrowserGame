@@ -9,7 +9,5 @@ export { HELI_TYPES, isHeliType, preferredStandSizeFor } from '../../shared/airc
  */
 export const ADLER_CARRIERS: CarrierSpec[] = adlerAirport.traffic.carriers
 
-export const pickAdlerFlight = adlerAirport.traffic.pickFlight
-
 /** Stand affinity ranker backed by declarative traffic.json rules. */
 export const adlerStandAffinityRank = adlerAirport.traffic.standAffinityRank
