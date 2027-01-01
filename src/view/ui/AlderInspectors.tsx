@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Aircraft, SimState } from '../../model/types'
 import { formatAuthority, formatRadioStage, ft, getPhase, kt, runwayName, time } from '../../controller/core'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import { runwayStatusLabel, stripDisplayName } from '../../controller/runwayGuards'
@@ -147,7 +148,12 @@ export function EntityInspectorDialog({
         >
           <AirlineLogo callsign={flight.callsign} size={28} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '6px 16px', fontSize: 12 }}>
-            <div className="v3-strip-kv"><span>Type</span><strong>{flight.type}/{flight.wake}</strong></div>
+            <div className="v3-strip-kv">
+              <span>Type</span>
+              <strong title={formatAircraftFullName(flight.type)}>
+                {formatAircraftCode(flight.type)}/{flight.wake} ({formatAircraftFullName(flight.type)})
+              </strong>
+            </div>
             <div className="v3-strip-kv"><span>Registration</span><strong className="v3-num">{flight.registration}</strong></div>
             <div className="v3-strip-kv"><span>Phase</span><strong>{getPhase(flight)}</strong></div>
             <div className="v3-strip-kv"><span>Runway</span><strong className="v3-num">{runwayName(flight) || '—'}</strong></div>
@@ -183,8 +189,74 @@ export function EntityInspectorDialog({
             {linked && (
               <div className="v3-strip-kv"><span>Rotation</span><strong className="v3-num">{linked.rotationId}</strong></div>
             )}
+            {gate?.vdgsStage && (
+              <div className="v3-strip-kv"><span>VDGS</span><strong className="v3-num">{gate.vdgsStage}{gate.vdgsMarshallerFallback ? ' (Marshaller)' : ''}</strong></div>
+            )}
+            {flight.igom && (flight.igom.zfwKg !== undefined || flight.igom.towKg !== undefined || flight.igom.macPct !== undefined) && (
+              <div className="v3-strip-kv">
+                <span>Loadsheet</span>
+                <strong className="v3-num">
+                  ZFW {flight.igom.zfwKg !== undefined ? `${Math.round(flight.igom.zfwKg / 1000)}t` : '—'} · TOW {flight.igom.towKg !== undefined ? `${Math.round(flight.igom.towKg / 1000)}t` : '—'} · MAC {flight.igom.macPct !== undefined ? `${flight.igom.macPct.toFixed(1)}%` : '—'}
+                </strong>
+              </div>
+            )}
+            {flight.acdm && (
+              <div className="v3-strip-kv">
+                <span>A-CDM</span>
+                <strong className="v3-num">
+                  MTTT {Math.round(flight.acdm.mtttS / 60)}m · TOBT {fmtZ(flight.acdm.tobt)} · TSAT {fmtZ(flight.acdm.tsat)} · ASRT {flight.acdm.asrt !== undefined ? fmtZ(flight.acdm.asrt) : '—'} · ASAT {flight.acdm.asat !== undefined ? fmtZ(flight.acdm.asat) : '—'} · AOBT {flight.acdm.aobt !== undefined ? fmtZ(flight.acdm.aobt) : '—'}
+                </strong>
+              </div>
+            )}
+            {(flight.hotMinutes !== undefined || flight.igom?.hotExpiresAt !== undefined) && (
+              <div className="v3-strip-kv">
+                <span>De-ice HOT</span>
+                <strong className="v3-num">
+                  {flight.hotMinutes !== undefined
+                    ? `${Math.max(0, Math.round(flight.hotMinutes))}m`
+                    : `${Math.max(0, Math.round(((flight.igom?.hotExpiresAt ?? s.time) - s.time) / 60))}m`}
+                </strong>
+              </div>
+            )}
           </div>
         </div>
+
+        {(flight.turnaroundJobs?.length || s.gse?.vehicles.some(v => v.flightId === flight.id)) && (
+          <section aria-label="Turnaround jobs and ground vehicles">
+            <h4 style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 600, color: V3_COLORS.inkSecondary }}>
+              Ground servicing
+            </h4>
+            <div style={{ fontSize: 12 }}>
+              {(flight.turnaroundJobs ?? []).map(job => (
+                <div
+                  key={job.id}
+                  style={{ display: 'flex', gap: 10, padding: '5px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, flexWrap: 'wrap' }}
+                >
+                  <strong>{job.label}</strong>
+                  <span>{job.side}</span>
+                  <span className="v3-num">{job.state}{job.state === 'ACTIVE' ? ` ${Math.round(job.progress * 100)}%` : ''}</span>
+                  {job.vehicleId && <span className="v3-num">{job.vehicleId}</span>}
+                  {job.blocker && <span style={{ color: V3_COLORS.restriction }}>{job.blocker}</span>}
+                </div>
+              ))}
+              {(s.gse?.vehicles ?? [])
+                .filter(v => v.flightId === flight.id && v.state !== 'PARKED_IN_HANGAR')
+                .map(v => (
+                  <div
+                    key={v.id}
+                    style={{ display: 'flex', gap: 10, padding: '5px 8px', borderBottom: `1px solid ${V3_COLORS.hairline}`, flexWrap: 'wrap', color: V3_COLORS.inkSecondary }}
+                  >
+                    <strong className="v3-num">{v.id}</strong>
+                    <span>{v.role ?? v.kind}</span>
+                    {v.towMode && <span>{v.towMode}</span>}
+                    {v.fuelPct !== undefined && <span className="v3-num">Fuel {Math.round(v.fuelPct * 100)}%</span>}
+                    {v.gantryQueued && <span>Gantry queued</span>}
+                    {v.deiceFluidType && <span>{v.deiceFluidType}</span>}
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
 
         <section aria-label="Commands and actions">
           <h4 style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 600, color: V3_COLORS.inkSecondary }}>

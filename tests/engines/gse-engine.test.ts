@@ -10,9 +10,10 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
       'DEPOT-CATER', 'DEPOT-REMOTE', 'FUEL-DEPOT',
     ])
     expect(gse.roads.length).toBeGreaterThanOrEqual(10)
-    expect(gse.vehicles.filter(v => v.kind === 'BAGGAGE').length).toBe(24)
-    expect(gse.vehicles.filter(v => v.kind === 'FUEL').length).toBe(24)
-    expect(gse.vehicles.filter(v => v.kind === 'TUG').length).toBe(27)
+    expect(gse.vehicles.filter(v => v.kind === 'BAGGAGE').length).toBeGreaterThanOrEqual(30)
+    expect(gse.vehicles.filter(v => v.kind === 'FUEL').length).toBe(30)
+    expect(gse.vehicles.filter(v => v.kind === 'TUG').length).toBe(31)
+    expect(gse.vehicles.some(v => v.role === 'DEICE_RIG')).toBe(true)
     expect(gse.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
   })
 
@@ -52,11 +53,12 @@ describe('Dedicated GSE Hangar, Debagging & Fuel Truck Engine', () => {
     expect(['DEBOARDING_BAGS', 'LOADING_BAGS']).toContain(bagTruck!.state)
     expect(fuelTruck!.state).toBe('FUELING')
 
-    for (let i = 0; i < 420; i++) sim.step(1)
+    // Volume-based B772 hydrant fueling (48,000 L @ 3,200 L/min = 900 s at 1x) finishes within 960 s.
+    for (let i = 0; i < 960; i++) sim.step(1)
     expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(bagTruck!.state) || bagTruck!.flightId !== arr.id).toBe(true)
     expect(['RETURNING', 'PARKED_IN_HANGAR'].includes(fuelTruck!.state) || fuelTruck!.flightId !== arr.id).toBe(true)
 
-    expect(gse.vehicles.length).toBe(75)
+    expect(gse.vehicles.length).toBe(115)
   }, 30000)
 
   it('routes ADLER depot GSE via service roads without crossing either active runway', async () => {

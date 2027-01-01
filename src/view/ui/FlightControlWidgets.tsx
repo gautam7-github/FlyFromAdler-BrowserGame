@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react'
 import type { Aircraft, Action, Runway, SimState } from '../../model/types'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { FT, KT, NM, glide } from '../../model/flight/physics'
 import { ESTABLISHED_FINAL_NM, MAX_ILS_JOIN_NM, requiredSpacingNm } from '../../model/ops/arrival-queue'
 import { runwayVeto } from '../../model/ops/planning'
@@ -564,7 +565,9 @@ export function ApproachSlotDeck({
                   <div className={'v3-asd-rung' + (isSelf ? ' is-self' : '')} role="listitem">
                     <span className="v3-asd-rank v3-num">#{queueRanks?.get(a.id) ?? rank}</span>
                     <strong className="v3-asd-cs">{a.callsign}</strong>
-                    <span className="v3-asd-type">{a.type}/{a.wake}</span>
+                    <span className="v3-asd-type" title={formatAircraftFullName(a.type)}>
+                      {formatAircraftCode(a.type)}/{a.wake}
+                    </span>
                     <span className="v3-asd-dist v3-num">{(a.distance / NM).toFixed(1)} NM</span>
                     <span className="v3-asd-spd v3-num">{Math.round((a.gs || 0) / KT)} kt</span>
                   </div>

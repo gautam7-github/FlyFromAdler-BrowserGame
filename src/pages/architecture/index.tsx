@@ -9,6 +9,7 @@ import {
   SITE_INVENTORY,
   SITE_METADATA,
 } from '../../controller/siteInfo'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { InfoDocLayout } from '../shared/InfoDocLayout'
 
 const ARCHITECTURE_SECTIONS = [
@@ -335,14 +336,16 @@ export function ArchitecturePage() {
                   when a weather front rolls across the island.
                 </p>
                 <p>
-                  Standard ICAO designators are used purely as descriptive physics references —
-                  never implying endorsement by any aircraft manufacturer.
+                  Player-facing aircraft names and 4-character codes are fictional — internal keys
+                  remain purely descriptive physics references and never imply endorsement by any
+                  aircraft manufacturer.
                 </p>
                 <div className="info-doc-table-wrap">
                   <table className="info-doc-table">
                     <thead>
                       <tr>
                         <th>Type</th>
+                        <th>Model</th>
                         <th>Class</th>
                         <th>Wake</th>
                         <th>Span</th>
@@ -359,8 +362,9 @@ export function ArchitecturePage() {
                         ([type, wake, span, length, vapp, vr, climb, req, xwind, kind]) => (
                           <tr key={type}>
                             <td className="info-doc-num">
-                              <strong>{type}</strong>
+                              <strong>{formatAircraftCode(type)}</strong>
                             </td>
+                            <td>{formatAircraftFullName(type)}</td>
                             <td>{kind}</td>
                             <td className="info-doc-num">{wake}</td>
                             <td className="info-doc-num">{span} m</td>

@@ -52,7 +52,7 @@ describe('People, Jetbridges, Vehicle Depots & Ground Operations', () => {
     const count = rebuildPeoplePool(pool, sim.state, idx.nodes)
     expect(sim.state.aircraft.length).toBe(0)
     expect(count).toBe(0)
-    expect(sim.state.gse?.vehicles.length).toBe(75)
+    expect(sim.state.gse?.vehicles.length).toBe(115)
     expect(sim.state.gse?.vehicles.every(v => v.state === 'PARKED_IN_HANGAR')).toBe(true)
   })
 

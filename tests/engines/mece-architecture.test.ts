@@ -168,8 +168,10 @@ describe('13-Domain MECE Architecture, 6 Orchestrators & IGOM Operations', () =>
     expect(deice.slots.D1.stage).toBe('DONE')
     expect(deiceTakeoffBlockReason(deice, dep, TYPE_I_DURATION_S + TYPE_IV_DURATION_S + 5)).toBeNull()
 
-    // Expire HOT -> veto fires and next step re-queues aircraft (and starts TYPE_I when at pad).
-    const expiredAt = TYPE_I_DURATION_S + TYPE_IV_DURATION_S + HOT_DEFAULT_S + 10
+    // Expire dynamic OAT/precip HOT (35 min at -2°C contaminated) -> veto fires and next step re-queues aircraft.
+    expect(deice.slots.D1.hotMinutes).toBe(35)
+    expect(deice.slots.D1.hotExpiresAt).toBeGreaterThan(TYPE_I_DURATION_S + TYPE_IV_DURATION_S + HOT_DEFAULT_S)
+    const expiredAt = deice.slots.D1.hotExpiresAt! + 10
     expect(deiceTakeoffBlockReason(deice, dep, expiredAt)).toContain('HOT expired')
     stepDeicingSubEngine(deice, coldWx, [dep], expiredAt, 1, 'DEICE_PAD', farPad)
     expect(deice.queue).toContain('D1')

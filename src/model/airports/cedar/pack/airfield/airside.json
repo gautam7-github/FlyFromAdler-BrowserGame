@@ -39,7 +39,11 @@
       "y": -245,
       "width": 90,
       "depth": 50,
-      "tanks": 2
+      "tanks": 2,
+      "gantryPoint": {
+        "x": -905,
+        "y": -212
+      }
     }
   ],
   "supportBuildings": [

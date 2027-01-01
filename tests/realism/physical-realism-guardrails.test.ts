@@ -195,5 +195,5 @@ function assertVehiclesSafe(sim: ReturnType<typeof createPreStagedTestSimulation
       expect(inRunway).toBe(false)
     }
   }
-  expect(sim.state.gse?.vehicles.length).toBe(75)
+  expect(sim.state.gse?.vehicles.length).toBe(115)
 }

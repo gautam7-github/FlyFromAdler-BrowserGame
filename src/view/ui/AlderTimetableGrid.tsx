@@ -9,6 +9,11 @@ import {
   type SortDescriptor,
 } from './primitives'
 import type { SimState } from '../../model/types'
+import {
+  formatAircraftCode,
+  formatAircraftFullName,
+  matchesAircraftQuery,
+} from '../../model/data/aircraft-names'
 import type { TimetableMovement } from '../../model/ops/timetable'
 import { formatTimetableStatus } from '../../controller/core'
 import { Icon } from '../components/Chrome'
@@ -130,8 +135,8 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
     .filter(r => {
       if (kind !== 'ALL' && r.kind !== kind) return false
       if (q) {
-        const hay = `${r.flightNumber} ${r.callsign} ${r.type} ${r.origin} ${r.destination} ${r.stand} ${r.runway} ${r.reason ?? ''}`.toUpperCase()
-        if (!hay.includes(q)) return false
+        const hay = `${r.flightNumber} ${r.callsign} ${r.origin} ${r.destination} ${r.stand} ${r.runway} ${r.reason ?? ''}`.toUpperCase()
+        if (!hay.includes(q) && !matchesAircraftQuery(r.type, q)) return false
       }
       if (windowMode !== 'ALL') {
         const ref = sortTimeOf(r, milestone)
@@ -176,7 +181,7 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
         flight: r.callsign || r.flightNumber,
         airline: r.callsign || r.flightNumber,
         movement: isArr ? 'ARR' : 'DEP',
-        type: r.type,
+        type: formatAircraftCode(r.type),
         route: isArr ? `${r.origin} → ${s.airport}` : `${s.airport} → ${r.destination}`,
         stand: r.stand ? (live ? r.stand : `${r.stand} (planned)`) : '—',
         runway: r.runway || '—',
@@ -480,7 +485,9 @@ export function AlderTimetableGrid(props: AlderTimetableGridProps) {
       {chosenMovement && (
         <footer className="v3-tt-detail" aria-label="Selected movement detail">
           <strong className="v3-num">{chosenMovement.callsign || chosenMovement.flightNumber}</strong>
-          <span>{chosenMovement.type}</span>
+          <span title={formatAircraftFullName(chosenMovement.type)}>
+            {formatAircraftCode(chosenMovement.type)}
+          </span>
           <span>{chosenMovement.rotationId}</span>
           <span>{chosenMovement.reason || formatTimetableStatus(chosenMovement.terminalOutcome || chosenMovement.status)}</span>
           {linkedPeer && (

@@ -106,7 +106,8 @@ describe('Dedicated privacy and architecture pages', () => {
     expect(html).toContain('Physics and rendering')
     expect(html).toContain('All airlines')
     expect(html).toContain('All airplanes')
-    expect(html).toContain('A388')
+    expect(html).toContain('AV88')
+    expect(html).toContain('Aervus V-88 Super')
     expect(html).toContain('Albion Airways')
     expect(html).toContain(`${mece.subEngineCount} tick-rate slots`)
     expect(html).toContain('without attaching')
@@ -251,7 +252,7 @@ describe('Dedicated privacy and architecture pages', () => {
     }
     expect((html.match(/class="feat-ac-card"/g) ?? []).length).toBe(30)
     expect((html.match(/class="feat-livery-card"/g) ?? []).length).toBe(65)
-    for (const code of ['A388', 'B748', 'A320', 'C510', 'AT76']) {
+    for (const code of ['AV88', 'BR48', 'AV20', 'CS15', 'TR74']) {
       expect(html).toContain(`alt="${code} top-down CAD SVG silhouette"`)
     }
     for (const name of ['Albion Airways', 'NorthSea Air', 'Estuary Heli', 'FreightLine', 'Tangerine Air', 'SunBreak Air']) {

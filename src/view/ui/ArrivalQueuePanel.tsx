@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Aircraft, ArrivalQueueEntry, SimState } from '../../model/types'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { nm } from '../../controller/core'
 import { ABBREVIATION_TIPS, queueStageTip, tcasTip, wakeTip } from '../../controller/aviationGlossary'
@@ -76,7 +77,6 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
                       type="button"
                       className={'v3-aq-row' + (isSel ? ' selected' : '')}
                       aria-pressed={isSel}
-                      title="Click to select, double-click to locate"
                       onClick={() => onSelect(entry.aircraftId)}
                       onDoubleClick={() => {
                         onSelect(entry.aircraftId)
@@ -107,8 +107,11 @@ export function ArrivalQueuePanel({ s, selected, onSelect, onLocate }: ArrivalQu
                         </span>
                       </div>
                       <div className="v3-aq-row-bot">
-                        <span className="v3-aq-type" title={ac ? wakeTip(ac.wake) : undefined}>
-                          {ac ? `${ac.type}/${ac.wake}` : '—'}
+                        <span
+                          className="v3-aq-type"
+                          title={ac ? `${formatAircraftFullName(ac.type)} — ${wakeTip(ac.wake)}` : undefined}
+                        >
+                          {ac ? `${formatAircraftCode(ac.type)}/${ac.wake}` : '—'}
                         </span>
                         <span className="v3-aq-dist" title={ABBREVIATION_TIPS.NM}>
                           {ac && ac.distance > 0 ? `${nm(ac.distance)} NM` : '—'}

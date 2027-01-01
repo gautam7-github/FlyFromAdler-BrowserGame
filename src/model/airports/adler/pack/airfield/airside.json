@@ -129,7 +129,11 @@
       "y": -460,
       "width": 144,
       "depth": 96,
-      "tanks": 4
+      "tanks": 4,
+      "gantryPoint": {
+        "x": 2248,
+        "y": -460
+      }
     }
   ],
   "supportBuildings": [
@@ -379,9 +383,9 @@
     "DEPOT-BS": 2,
     "DEPOT-CN": 2,
     "DEPOT-CS": 2,
-    "DEPOT-CATER": 4,
-    "DEPOT-REMOTE": 4,
-    "FUEL-DEPOT": 4
+    "DEPOT-CATER": 6,
+    "DEPOT-REMOTE": 6,
+    "FUEL-DEPOT": 6
   },
   "baySlot": {
     "columnOffsets": {

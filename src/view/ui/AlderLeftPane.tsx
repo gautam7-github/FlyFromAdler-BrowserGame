@@ -1,17 +1,16 @@
 import React from 'react'
 import type { SimState } from '../../model/types'
+import { formatAircraftCode } from '../../model/data/aircraft-names'
 import { isHeliType } from '../../model/airports/adler/compat/fleet'
 import { nm } from '../../controller/core'
 import { Icon } from '../components/Chrome'
 import { AlderSelect, type AlderSelectOption } from './AlderSelect'
 import { ArrivalQueuePanel } from './ArrivalQueuePanel'
-import { WorkstationCard } from './primitives'
 
-export type LeftDeskTab = 'queue' | 'timetable' | 'radio' | 'match'
+export type LeftDeskTab = 'queue' | 'radio' | 'match'
 
 const LEFT_DESK_OPTIONS: readonly AlderSelectOption<LeftDeskTab>[] = [
   { value: 'queue', label: 'Queue' },
-  { value: 'timetable', label: 'Timetable' },
   { value: 'radio', label: 'Radio' },
   { value: 'match', label: 'Score & flow' },
 ]
@@ -21,6 +20,8 @@ export interface AlderLeftPaneProps {
   selected: string
   activeTab?: LeftDeskTab
   onTabChange?: (tab: LeftDeskTab) => void
+  timetableOpen?: boolean
+  onToggleTimetable?: () => void
   timetableSlot?: React.ReactNode
   radioSlot?: React.ReactNode
   scoreSlot?: React.ReactNode
@@ -35,14 +36,16 @@ export interface AlderLeftPaneProps {
 }
 
 /**
- * Left workspace desk hosting tabbed Queue, Timetable, Radio, and Score & flow
- * above the Radar scope — completely decoupled from the bottom Flight Control Panel.
+ * Left workspace desk hosting Queue, Radio, and Score & flow above the Radar scope.
+ * Timetable opens in an independent slide-over drawer so the left desk never wastes space.
  */
 export function AlderLeftPane({
   s,
   selected,
   activeTab = 'queue',
   onTabChange,
+  timetableOpen = false,
+  onToggleTimetable,
   timetableSlot,
   radioSlot,
   scoreSlot,
@@ -62,7 +65,6 @@ export function AlderLeftPane({
   )
   const tabTitle: Record<LeftDeskTab, string> = {
     queue: 'Queue & panels',
-    timetable: 'Timetable',
     radio: 'Radio',
     match: 'Score & flow',
   }
@@ -90,6 +92,18 @@ export function AlderLeftPane({
           </span>
         )}
         <div className="v3-toolbar-grow" />
+        {onToggleTimetable && (
+          <button
+            type="button"
+            className={'v3-btn v3-left-add-btn' + (timetableOpen ? ' active' : '')}
+            aria-pressed={timetableOpen}
+            title={timetableOpen ? 'Close timetable drawer (Esc)' : 'Open timetable drawer'}
+            onClick={onToggleTimetable}
+          >
+            <Icon name="clock" size={12} />
+            <span>TT</span>
+          </button>
+        )}
         {activeTab === 'queue' && (
           <button
             type="button"
@@ -117,69 +131,46 @@ export function AlderLeftPane({
 
       {activeTab === 'queue' && addingStrip && picker}
 
-      <div className="v3-left-menu-scroll" style={activeTab === 'queue' ? undefined : { display: 'none' }}>
-        {awaitingRunway.length > 0 && (
-          <div className="v3-queue-awaiting" role="region" aria-label="Arrivals awaiting runway assignment">
-            <div className="v3-queue-awaiting-title">
-              Awaiting runway assignment ({awaitingRunway.length})
-            </div>
-            {awaitingRunway.map(a => (
-              <button
-                key={a.id}
-                type="button"
-                className="v3-queue-awaiting-row"
-                aria-pressed={a.id === selected}
-                onClick={() => onSelect(a.id)}
-              >
-                <strong className="v3-num">{a.callsign}</strong>
-                <span>{a.distance > 0 ? `${nm(a.distance)} NM` : a.type}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <ArrivalQueuePanel s={s} selected={selected} onSelect={onSelect} onLocate={onLocate} />
-        {extraStrips}
-        {!hasQueue && awaitingRunway.length === 0 && !hasExtraStrips && !addingStrip && (
-          <p className="v3-left-menu-empty">No arrivals queued.</p>
-        )}
-      </div>
-
-      {activeTab === 'timetable' && (
-        timetableSlot ? (
-          <div className="v3-left-desk-slot v3-tt-mobile-slot">{timetableSlot}</div>
-        ) : (
-          <div className="v3-tt-open-card">
-            <WorkstationCard
-              density="compact"
-              icon={<Icon name="clock" size={13} />}
-              title="Timetable drawer open"
-              meta={<span className="v3-num">{(s.timetable ?? []).length} scheduled movements</span>}
-              footer={
-                onTabChange && (
+      {timetableSlot && timetableOpen ? (
+        <div className="v3-left-desk-slot v3-tt-mobile-slot">{timetableSlot}</div>
+      ) : (
+        <>
+          <div className="v3-left-menu-scroll" style={activeTab === 'queue' ? undefined : { display: 'none' }}>
+            {awaitingRunway.length > 0 && (
+              <div className="v3-queue-awaiting" role="region" aria-label="Arrivals awaiting runway assignment">
+                <div className="v3-queue-awaiting-title">
+                  Awaiting runway assignment ({awaitingRunway.length})
+                </div>
+                {awaitingRunway.map(a => (
                   <button
+                    key={a.id}
                     type="button"
-                    className="v3-btn"
-                    onClick={() => onTabChange('queue')}
+                    className="v3-queue-awaiting-row"
+                    aria-pressed={a.id === selected}
+                    onClick={() => onSelect(a.id)}
                   >
-                    Return to queue
+                    <strong className="v3-num">{a.callsign}</strong>
+                    <span>{a.distance > 0 ? `${nm(a.distance)} NM` : formatAircraftCode(a.type)}</span>
                   </button>
-                )
-              }
-            >
-              <p className="v3-left-menu-empty">
-                Live timetable slides beside the desk without resizing the field or radar. Press Esc to close.
-              </p>
-            </WorkstationCard>
+                ))}
+              </div>
+            )}
+            <ArrivalQueuePanel s={s} selected={selected} onSelect={onSelect} onLocate={onLocate} />
+            {extraStrips}
+            {!hasQueue && awaitingRunway.length === 0 && !hasExtraStrips && !addingStrip && (
+              <p className="v3-left-menu-empty">No arrivals queued.</p>
+            )}
           </div>
-        )
-      )}
-      {radioSlot && (
-        <div className="v3-left-desk-slot" style={activeTab === 'radio' ? undefined : { display: 'none' }}>
-          {radioSlot}
-        </div>
-      )}
-      {scoreSlot && activeTab === 'match' && (
-        <div className="v3-left-desk-slot">{scoreSlot}</div>
+
+          {radioSlot && (
+            <div className="v3-left-desk-slot" style={activeTab === 'radio' ? undefined : { display: 'none' }}>
+              {radioSlot}
+            </div>
+          )}
+          {scoreSlot && activeTab === 'match' && (
+            <div className="v3-left-desk-slot">{scoreSlot}</div>
+          )}
+        </>
       )}
     </section>
   )

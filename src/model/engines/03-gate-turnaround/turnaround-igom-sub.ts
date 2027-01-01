@@ -242,37 +242,43 @@ export function updateIgomTurnState(
     st.doorSynoptic = 'OPEN'
     st.paxOnboardFuelSafe = !cargo && !heli
   } else if (phase === 'SERVICING') {
+    const gpuJob = a.turnaroundJobs?.find(j => j.role === 'GPU')
     st.chocksPlaced = true
-    st.conesPlaced = true
-    st.gpuConnected = !heli
+    st.conesPlaced = !a.beacon
+    st.gpuConnected = !heli && (gpuJob ? gpuJob.state === 'ACTIVE' || gpuJob.state === 'DONE' : true)
     st.pcaConnected = !heli && !cargo
     st.walkAroundDone = true
     st.holdInspected = true
-    st.tailStandPlaced = st.tailStandRequired
-    st.paxOnboardFuelSafe = !cargo && !heli
+    st.tailStandPlaced = st.tailStandRequired && !a.beacon
+    st.paxOnboardFuelSafe = !cargo && !heli && !a.fuelSpillActive
     st.doorSynoptic = 'OPEN'
   } else if (phase === 'BOARDING_LOAD') {
+    const bagJob = a.turnaroundJobs?.find(j => j.role === 'BAGGAGE' || j.role === 'CARGO')
+    const bagDone = !bagJob || bagJob.state === 'DONE' || bagJob.progress >= 0.9
     st.chocksPlaced = true
-    st.conesPlaced = true
+    st.conesPlaced = !a.beacon
     st.gpuConnected = !heli
     st.pcaConnected = !heli && !cargo
     st.walkAroundDone = true
-    st.aaaBagMatchDone = true
+    st.aaaBagMatchDone = bagDone
     const ls = computeLoadsheet(a.type, a.wake)
     st.zfwKg = ls.zfwKg
     st.towKg = ls.towKg
     st.macPct = ls.macPct
-    st.loadsheetSigned = true
-    st.paxOnboardFuelSafe = !cargo && !heli
+    st.loadsheetSigned = bagDone
+    st.paxOnboardFuelSafe = !cargo && !heli && !a.fuelSpillActive
     st.doorSynoptic = 'OPEN'
   } else if (phase === 'DOOR_CLOSE_ARM') {
     const ready = a.rampStage === 'READY_FOR_PUSHBACK'
+    const coreJobsDone =
+      !a.turnaroundJobs?.length ||
+      a.turnaroundJobs.every(j => j.role === 'TUG' || j.state === 'DONE' || j.state === 'SKIPPED')
     st.apuRunning = true
     st.gpuConnected = false
     st.pcaConnected = false
-    st.slidesArmed = !cargo && !heli && (ready || !igomStrict || st.aaaBagMatchDone)
-    st.loadsheetSigned = ready || !igomStrict ? true : st.aaaBagMatchDone
-    st.eraClear = ready
+    st.slidesArmed = !cargo && !heli && (ready || !igomStrict || (st.aaaBagMatchDone && coreJobsDone))
+    st.loadsheetSigned = ready || !igomStrict ? true : st.aaaBagMatchDone && coreJobsDone
+    st.eraClear = ready && coreJobsDone
     if (ready) {
       st.conesPlaced = false
       st.doorSynoptic = st.loadsheetSigned && (cargo || heli || st.slidesArmed) ? 'GREEN' : 'AMBER'
@@ -286,8 +292,8 @@ export function updateIgomTurnState(
     st.doorSynoptic = 'GREEN'
     st.bypassPinInserted = a.rampStage !== 'TUG_DISCONNECT'
     st.headsetConnected = a.rampStage !== 'TUG_DISCONNECT'
-    st.saluteGiven = a.rampStage === 'TUG_DISCONNECT'
-    st.taxiLightFlashAck = a.rampStage === 'TUG_DISCONNECT'
+    st.saluteGiven = a.rampStage === 'TUG_DISCONNECT' || !!a.pinShown
+    st.taxiLightFlashAck = a.rampStage === 'TUG_DISCONNECT' || !!a.pinShown
   } else if (phase === 'TAXI_OUT' || phase === 'TAKEOFF_CLIMB') {
     st.bypassPinInserted = false
     st.headsetConnected = false

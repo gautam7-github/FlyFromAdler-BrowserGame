@@ -326,6 +326,7 @@ export interface SessionEngine {
 export interface GseEngine {
   preAssignStand(a: Flight): string
   dispatchTug(a: Flight): boolean
+  dispatchRole?(a: Flight, standId: string, role: string): boolean
   tugReady(flightId: string): boolean
   releaseTug(flightId: string): void
   tick(): void

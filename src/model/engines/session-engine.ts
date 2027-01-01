@@ -9,6 +9,7 @@ import { pushbackFacing } from '../surface/surface-control'
 import { clearCommand, emergency, enqueue, newOperations } from '../ops/operations'
 import { initTrafficConfig } from '../ops/init-traffic'
 import { isHeliType } from '../airports/shared/aircraft-rules'
+import { formatAircraftCode } from '../data/aircraft-names'
 import { TUTORIAL_STAND_ID, TUTORIAL_START_NM } from '../ops/tutorial'
 import { syncTimetableDiverted, tickTimetableForecasts } from '../ops/timetable'
 import { createDefaultOrchestratorRegistry } from './orchestrators'
@@ -565,7 +566,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
 
   function conditionalEnqueue(a: Flight, act: Action, c: NonNullable<Aircraft['conditional']>): Result {
     const lead = ctx.s.aircraft.find(b => b.id === c.lead)!
-    const msg = 'behind landing ' + lead.type + ' ' + lead.callsign + ', ' + phrase[act] + ' runway ' + pretty(c.runway) + ', behind'
+    const msg = 'behind landing ' + formatAircraftCode(lead.type) + ' ' + lead.callsign + ', ' + phrase[act] + ' runway ' + pretty(c.runway) + ', behind'
     enqueue(ctx.s, a, act, msg)
     return ok(msg)
   }
@@ -671,7 +672,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (!peer) return fail('No airborne traffic to report.')
       const info = trafficInfo(a, peer)
       a.argument = peer.id
-      const text = `traffic ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles, ${peer.type}, ${info.altText}, report traffic in sight`
+      const text = `traffic ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles, ${formatAircraftCode(peer.type)}, ${info.altText}, report traffic in sight`
       enqueue(s, a, act, text)
       return ok(text)
     }
@@ -806,7 +807,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       if (ctx.engines.safety.visualPair(a, b)) a.visualTraffic = b.id
       ctx.engines.comms.log(
         a.callsign,
-        `Traffic in sight, ${b.callsign} (${b.type}), ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles.`,
+        `Traffic in sight, ${b.callsign} (${formatAircraftCode(b.type)}), ${info.clock} o'clock, ${info.distNm.toFixed(1)} miles.`,
         'success'
       )
       return
@@ -854,6 +855,10 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
         a.authority = 'PUSHBACK'
         a.clearanceLimitNodeId = e.target
         a.parkingBrake = true
+        if (a.acdm) {
+          if (a.acdm.asrt === undefined) a.acdm.asrt = Math.round(ctx.s.time)
+          if (a.acdm.asat === undefined) a.acdm.asat = Math.round(ctx.s.time)
+        }
         setPhase(a, 'PUSHING_BACK')
         ctx.engines.airportOps.stage(a, 'TUG_APPROACH', heavy(a.wake) ? 14 : 10)
         const tugDispatched = ctx.engines.gse.dispatchTug(a)
@@ -1194,6 +1199,26 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
   const orchestrators = createDefaultOrchestratorRegistry()
   const meceRegistry = createDefaultMeceEngineRegistry()
 
+  // Wire orchestrator command intents & fact reactions strictly inside owning domain handlers.
+  ctx.bus.on('CMD_DISPATCH_GSE', ({ aircraftId, standId, role }) => {
+    const ac = ctx.s.aircraft.find(x => x.id === aircraftId && x.state !== 'HANDED_OFF')
+    if (!ac) return
+    if (role === 'TUG') ctx.engines.gse.dispatchTug(ac)
+    else ctx.engines.gse.dispatchRole?.(ac, standId || ac.stand, role)
+  })
+  ctx.bus.on('CMD_ROUTE_DEICE', ({ aircraftId }) => {
+    const ac = ctx.s.aircraft.find(x => x.id === aircraftId && x.state !== 'HANDED_OFF')
+    if (!ac || !ctx.s.deice?.active) return
+    ctx.engines.gse.dispatchRole?.(ac, ac.stand || ac.nodeId, 'DEICE_RIG')
+  })
+  ctx.bus.on('FUEL_SPILL', ({ aircraftId, standId }) => {
+    const ac = ctx.s.aircraft.find(x => x.id === aircraftId)
+    if (!ac) return
+    ac.fuelSpillActive = true
+    if (!ac.emergency) ac.emergency = 'Ramp fuel spill'
+    ctx.engines.comms.interphone(ac, `Fire cover requested for fuel spill at stand ${standId || ac.stand}.`)
+  })
+
   function tick() {
     const s = ctx.s
     s.ticks++
@@ -1234,7 +1259,7 @@ export function createSessionEngine(ctx: EngineContext): SessionEngine {
       for (let i = 0; i < s.aircraft.length; i++) {
         updateIgomTurnState(s.aircraft[i], s.time, igomStrict, ctx.o.turnaroundRate ?? 1, s.deice.active)
       }
-      stepDeicingSubEngine(s.deice, s.weather, s.aircraft, s.time, 1, 'DEICE_PAD', ctx.surface.nodes.get('DEICE_PAD'))
+      stepDeicingSubEngine(s.deice, s.weather, s.aircraft, s.time, 1, 'DEICE_PAD', ctx.surface.nodes.get('DEICE_PAD'), s.gse?.vehicles)
     }
     meceRegistry.step(s.ticks, DT)
     orchestrators.flush(ctx.bus, s)

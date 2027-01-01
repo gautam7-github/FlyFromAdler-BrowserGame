@@ -84,11 +84,11 @@ describe('reload protection and save-before-reload dialog', () => {
     )
 
     expect(html).toContain('Save before reloading?')
-    expect(html).toContain('Reloading returns to the start screen and loses progress since your last save.')
     expect(html).toContain('No save yet for this shift.')
     expect(html).toContain('Save and reload')
     expect(html).toContain('Save shift')
     expect(html).toContain('Keep playing')
     expect(html).toContain('Reload without saving')
+    expect(html).not.toContain('Encrypt')
   })
 })

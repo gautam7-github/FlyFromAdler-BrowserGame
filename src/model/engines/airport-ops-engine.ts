@@ -6,8 +6,9 @@ import { isHeliType } from '../airports/shared/aircraft-rules'
 import { spanLimit } from '../surface/rails'
 import { fuelEvent, standService } from '../surface/ramp'
 import { tutorialTurnaroundPlan } from '../ops/tutorial'
-import { findInboundTimetableMovement, syncTimetableOffBlock, syncTimetableOutboundReady } from '../ops/timetable'
+import { findInboundTimetableMovement, syncTimetableOffBlock, syncTimetableOutboundReady, syncTimetableTobt } from '../ops/timetable'
 import { resolveTurnaroundPolicy, type TurnaroundPolicy } from '../ops/turnaround-policy'
+import { buildTurnaroundJobs, initAcdmState, syncTurnaroundDag } from '../surface/turnaround-jobs'
 import { closeFlight, ensureReport, flightReportId, upsertFlight } from '../report/score-ledger'
 import { heavy, type AirportOpsEngine, type EngineContext, type Flight } from './context'
 
@@ -92,10 +93,13 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
       if (task.stage === 'FUEL_DELAY') ctx.engines.comms.interphone(a, 'Still refuelling here — holding boarding until the hose is off.')
       if (task.stage === 'FUEL_SPILL') {
         a.emergency = 'Ramp fuel spill'
+        a.fuelSpillActive = true
+        ctx.bus.queueFact('FUEL_SPILL', { aircraftId: a.id, standId: a.stand })
         ctx.engines.comms.log(a.callsign, 'Tower, we’ve got a fuel spill on stand ' + a.stand + '. Fuel’s shut off, boarding held — requesting fire cover.', 'warning')
       }
       if (prev === 'FUEL_SPILL' && a.emergency === 'Ramp fuel spill') {
         a.emergency = ''
+        a.fuelSpillActive = false
         ctx.engines.comms.interphone(a, 'Spill’s contained — just waiting for the vehicles to clear.')
       }
 
@@ -150,6 +154,22 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     a.calledTraffic = false
     a.reported = false
     a.turnaroundEnd = s.time
+    a.fuelSpillActive = false
+    if (a.turnaroundJobs) {
+      for (const j of a.turnaroundJobs) {
+        if (j.role !== 'TUG' && j.state !== 'DONE' && j.state !== 'SKIPPED') {
+          if (j.progress >= 0.99 || !j.vehicleId) {
+            j.state = 'DONE'
+            j.progress = 1
+            j.completedAt = s.time
+          }
+        }
+      }
+    }
+    const service = standService(ctx.surface.nodes.get(a.stand), a)
+    if (!service.powerOut && !isHeliType(a.type)) {
+      ctx.bus.queueFact('GSE_ERA_CLEARED', { aircraftId: a.id, standId: a.stand })
+    }
     upsertFlight(report, {
       flightId: flightReportId(a),
       callsign: a.callsign,
@@ -167,12 +187,12 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     // Distribution is keyed to identity, not the flight-dynamics RNG.
     const slotHash = [...(s.seed + a.registration + a.callsign)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0
     a.flow = !ctx.o.tutorial && s.time > 0 && ctx.o.traffic > 0 && slotHash % 4 === 0 ? { required: true, slot: s.time + 480 + (slotHash % 180) } : undefined
-    const service = standService(ctx.surface.nodes.get(a.stand), a)
     if (service.powerOut) {
       const seconds = heavy(a.wake) ? 25 : 15
       stage(a, 'ENGINE_START', seconds)
       a.turnaroundEnd = s.time + seconds
       a.beacon = true
+      if (a.acdm) a.acdm.aobt = Math.round(s.time)
       ctx.engines.comms.interphone(a, 'Stand’s clear for start — no pushback needed here.')
     } else {
       ctx.engines.comms.interphone(
@@ -191,17 +211,45 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     a.beacon = false
     a.sid = ''
     a.serviceAdvisory = false
+    a.fuelSpillActive = false
+    a.pinShown = false
+    a.towMode = undefined
     const rate = ctx.o.turnaroundRate ?? 1
     if (ctx.o.tutorial) {
       a.turnPlan = tutorialTurnaroundPlan()
+      a.turnaroundJobs = buildTurnaroundJobs({
+        type: a.type,
+        wake: a.wake,
+        livery: a.livery,
+        standId: a.stand,
+        standNode: ctx.surface.nodes.get(a.stand),
+        routeClass: 'DOMESTIC',
+        isCargo: false,
+        rate,
+      })
+      const tot = a.turnPlan.reduce((n, step) => n + step.seconds, 0)
+      a.acdm = initAcdmState(s.time, tot, s.seed, a.id)
     } else {
-      const policy = turnPolicyFor(
-        ctx,
-        a,
-        fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
-      )
+      const delayRoll = fuelEvent(s.seed, a.id + '|' + a.callsign, ctx.o.emergencies === true && !preflight && !a.emergency)
+      const policy = turnPolicyFor(ctx, a, delayRoll)
       a.turnPlan = policy.tasks
       a.igom = applyIgomTurnPolicy(a, policy, rate)
+      a.turnaroundJobs = buildTurnaroundJobs({
+        type: a.type,
+        wake: a.wake,
+        livery: a.livery,
+        standId: a.stand,
+        standNode: ctx.surface.nodes.get(a.stand),
+        routeClass: policy.routeClass,
+        isCargo: policy.isCargo,
+        rate,
+        deiceRequired: !!s.deice?.active && !isHeliType(a.type),
+        fuelDelay: delayRoll,
+      })
+      a.acdm = initAcdmState(s.time, policy.targetDurationS, s.seed, a.id)
+    }
+    if (!preflight) {
+      ctx.bus.queueFact('ON_BLOCK_BEACON_OFF', { aircraftId: a.id, standId: a.stand, time: s.time })
     }
     // Pre-shift turns started before the clock: retain their real stage
     // durations and distribute their remaining times over the opening bank.
@@ -258,6 +306,10 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
           a.turnaroundEnd += 0.25
         }
       }
+      if (s.ticks % 60 === 0 && a.turnaroundJobs?.length) {
+        syncTurnaroundDag(a, now, ((s.zulu % 86400) + 86400) % 86400)
+        syncTimetableTobt(s, a)
+      }
       if (a.parkedArrival && a.rampUntil && now >= a.rampUntil) nextTurn(a)
       else if (a.rampStage === 'GROUND_SERVICING' && !a.serviceAdvisory && a.rampUntil - now < 90) {
         a.serviceAdvisory = true
@@ -269,14 +321,22 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
     if (a.rampStage === 'TUG_APPROACH' && now >= a.rampUntil && ctx.engines.gse.tugReady(a.id)) {
       stage(a, 'TUG_CONNECT', big ? 12 : 8)
       a.beacon = true
+      a.towMode = big ? 'TLT' : 'TOWBAR'
+      a.pinShown = false
       ctx.engines.comms.interphone(a, 'Tug’s on the nose gear. Brakes set, beacon on.')
     } else if (a.rampStage === 'TUG_CONNECT' && now >= a.rampUntil) {
       const edge = ctx.engines.surface.pushEdge(a)!
       ctx.engines.surface.beginRail(a, [edge.id], 'PUSHBACK', 'PUSHING_BACK')
       stage(a, 'PUSHING_BACK', big ? 40 : 25)
+      if (a.acdm) a.acdm.aobt = Math.round(now)
       syncTimetableOffBlock(s, a)
-      ctx.engines.comms.interphone(a, 'Bypass pin’s in — commencing pushback.')
+      ctx.engines.comms.interphone(
+        a,
+        a.towMode === 'TLT' ? 'TLT cradle locked, bypass pin in — commencing pushback.' : 'Towbar & bypass pin in — commencing pushback.'
+      )
     } else if (a.rampStage === 'TUG_DISCONNECT' && now >= a.rampUntil) {
+      a.pinShown = true
+      ctx.bus.queueFact('BYPASS_PIN_CLEARED', { aircraftId: a.id, standId: a.stand })
       ctx.engines.gse.releaseTug(a.id)
       stage(a, 'ENGINE_START', big ? 25 : 15)
       ctx.engines.comms.interphone(a, 'Tug and pin clear on the left — good to start two and one.')
@@ -284,6 +344,7 @@ export function createAirportOpsEngine(ctx: EngineContext): AirportOpsEngine {
       ctx.engines.comms.interphone(a, 'Engines stable, brakes set.')
       stage(a, null)
       a.stand = ''
+      a.pinShown = false
       ctx.engines.session.setPhase(a, 'READY_TO_TAXI')
       ctx.engines.comms.log(a.callsign, a.callsign + ', ready to taxi.')
     }

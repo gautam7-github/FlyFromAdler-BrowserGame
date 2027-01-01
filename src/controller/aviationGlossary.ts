@@ -26,7 +26,7 @@ export const ABBREVIATION_TIPS = {
 export function wakeTip(wake: Wake | string): string {
   switch (wake) {
     case 'J':
-      return 'Wake category Super (J): widest spacing required behind this aircraft (e.g., A380).'
+      return 'Wake category Super (J): widest spacing required behind this aircraft (e.g., AV88).'
     case 'H':
       return 'Wake category Heavy (H): widebody requiring extra wake turbulence spacing.'
     case 'M':

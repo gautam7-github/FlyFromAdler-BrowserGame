@@ -285,9 +285,7 @@ export function Settings({
         notify?.(errMsg)
         return
       }
-      const msg = encrypted
-        ? 'Shift saved locally (AES-GCM encrypted).'
-        : 'Shift saved locally.'
+      const msg = 'Shift saved.'
       setSaveMsg(msg)
       notify?.(msg)
     } catch (e) {
@@ -308,11 +306,11 @@ export function Settings({
       if (!record) throw new Error('Shift export unavailable.')
       const encrypted = await exportPassphraseSave(record, passphrase)
       download(`${sim.state.seed}.alder-save.json`, encrypted, 'application/json')
-      setSaveMsg('Exported encrypted save file (PBKDF2 + AES-256-GCM).')
-      notify?.('Encrypted save exported.')
+      setSaveMsg('Backup exported.')
+      notify?.('Backup exported.')
     } catch (e) {
       setSaveErr(true)
-      setSaveMsg(e instanceof Error ? e.message : 'Could not export encrypted save.')
+      setSaveMsg(e instanceof Error ? e.message : 'Could not export save.')
     } finally {
       setBusy(false)
     }
@@ -324,14 +322,14 @@ export function Settings({
     setSaveMsg('')
     setSaveErr(false)
     try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('Encrypted save file is too large.')
+      if (file.size > 10 * 1024 * 1024) throw new Error('Save file is too large.')
       const record = await importPassphraseSave(await file.text(), passphrase)
       setPassphrase('')
-      setSaveMsg('Encrypted save verified and loaded.')
+      setSaveMsg('Save loaded.')
       onImportSave?.(record)
     } catch (e) {
       setSaveErr(true)
-      setSaveMsg(e instanceof Error ? e.message : 'Could not unlock encrypted save.')
+      setSaveMsg(e instanceof Error ? e.message : 'Could not open save file.')
     } finally {
       setBusy(false)
     }
@@ -385,7 +383,7 @@ export function Settings({
         return
       }
       set(prefDefaults)
-      const msg = `Deleted all stored data (${res.removed} key(s) and encrypted saves).`
+      const msg = `Deleted ${res.removed} stored item(s).`
       setSaveMsg(msg)
       notify?.(msg)
     } catch (e) {
@@ -563,12 +561,13 @@ export function Settings({
                 className="secondary"
                 disabled={busy || passphrase.length < MIN_PASSPHRASE_LENGTH}
                 onClick={() => void handleExportEncrypted()}
+                title="Download backup file"
               >
-                Export encrypted save
+                Export save
               </button>
             )}
-            <label className="secondary v3-save-import-lbl">
-              Import encrypted save
+            <label className="secondary v3-save-import-lbl" title="Restore backup file">
+              Import save
               <input
                 type="file"
                 accept=".json,application/json"
@@ -591,7 +590,7 @@ export function Settings({
           <div className="v3-save-danger-zone" role="region" aria-label="Stored browser data">
             <span className="v3-save-danger-title">Stored data</span>
             <p className="v3-save-danger-note">
-              Delete your saved shift, shift history, or every local key and encrypted IndexedDB save in this browser.
+              Delete saved shift, history, or local data.
             </p>
             <div className="v3-save-actions">
               <button

@@ -15,6 +15,7 @@ import {
   getVectorLockState,
 } from '../../model/flight/envelope'
 import { NM } from '../../model/flight/physics'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { formatStandSummary } from '../../model/ops/arrival-prep'
 import { runwayVeto } from '../../model/ops/planning'
 import { graphIndex } from '../../model/surface/rails'
@@ -78,6 +79,7 @@ export interface AlderActionConsoleProps {
   detailTab?: 'approach' | 'vectors' | 'console'
   setDetailTab?: (tab: 'approach' | 'vectors' | 'console') => void
   detailTabNonce?: number
+  initialTab?: CpTabId
   onOpenComposer: () => void
   onOpenCli: () => void
   desk?: DeskScope
@@ -220,6 +222,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     detailTab: controlledTab,
     setDetailTab: setControlledTab,
     detailTabNonce,
+    initialTab,
     onOpenComposer,
     onOpenCli,
     desk = 'BOTH',
@@ -249,7 +252,7 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
   }, [flight?.id, onRectChange])
 
   const [editing, setEditing] = useState<VectorField | null>(null)
-  const [selectedTab, setSelectedTab] = useState<CpTabId>('clear')
+  const [selectedTab, setSelectedTab] = useState<CpTabId>(initialTab ?? 'clear')
   const [localTab, setLocalTab] = useState<DetailTab>('vectors')
   const lastNonceRef = useRef(detailTabNonce ?? 0)
   const detailTab = controlledTab ?? localTab
@@ -879,44 +882,63 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
     </div>
   )
 
-  const gseItems: { label: string; icon: React.ComponentProps<typeof Icon>['name']; done: boolean; active: boolean }[] = [
-    {
-      label: standSvc.bridges > 0 ? `${standSvc.bridges} Bridge` : standSvc.buses > 0 ? `${standSvc.buses} Bus` : 'Stairs',
-      icon: 'jetbridge',
-      done: ['BOARDING_AND_LOAD', 'SERVICE_CLEAR', 'READY_FOR_PUSHBACK', 'ENGINE_START'].includes(flight.rampStage ?? ''),
-      active: ['BRIDGE_EXTENDING', 'DEBOARDING', 'STAIRS_APPROACHING', 'PAX_BUS_ARRIVAL', 'PAX_BUS_DEPARTURE', 'BRIDGE_RETRACTING', 'STAIRS_CLEAR'].includes(flight.rampStage ?? ''),
-    },
-    {
-      label: 'Fuel',
-      icon: 'fuel',
-      done: !!flight.gseDone?.FUEL || flight.rampStage === 'READY_FOR_PUSHBACK',
-      active: flight.rampStage === 'GROUND_SERVICING' || flight.rampStage === 'FUEL_DELAY' || flight.rampStage === 'FUEL_SPILL',
-    },
-    {
-      label: 'Bags',
-      icon: 'baggage',
-      done: !!flight.gseDone?.BAGGAGE || flight.rampStage === 'READY_FOR_PUSHBACK',
-      active: flight.rampStage === 'GROUND_SERVICING',
-    },
-    {
-      label: 'Catering',
-      icon: 'catering',
-      done: flight.rampStage === 'DISPATCH_WAIT' || flight.rampStage === 'READY_FOR_PUSHBACK' || flight.rampStage === 'BOARDING_AND_LOAD',
-      active: flight.rampStage === 'GROUND_SERVICING',
-    },
-    {
-      label: 'Cleaning',
-      icon: 'clean',
-      done: flight.rampStage === 'DISPATCH_WAIT' || flight.rampStage === 'READY_FOR_PUSHBACK' || flight.rampStage === 'BOARDING_AND_LOAD',
-      active: flight.rampStage === 'GROUND_SERVICING',
-    },
-    {
-      label: standSvc.powerOut ? 'Power-out' : 'Tug',
-      icon: 'pushback',
-      done: flight.state === 'PUSHING_BACK' || flight.state === 'READY_TO_TAXI' || flight.state === 'TAXI_OUT',
-      active: flight.rampStage === 'READY_FOR_PUSHBACK',
-    },
-  ]
+  const fmtClockOrDash = (simTimeSec: number | undefined): string =>
+    simTimeSec === undefined || !Number.isFinite(simTimeSec)
+      ? '—'
+      : time((s.zulu - s.time + simTimeSec + 86400 * 2) % 86400, true) + 'Z'
+
+  const liveJobs = flight.turnaroundJobs ?? []
+  const liveVehicles = (s.gse?.vehicles ?? []).filter(
+    v => v.flightId === flight.id && v.state !== 'PARKED_IN_HANGAR',
+  )
+  const liveFuelVeh = liveVehicles.find(v => v.kind === 'FUEL')
+  const deiceSlot = Object.values(s.deice?.slots ?? {}).find(sl => sl.flightId === flight.id)
+  const gateRec = flight.stand ? s.gates?.gates[flight.stand] : undefined
+  const jobIcon = (role: string): React.ComponentProps<typeof Icon>['name'] => {
+    switch (role) {
+      case 'FUEL': return 'fuel'
+      case 'CATERING': return 'catering'
+      case 'CLEANING': return 'clean'
+      case 'TUG': return 'pushback'
+      case 'AIRSTAIRS':
+      case 'BUS': return 'jetbridge'
+      case 'DEICE': return 'alertTri'
+      default: return 'baggage'
+    }
+  }
+  const jobStateMeta = (state: string, progress: number): { label: string; cls: string; icon: React.ComponentProps<typeof Icon>['name'] } => {
+    switch (state) {
+      case 'DONE': return { label: 'Done', cls: ' is-done', icon: 'check' }
+      case 'ACTIVE': return { label: `Active ${Math.round(progress * 100)}%`, cls: ' is-active', icon: 'clock' }
+      case 'DISPATCHED': return { label: 'En route', cls: ' is-active', icon: 'taxi' }
+      case 'PAUSED': return { label: 'Paused', cls: ' is-paused', icon: 'alertTri' }
+      case 'QUEUED_VEHICLE': return { label: 'Queued', cls: ' is-warn', icon: 'clock' }
+      case 'WAITING_DEP': return { label: 'Wait dep', cls: '', icon: 'clock' }
+      case 'SKIPPED': return { label: 'Skip', cls: '', icon: 'close' }
+      default: return { label: 'Pending', cls: '', icon: 'clock' }
+    }
+  }
+  const sideAbbr = (side: string) =>
+    side === 'PORT' ? 'P' : side === 'STARBOARD' ? 'S' : side === 'UNDERWING' ? 'U' : side === 'NOSE' ? 'N' : side === 'TAIL' ? 'T' : 'Pad'
+  const hotRemMin = (() => {
+    if (flight.hotMinutes !== undefined && Number.isFinite(flight.hotMinutes)) return Math.max(0, Math.round(flight.hotMinutes))
+    if (flight.igom?.hotExpiresAt !== undefined) return Math.max(0, Math.round((flight.igom.hotExpiresAt - s.time) / 60))
+    if (deiceSlot?.hotMinutes !== undefined) return Math.max(0, Math.round(deiceSlot.hotMinutes))
+    return undefined
+  })()
+  const acdm = flight.acdm
+  const igomChips: { label: string; ok: boolean }[] = flight.igom
+    ? [
+        { label: 'Chocks', ok: flight.igom.chocksPlaced },
+        { label: 'Cones', ok: flight.igom.conesPlaced },
+        { label: 'Slides', ok: flight.igom.slidesArmed || flight.igom.slidesDisarmed },
+        { label: `Doors ${flight.igom.doorSynoptic}`, ok: flight.igom.doorSynoptic === 'GREEN' },
+        { label: 'AAA', ok: flight.igom.aaaBagMatchDone },
+        { label: 'Loadsheet', ok: flight.igom.loadsheetSigned },
+        { label: 'ERA', ok: flight.igom.eraClear },
+        { label: 'Pin', ok: flight.igom.bypassPinInserted || !!flight.pinShown },
+      ]
+    : []
 
   return (
     <section
@@ -947,7 +969,9 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
         )}
         <PilotAvatar profile={pilotProfile} size={24} />
         <strong className="v3-fpc-l1-cs">{flight.callsign}</strong>
-        <span className="v3-fpc-l1-type">{flight.type}/{flight.wake}</span>
+        <span className="v3-fpc-l1-type" title={formatAircraftFullName(flight.type)}>
+          {formatAircraftCode(flight.type)}/{flight.wake}
+        </span>
         <span
           className={'v3-receipt-pill state-' + receipt.state.toLowerCase().replaceAll(' ', '-')}
           role="status"
@@ -1409,10 +1433,55 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                   <span>Pushback approved</span>
                 </button>
               )}
+              {flight.fuelSpillActive && (
+                <div className="v3-receipt-line danger" role="alert">
+                  <Icon name="alertTri" size={12} />
+                  <span>Fuel spill — pumping paused, ARFF standby</span>
+                </div>
+              )}
+              {gateRec?.vdgsStage && (
+                <div className="v3-cp-meta-line v3-num">
+                  <span>VDGS </span>
+                  <strong>{gateRec.vdgsStage}</strong>
+                  {gateRec.vdgsMarshallerFallback ? <span> · Marshaller</span> : null}
+                </div>
+              )}
+              {liveFuelVeh && (
+                <div className="v3-cp-meta-line v3-num">
+                  <Icon name="fuel" size={11} />
+                  <span> {liveFuelVeh.id}</span>
+                  {liveFuelVeh.fuelPct !== undefined ? <span> · {Math.round(liveFuelVeh.fuelPct * 100)}%</span> : null}
+                  {liveFuelVeh.gantryQueued ? <span> · Gantry queued</span> : null}
+                  {liveFuelVeh.fuelPausedReason ? <span> · Paused ({liveFuelVeh.fuelPausedReason})</span> : null}
+                </div>
+              )}
+              {(deiceSlot || hotRemMin !== undefined) && (
+                <div className="v3-cp-meta-line v3-num">
+                  <span>De-ice {deiceSlot?.fluidType ?? 'TYPE_I'}</span>
+                  {hotRemMin !== undefined ? <span> · HOT {hotRemMin}m</span> : null}
+                </div>
+              )}
+              {flight.igom && (flight.igom.zfwKg !== undefined || flight.igom.towKg !== undefined || flight.igom.macPct !== undefined) && (
+                <div className="v3-cp-meta-line v3-num">
+                  <span>ZFW {flight.igom.zfwKg !== undefined ? `${Math.round(flight.igom.zfwKg / 1000)}t` : '—'}</span>
+                  <span> · TOW {flight.igom.towKg !== undefined ? `${Math.round(flight.igom.towKg / 1000)}t` : '—'}</span>
+                  <span> · MAC {flight.igom.macPct !== undefined ? `${flight.igom.macPct.toFixed(1)}%` : '—'}</span>
+                </div>
+              )}
               {deiceBlock && (
                 <div className="v3-receipt-line warn" role="status">
                   <Icon name="alertTri" size={12} />
                   <span>{deiceBlock}</span>
+                </div>
+              )}
+              {acdm && (
+                <div className="v3-cp-acdm-grid v3-num" role="group" aria-label="A-CDM milestones">
+                  <div><span>MTTT</span><strong>{Math.round(acdm.mtttS / 60)}m</strong></div>
+                  <div><span>TOBT</span><strong>{fmtClockOrDash(acdm.tobt)}</strong></div>
+                  <div><span>TSAT</span><strong>{fmtClockOrDash(acdm.tsat)}</strong></div>
+                  <div><span>ASRT</span><strong>{fmtClockOrDash(acdm.asrt)}</strong></div>
+                  <div><span>ASAT</span><strong>{fmtClockOrDash(acdm.asat)}</strong></div>
+                  <div><span>AOBT</span><strong>{fmtClockOrDash(acdm.aobt)}</strong></div>
                 </div>
               )}
             </div>
@@ -1423,18 +1492,51 @@ export function AlderActionConsole(props: AlderActionConsoleProps) {
                   <span>Ground servicing</span>
                 </span>
               </div>
-              <div className="v3-cp-gse-grid">
-                {gseItems.map(item => (
-                  <div
-                    key={item.label}
-                    className={'v3-cp-gse-item' + (item.done ? ' is-done' : item.active ? ' is-active' : '')}
-                  >
-                    <Icon name={item.icon} size={13} />
-                    <span>{item.label}</span>
-                    <span className="v3-cp-gse-dot">{item.done ? 'Done' : item.active ? 'Active' : 'Wait'}</span>
-                  </div>
-                ))}
-              </div>
+              {liveJobs.length > 0 ? (
+                <div className="v3-cp-gse-list" role="list" aria-label="Turnaround jobs">
+                  {liveJobs.map(job => {
+                    const meta = jobStateMeta(job.state, job.progress)
+                    return (
+                      <div key={job.id} className={'v3-cp-gse-item' + meta.cls} role="listitem">
+                        <Icon name={jobIcon(job.role)} size={12} />
+                        <span className="v3-cp-gse-role">{job.label}</span>
+                        <span className="v3-cp-gse-side">{sideAbbr(job.side)}</span>
+                        {job.vehicleId && <span className="v3-cp-gse-vid v3-num">{job.vehicleId}</span>}
+                        {job.blocker && <span className="v3-cp-gse-blk" title={job.blocker}>{job.blocker}</span>}
+                        <span className="v3-cp-gse-dot">
+                          <Icon name={meta.icon} size={10} />
+                          <span>{meta.label}</span>
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : liveVehicles.length > 0 ? (
+                <div className="v3-cp-gse-list" role="list" aria-label="Active ground vehicles">
+                  {liveVehicles.map(v => (
+                    <div key={v.id} className="v3-cp-gse-item is-active" role="listitem">
+                      <Icon name={jobIcon(v.kind)} size={12} />
+                      <span className="v3-cp-gse-role">{v.role ?? v.kind}</span>
+                      <span className="v3-cp-gse-vid v3-num">{v.id}</span>
+                      <span className="v3-cp-gse-dot">
+                        <span>{v.gantryQueued ? 'Gantry Q' : `${Math.round(v.progress * 100)}%`}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="v3-cp-meta-line">No live turnaround jobs dispatched yet.</div>
+              )}
+              {igomChips.length > 0 && (
+                <div className="v3-cp-igom-row" role="group" aria-label="IGOM checks">
+                  {igomChips.map(ch => (
+                    <span key={ch.label} className={'v3-cp-igom-chip' + (ch.ok ? ' is-ok' : '')}>
+                      <Icon name={ch.ok ? 'check' : 'clock'} size={10} />
+                      <span>{ch.label}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

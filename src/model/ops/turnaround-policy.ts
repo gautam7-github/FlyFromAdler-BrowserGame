@@ -8,6 +8,7 @@ import {
   type StandService,
   type TurnTask,
 } from '../surface/ramp'
+import { estimateBagAndUldCounts, estimateFuelTargetL } from '../surface/turnaround-jobs'
 
 export type TurnaroundRouteClass = 'DOMESTIC' | 'INTL_CLOSE' | 'INTL_FAR' | 'CARGO'
 export type TurnaroundSizeClass = 'HELI' | 'LIGHT' | 'REGIONAL' | 'NARROW' | 'WIDE' | 'SUPER'
@@ -70,6 +71,9 @@ export interface TurnaroundPolicy {
   nominalBlockSec: number
   /** Exact sum of final tasks after rate/stand/equipment/fuel overlays. */
   targetDurationS: number
+  fuelTargetL: number
+  bagCount: number
+  uldCount: number
   tasks: TurnTask[]
   fuelDelay: TurnaroundFuelDelay | null
 }
@@ -185,13 +189,17 @@ export function resolveTurnaroundPolicy(input: TurnaroundPolicyInput): Turnaroun
   }
 
   const nominalBlockSec = baselineTurnaroundSec(routeClass, sizeClass, rate)
-  const profile = input.serviceProfile ?? standService(input.standNode, { type, wake } as Aircraft)
+  const isCargo = routeClass === 'CARGO'
+  const isHeli = sizeClass === 'HELI'
+  const profile =
+    input.serviceProfile ??
+    standService(input.standNode, { type, wake, livery, igom: { isCargo } } as Aircraft)
   const subject = { registration: input.registration ?? '' } as Pick<Aircraft, 'registration'>
   const timing = serviceOverhead(subject, profile, rate)
 
   const shutdown = Math.max(1, Math.round(25 / rate))
-  const walk = Math.max(1, Math.round(timing.walk))
-  const retract = Math.max(1, Math.round(timing.retract))
+  const walk = isHeli || isCargo ? 0 : Math.max(1, Math.round(timing.walk))
+  const retract = isHeli || isCargo ? 0 : Math.max(1, Math.round(timing.retract))
   const secure = Math.max(1, Math.round(timing.secure))
   const fixed = shutdown + walk + retract + secure
   const core = Math.max(4, nominalBlockSec - fixed)
@@ -201,7 +209,7 @@ export function resolveTurnaroundPolicy(input: TurnaroundPolicyInput): Turnaroun
   )
 
   const dualFactor = profile.bridges === 2 ? 0.7 : 1
-  const remoteExtraHalf = profile.remote ? timing.extra / 2 : 0
+  const remoteExtraHalf = profile.remote && profile.buses > 0 ? timing.extra / 2 : 0
   const deboard = Math.max(1, Math.round(rawDeboard * dualFactor + remoteExtraHalf))
   const service = Math.max(1, rawService)
   const board = Math.max(1, Math.round(rawBoard * dualFactor + remoteExtraHalf))
@@ -209,28 +217,53 @@ export function resolveTurnaroundPolicy(input: TurnaroundPolicyInput): Turnaroun
   const fuelDelay = input.fuelDelay ?? null
   const fuelDelaySec = fuelDelay ? Math.max(1, Math.round(fuelDelaySeconds(subject, fuelDelay, rate))) : 0
 
-  const tasks: TurnTask[] = [
-    { stage: 'PARKING_SHUTDOWN', seconds: shutdown },
-    { stage: profile.remote ? 'STAIRS_APPROACHING' : 'BRIDGE_EXTENDING', seconds: walk },
-    { stage: profile.remote ? 'PAX_BUS_ARRIVAL' : 'DEBOARDING', seconds: deboard },
-    { stage: 'GROUND_SERVICING', seconds: service },
-    ...(fuelDelay ? [{ stage: fuelDelay, seconds: fuelDelaySec } as TurnTask] : []),
-    { stage: 'SERVICE_CLEAR', seconds: secure },
-    ...(dispatch > 0 ? [{ stage: 'DISPATCH_WAIT', seconds: dispatch } as TurnTask] : []),
-    { stage: profile.remote ? 'PAX_BUS_DEPARTURE' : 'BOARDING_AND_LOAD', seconds: board },
-    { stage: profile.remote ? 'STAIRS_CLEAR' : 'BRIDGE_RETRACTING', seconds: retract },
-  ]
+  const heliDeboard = Math.max(1, Math.round(deboard * 0.6))
+  const heliBoard = Math.max(1, Math.round(board * 0.6))
+  const heliService = Math.max(1, core - heliDeboard - heliBoard)
+  const tasks: TurnTask[] = isHeli
+    ? [
+        { stage: 'PARKING_SHUTDOWN', seconds: shutdown },
+        { stage: 'DEBOARDING', seconds: heliDeboard },
+        { stage: 'GROUND_SERVICING', seconds: heliService },
+        ...(fuelDelay ? [{ stage: fuelDelay, seconds: fuelDelaySec } as TurnTask] : []),
+        { stage: 'SERVICE_CLEAR', seconds: secure },
+        { stage: 'BOARDING_AND_LOAD', seconds: heliBoard },
+      ]
+    : isCargo
+      ? [
+          { stage: 'PARKING_SHUTDOWN', seconds: shutdown },
+          { stage: 'GROUND_SERVICING', seconds: deboard + service + board },
+          ...(fuelDelay ? [{ stage: fuelDelay, seconds: fuelDelaySec } as TurnTask] : []),
+          { stage: 'SERVICE_CLEAR', seconds: secure },
+          ...(dispatch > 0 ? [{ stage: 'DISPATCH_WAIT', seconds: dispatch } as TurnTask] : []),
+        ]
+      : [
+          { stage: 'PARKING_SHUTDOWN', seconds: shutdown },
+          { stage: profile.remote ? 'STAIRS_APPROACHING' : 'BRIDGE_EXTENDING', seconds: walk },
+          { stage: profile.remote ? 'PAX_BUS_ARRIVAL' : 'DEBOARDING', seconds: deboard },
+          { stage: 'GROUND_SERVICING', seconds: service },
+          ...(fuelDelay ? [{ stage: fuelDelay, seconds: fuelDelaySec } as TurnTask] : []),
+          { stage: 'SERVICE_CLEAR', seconds: secure },
+          ...(dispatch > 0 ? [{ stage: 'DISPATCH_WAIT', seconds: dispatch } as TurnTask] : []),
+          { stage: profile.remote ? 'PAX_BUS_DEPARTURE' : 'BOARDING_AND_LOAD', seconds: board },
+          { stage: profile.remote ? 'STAIRS_CLEAR' : 'BRIDGE_RETRACTING', seconds: retract },
+        ]
 
   const targetDurationS = tasks.reduce((sum, task) => sum + task.seconds, 0)
+  const fuelTargetL = estimateFuelTargetL(type, wake, routeClass)
+  const { bags, ulds } = estimateBagAndUldCounts(type, wake, isCargo)
   return {
     routeClass,
     sizeClass,
     tier: tierForPolicy(routeClass, sizeClass),
-    isCargo: routeClass === 'CARGO',
+    isCargo,
     originPort,
     source,
     nominalBlockSec,
     targetDurationS,
+    fuelTargetL,
+    bagCount: bags,
+    uldCount: ulds,
     tasks,
     fuelDelay,
   }

@@ -1,11 +1,11 @@
 import type { Aircraft } from '../../model/types'
-import { getAircraftDoorsLocal } from '../../model/data/aircraft-doors'
+import { getAircraftDoorsLocal, getAircraftServicePointsLocal } from '../../model/data/aircraft-doors'
 import { getAirlineLivery } from '../../model/data/airlines'
 import { dot, line, type Context } from './map'
 import { localShadowOffset, type SolarState } from './day-night'
 
 type WingTipType = 'RAKE' | 'SHARKLET' | 'SCIMITAR' | 'FENCE' | 'WINGLET' | 'NONE'
-type CockpitStyle = 'ZORRO' | 'A380' | 'B787' | 'B747' | 'BOEING6' | 'AIRBUS6' | 'REGIONAL' | 'TURBOPROP'
+type CockpitStyle = 'ZORRO' | 'SUPER4' | 'RAKED' | 'HUMP4' | 'TWIN6B' | 'TWIN6A' | 'REGIONAL' | 'TURBOPROP'
 
 interface AirframeSpec {
   engines: 1 | 2 | 4
@@ -35,52 +35,52 @@ interface AirframeSpec {
 
 const AIRFRAMES: Record<string, AirframeSpec> = {
   A388: {
-    engines: 4, bellyScale: 1.28, satcom: true, flapCanoes: 4, tip: 'FENCE', cockpit: 'A380',
+    engines: 4, bellyScale: 1.28, satcom: true, flapCanoes: 4, tip: 'FENCE', cockpit: 'SUPER4',
     fuselageW: 0.115, wingSweep: 0.25, wingRootY: -0.14, wingRootChord: 0.27, wingTipChord: 0.065,
     tailSpan: 0.38, engineY: -0.02, engineSpan: [0.32, 0.59], engineLen: 0.105, engineWid: 0.048, winglet: true,
   },
   B744: {
-    engines: 4, hump: true, bellyScale: 1.15, satcom: true, flapCanoes: 4, tip: 'WINGLET', cockpit: 'B747',
+    engines: 4, hump: true, bellyScale: 1.15, satcom: true, flapCanoes: 4, tip: 'WINGLET', cockpit: 'HUMP4',
     fuselageW: 0.095, wingSweep: 0.28, wingRootY: -0.14, wingRootChord: 0.24, wingTipChord: 0.046,
     tailSpan: 0.34, engineY: -0.02, engineSpan: [0.35, 0.65], engineLen: 0.098, engineWid: 0.044, winglet: true,
   },
   B748: {
-    engines: 4, hump: true, chevrons: true, bellyScale: 1.15, satcom: true, flapCanoes: 4, tip: 'RAKE', cockpit: 'B747',
+    engines: 4, hump: true, chevrons: true, bellyScale: 1.15, satcom: true, flapCanoes: 4, tip: 'RAKE', cockpit: 'HUMP4',
     fuselageW: 0.09, wingSweep: 0.29, wingRootY: -0.14, wingRootChord: 0.23, wingTipChord: 0.042,
     tailSpan: 0.33, engineY: -0.02, engineSpan: [0.35, 0.65], engineLen: 0.096, engineWid: 0.044, winglet: false,
   },
   A346: {
-    engines: 4, bellyScale: 1.14, satcom: true, flapCanoes: 4, tip: 'FENCE', cockpit: 'AIRBUS6',
+    engines: 4, bellyScale: 1.14, satcom: true, flapCanoes: 4, tip: 'FENCE', cockpit: 'TWIN6A',
     fuselageW: 0.078, wingSweep: 0.24, wingRootY: -0.12, wingRootChord: 0.19, wingTipChord: 0.042,
     tailSpan: 0.32, engineY: -0.03, engineSpan: [0.31, 0.6], engineLen: 0.09, engineWid: 0.04, winglet: true,
   },
   B77W: {
-    engines: 2, bellyScale: 1.18, satcom: true, flapCanoes: 4, tip: 'RAKE', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.18, satcom: true, flapCanoes: 4, tip: 'RAKE', cockpit: 'TWIN6B',
     fuselageW: 0.088, wingSweep: 0.24, wingRootY: -0.13, wingRootChord: 0.21, wingTipChord: 0.048,
     tailSpan: 0.34, engineY: -0.04, engineSpan: [0.33], engineLen: 0.105, engineWid: 0.052, winglet: false,
   },
   B772: {
-    engines: 2, bellyScale: 1.16, satcom: true, flapCanoes: 3, tip: 'NONE', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.16, satcom: true, flapCanoes: 3, tip: 'NONE', cockpit: 'TWIN6B',
     fuselageW: 0.098, wingSweep: 0.24, wingRootY: -0.13, wingRootChord: 0.22, wingTipChord: 0.05,
     tailSpan: 0.35, engineY: -0.04, engineSpan: [0.34], engineLen: 0.11, engineWid: 0.054, winglet: false,
   },
   B788: {
-    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'B787',
+    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'RAKED',
     fuselageW: 0.1, wingSweep: 0.26, wingRootY: -0.13, wingRootChord: 0.21, wingTipChord: 0.042,
     tailSpan: 0.35, engineY: -0.04, engineSpan: [0.34], engineLen: 0.105, engineWid: 0.05, winglet: false,
   },
   B789: {
-    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'B787',
+    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'RAKED',
     fuselageW: 0.092, wingSweep: 0.26, wingRootY: -0.13, wingRootChord: 0.2, wingTipChord: 0.04,
     tailSpan: 0.34, engineY: -0.04, engineSpan: [0.34], engineLen: 0.1, engineWid: 0.048, winglet: false,
   },
   B78X: {
-    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'B787',
+    engines: 2, chevrons: true, bellyScale: 1.18, satcom: true, flapCanoes: 3, tip: 'RAKE', cockpit: 'RAKED',
     fuselageW: 0.086, wingSweep: 0.26, wingRootY: -0.13, wingRootChord: 0.19, wingTipChord: 0.038,
     tailSpan: 0.33, engineY: -0.04, engineSpan: [0.34], engineLen: 0.095, engineWid: 0.046, winglet: false,
   },
   B763: {
-    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'TWIN6B',
     fuselageW: 0.092, wingSweep: 0.22, wingRootY: -0.12, wingRootChord: 0.19, wingTipChord: 0.046,
     tailSpan: 0.36, engineY: -0.03, engineSpan: [0.34], engineLen: 0.1, engineWid: 0.046, winglet: true,
   },
@@ -95,7 +95,7 @@ const AIRFRAMES: Record<string, AirframeSpec> = {
     tailSpan: 0.33, engineY: -0.04, engineSpan: [0.33], engineLen: 0.098, engineWid: 0.046, winglet: true,
   },
   A333: {
-    engines: 2, bellyScale: 1.15, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.15, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'TWIN6A',
     fuselageW: 0.09, wingSweep: 0.23, wingRootY: -0.13, wingRootChord: 0.2, wingTipChord: 0.046,
     tailSpan: 0.33, engineY: -0.04, engineSpan: [0.33], engineLen: 0.098, engineWid: 0.046, winglet: true,
   },
@@ -105,47 +105,47 @@ const AIRFRAMES: Record<string, AirframeSpec> = {
     tailSpan: 0.33, engineY: -0.04, engineSpan: [0.33], engineLen: 0.1, engineWid: 0.048, winglet: true,
   },
   A321: {
-    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'TWIN6A',
     fuselageW: 0.09, wingSweep: 0.2, wingRootY: -0.11, wingRootChord: 0.17, wingTipChord: 0.045,
     tailSpan: 0.35, engineY: -0.03, engineSpan: [0.33], engineLen: 0.095, engineWid: 0.044, winglet: true,
   },
   A21N: {
-    engines: 2, bellyScale: 1.14, satcom: true, flapCanoes: 3, tip: 'SHARKLET', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.14, satcom: true, flapCanoes: 3, tip: 'SHARKLET', cockpit: 'TWIN6A',
     fuselageW: 0.09, wingSweep: 0.2, wingRootY: -0.11, wingRootChord: 0.17, wingTipChord: 0.045,
     tailSpan: 0.35, engineY: -0.03, engineSpan: [0.33], engineLen: 0.098, engineWid: 0.047, winglet: true,
   },
   A320: {
-    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'FENCE', cockpit: 'TWIN6A',
     fuselageW: 0.105, wingSweep: 0.21, wingRootY: -0.11, wingRootChord: 0.19, wingTipChord: 0.05,
     tailSpan: 0.36, engineY: -0.03, engineSpan: [0.33], engineLen: 0.105, engineWid: 0.048, winglet: true,
   },
   A20N: {
-    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'SHARKLET', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.12, satcom: true, flapCanoes: 3, tip: 'SHARKLET', cockpit: 'TWIN6A',
     fuselageW: 0.105, wingSweep: 0.21, wingRootY: -0.11, wingRootChord: 0.19, wingTipChord: 0.05,
     tailSpan: 0.36, engineY: -0.03, engineSpan: [0.33], engineLen: 0.108, engineWid: 0.052, winglet: true,
   },
   A319: {
-    engines: 2, bellyScale: 1.1, flapCanoes: 3, tip: 'FENCE', cockpit: 'AIRBUS6',
+    engines: 2, bellyScale: 1.1, flapCanoes: 3, tip: 'FENCE', cockpit: 'TWIN6A',
     fuselageW: 0.114, wingSweep: 0.21, wingRootY: -0.11, wingRootChord: 0.2, wingTipChord: 0.052,
     tailSpan: 0.37, engineY: -0.03, engineSpan: [0.33], engineLen: 0.11, engineWid: 0.05, winglet: true,
   },
   B738: {
-    engines: 2, bellyScale: 1.06, flapCanoes: 3, tip: 'WINGLET', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.06, flapCanoes: 3, tip: 'WINGLET', cockpit: 'TWIN6B',
     fuselageW: 0.098, wingSweep: 0.22, wingRootY: -0.11, wingRootChord: 0.185, wingTipChord: 0.044,
     tailSpan: 0.36, engineY: -0.04, engineSpan: [0.32], engineLen: 0.105, engineWid: 0.046, winglet: true,
   },
   B38M: {
-    engines: 2, chevrons: true, bellyScale: 1.08, satcom: true, flapCanoes: 3, tip: 'SCIMITAR', cockpit: 'BOEING6',
+    engines: 2, chevrons: true, bellyScale: 1.08, satcom: true, flapCanoes: 3, tip: 'SCIMITAR', cockpit: 'TWIN6B',
     fuselageW: 0.098, wingSweep: 0.22, wingRootY: -0.11, wingRootChord: 0.185, wingTipChord: 0.044,
     tailSpan: 0.36, engineY: -0.04, engineSpan: [0.32], engineLen: 0.108, engineWid: 0.049, winglet: true,
   },
   B739: {
-    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'TWIN6B',
     fuselageW: 0.092, wingSweep: 0.22, wingRootY: -0.11, wingRootChord: 0.175, wingTipChord: 0.042,
     tailSpan: 0.36, engineY: -0.04, engineSpan: [0.32], engineLen: 0.1, engineWid: 0.044, winglet: true,
   },
   B752: {
-    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'BOEING6',
+    engines: 2, bellyScale: 1.08, flapCanoes: 3, tip: 'WINGLET', cockpit: 'TWIN6B',
     fuselageW: 0.082, wingSweep: 0.21, wingRootY: -0.11, wingRootChord: 0.165, wingTipChord: 0.04,
     tailSpan: 0.37, engineY: -0.03, engineSpan: [0.33], engineLen: 0.095, engineWid: 0.042, winglet: true,
   },
@@ -207,13 +207,13 @@ const AIRFRAMES: Record<string, AirframeSpec> = {
 }
 
 /**
- * Ultra-detailed top-down CAD aircraft renderer modelled on Airbus & Boeing
- * Airport Planning Manual planforms:
+ * Ultra-detailed top-down CAD aircraft renderer modelled on standard
+ * airliner Airport Planning Manual planforms:
  *   - Cylindrical 3D fuselage shading, nose radome dielectric seam, APU exhaust soot cone
  *   - Contoured wing-body belly fairing, leading-edge chrome slats, fuel tank boxes, spoiler & flap lines
  *   - Streamlined flap-track canoes, raked/sharklet/scimitar/fence wingtips, static wicks
- *   - Pylons, metallic fan intake lips, exhaust cones, B787/B748/B38M chevrons, 6-blade turboprops
- *   - Per-type cockpit glazing (A350/A339 Zorro mask, 747 hump, A380 4-pane, 787 raked glass)
+ *   - Pylons, metallic fan intake lips, exhaust cones, serrated noise chevrons, 6-blade turboprops
+ *   - Per-type cockpit glazing (wrap-around mask, upper-deck hump, 4-pane superheavy, raked glass)
  *   - SATCOM radomes, VHF antennas, overwing exits, cabin windows, and synced L1/L2 doors
  *   - Solid grounded rendering (parked airframes never bleed stop-bar markings through hulls)
  *
@@ -400,7 +400,7 @@ export function paintAircraftModel(
   const drawEngines = () => {
     for (const frac of spec.engineSpan) {
       const ex = halfSpan * frac
-      // B38M LEAP-1B mounts noticeably forward of wing leading edge!
+      // Forward-mounted high-bypass turbofan nacelle on BR8M variant
       const fwdShift = a.type === 'B38M' ? -engLen * 0.34 : -engLen * 0.22
       const ey = spec.rearEngines ? len * spec.engineY : wingRootY + (wingTipY - wingRootY) * frac + fwdShift
       for (const side of [-1, 1]) {
@@ -442,7 +442,7 @@ export function paintAircraftModel(
         g.fillStyle = '#0f172a'
         g.fillRect(px - engWid * 0.34, ey - engLen * 0.5, engWid * 0.68, Math.max(0.5, engLen * 0.1))
 
-        // Thrust-reverser cowl seam & B787/B748/B38M serrated noise chevrons
+        // Thrust-reverser cowl seam & serrated noise chevrons
         if (hiDetail) {
           line(g, px - engWid * 0.48, ey + engLen * 0.08, px + engWid * 0.48, ey + engLen * 0.08, '#0f172a88', 0.45)
           if (spec.chevrons) {
@@ -459,7 +459,7 @@ export function paintAircraftModel(
           }
         }
 
-        // 6-Blade turboprop disc & spinner cone (DH8D / AT76)
+        // 6-Blade turboprop disc & spinner cone (HV80 / TR74)
         if (spec.prop) {
           const propW = Math.max(3.8, engWid * 2.95)
           const propY = ey - engLen * 0.56
@@ -703,7 +703,7 @@ export function paintAircraftModel(
     g.stroke()
   }
 
-  // Boeing 747 upper-deck hump contour!
+  // Quad-jet upper-deck hump contour
   if (spec.hump && len >= 20) {
     g.fillStyle = 'rgba(255, 255, 255, 0.28)'
     g.strokeStyle = 'rgba(51, 65, 85, 0.28)'
@@ -816,7 +816,7 @@ export function paintAircraftModel(
     g.fillRect(-0.35, halfLen * 0.28, 0.7, 1.8)
   }
 
-  // 6a. Type-Specific Cockpit Glazing (A350/A339 Zorro Mask, Air Canada raccoon mask, 747 Hump, etc.)
+  // 6a. Type-Specific Cockpit Glazing (wrap-around mask, raccoon mask, upper-deck hump, etc.)
   const glassY = -halfLen + fuseW * (spec.hump ? 0.92 : 0.72)
   if (spec.cockpit === 'ZORRO' || livery.raccoonMask) {
     g.fillStyle = '#090d16'
@@ -870,6 +870,52 @@ export function paintAircraftModel(
       if (doorOpen) {
         g.fillStyle = '#34d399'
         g.fillRect(d.x - 0.42, d.y - doorH * 0.32, 0.32, doorH * 0.64)
+      }
+    }
+
+    // 6c. Starboard Service Doors, Cargo Hatches & Utility Panels driven by live turnaroundJobs
+    const svc = getAircraftServicePointsLocal(a.type, len, a.span || len * 0.95)
+    const jobs = a.turnaroundJobs
+    const isRoleActive = (roles: readonly string[]): boolean => {
+      if (a.state !== 'PARKED_AT_STAND') return false
+      if (jobs && jobs.length > 0) {
+        return jobs.some(j => roles.includes(j.role) && j.state === 'ACTIVE')
+      }
+      return ['GROUND_SERVICING', 'FUEL_DELAY', 'FUEL_SPILL'].includes(a.rampStage ?? '')
+    }
+    const caterOpen = isRoleActive(['CATERING'])
+    const cargoOpen = isRoleActive(['BAGGAGE', 'CARGO'])
+    const fuelOpen = isRoleActive(['FUEL'])
+    const waterOpen = isRoleActive(['WATER'])
+    const lavOpen = isRoleActive(['LAV'])
+    const hatchLw = Math.max(0.32, scale * 0.2)
+    for (const pt of svc.points) {
+      if (pt.id === 'R1' || pt.id === 'R2') {
+        g.fillStyle = caterOpen ? '#fef3c7' : '#334155'
+        g.strokeStyle = caterOpen ? '#f59e0b' : '#0f172a'
+        g.lineWidth = hatchLw
+        g.beginPath()
+        g.roundRect(pt.x - doorW + 0.12, pt.y - doorH * 0.46, doorW, doorH * 0.92, 0.3)
+        g.fill()
+        g.stroke()
+      } else if (pt.id === 'FWD_CARGO' || pt.id === 'AFT_CARGO' || pt.id === 'BULK_CARGO') {
+        const ch = pt.id === 'BULK_CARGO' ? doorH * 0.7 : doorH * 1.05
+        const cw = Math.max(0.65, doorW * 0.92)
+        g.fillStyle = cargoOpen ? '#fef3c7' : '#475569'
+        g.strokeStyle = cargoOpen ? '#0ea5e9' : '#0f172a'
+        g.lineWidth = hatchLw
+        g.beginPath()
+        g.roundRect(pt.x - cw + 0.1, pt.y - ch * 0.5, cw, ch, 0.25)
+        g.fill()
+        g.stroke()
+      } else if (pt.id === 'FUEL') {
+        if (fuelOpen || a.fuelSpillActive) {
+          dot(g, pt.x, pt.y, Math.max(0.65, doorW * 0.65), a.fuelSpillActive ? '#ef4444' : '#f59e0b')
+        }
+      } else if (pt.id === 'WATER' && waterOpen) {
+        dot(g, pt.x, pt.y, Math.max(0.55, doorW * 0.5), '#38bdf8')
+      } else if (pt.id === 'LAV' && lavOpen) {
+        dot(g, pt.x, pt.y, Math.max(0.55, doorW * 0.5), '#a78bfa')
       }
     }
   }

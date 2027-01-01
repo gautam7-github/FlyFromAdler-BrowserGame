@@ -5,7 +5,7 @@ import type { Aircraft, TcasAdvisoryKind, TcasSensitivityLevel, TcasState } from
 /**
  * Pure deterministic TCAS II v7.1 / ACAS II engine (ICAO Annex 10 Vol IV).
  * - Vertical Resolution Advisories (RA) only; Mode S pairwise coordination prevents dual-climb/dual-descend.
- * - Rotorcraft (H135/AW139/S92) run TA-only to prevent spurious jet-profile RAs in low VFR corridors.
+ * - Rotorcraft run TA-only to prevent spurious jet-profile RAs in low VFR corridors.
  * - Zero DOM, zero Math.random(), zero Date.now() — deterministic tie-breaking by aircraft ID.
  */
 

@@ -111,6 +111,65 @@ export interface DeicePadSlot {
   rigIds: string[]
   startedAt: number
   hotExpiresAt?: number
+  fluidType?: 'TYPE_I' | 'TYPE_IV'
+  oatC?: number
+  hotMinutes?: number
+}
+
+export type TurnaroundJobRole =
+  | 'BAGGAGE'
+  | 'CARGO'
+  | 'FUEL'
+  | 'CATERING'
+  | 'LAV'
+  | 'WATER'
+  | 'CLEANING'
+  | 'GPU'
+  | 'ASU'
+  | 'AIRSTAIRS'
+  | 'BUS'
+  | 'DEICE'
+  | 'TUG'
+
+export type TurnaroundJobState =
+  | 'PENDING'
+  | 'WAITING_DEP'
+  | 'QUEUED_VEHICLE'
+  | 'DISPATCHED'
+  | 'ACTIVE'
+  | 'PAUSED'
+  | 'DONE'
+  | 'SKIPPED'
+
+export interface TurnaroundJob {
+  id: string
+  role: TurnaroundJobRole
+  label: string
+  side: 'PORT' | 'STARBOARD' | 'UNDERWING' | 'NOSE' | 'TAIL' | 'PAD'
+  doorId?: string
+  dependsOn: string[]
+  state: TurnaroundJobState
+  vehicleId?: string
+  requiredRole?: import('./surface/gse-roles').GseVehicleRole
+  progress: number
+  durationS: number
+  blocker?: string
+  startedAt?: number
+  completedAt?: number
+  targetL?: number
+  deliveredL?: number
+  unitsDone?: number
+  unitsTotal?: number
+}
+
+export interface AcdmState {
+  mtttS: number
+  tobt: number
+  tsat: number
+  asrt?: number
+  asat?: number
+  aobt?: number
+  ttot?: number
 }
 export interface DeiceState {
   active: boolean
@@ -167,6 +226,12 @@ export interface Aircraft extends Point {
  visualTraffic?:string; lahsoLimit?:number; readbackError?:string; groundContactDue?:boolean; towerContactDue?:boolean; frequency?:'TWR'|'GND'|'RMP'|'DEP';
  flow?:{required:boolean;slot:number;releaseUntil?:number};
  igom?:IgomTurnState;
+ turnaroundJobs?:TurnaroundJob[];
+ acdm?:AcdmState;
+ fuelSpillActive?:boolean;
+ towMode?:'TOWBAR'|'TLT';
+ pinShown?:boolean;
+ hotMinutes?:number;
  gseDone?:{BAGGAGE?:boolean;FUEL?:boolean};
  flightDeck?:FlightDeckState;
  tcas?:TcasState;
@@ -215,6 +280,13 @@ export interface GseVehicle extends Point {
  priority?:number
  dockingMode?:'FWD'|'REV'|'NOSE_OUT'
  refilling?:boolean
+ activeJobId?:string
+ towMode?:'TOWBAR'|'TLT'
+ pinShown?:boolean
+ deiceFluidType?:'TYPE_I'|'TYPE_IV'
+ gantryQueued?:boolean
+ tankCapacityL?:number
+ fuelPausedReason?:'DELAY'|'SPILL'|'BEACON'
  dollyHeadings?:[number,number]
  rearAxleX?:number; rearAxleY?:number; steerAngle?:number; cornerFitBlocked?:boolean
  dollyPoses?:{x:number;y:number;heading:number;rearAxleX:number;rearAxleY:number;wheelAngle:number}[]
@@ -222,7 +294,7 @@ export interface GseVehicle extends Point {
  bagsMoved:number; bagsTotal:number; fuelDeliveredL:number; fuelTargetL:number
 }
 export interface AirfieldFacility extends Point {
- id:string; name:string; kind:'TOWER'|'FIRE_GARAGE'|'FUEL_FARM'; width:number; depth:number; bays?:number; tanks?:number
+ id:string; name:string; kind:'TOWER'|'FIRE_GARAGE'|'FUEL_FARM'; width:number; depth:number; bays?:number; tanks?:number; gantryPoint?:Point
 }
 export interface GseState {
  hangars:GseHangar[]; facilities:AirfieldFacility[]; roads:Point[][]; vehicles:GseVehicle[]

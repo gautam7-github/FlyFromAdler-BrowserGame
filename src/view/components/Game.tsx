@@ -264,6 +264,7 @@ export function Game(props: Props) {
   const [hoveredId, setHoveredId] = useState('')
   const [controlOpen, setControlOpen] = useState(true)
   const [leftDeskTab, setLeftDeskTab] = useState<LeftDeskTab>('queue')
+  const [timetableOpen, setTimetableOpen] = useState(false)
   const [vpWidth, setVpWidth] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280))
   const [vpHeight, setVpHeight] = useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800))
   const isGuided = (prefs.layoutMode ?? 'guided') === 'guided'
@@ -476,11 +477,10 @@ export function Game(props: Props) {
       lastSavedSnapRef.current = snap
       setLastSavedAt(record.savedAt)
       setLastSavedZulu(savedZulu)
-      const tag = encrypted ? ' (encrypted)' : ''
       notify(
         reason === 'auto'
-          ? 'Autosaved shift ' + time(savedZulu % 86400, true) + 'Z' + tag
-          : 'Shift saved ' + time(savedZulu % 86400, true) + 'Z' + tag,
+          ? 'Autosaved shift ' + time(savedZulu % 86400, true) + 'Z'
+          : 'Shift saved ' + time(savedZulu % 86400, true) + 'Z',
       )
       return { ok: true, encrypted }
     }
@@ -864,6 +864,7 @@ export function Game(props: Props) {
     setControlOpen(true)
     setDockTab('timetable')
     setDockSize('hidden')
+    setTimetableOpen(false)
     setRadarOpen(wide)
     setMobileTab('field')
     setMobileSheetMode('peek')
@@ -1054,7 +1055,7 @@ export function Game(props: Props) {
         choose('')
         setRequestsOpen(true)
       },
-      onOpenTimetable: () => openLeftDeskTab('timetable'),
+      onOpenTimetable: () => setTimetableOpen(v => !v),
       onOpenRadio: () => openLeftDeskTab('radio'),
       onOpenMatch: () => openLeftDeskTab('match'),
       onOpenRunwaySettings: () => openModal({ kind: 'settings', tab: 'runways' }),
@@ -1175,7 +1176,16 @@ export function Game(props: Props) {
       return
     }
     setLeftDeskTab(tab)
+    if (isMobileVp) setTimetableOpen(false)
     setLeftMenuOpen(true)
+  }
+
+  const toggleTimetable = () => {
+    setTimetableOpen(v => {
+      const next = !v
+      if (isMobileVp && next) setLeftMenuOpen(true)
+      return next
+    })
   }
 
   const effectiveRightW = hasRightPane
@@ -1190,13 +1200,13 @@ export function Game(props: Props) {
       : leftW
     : 0
 
-  const timetableDrawerOpen = !isMobileVp && leftMenuOpen && leftDeskTab === 'timetable'
+  const timetableDrawerOpen = !isMobileVp && timetableOpen
 
   useEffect(() => {
     if (!timetableDrawerOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !modal) {
-        setLeftDeskTab('queue')
+        setTimetableOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1346,8 +1356,8 @@ export function Game(props: Props) {
         hudMetrics={hudMetrics}
         urgentCount={urgentProjection.activeCount}
         onFocusUrgent={focusUrgentLane}
-        timetableOpen={leftMenuOpen && leftDeskTab === 'timetable'}
-        onOpenTimetable={() => openLeftDeskTab('timetable')}
+        timetableOpen={timetableOpen}
+        onOpenTimetable={toggleTimetable}
         onOpenScoreFlow={() => openLeftDeskTab('match')}
         onOpenLeftPanel={openLeftDeskTab}
       />
@@ -1362,7 +1372,7 @@ export function Game(props: Props) {
         stripsOpen={stripsOpen}
         toggleStrips={() => setStripsOpen(v => !v)}
         dockSize={dockSize}
-        toggleDock={() => openLeftDeskTab('timetable')}
+        toggleDock={toggleTimetable}
         radarOpen={radarOpen}
         toggleRadar={toggleRadarPanel}
         onOpenLegend={() => openModal({ kind: 'legend' })}
@@ -1379,6 +1389,8 @@ export function Game(props: Props) {
           selected={selected}
           activeTab={leftDeskTab}
           onTabChange={setLeftDeskTab}
+          timetableOpen={timetableOpen}
+          onToggleTimetable={toggleTimetable}
           onSelect={choose}
           onLocate={id => show(0, 'airport', id)}
           addingStrip={pickerOpen}
@@ -1450,7 +1462,7 @@ export function Game(props: Props) {
               className="v3-toolbar-icon-btn"
               aria-label="Close timetable drawer"
               title="Close timetable (Esc)"
-              onClick={() => setLeftDeskTab('queue')}
+              onClick={() => setTimetableOpen(false)}
             >
               <Icon name="close" size={13} />
             </button>
@@ -1763,8 +1775,8 @@ export function Game(props: Props) {
             <button
               type="button"
               className="v3-toolbelt-btn"
-              aria-pressed={leftMenuOpen && leftDeskTab === 'timetable'}
-              onClick={() => openLeftDeskTab('timetable')}
+              aria-pressed={timetableOpen}
+              onClick={toggleTimetable}
             >
               Schedule
             </button>
@@ -2209,12 +2221,16 @@ export function Game(props: Props) {
           }
           setMobileTab(tab)
           setMobileSheetMode('peek')
-          if (tab === 'panels') setLeftMenuOpen(true)
+          if (tab === 'panels') {
+            setTimetableOpen(false)
+            setLeftMenuOpen(true)
+          }
           if (tab === 'timetable') {
-            setLeftDeskTab('timetable')
+            setTimetableOpen(true)
             setLeftMenuOpen(true)
           }
           if (tab === 'radio') {
+            setTimetableOpen(false)
             setLeftDeskTab('radio')
             setLeftMenuOpen(true)
           }
@@ -2271,9 +2287,9 @@ export function Game(props: Props) {
               setFocusMovementId(mvId)
               setFocusNonce(n => n + 1)
             }
-            setLeftDeskTab('timetable')
-            setLeftMenuOpen(true)
+            setTimetableOpen(true)
             if (vpWidth < 900) {
+              setLeftMenuOpen(true)
               setMobileSheetTab('timetable')
               setMobileSheetMode('peek')
               setMobileTab('timetable')
@@ -2286,47 +2302,106 @@ export function Game(props: Props) {
           title="Save before reloading?"
           close={savingReload ? undefined : () => openModal(null)}
         >
-          <p>Reloading returns to the start screen and loses progress since your last save.</p>
-          <p>
-            {lastSavedZulu !== null
-              ? `Last saved at ${time(lastSavedZulu % 86400, true)}Z.`
-              : 'No save yet for this shift.'}
-          </p>
-          {reloadSaveError && <p role="alert">{reloadSaveError}</p>}
-          <div className="cta-row">
-            <button
-              type="button"
-              className="secondary"
-              disabled={savingReload}
-              onClick={() => openModal(null)}
-            >
-              Keep playing
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={savingReload}
-              onClick={reloadWithoutSaving}
-            >
-              Reload without saving
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={savingReload}
-              onClick={() => void saveAndStay()}
-            >
-              Save shift
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={savingReload}
-              onClick={() => void saveAndReload()}
-            >
-              {savingReload ? 'Saving...' : 'Save and reload'}
-            </button>
-          </div>
+          {(() => {
+            const liveCount = s.aircraft.filter(a => a.state !== 'HANDED_OFF').length
+            const unsavedMin =
+              lastSavedZulu !== null ? Math.max(0, Math.round((s.zulu - lastSavedZulu) / 60)) : null
+            const saveFresh = unsavedMin !== null && unsavedMin < 1
+            return (
+              <div className="v3-reload-pane">
+                <div className="v3-reload-ledger" role="status" aria-live="polite">
+                  <div className="v3-reload-watch">
+                    <span className="v3-reload-clock v3-num">
+                      {time(s.zulu % 86400, true)}Z
+                    </span>
+                    <span className="v3-reload-meta">
+                      {s.airport} · {liveCount} live · {s.stats.departures} dep
+                    </span>
+                  </div>
+                  <div className={'v3-reload-stamp ' + (saveFresh ? 'is-ok' : 'is-warn')}>
+                    <strong>
+                      <span className="v3-reload-dot" aria-hidden="true" />
+                      {lastSavedZulu !== null
+                        ? `Last saved ${time(lastSavedZulu % 86400, true)}Z`
+                        : 'Unsaved watch'}
+                    </strong>
+                    <span>
+                      {lastSavedZulu !== null
+                        ? saveFresh
+                          ? 'Up to date'
+                          : `${unsavedMin} min since last save`
+                        : 'No save yet for this shift.'}
+                    </span>
+                  </div>
+                </div>
+
+                {reloadSaveError && (
+                  <p className="v3-reload-error" role="alert">
+                    {reloadSaveError}
+                  </p>
+                )}
+
+                <div className="v3-reload-stack">
+                  <button
+                    type="button"
+                    className="v3-reload-card is-primary"
+                    title="Save shift and return to start screen"
+                    disabled={savingReload}
+                    onClick={() => void saveAndReload()}
+                  >
+                    <span className="v3-inline-ico">
+                      <Icon name="replay" size={14} />
+                      <strong>{savingReload ? 'Saving...' : 'Save and reload'}</strong>
+                    </span>
+                    <span className="v3-reload-arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="v3-reload-card"
+                    title="Save progress and stay on desk"
+                    disabled={savingReload}
+                    onClick={() => void saveAndStay()}
+                  >
+                    <span className="v3-inline-ico">
+                      <Icon name="airport" size={14} />
+                      <strong>Save shift</strong>
+                    </span>
+                    <span className="v3-reload-arrow" aria-hidden="true">
+                      ⌘S
+                    </span>
+                  </button>
+                </div>
+
+                <div className="v3-reload-foot">
+                  <button
+                    type="button"
+                    className="v3-reload-danger"
+                    title="Returns to start screen and loses unsaved progress"
+                    disabled={savingReload}
+                    onClick={reloadWithoutSaving}
+                  >
+                    <span className="v3-inline-ico">
+                      <Icon name="alert" size={13} />
+                      <span>Reload without saving</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="v3-reload-cancel"
+                    title="Dismiss and continue shift (Esc)"
+                    disabled={savingReload}
+                    onClick={() => openModal(null)}
+                  >
+                    <span>Keep playing</span>
+                    <kbd>Esc</kbd>
+                  </button>
+                </div>
+              </div>
+            )
+          })()}
         </Dialog>
       )}
       {modalKind === 'legend' && <LegendDialog onClose={() => openModal(null)} />}

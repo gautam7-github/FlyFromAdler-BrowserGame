@@ -70,6 +70,10 @@ export interface GseRoleSpec {
   readonly drawbarLengthM: number
   /** Fuel consumed per servicing job as fraction of tank [0..1]. */
   readonly fuelPerJob: number
+  readonly flowLpm?: number
+  readonly tankL?: number
+  readonly serviceSide?: 'PORT' | 'STARBOARD' | 'UNDERWING' | 'NOSE' | 'TAIL' | 'PAD'
+  readonly towMode?: 'TOWBAR' | 'TLT'
   readonly beaconExempt?: boolean
   readonly heliCompatible: boolean
   readonly cargoCompatible: boolean
@@ -103,6 +107,8 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'NOSE',
+    towMode: 'TOWBAR',
     beaconExempt: true,
     heliCompatible: false,
     cargoCompatible: true,
@@ -129,6 +135,8 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'NOSE',
+    towMode: 'TLT',
     beaconExempt: true,
     heliCompatible: false,
     cargoCompatible: true,
@@ -259,6 +267,9 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0.24,
+    flowLpm: 1200,
+    tankL: 45000,
+    serviceSide: 'UNDERWING',
     heliCompatible: true,
     cargoCompatible: true,
     roofBeaconColor: '#f59e0b',
@@ -284,9 +295,10 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    flowLpm: 3200,
+    serviceSide: 'UNDERWING',
     heliCompatible: false,
     cargoCompatible: true,
-    wideOnly: true,
     roofBeaconColor: '#f59e0b',
   },
   CATERING_STD: {
@@ -335,6 +347,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'STARBOARD',
     heliCompatible: false,
     cargoCompatible: false,
     superOnly: true,
@@ -361,6 +374,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'STARBOARD',
     heliCompatible: false,
     cargoCompatible: false,
     roofBeaconColor: '#f59e0b',
@@ -386,6 +400,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'STARBOARD',
     heliCompatible: false,
     cargoCompatible: false,
     roofBeaconColor: '#f59e0b',
@@ -411,6 +426,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'STARBOARD',
     heliCompatible: false,
     cargoCompatible: false,
     roofBeaconColor: '#f59e0b',
@@ -436,6 +452,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'PORT',
     heliCompatible: false,
     cargoCompatible: false,
     remoteOnly: true,
@@ -462,6 +479,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'PORT',
     heliCompatible: false,
     cargoCompatible: false,
     remoteOnly: true,
@@ -488,6 +506,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'NOSE',
     heliCompatible: true,
     cargoCompatible: true,
     roofBeaconColor: '#f59e0b',
@@ -513,6 +532,7 @@ export const GSE_ROLE_SPECS: Readonly<Record<GseVehicleRole, GseRoleSpec>> = {
     dollyWidthM: 0,
     drawbarLengthM: 0,
     fuelPerJob: 0,
+    serviceSide: 'UNDERWING',
     heliCompatible: false,
     cargoCompatible: true,
     roofBeaconColor: '#f59e0b',

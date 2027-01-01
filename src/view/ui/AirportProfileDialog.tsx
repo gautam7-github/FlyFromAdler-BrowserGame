@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildAirportProfile, getAirport, type AirportProfileSimInput } from '../../model/airports'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { time } from '../../controller/core'
 import { AirlineLogo, Dialog, TabGroup } from './primitives'
 import { AirportSchematicMap } from './AirportSchematicMap'
@@ -277,7 +278,9 @@ export function AirportProfileDialog({
                           {visibleTypes.map(t => (
                             <li key={t.type} className="v3-ap-share-row">
                               <div className="v3-ap-share-label">
-                                <span className="v3-ap-code">{t.type}</span>
+                                <span className="v3-ap-code" title={formatAircraftFullName(t.type)}>
+                                  {formatAircraftCode(t.type)}
+                                </span>
                                 <span className="v3-ap-wake">{t.wake}</span>
                                 {t.isHeli && <span>Heli</span>}
                               </div>

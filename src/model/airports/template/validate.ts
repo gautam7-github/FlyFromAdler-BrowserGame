@@ -374,12 +374,24 @@ function validateAirside(errors: string[], pack: AirportTemplatePack): void {
       }
     })
   }
+  const exclusionZones = Array.isArray(a.exclusionZones) ? a.exclusionZones.filter(isObj) : []
   if (a.facilities !== undefined) {
     const arr = checkArray(errors, 'airside.facilities', a.facilities)
     if (arr.length > 200) errors.push('airside.facilities exceeds the 200-entry limit.')
     arr.forEach((f, i) => {
       if (!isObj(f) || !isStr(f.id, 64) || !isStr(f.name, 120) || !isStr(f.kind, 40) || !isNum(f.x) || !isNum(f.y) || !isNum(f.width) || !isNum(f.depth) || f.width! <= 0 || f.depth! <= 0) {
         errors.push(`airside.facilities[${i}] is invalid.`)
+      } else if (f.gantryPoint !== undefined) {
+        if (!isPoint(f.gantryPoint)) {
+          errors.push(`airside.facilities[${i}].gantryPoint must be a finite point.`)
+        } else {
+          const gp = f.gantryPoint
+          for (const z of exclusionZones) {
+            if (isNum(z.minX) && isNum(z.maxX) && isNum(z.minY) && isNum(z.maxY) && gp.x > z.minX && gp.x < z.maxX && gp.y > z.minY && gp.y < z.maxY) {
+              errors.push(`airside.facilities[${i}].gantryPoint lies inside exclusion zone ${String(z.id)}.`)
+            }
+          }
+        }
       }
     })
   }

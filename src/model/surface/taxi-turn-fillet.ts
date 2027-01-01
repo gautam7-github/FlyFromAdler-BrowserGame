@@ -37,8 +37,8 @@ const SURFACE_GRIP: Record<Surface, number> = {
 }
 
 /**
- * Computes airframe wheelbase & minimum nosewheel turning radius from real
- * Boeing/Airbus/Cessna proportions (`wheelbase ≈ 0.42 × length`).
+ * Computes airframe wheelbase & minimum nosewheel turning radius from typical
+ * commercial airliner and light-GA proportions (`wheelbase ≈ 0.42 × length`).
  */
 export function aircraftTurnEnvelope(a: Pick<Aircraft, 'length' | 'wake' | 'type'>) {
   const wheelbase = Math.max(3.0, a.length * 0.42)

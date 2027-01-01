@@ -210,7 +210,7 @@ export function WorkspaceDiagram() {
         Radio
       </text>
       <text x="216" y="288" fontFamily={FONT_MONO} fontSize="11" fontWeight="700" fill={P.ink}>
-        NLD2906  A320/M
+        NLD2906  AV20/M
       </text>
       <text x="216" y="304" fontFamily={FONT_SANS} fontSize="10" fill={P.ink2}>
         Stand A04, 8.1 NM to 26R

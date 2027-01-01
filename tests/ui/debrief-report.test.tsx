@@ -44,7 +44,7 @@ describe('Debrief match event report UI', () => {
     )
     expect(html).toContain('role="tablist"')
     expect(html).toContain('NLD777')
-    expect(html).toContain('A320/M')
+    expect(html).toContain('AV20/M')
     expect(html).toContain('aria-expanded="false"')
     expect(html).toContain('+115')
     sim.dispose?.()

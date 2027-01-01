@@ -344,7 +344,7 @@ export const FICTIONAL_DISCLAIMER = {
   airportNote:
     'Alder Island International Airport (ADLER) is a fictional island airport. It is not a real aerodrome and must never be used for real-world flight planning, navigation, pilot training, or air traffic control.',
   aircraftNote:
-    'Standard ICAO aircraft type designators (such as A320 or B77W) appear solely as descriptive performance references for physics simulation and imply zero manufacturer endorsement.',
+    'All aircraft display codes and manufacturer names (such as AV20 or BR7W) are fictional. Internal simulation keys remain legacy performance references for physics calculations and imply zero manufacturer endorsement.',
   legacyNote:
     'Older internal repository filenames, asset IDs, comments, and alliance labels still contain legacy inspiration terms from early prototypes. They are not active real-world airline brands in the live ADLER roster.',
 } as const

@@ -761,6 +761,21 @@ export function syncTimetableOutboundReady(s: SimState, a: Aircraft): void {
   out.updatedAtTick = tickOf(s)
 }
 
+export function syncTimetableTobt(s: SimState, a: Aircraft): void {
+  if (!a.acdm || a.acdm.aobt !== undefined) return
+  const row = findInboundTimetableMovement(s, a)
+  const out = row ? findOutboundByRotation(s, row.rotationId) : findOutbound(s, a)
+  if (!out || out.actualOffBlockAt !== null || out.terminalOutcome) return
+  const absNow = nowAbs(s, out)
+  const deltaS = Math.max(0, a.acdm.tobt - s.time)
+  const nextOffBlock = Math.round(absNow + deltaS)
+  if (out.estimatedOffBlockAt === null || Math.abs(out.estimatedOffBlockAt - nextOffBlock) >= 1) {
+    out.estimatedOffBlockAt = nextOffBlock
+    out.estimatedTakeoffAt = nextOffBlock + TAXI_OUT_EST_SEC
+    out.updatedAtTick = tickOf(s)
+  }
+}
+
 export function syncTimetableOffBlock(s: SimState, a: Aircraft): void {
   const out = findOutbound(s, a)
   if (!out || out.terminalOutcome) return

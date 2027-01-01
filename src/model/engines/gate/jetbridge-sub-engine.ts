@@ -1,6 +1,6 @@
 import type { EngineContext, Flight } from '../context'
 import type { GateRecord, GateSystemState, JetbridgeArm, RampStage } from '../../types'
-import { standService } from '../../surface/ramp'
+import { standInstalledBridges, standService } from '../../surface/ramp'
 import { evaluateVdgsStage } from '../03-gate-turnaround/vdgs-marshalling-sub'
 
 const DOCKED_STAGES = new Set<RampStage>([
@@ -56,8 +56,7 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
     sys.gates = {}
     for (const node of ctx.surface.servedStands) {
       const remoteOps = node.kind === 'REMOTE_BAY' && node.remoteOps === true
-      const isMarsChild = !!node.marsGroup && node.maxCode === 'C'
-      const installed: 0 | 1 | 2 = remoteOps || isMarsChild || node.bridges === 0 ? 0 : node.bridges === 2 ? 2 : 1
+      const installed = standInstalledBridges(node)
       sys.gates[node.id] = {
         standId: node.id,
         terminal: node.terminal ?? (remoteOps ? 'Remote Apron' : 'Apron'),
@@ -124,7 +123,7 @@ export function createJetbridgeSubEngine(ctx: EngineContext) {
         continue
       }
 
-      // Subtle realistic 15% stagger on L2 arm for dual-bridge docking (widebodies & A321/B752)
+      // Subtle realistic 15% stagger on L2 arm for dual-bridge docking (widebodies & stretched narrowbodies)
       const stagger = needsDual && arm.armIndex === 1 ? 0.15 : 0
 
       if (stage && DOCKED_STAGES.has(stage)) {

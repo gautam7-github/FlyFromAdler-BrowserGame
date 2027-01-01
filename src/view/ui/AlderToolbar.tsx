@@ -92,7 +92,7 @@ export interface AlderToolbarProps {
   onOpenTimetable?: () => void
   timetableOpen?: boolean
   onOpenScoreFlow?: () => void
-  onOpenLeftPanel?: (tab: 'queue' | 'timetable' | 'radio' | 'match') => void
+  onOpenLeftPanel?: (tab: 'queue' | 'radio' | 'match') => void
   urgentCount?: number
   onFocusUrgent?: () => void
   hudMetrics?: HudMetrics
@@ -470,55 +470,63 @@ export function AlderToolbar(props: AlderToolbarProps) {
                         <button
                           type="button"
                           role="menuitem"
+                          title={lastSavedAt ? 'Shift saved — save again (⌘S)' : 'Save shift (⌘S)'}
                           className={'v3-sb-tile' + (lastSavedAt ? ' is-saved' : '')}
                           onClick={closeAnd(onSave)}
                         >
                           <span className="v3-sb-tile-top">
-                            <strong>Save</strong>
+                            <span className="v3-inline-ico">
+                              <ToolbarGlyph kind="save" size={14} />
+                              <strong>Save</strong>
+                            </span>
                             <kbd>⌘S</kbd>
-                          </span>
-                          <span className="v3-sb-tile-sub">
-                            {lastSavedAt ? 'Saved locally' : 'Encrypt & store'}
                           </span>
                         </button>
                         <button
                           type="button"
                           role="menuitem"
                           aria-pressed={!prefs.muted}
+                          title={prefs.muted ? 'Unmute audio' : 'Mute audio'}
                           className={'v3-sb-tile' + (!prefs.muted ? ' is-live' : '')}
                           onClick={() => setPrefs({ ...prefs, muted: !prefs.muted })}
                         >
                           <span className="v3-sb-tile-top">
-                            <strong>Audio</strong>
+                            <span className="v3-inline-ico">
+                              <Icon name={prefs.muted ? 'muted' : 'sound'} size={14} />
+                              <strong>Audio</strong>
+                            </span>
                             <span className="v3-sb-state">{prefs.muted ? 'OFF' : 'ON'}</span>
-                          </span>
-                          <span className="v3-sb-tile-sub">
-                            {prefs.muted ? 'Muted' : 'Tower VHF'}
                           </span>
                         </button>
                         <button
                           type="button"
                           role="menuitem"
+                          title="Runway config & lighting"
                           className="v3-sb-tile"
                           onClick={closeAnd(() => (onOpenRunways ? onOpenRunways() : onOpen('settings')))}
                         >
                           <span className="v3-sb-tile-top">
-                            <strong>Runways</strong>
+                            <span className="v3-inline-ico">
+                              <Icon name="airport" size={14} />
+                              <strong>Runways</strong>
+                            </span>
                             <span className="v3-sb-glyph" aria-hidden="true">→</span>
                           </span>
-                          <span className="v3-sb-tile-sub">Config &amp; lighting</span>
                         </button>
                         <button
                           type="button"
                           role="menuitem"
+                          title="Wind, visibility & ATIS"
                           className="v3-sb-tile"
                           onClick={closeAnd(() => onOpen('weather'))}
                         >
                           <span className="v3-sb-tile-top">
-                            <strong>Weather</strong>
+                            <span className="v3-inline-ico">
+                              <Icon name="weather" size={14} />
+                              <strong>Weather</strong>
+                            </span>
                             <span className="v3-sb-glyph" aria-hidden="true">→</span>
                           </span>
-                          <span className="v3-sb-tile-sub">Wind &amp; ATIS</span>
                         </button>
                       </div>
                     </div>
@@ -651,8 +659,8 @@ export function AlderToolbar(props: AlderToolbarProps) {
                           <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => onOpenLeftPanel?.('queue'))}>
                             Queue
                           </button>
-                          <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => (onOpenLeftPanel ? onOpenLeftPanel('timetable') : onOpenTimetable?.()))}>
-                            Timetable
+                          <button type="button" role="menuitem" className="v3-sb-zone-btn" aria-pressed={timetableOpen} onClick={closeAnd(() => onOpenTimetable?.())}>
+                            {timetableOpen ? 'Close Timetable' : 'Timetable'}
                           </button>
                           <button type="button" role="menuitem" className="v3-sb-zone-btn" onClick={closeAnd(() => onOpenLeftPanel?.('radio'))}>
                             Radio

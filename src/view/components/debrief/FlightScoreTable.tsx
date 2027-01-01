@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { formatAircraftCode, formatAircraftFullName } from '../../../model/data/aircraft-names'
 import { time } from '../../../controller/core'
 import {
   flightDecisions,
@@ -95,8 +96,8 @@ export function FlightScoreTable({
                           <span className="mr-callsign">{f.callsign}</span>
                         </button>
                       </td>
-                      <td className="mr-mono">
-                        {f.type}/{f.wake}
+                      <td className="mr-mono" title={formatAircraftFullName(f.type)}>
+                        {formatAircraftCode(f.type)}/{f.wake}
                       </td>
                       <td>{f.kind === 'arrival' ? 'Arr' : 'Dep'}</td>
                       <td className={`num ${f.scoreDelta > 0 ? 'mr-gain' : f.scoreDelta < 0 ? 'mr-loss' : ''}`}>

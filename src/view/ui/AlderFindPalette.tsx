@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { AirlineLogo, Dialog } from './primitives'
 import type { Point, SimState } from '../../model/types'
+import {
+  formatAircraftCode,
+  formatAircraftFullName,
+  matchesAircraftQuery,
+} from '../../model/data/aircraft-names'
 import { ADLER_CAMERA_PRESETS } from '../../model/airports/adler/visuals/fixtures'
 import { getAirport } from '../../model/airports/registry'
 import { formatTimetableStatus, getPhase, runwayName } from '../../controller/core'
@@ -38,9 +43,9 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
 
     for (const a of s.aircraft) {
       if (a.state === 'HANDED_OFF') continue
-      const matchStr = `${a.callsign} ${a.type} ${a.registration} ${a.stand} ${a.runway}`.toUpperCase()
-      if (q && !matchStr.includes(q)) continue
-      const parts = [getPhase(a)]
+      const matchStr = `${a.callsign} ${a.registration} ${a.stand} ${a.runway}`.toUpperCase()
+      if (q && !matchStr.includes(q) && !matchesAircraftQuery(a.type, q)) continue
+      const parts = [getPhase(a), formatAircraftFullName(a.type)]
       if (a.stand) parts.push(a.stand)
       const rwy = runwayName(a)
       if (rwy) parts.push(`RWY ${rwy}`)
@@ -48,7 +53,7 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
         key: 'live:' + a.id,
         category: 'Flight',
         callsign: a.callsign,
-        title: `${a.callsign} ${a.type}`,
+        title: `${a.callsign} ${formatAircraftCode(a.type)}`,
         detail: parts.join('  '),
         exact: !!q && a.callsign.toUpperCase() === q,
         onPick: () => {
@@ -64,17 +69,17 @@ export function AlderFindPalette(props: AlderFindPaletteProps) {
       const isLive = !!m.aircraftId && s.aircraft.some(a => a.id === m.aircraftId && a.state !== 'HANDED_OFF')
       if (isLive) continue
       const label = m.callsign || m.flightNumber
-      const matchStr = `${label} ${m.type} ${m.stand} ${m.runway} ${m.origin} ${m.destination}`.toUpperCase()
-      if (q && !matchStr.includes(q)) continue
+      const matchStr = `${label} ${m.stand} ${m.runway} ${m.origin} ${m.destination}`.toUpperCase()
+      if (q && !matchStr.includes(q) && !matchesAircraftQuery(m.type, q)) continue
       const route = m.kind === 'arrival' ? `${m.origin} → ${s.airport}` : `${s.airport} → ${m.destination}`
-      const parts = [route]
+      const parts = [route, formatAircraftFullName(m.type)]
       if (m.stand) parts.push(`Stand ${m.stand}`)
       if (m.status !== 'SCHEDULED') parts.push(formatTimetableStatus(m.status))
       items.push({
         key: 'plan:' + m.movementId,
         category: 'Flight',
         callsign: label,
-        title: `${label} ${m.type}`,
+        title: `${label} ${formatAircraftCode(m.type)}`,
         detail: parts.join('  '),
         exact: !!q && label.toUpperCase() === q,
         onPick: () => {

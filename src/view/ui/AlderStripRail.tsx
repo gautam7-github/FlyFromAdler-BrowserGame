@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from 'react'
 import type { Aircraft, SimState } from '../../model/types'
 import { getAirport } from '../../model/airports'
 import { isHeliType } from '../../model/airports/adler/compat/fleet'
+import {
+  formatAircraftCode,
+  formatAircraftFullName,
+  matchesAircraftQuery,
+} from '../../model/data/aircraft-names'
 import { formatTcasBadge } from '../../model/brain/tcas'
 import { getArrivalQueueEntry } from '../../model/ops/arrival-queue'
 import { Icon } from '../components/Chrome'
@@ -233,7 +238,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
     if (filter === 'ARR' && a.kind !== 'arrival') return false
     if (filter === 'DEP' && a.kind !== 'departure') return false
     if (filter === 'GND' && a.z >= 5) return false
-    if (q && !`${a.callsign} ${a.type} ${a.stand} ${a.runway}`.toUpperCase().includes(q)) return false
+    if (q && !`${a.callsign} ${a.stand} ${a.runway}`.toUpperCase().includes(q) && !matchesAircraftQuery(a.type, q)) return false
     return true
   })
 
@@ -329,7 +334,6 @@ export function AlderStripRail(props: AlderStripRailProps) {
             type="button"
             className="v3-strip-trigger"
             aria-pressed={isSel}
-            title="Click to select, double-click to locate"
             onClick={() => choose(a.id)}
             onDoubleClick={() => {
               choose(a.id)
@@ -344,8 +348,8 @@ export function AlderStripRail(props: AlderStripRailProps) {
             <div className="v3-strip-line1">
               <AirlineLogo callsign={a.callsign} size={18} />
               <span className="v3-strip-cs">{a.callsign}</span>
-              <span className="v3-strip-type" title={wakeTip(a.wake)}>
-                {a.type}/{a.wake}
+              <span className="v3-strip-type" title={`${formatAircraftFullName(a.type)} — ${wakeTip(a.wake)}`}>
+                {formatAircraftCode(a.type)}/{a.wake}
               </span>
               {a.emergency && <span className="v3-deck-badge danger">EMERG</span>}
               {tcasBadge && (
@@ -406,7 +410,11 @@ export function AlderStripRail(props: AlderStripRailProps) {
             >
               <Icon name={quick.icon} size={12} />
               <span>{quick.label}</span>
-              {quick.keycap && !quick.disabled && <kbd>{quick.keycap}</kbd>}
+              {quick.keycap &&
+                !quick.disabled &&
+                quick.keycap.toUpperCase() !== quick.label.toUpperCase() && (
+                  <kbd>{quick.keycap}</kbd>
+                )}
             </button>
           )}
         </div>
@@ -680,7 +688,7 @@ export function AlderStripRail(props: AlderStripRailProps) {
                     style={{ opacity: 0.7, padding: '6px 10px', fontSize: 12, display: 'flex', gap: 8 }}
                   >
                     <b>{a.callsign}</b>
-                    <span>{a.type}</span>
+                    <span title={formatAircraftFullName(a.type)}>{formatAircraftCode(a.type)}</span>
                     <span>Handed off</span>
                   </div>
                 ))}

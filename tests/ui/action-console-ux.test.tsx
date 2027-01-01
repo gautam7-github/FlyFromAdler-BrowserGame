@@ -397,4 +397,195 @@ describe('Flight Control Panel UX helpers & contracts', () => {
     expect(ownerOf({ ...arr, state: 'HOLD_AFTER_VACATE', frequency: 'TWR', groundContactDue: true })).toBe('TWR')
     expect(ownerOf({ ...arr, state: 'HOLD_AFTER_VACATE', frequency: 'GND', groundContactDue: false })).toBe('GND')
   })
+
+  it('renders live turnaroundJobs, A-CDM milestones (— when unset), VDGS, spill alert, loadsheet, and zero fake tiles when idle', () => {
+    const sim = createPreStagedTestSimulation({ airport: 'ADLER', seed: 'UXGSE001', mode: 'sandbox' })
+    const arr = sim.state.aircraft.find(x => x.kind === 'arrival')!
+    const stand = 'A04'
+    const baseState = {
+      ...sim.state,
+      gates: {
+        gates: {
+          ...(sim.state.gates?.gates ?? {}),
+          [stand]: {
+            standId: stand,
+            terminal: 'Pier A',
+            maxCode: 'C',
+            remoteOps: false,
+            installedBridges: 1 as const,
+            status: 'TURNAROUND' as const,
+            occupiedBy: arr.id,
+            bridges: [],
+            vdgsState: 'OK' as const,
+            vdgsStage: 'STOP_OK' as const,
+          },
+        },
+      },
+      gse: {
+        ...(sim.state.gse ?? { hangars: [], facilities: [], roads: [], vehicles: [] }),
+        vehicles: [
+          {
+            id: 'FUEL-01',
+            kind: 'FUEL' as const,
+            role: 'FUEL_BOWSER' as const,
+            hangarId: 'H1',
+            state: 'FUELING' as const,
+            x: 0,
+            y: 0,
+            heading: 0,
+            speed: 0,
+            fuelPct: 0.62,
+            gantryQueued: true,
+            fuelPausedReason: 'SPILL' as const,
+            standId: stand,
+            flightId: arr.id,
+            targetX: 0,
+            targetY: 0,
+            waypoints: [],
+            eta: 0,
+            progress: 0.4,
+            bagsMoved: 0,
+            bagsTotal: 0,
+            fuelDeliveredL: 2400,
+            fuelTargetL: 6000,
+          },
+        ],
+      },
+    }
+
+    const parked = {
+      ...arr,
+      state: 'PARKED_AT_STAND' as const,
+      rampStage: 'GROUND_SERVICING' as const,
+      stand,
+      z: 0,
+      gs: 0,
+      fuelSpillActive: true,
+      hotMinutes: 28,
+      acdm: { mtttS: 2100, tobt: sim.state.time + 1200, tsat: sim.state.time + 1320 },
+      igom: {
+        phase: 'SERVICING' as const,
+        tier: 'HUB_MEDIUM' as const,
+        targetDurationS: 2100,
+        chocksPlaced: true,
+        conesPlaced: true,
+        gpuConnected: true,
+        pcaConnected: false,
+        apuRunning: false,
+        walkAroundDone: true,
+        slidesDisarmed: true,
+        slidesArmed: false,
+        doorSynoptic: 'OPEN' as const,
+        tailStandRequired: false,
+        tailStandPlaced: false,
+        holdInspected: true,
+        aftFirstOffload: true,
+        paxOnboardFuelSafe: false,
+        aaaBagMatchDone: false,
+        loadsheetSigned: false,
+        zfwKg: 61200,
+        towKg: 74500,
+        macPct: 26.4,
+        eraClear: true,
+        bypassPinInserted: false,
+        headsetConnected: false,
+        saluteGiven: false,
+        taxiLightFlashAck: false,
+        deiceRequired: true,
+      },
+      turnaroundJobs: [
+        {
+          id: 'job-fuel',
+          role: 'FUEL' as const,
+          label: 'Jet-A1 fuel',
+          side: 'UNDERWING' as const,
+          dependsOn: [],
+          state: 'PAUSED' as const,
+          vehicleId: 'FUEL-01',
+          progress: 0.4,
+          durationS: 600,
+          blocker: 'Spill containment',
+        },
+      ],
+    }
+
+    const htmlLive = renderToStaticMarkup(
+      <AlderActionConsole
+        s={baseState}
+        flight={parked}
+        actions={[]}
+        dock={[]}
+        choices={[]}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={160}
+        setSpeedReq={noop}
+        altReq={1500}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+        initialTab="turnaround"
+      />,
+    )
+
+    expect(htmlLive).toContain('Fuel spill — pumping paused, ARFF standby')
+    expect(htmlLive).toContain('STOP_OK')
+    expect(htmlLive).toContain('FUEL-01')
+    expect(htmlLive).toContain('62%')
+    expect(htmlLive).toContain('Gantry queued')
+    expect(htmlLive).toContain('HOT 28m')
+    expect(htmlLive).toContain('ZFW 61t')
+    expect(htmlLive).toContain('TOW 75t')
+    expect(htmlLive).toContain('MAC 26.4%')
+    expect(htmlLive).toContain('Jet-A1 fuel')
+    expect(htmlLive).toContain('Spill containment')
+    expect(htmlLive).toContain('<span>ASRT</span><strong>—</strong>')
+    expect(htmlLive).toContain('<span>ASAT</span><strong>—</strong>')
+    expect(htmlLive).toContain('<span>AOBT</span><strong>—</strong>')
+
+    const htmlIdle = renderToStaticMarkup(
+      <AlderActionConsole
+        s={{ ...sim.state, gse: { hangars: [], facilities: [], roads: [], vehicles: [] } }}
+        flight={{ ...parked, turnaroundJobs: [], fuelSpillActive: false }}
+        actions={[]}
+        dock={[]}
+        choices={[]}
+        route={null}
+        proposal={null}
+        hoverRwy=""
+        setHoverRwy={noop}
+        intend={noop}
+        direction={260}
+        setDirection={noop}
+        speedReq={160}
+        setSpeedReq={noop}
+        altReq={1500}
+        setAltReq={noop}
+        paused={false}
+        onLocate={noop}
+        onClose={noop}
+        onRun={noop}
+        onIssue={noop}
+        onCancel={noop}
+        onFollowMe={noop}
+        onOpenComposer={noop}
+        onOpenCli={noop}
+        initialTab="turnaround"
+      />,
+    )
+    expect(htmlIdle).toContain('No live turnaround jobs dispatched yet.')
+    expect(htmlIdle).not.toContain('Catering')
+  })
 })

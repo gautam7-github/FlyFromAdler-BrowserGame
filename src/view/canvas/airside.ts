@@ -815,6 +815,18 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
         dot(g, -w * 0.26, h * 0.5, Math.max(0.9, c.scale * 0.45), '#f8fafc')
         dot(g, w * 0.26, h * 0.5, Math.max(0.9, c.scale * 0.45), '#f8fafc')
       }
+      // De-ice spray plume (Type I orange / Type IV green)
+      if (v.deiceFluidType && activeService && c.scale >= 0.34) {
+        const sprayColor = v.deiceFluidType === 'TYPE_IV' ? 'rgba(52, 211, 153, 0.34)' : 'rgba(251, 146, 60, 0.36)'
+        const reach = Math.max(8, 13 * c.scale)
+        g.fillStyle = sprayColor
+        g.beginPath()
+        g.moveTo(0, -h * 0.45)
+        g.lineTo(-reach * 0.55, -h * 0.45 - reach)
+        g.lineTo(reach * 0.55, -h * 0.45 - reach)
+        g.closePath()
+        g.fill()
+      }
     } else if (role === 'ULD_TRAIN') {
       const w = Math.max(3.4, spec.widthM * c.scale)
       const h = Math.max(5.8, spec.lengthM * c.scale)
@@ -851,9 +863,13 @@ export function paintAirside(g: Context, c: Camera, s: SimState, isNight = true,
     }
     g.restore()
 
-    // Shape-coded active service icon badge (replaces verbose DEBAG/LOAD/FUEL text clutter)
+    // Shape-coded active service icon badge & live progress ring (plus gantry queue badge)
     if (activeService && c.scale >= 0.24) {
       drawServiceIcon(g, p.x + 9, p.y - 8, 5.2, kindIcon, v.progress > 0 && v.progress < 1 ? v.progress : undefined, isNight)
+    }
+    if (v.gantryQueued && c.scale >= 0.28) {
+      dot(g, p.x - 8, p.y - 8, 4.4, '#f59e0b')
+      text(g, 'Q', p.x - 8, p.y - 5.2, '#0f172a', 6.5, 'center', 800)
     }
   }
 }

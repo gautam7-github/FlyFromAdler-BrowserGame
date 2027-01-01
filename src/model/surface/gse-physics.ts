@@ -207,7 +207,8 @@ const EXTENDED_ROLES: readonly GseVehicleRole[] = [
 export function createExtendedGseRoster(
   hangars: readonly GseHangar[],
   existingCount: number,
-  extraCount = 14
+  extraCount = 14,
+  slotResolver?: (hangar: GseHangar, kind: GseVehicle['kind'], slotIdx: number) => { x: number; y: number; heading: number },
 ): GseVehicle[] {
   if (!hangars.length || existingCount >= MAX_VEHICLES) return []
   const room = Math.min(extraCount, MAX_VEHICLES - existingCount)
@@ -216,6 +217,10 @@ export function createExtendedGseRoster(
     const role = EXTENDED_ROLES[i % EXTENDED_ROLES.length]
     const spec = GSE_ROLE_SPECS[role]
     const h = hangars[i % hangars.length]
+    const slotIdx = 6 + Math.floor(i / hangars.length)
+    const slot = slotResolver
+      ? slotResolver(h, spec.coreKind, slotIdx)
+      : { x: h.x + ((i % 4) - 1.5) * 8, y: h.y, heading: h.heading }
     out.push({
       id: `EXT-${role}-${i + 1}`,
       kind: spec.coreKind,
@@ -223,16 +228,17 @@ export function createExtendedGseRoster(
       priority: spec.priority,
       dockingMode: spec.dockingMode,
       fuelPct: 1,
+      tankCapacityL: spec.tankL,
       hangarId: h.id,
       state: 'PARKED_IN_HANGAR',
-      x: h.x + ((i % 4) - 1.5) * 8,
-      y: h.y,
-      heading: h.heading,
+      x: slot.x,
+      y: slot.y,
+      heading: slot.heading,
       speed: 0,
       standId: '',
       flightId: '',
-      targetX: h.x,
-      targetY: h.y,
+      targetX: slot.x,
+      targetY: slot.y,
       waypoints: [],
       eta: 0,
       progress: 0,

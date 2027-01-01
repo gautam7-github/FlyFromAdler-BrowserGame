@@ -156,5 +156,15 @@ describe('ADLER Airport CEO orthographic visual invariants', () => {
     const twySrc = fs.readFileSync(path.join(canvasDir, 'taxiways.ts'), 'utf8')
     expect(twySrc).not.toContain("name==='08L'||name==='08R'||name==='26L'||name==='26R'")
     expect(twySrc).toContain('r.id===n.runway||r.reciprocal===n.runway')
+
+    // stands.ts no longer renders unconditional fake static trucks; live s.gse.vehicles are sole authority
+    const standsSrc = fs.readFileSync(path.join(canvasDir, 'stands.ts'), 'utf8')
+    expect(standsSrc).not.toContain("drawVehicleSvgOrFallback(g, 'vehicles/veh-catering-truck'")
+    expect(standsSrc).not.toContain("drawVehicleSvgOrFallback(g, 'vehicles/veh-belt-loader'")
+    expect(standsSrc).not.toContain("drawSvgAsset(g, 'vehicles/veh-lavatory-truck'")
+    expect(standsSrc).toContain('a.fuelSpillActive')
+    expect(standsSrc).toContain('ig.conesPlaced && !a.beacon')
+    expect(standsSrc).toContain('getAircraftServicePointsLocal')
+    expect(acSrc).toContain('getAircraftServicePointsLocal')
   })
 })

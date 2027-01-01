@@ -19,7 +19,7 @@ export function QuickGuideDialog({ onClose, onStartTutorial }: QuickGuideDialogP
             <dt><kbd>Tab</kbd></dt><dd>Select next flight needing action</dd>
             <dt><kbd>/</kbd></dt><dd>Open command line (draft stays bound to its target)</dd>
             <dt><kbd>Cmd/Ctrl</kbd>+<kbd>K</kbd></dt><dd>Open Find palette</dd>
-            <dt><kbd>Cmd/Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save shift (encrypted IndexedDB, localStorage fallback)</dd>
+            <dt><kbd>Cmd/Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save shift</dd>
             <dt><kbd>C</kbd> / <kbd>L</kbd> / <kbd>K</kbd></dt><dd>Clear to land / Line up &amp; wait / Clear for takeoff</dd>
             <dt><kbd>P</kbd> / <kbd>T</kbd> / <kbd>X</kbd></dt><dd>Approve pushback / Taxi / Cross runway</dd>
             <dt><kbd>G</kbd> / <kbd>A</kbd></dt><dd>Go around / Abort takeoff</dd>

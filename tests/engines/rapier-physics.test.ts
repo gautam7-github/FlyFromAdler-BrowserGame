@@ -94,7 +94,7 @@ describe('Rapier2D Rigid-Body Physics Engine (AirportBrain)', () => {
   it('runs full AirportBrain simulation seamlessly with Rapier2D active and disposes idempotently', () => {
     const sim = createSimulation({ airport: 'ADLER', seed: 'RAPIER01' })
     sim.step(10)
-    expect(sim.state.gse?.vehicles.length).toBe(75)
+    expect(sim.state.gse?.vehicles.length).toBe(115)
     expect(typeof sim.dispose).toBe('function')
     expect(() => sim.dispose?.()).not.toThrow()
     expect(() => sim.dispose?.()).not.toThrow()

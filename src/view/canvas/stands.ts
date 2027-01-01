@@ -1,6 +1,7 @@
 import { getAirport } from '../../model/airports'
+import { isHeliType } from '../../model/airports/shared/aircraft-rules'
 import { standService } from '../../model/surface/ramp'
-import { getAircraftDoorsLocal } from '../../model/data/aircraft-doors'
+import { getAircraftDoorsLocal, getAircraftServicePointsLocal } from '../../model/data/aircraft-doors'
 // Apron scenery is strictly visual and read-only on SimState.
 // Local stand frame: (0, 0) at stopping reference, -y forward toward terminal, +y aft toward taxilane.
 import type { Aircraft, GraphNode, SimState } from '../../model/types'
@@ -11,12 +12,7 @@ import { ADLER_SURFACE_MATERIALS } from '../../model/airports/adler/visuals/surf
 import { line, dot, ring, text, project, type Camera, type Context } from './map'
 import { drawSvgAsset, warmSvgAssets } from './svg-atlas'
 import {
-  paintAirstairs,
-  paintApronBus,
-  paintBeltLoader,
-  paintCateringTruck,
   paintFollowMeCar,
-  paintFuelTanker,
   paintPushbackTug,
 } from './vehicle-models'
 import { drawServiceIcon, drawStandStatusGlyph } from './map-symbols'
@@ -655,10 +651,12 @@ function paintRemoteBay(g: Context, n: GraphNode, z: number, solar: SolarState) 
       drawSvgAsset(g, 'stands/engine-intake-arc', 11, -5, 13, 8, { zoom: z })
     }
 
-    // Fuel hydrant pits + fire lane stencil
+    // Fire lane stencil (hydrant pits omitted on tanker-only remote bays)
     if (z > 0.34) {
-      drawSvgAsset(g, 'stands/fuel-hydrant-pit', -16, -15, 4.4, 4.4, { zoom: z })
-      drawSvgAsset(g, 'stands/fuel-hydrant-pit', 16, -15, 4.4, 4.4, { zoom: z })
+      if (!n.remoteOps) {
+        drawSvgAsset(g, 'stands/fuel-hydrant-pit', -16, -15, 4.4, 4.4, { zoom: z })
+        drawSvgAsset(g, 'stands/fuel-hydrant-pit', 16, -15, 4.4, 4.4, { zoom: z })
+      }
       drawSvgAsset(g, 'markers/mark-fire-lane', 0, -34, 12, 4.8, { zoom: z, alpha: 0.78 })
     }
 
@@ -1138,150 +1136,42 @@ function standVehicles(
   n: GraphNode,
   b: BayBounds,
   a: Aircraft,
-  t: number,
+  _t: number,
   now: number,
   z: number,
   s: SimState,
-  solar?: SolarState,
-  isAlder = false
+  _solar?: SolarState,
+  _isAlder = false
 ) {
-  const stage = a.rampStage
-  const profile = standService(n, a)
-  const remote = profile.remote
-  const ground = stage === 'GROUND_SERVICING'
-  const clear = stage === 'SERVICE_CLEAR'
-  const deboard = stage === 'DEBOARDING' || stage === 'PAX_BUS_ARRIVAL'
-  const delayed = stage === 'FUEL_DELAY' || stage === 'FUEL_SPILL'
-  const widebody = a.span >= 50
-  const isHeli = !!n.helipad || a.type.startsWith('H1') || a.type.startsWith('S9') || a.type.startsWith('AW')
-  const isCargo = n.id.startsWith('F') || n.terminal?.toUpperCase().includes('CARGO') === true
-  // Suppress cosmetic duplicates whenever a live GSE vehicle is already active on this flight.
-  const hasLiveFuel = !!s.gse?.vehicles.some(v => v.kind === 'FUEL' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR' && v.state !== 'RETURNING')
-  const hasLiveBag = !!s.gse?.vehicles.some(v => v.kind === 'BAGGAGE' && v.flightId === a.id && v.state !== 'PARKED_IN_HANGAR' && v.state !== 'RETURNING')
+  const remote = !!n.remoteOps
+  const svc = getAircraftServicePointsLocal(a.type, a.length || 36, a.span || 34)
+  const fuelPt = svc.points.find(p => p.id === 'FUEL')
+  const isHeli = svc.isHeli
+  const liveFuelVehicle = s.gse?.vehicles.find(
+    v => v.kind === 'FUEL' && v.flightId === a.id && v.state === 'FUELING',
+  )
 
-  if (ground || clear || delayed || (deboard && t > 0.72)) {
-    const factor = ground ? smooth(0.35 + t * 5) : delayed ? 1 : deboard ? smooth((t - 0.72) / 0.28) * 0.283 : smooth(1 - t)
-    const maxFuelX = Math.max(9, Math.min(b.span - 4, a.span * 0.32))
-    const fuelX = mix(Math.min(44, b.right + 8), maxFuelX, factor)
-    const fuelY = mix(28, 4, factor)
-    const activeFuel = ground || stage === 'FUEL_DELAY'
-
-    // Contact stands use Jet-A1 hydrant dispensers; remote bays use fuel tankers.
-    if (!hasLiveFuel) {
-      g.save()
-      g.translate(fuelX, fuelY)
-      g.rotate(Math.PI)
-      drawVehicleSvgOrFallback(
-        g,
-        remote ? 'vehicles/veh-fuel-tanker' : 'vehicles/veh-hydrant-dispenser',
-        remote ? 4.2 : 3.6,
-        remote ? 11.4 : 8.2,
-        z,
-        () => paintFuelTanker(g, remote ? 4.4 : 3.6, remote ? 12 : 8.2, now, activeFuel, solar, (n.heading ?? 0) + Math.PI)
-      )
-      g.restore()
+  // Live s.gse.vehicles are sole vehicle authority; only draw physical apron hoses & safety props here.
+  if (!isHeli && fuelPt && liveFuelVehicle) {
+    const pitX = clamp(b.span * 0.49, 9.2, 15.6)
+    const pitY = -17.5
+    if (!remote) {
+      drawSvgAsset(g, 'stands/fuel-hydrant-open', pitX, pitY, 4.4, 4.4, { zoom: z })
+      drawSvgAsset(g, 'ground-equipment/cable-hose-ramp', (fuelPt.stagingX + pitX) * 0.5, (fuelPt.stagingY + pitY) * 0.5, 3.0, 1.3, { zoom: z })
+      line(g, fuelPt.stagingX, fuelPt.stagingY, pitX, pitY, '#d19c63', 0.8)
     }
-
-    if (!hasLiveFuel && activeFuel && factor > 0.96) {
-      const pitX = clamp(b.span * 0.49, 9.2, 15.6)
-      const pitY = -17.5
-      if (!remote) {
-        drawSvgAsset(g, 'stands/fuel-hydrant-open', pitX, pitY, 4.4, 4.4, { zoom: z })
-        drawSvgAsset(g, 'ground-equipment/fire-extinguisher-trolley', fuelX + 3.6, fuelY - 2.0, 1.8, 2.4, { zoom: z })
-        drawSvgAsset(g, 'ground-equipment/cable-hose-ramp', (fuelX + pitX) * 0.5, (fuelY + pitY) * 0.5, 3.0, 1.3, { zoom: z })
-        line(g, fuelX, fuelY, pitX, pitY, '#d19c63', 0.8)
-      }
-      dot(g, fuelX + 4, fuelY + 1, 1.0, remote ? '#efb568' : '#748d9c')
-      line(g, fuelX, fuelY, Math.max(7, a.span * 0.21), 1, '#ebba6e', 0.85)
-    }
-
-    if (!isHeli && !isCargo) for (let j = 0; j < 3; j++) {
-      if (hasLiveBag) continue
-      const k = ground
-        ? smooth(0.3 + t * 6 - j * 0.28)
-        : delayed
-          ? 1
-          : deboard
-            ? smooth((t - 0.72) * 3.57) * 0.24
-            : smooth(1 - t + j * 0.15 - 0.2)
-      const laneX = mix(Math.min(44, b.right + 8), Math.max(7, Math.min(b.span - 3.5, a.span * 0.29)), k)
-      const y = mix(29 + j * 6, a.length * (j === 1 ? 0.32 : j === 0 ? -0.27 : 0.43), k)
-      g.save()
-      g.translate(laneX, y)
-      g.rotate(k > 0.94 ? -Math.PI / 2 : 0)
-      if (j === 0) {
-        drawVehicleSvgOrFallback(g, 'vehicles/veh-catering-truck', 3.6, 8.0, z, () => paintCateringTruck(g, 3.6, 7.4))
-      } else if (j === 1 && widebody) {
-        drawVehicleSvgOrFallback(g, 'vehicles/veh-cargo-loader', 4.1, 8.8, z, () => paintBeltLoader(g, 3.2, 6.8))
-      } else {
-        drawVehicleSvgOrFallback(g, 'vehicles/veh-belt-loader', 3.0, j === 2 ? 6.2 : 7.2, z, () =>
-          paintBeltLoader(g, 3.2, j === 2 ? 5.6 : 6.8)
-        )
-      }
-      g.restore()
-    }
-
-    // Lavatory / potable water truck near aft starboard fuselage during servicing
-    if (!isHeli && !isCargo && ground && z > 0.48) {
-      g.save()
-      g.translate(Math.max(5.5, a.span * 0.16), a.length * 0.49)
-      g.rotate(Math.PI * 0.5)
-      drawSvgAsset(g, 'vehicles/veh-lavatory-truck', 0, 0, 2.9, 6.6, { zoom: z })
-      g.restore()
-    }
+    // Fuel bonding cable & grounding clip while pumping
+    line(g, fuelPt.stagingX, fuelPt.stagingY, fuelPt.x, fuelPt.y, '#f59e0b', 0.75)
+    dot(g, fuelPt.x, fuelPt.y, 0.9, '#fbbf24')
   }
 
-  // Stage unconnected widebody pushback tug near head-of-stand line ≤5 min before departure
-  if (!profile.powerOut && a.turnaroundEnd - now < 300 && !a.beacon) {
-    const tugY = isAlder ? -Math.max(18, standWallDist(n, true) - 5) : -49
-    g.save()
-    g.translate(-Math.min(38, b.left + 8), tugY)
-    g.rotate(Math.PI / 2)
-    drawVehicleSvgOrFallback(g, 'vehicles/veh-pushback-tug-wide', 4.0, 7.4, z, () =>
-      paintPushbackTug(g, 3.8, 6.2, now, solar, (n.heading ?? 0) + Math.PI / 2)
-    )
-    g.restore()
-  }
-
-  if (remote) {
-    const attached =
-      stage === 'STAIRS_APPROACHING'
-        ? smooth(t)
-        : stage === 'STAIRS_CLEAR'
-          ? smooth(1 - t)
-          : [
-                'PAX_BUS_ARRIVAL',
-                'GROUND_SERVICING',
-                'FUEL_DELAY',
-                'FUEL_SPILL',
-                'DISPATCH_WAIT',
-                'SERVICE_CLEAR',
-                'PAX_BUS_DEPARTURE',
-              ].includes(stage ?? '')
-            ? 1
-            : 0
-    if (attached > 0) {
-      for (const y of [-a.length * 0.36, a.length * 0.37]) {
-        const x = mix(-32, -5, attached)
-        g.save()
-        g.translate(x, y)
-        g.rotate(Math.PI / 2)
-        drawVehicleSvgOrFallback(g, 'vehicles/veh-airstairs', 3.2, 7.4, z, () => paintAirstairs(g, 3.0, 7.2))
-        g.restore()
-      }
-    }
-    if (stage === 'PAX_BUS_ARRIVAL' || stage === 'PAX_BUS_DEPARTURE') {
-      const index = Math.min(profile.buses - 1, Math.floor(t * profile.buses))
-      const f = Math.min(1, t * profile.buses - index)
-      for (let j = 0; j < profile.buses; j++) {
-        const x = j === index ? mix(-39, -16, Math.min(1, f * 4, (1 - f) * 4)) : -39
-        g.save()
-        g.translate(x, (j - (profile.buses - 1) / 2) * 9)
-        g.rotate(Math.PI / 2)
-        drawVehicleSvgOrFallback(g, 'vehicles/veh-apron-bus', 4.0, 10.6, z, () => paintApronBus(g, 4.0, 9.2, j === index))
-        g.restore()
-      }
-    }
+  // Active fuel spill containment: spill kit, extinguisher trolley, and pulsing warning ring
+  if (fuelPt && a.fuelSpillActive) {
+    const pulse = 0.5 + 0.5 * Math.sin(now * 6)
+    ring(g, fuelPt.x + 1.5, fuelPt.y + 1.0, 4.8 + pulse * 0.8, 'rgba(239, 68, 68, 0.78)', 1.2)
+    dot(g, fuelPt.x + 1.5, fuelPt.y + 1.0, 3.8, 'rgba(239, 68, 68, 0.28)')
+    drawSvgAsset(g, 'ground-equipment/spill-kit-bin', fuelPt.x + 5.2, fuelPt.y - 1.8, 2.2, 1.6, { zoom: z })
+    drawSvgAsset(g, 'ground-equipment/fire-extinguisher-trolley', fuelPt.x + 4.4, fuelPt.y + 2.4, 1.8, 2.4, { zoom: z })
   }
 }
 
@@ -1301,18 +1191,27 @@ function quadBezier(
 }
 
 function paintTug(g: Context, c: Camera, a: Aircraft, s: SimState) {
+  if (isHeliType(a.type)) return
   const stage = a.rampStage
   const recoveryActive = !!a.recoveryTow?.engaged
   if (!recoveryActive && (a.state !== 'PUSHING_BACK' || stage === 'ENGINE_START')) return
   const p = project(c, a)
   const noseY = -a.length * 0.42
-  // Render bypass pin RBF streamer on nose gear even when a live GSE tug replaces the silhouette.
-  if (c.scale > 0.55 && (a.igom?.bypassPinInserted || stage === 'TUG_CONNECT' || stage === 'PUSHING_BACK')) {
+  // Render bypass pin RBF streamer & wing-walker cues even when a live GSE tug replaces the silhouette.
+  if (c.scale > 0.55 && (a.pinShown || a.igom?.bypassPinInserted || stage === 'TUG_CONNECT' || stage === 'PUSHING_BACK')) {
     g.save()
     g.translate(p.x, p.y)
     g.rotate(a.heading)
     g.scale(c.scale, c.scale)
     drawSvgAsset(g, 'ground-equipment/bypass-pin-rbf', -2.2, noseY + 0.8, 0.9, 1.8, { zoom: c.scale })
+    if (a.pinShown) {
+      ring(g, -2.2, noseY + 0.8, 1.9, '#34d399', 0.45)
+    }
+    if (stage === 'PUSHING_BACK' || a.state === 'PUSHING_BACK') {
+      const halfSpan = (a.span || 34) * 0.5
+      dot(g, -halfSpan - 3.2, -1.5, 0.95, '#84cc16')
+      dot(g, halfSpan + 3.2, -1.5, 0.95, '#84cc16')
+    }
     g.restore()
   }
   // Live dispatched GSE tug replaces the cosmetic pushback/reverse silhouette so there is never a double tug.
@@ -1460,28 +1359,47 @@ export function paintStandState(
         }
       }
 
-      // IGOM fine apron props (chocks, cones, PCA/400 Hz hoses, tail-stand) at tactical zoom z > 0.55
-      if (parked && a && z > 0.55 && a.igom) {
-        const ig = a.igom
+      // IGOM fine apron props (chocks, cones, PCA/400 Hz hoses, tail-stand) & hazard arcs at tactical zoom
+      if (parked && a && z > 0.55) {
+        const svc = getAircraftServicePointsLocal(a.type, a.length || 36, a.span || 34)
         const halfL = (a.length || 36) * 0.5
         const halfSpan = (a.span || 34) * 0.5
-        if (ig.chocksPlaced) {
-          drawSvgAsset(g, 'stands/chocks-placed-pair', 0, -halfL * 0.65, 2.8, 2.8, { zoom: z })
+        if (a.igom) {
+          const ig = a.igom
+          if (ig.chocksPlaced) {
+            drawSvgAsset(g, 'stands/chocks-placed-pair', 0, -halfL * 0.65, 2.8, 2.8, { zoom: z })
+          }
+          if (ig.conesPlaced && !a.beacon) {
+            drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, -halfL - 1.2, 1.0, 1.0, { zoom: z })
+            drawSvgAsset(g, 'ground-equipment/traffic-cone-single', -halfSpan - 1.2, 0, 1.0, 1.0, { zoom: z })
+            drawSvgAsset(g, 'ground-equipment/traffic-cone-single', halfSpan + 1.2, 0, 1.0, 1.0, { zoom: z })
+            drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, halfL + 1.2, 1.0, 1.0, { zoom: z })
+          }
+          if (svc.tailStandRequired && ig.tailStandPlaced) {
+            const tailPt = svc.points.find(pt => pt.id === 'TAIL_STAND')
+            drawSvgAsset(g, 'ground-equipment/tail-stand-strut', tailPt?.x ?? 0, tailPt?.y ?? halfL * 0.72, 2.2, 2.2, { zoom: z })
+          }
+          if (ig.gpuConnected) {
+            line(g, -4.8, equipY, -1.6, -halfL * 0.68, '#f97316', 0.45)
+          }
+          if (ig.pcaConnected) {
+            line(g, 7.2, equipY, 1.8, -halfL * 0.48, '#eab308', 0.65)
+          }
         }
-        if (ig.conesPlaced) {
-          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, -halfL - 1.2, 1.0, 1.0, { zoom: z })
-          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', -halfSpan - 1.2, 0, 1.0, 1.0, { zoom: z })
-          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', halfSpan + 1.2, 0, 1.0, 1.0, { zoom: z })
-          drawSvgAsset(g, 'ground-equipment/traffic-cone-single', 0, halfL + 1.2, 1.0, 1.0, { zoom: z })
-        }
-        if (ig.tailStandPlaced) {
-          drawSvgAsset(g, 'ground-equipment/tail-stand-strut', 0, halfL * 0.72, 2.2, 2.2, { zoom: z })
-        }
-        if (ig.gpuConnected) {
-          line(g, -4.8, equipY, -1.6, -halfL * 0.68, '#f97316', 0.45)
-        }
-        if (ig.pcaConnected) {
-          line(g, 7.2, equipY, 1.8, -halfL * 0.48, '#eab308', 0.65)
+        if (z > 0.65 && (a.beacon || a.rampStage === 'GROUND_SERVICING' || a.rampStage === 'ENGINE_START')) {
+          g.save()
+          g.setLineDash([1.6, 1.4])
+          for (const hz of svc.hazards) {
+            const col =
+              hz.kind === 'PROP_ARC' || hz.kind === 'ROTOR_ARC' || hz.kind === 'TAIL_ROTOR'
+                ? 'rgba(245, 158, 11, 0.55)'
+                : a.beacon
+                  ? 'rgba(239, 68, 68, 0.52)'
+                  : 'rgba(148, 163, 184, 0.35)'
+            if (hz.kind === 'JET_BLAST' && !a.beacon) continue
+            ring(g, hz.x, hz.y, hz.radiusM, col, 0.65)
+          }
+          g.restore()
         }
       }
 

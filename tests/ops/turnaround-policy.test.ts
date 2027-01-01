@@ -258,16 +258,20 @@ describe('Route- and aircraft-size-aware turnaround policy', () => {
         serviceProfile: contact,
       })
       const stages = policy.tasks.map(task => task.stage)
-      expect(stages).toEqual([
-        'PARKING_SHUTDOWN',
-        'BRIDGE_EXTENDING',
-        'DEBOARDING',
-        'GROUND_SERVICING',
-        'SERVICE_CLEAR',
-        ...(routeClass === 'CARGO' ? [] : ['DISPATCH_WAIT']),
-        'BOARDING_AND_LOAD',
-        'BRIDGE_RETRACTING',
-      ])
+      expect(stages).toEqual(
+        routeClass === 'CARGO'
+          ? ['PARKING_SHUTDOWN', 'GROUND_SERVICING', 'SERVICE_CLEAR']
+          : [
+              'PARKING_SHUTDOWN',
+              'BRIDGE_EXTENDING',
+              'DEBOARDING',
+              'GROUND_SERVICING',
+              'SERVICE_CLEAR',
+              'DISPATCH_WAIT',
+              'BOARDING_AND_LOAD',
+              'BRIDGE_RETRACTING',
+            ]
+      )
       expect(policy.targetDurationS).toBe(policy.tasks.reduce((sum, task) => sum + task.seconds, 0))
       expect(policy.tasks.every(task => Number.isInteger(task.seconds) && task.seconds > 0)).toBe(true)
     }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SITE_METADATA } from '../../controller/siteInfo'
 import { AIRCRAFT_SHOWCASE, AIRLINE_SHOWCASE, codeClass } from '../../view/assets/fleetShowcase'
+import { formatAircraftCode, formatAircraftFullName } from '../../model/data/aircraft-names'
 import { InfoDocLayout } from '../shared/InfoDocLayout'
 
 const FEATURES_SECTIONS = [
@@ -28,7 +29,7 @@ const AIRFIELD_ROWS: readonly [string, string, string][] = [
   ['Surface graph', '613 nodes, 1,192 edges', 'One-way collector pairs (TWY A/B/C/D) plus dual midfield alleys (L1–L6) for crossing-free flows.'],
   ['Pier A (Code C)', '32 contact gates', 'A01–A32 along both sides of Pier A for turboprops, regional jets, and narrowbodies.'],
   ['Pier B (C + E MARS)', '24 primary + 20 MARS', 'B01–B14 Code C west; B15–B24 Code E MARS parents east, each converting to two Code C child bays.'],
-  ['Pier C (E + F)', '20 widebody gates', 'C01–C10 Code E west; C11–C20 east with Code F tips (C11, C20) for A380 and B747-8 aircraft.'],
+  ['Pier C (E + F)', '20 widebody gates', 'C01–C10 Code E west; C11–C20 east with Code F tips (C11, C20) for AV88 and BR48 aircraft.'],
   ['East Remote', '8 stands (R02–R09)', 'Off-spine Code C remote bays with apron-bus and mobile-stairs handling.'],
   ['East Cargo', '4 stands (F01–F04)', 'Two Code F and two Code E freighter pads with zero passenger jetbridges.'],
   ['Charter & Heli', '6 helipads (HLI00–HLI05)', '110 m pitch pads served by a dedicated north VFR rotorcraft corridor clear of jet ILS paths.'],
@@ -135,7 +136,7 @@ export function FeaturesPage() {
             instant go-arounds.
           </li>
           <li>
-            <strong>Real NATS-inspired separation:</strong> UK RECAT-EU style wake turbulence, B752
+            <strong>Real NATS-inspired separation:</strong> UK RECAT-EU style wake turbulence, BR52
             Heavy treatment, 6 NM LVP separation, Line Up and Wait (LUAW), conditional clearances,
             crosswind limits, and wind-driven runway flips.
           </li>
@@ -264,25 +265,29 @@ export function FeaturesPage() {
           Every silhouette below is a top-down CAD SVG catalog illustration scaled by real wingspan
           and fuselage length so Code F superheavies dwarf regional jets side by side. The live
           airfield canvas renders procedural aircraft silhouettes for all 34 types (including{' '}
-          <code className="info-doc-code">C172</code>, <code className="info-doc-code">H135</code>,{' '}
-          <code className="info-doc-code">AW139</code>, and{' '}
-          <code className="info-doc-code">S92</code> with spinning rotors and props).
+          <code className="info-doc-code">CS71</code>, <code className="info-doc-code">AV3H</code>,{' '}
+          <code className="info-doc-code">AG39</code>, and{' '}
+          <code className="info-doc-code">SK94</code> with spinning rotors and props).
         </p>
         <div className="feat-svg-grid">
-          {AIRCRAFT_SHOWCASE.map(ac => (
-            <article key={ac.code} className="feat-ac-card">
-              <div className="feat-ac-art">
-                <img src={ac.src} alt={`${ac.code} top-down CAD SVG silhouette`} loading="lazy" />
-              </div>
-              <div className="feat-ac-meta">
-                <strong className="feat-code">{ac.code}</strong>
-                <span>{codeClass(ac.spanM)}</span>
-              </div>
-              <div className="feat-ac-dims">
-                {ac.spanM.toFixed(1)} × {ac.lengthM.toFixed(1)} m
-              </div>
-            </article>
-          ))}
+          {AIRCRAFT_SHOWCASE.map(ac => {
+            const displayCode = formatAircraftCode(ac.code)
+            const fullName = formatAircraftFullName(ac.code)
+            return (
+              <article key={ac.code} className="feat-ac-card" title={fullName}>
+                <div className="feat-ac-art">
+                  <img src={ac.src} alt={`${displayCode} top-down CAD SVG silhouette`} loading="lazy" />
+                </div>
+                <div className="feat-ac-meta">
+                  <strong className="feat-code">{displayCode}</strong>
+                  <span>{codeClass(ac.spanM)}</span>
+                </div>
+                <div className="feat-ac-dims">
+                  {ac.spanM.toFixed(1)} × {ac.lengthM.toFixed(1)} m
+                </div>
+              </article>
+            )
+          })}
         </div>
       </section>
 

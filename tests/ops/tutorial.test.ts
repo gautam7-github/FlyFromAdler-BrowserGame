@@ -28,7 +28,7 @@ describe('60-90 second guided first-run tutorial', () => {
     const reg = initial.registration
     expect(initial.runway).toBe('26R')
     expect(initial.stand).toBe(TUTORIAL_STAND_ID)
-    expect(sim.state.gse?.vehicles.length).toBe(75)
+    expect(sim.state.gse?.vehicles.length).toBe(115)
 
     const seen = new Set<string>()
     let wallClockSec = 0
@@ -87,7 +87,7 @@ describe('60-90 second guided first-run tutorial', () => {
     expect(sim.state.stats.arrivals).toBe(1)
     expect(sim.state.stats.departures).toBe(1)
     expect(sim.state.stats.incidents.filter(inc => inc.text === 'Departure delay')).toHaveLength(0)
-    expect(sim.state.gse?.vehicles.length).toBe(75)
+    expect(sim.state.gse?.vehicles.length).toBe(115)
     expect(bridgeSeen).toBe(true)
     expect(flowSeen).toBe(false)
     expect(seen.has('CLEAR_LAND')).toBe(true)

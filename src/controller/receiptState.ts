@@ -56,15 +56,21 @@ export function deriveReceiptState(
     : undefined
 
   const tcasBadge = formatTcasBadge(a.tcas)
-  const gseLabel = a.recoveryTow
-    ? `Tow ${a.recoveryTow.status ?? a.recoveryTow.mode ?? 'ACTIVE'}`.replaceAll('_', ' ')
-    : a.followMe
-      ? a.followMe.waiting
-        ? 'Follow-me waiting'
-        : 'Follow-me escort'
-      : a.stand
-        ? `Stand ${a.stand}`
-        : '—'
+  let gseLabel = '—'
+  if (a.recoveryTow) {
+    gseLabel = `Tow ${a.recoveryTow.status ?? a.recoveryTow.mode ?? 'ACTIVE'}`.replaceAll('_', ' ')
+  } else if (a.followMe) {
+    gseLabel = a.followMe.waiting ? 'Follow-me waiting' : 'Follow-me escort'
+  } else if (a.fuelSpillActive) {
+    gseLabel = 'Fuel spill — ARFF'
+  } else if (a.turnaroundJobs?.length) {
+    const core = a.turnaroundJobs.filter(j => j.role !== 'TUG')
+    const done = core.filter(j => j.state === 'DONE' || j.state === 'SKIPPED').length
+    const blocker = core.find(j => j.blocker)?.blocker
+    gseLabel = blocker ? `${done}/${core.length} · ${blocker}` : `${done}/${core.length} jobs`
+  } else if (a.stand) {
+    gseLabel = `Stand ${a.stand}`
+  }
 
   const dimensions: FlightDimensions = {
     physicalPhase: formatFlightState(a.state),

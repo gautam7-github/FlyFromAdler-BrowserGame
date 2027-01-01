@@ -109,7 +109,7 @@ export function resolveStripNextAction(
     return {
       action: 'pick_runway',
       label: 'RWY',
-      keycap: 'RWY',
+      keycap: '',
       icon: 'runway',
       tone: 'neutral',
       needsConfirm: false,
